@@ -10,7 +10,7 @@ Kontraste.
 | Farbschema | `colors/Anthrazit{Platin,Petrol,Bernstein,Eisblau}.colors`, erzeugt von `tools/gen-colors.py` |
 | Fenster | Klassy-Deko, Preset „Anthrazit“ (Basis „Defenestrated 11“): Buttons mit voller Höhe rechts, Schließen beim Hover rot, 12 px Fensterradius, halbtransparente Titelleiste mit Blur |
 | Auswahl und Ordner | Auswahl als gedämpfte Akzentfläche mit heller Schrift; Icon-Theme `Anthrazit` (Breeze Dark mit Ordnern in kräftiger Akzentfarbe, `tools/gen-icons.py`) |
-| Bedienelemente | Klassy-Anwendungsstil, Radius 5 px (Checkboxen leicht abgerundet wie bei Windows 11, nicht rund), flache Buttons, Menüs mit 82 % Deckkraft und Blur |
+| Bedienelemente | Klassy-Anwendungsstil, Radius 5 px (Checkboxen leicht abgerundet wie bei Windows 11, nicht rund), flache Buttons, Menüs mit 72 % Deckkraft und Blur |
 | Panel und Popups | Plasma-Theme `anthrazit`: 14 px (Panel), 12 px (Popups), 8 px (Tooltips), Haarlinie, Schatten. Erzeugt von `tools/gen-plasma-svgs.py` |
 | Layout (optional) | schwebendes Panel unten, Starter und Taskleiste mittig, Systemabschnitt rechts |
 | Taskleiste | Windows-11-Indikatoren: aktive App mit abgerundetem Hintergrund und Akzent-Pille, laufende Apps mit grauer Pille (`tools/gen-plasma-widgets.py`) |
@@ -19,6 +19,7 @@ Kontraste.
 | Acryl-Blur | Panel, Startmenü und Popups durchscheinend mit dunkler Unterlage: über hellen Fenstern bleibt alles dunkel und lesbar |
 | Lautstärke-Anzeige | eigenes OSD-QML (`osd/`, über einen QML-Suchpfad nur für den plasmashell-Dienst): Balken gleitet weich, Zahl zählt mit, Symbol federt. KWin-Skript setzt sie knapp über das Panel (mit Blur), KWin-Effekt `kwin/anthrazit-osd` blendet sie weich ein und aus |
 | Klänge | drei Sound-Themes, komplett synthetisiert von `tools/gen-sounds.py` (numpy, ffmpeg), D-Dur-pentatonisch: `Anthrazit` (glas: weich, gläsern, kurz), `Anthrazit Tiefe` (tiefe: eine Oktave tiefer, warmer Mallet-Anschlag, Sub-Bass, breiter Chorus) und `Anthrazit Aura` (aura: im Stil der Windows-11-Klänge – weicher E-Piano-/Kalimba-Ton, eigene Melodien mit offenen Akkorden, luftige Fläche beim Anmelden). Auswahl mit `--sound glas\|tiefe\|aura` |
+| Menü-Animation | KWin-Effekt `kwin/anthrazit-menus`: Kontext- und Aufklappmenüs (in allen Apps) rollen sich wie bei Windows 11 von der Kante am Mauszeiger aus auf (aus der Taskleiste nach oben, sonst nach unten); beim Schließen schnelles Ausblenden |
 | Starter zentrieren | KWin-Skript `kwin/anthrazit-center-launcher`: schiebt das Startmenü beim Öffnen exakt in die horizontale Bildschirmmitte |
 
 ## Voraussetzungen
@@ -48,9 +49,21 @@ Task-Modell, komplett in QML (kein Kompilieren, übersteht Plasma-Updates):
 - nicht angeheftete Apps fliegen von unten ein und beim Schließen wieder hinaus,
   die Leiste passt ihre Breite weich an
 - Hover-/Klick-Animationen, Pulsieren bei „Aufmerksamkeit“
-- Anheften, Gruppieren, Umsortieren per Ziehen, Rechtsklick-Menü, Tooltip
+- Anheften, Gruppieren, Umsortieren per Ziehen
+- Fortschritt (Installation, Download, Kopieren) als Leiste in Akzentfarbe unter
+  dem Icon, Zähler (ungelesene Nachrichten, Mails) als Badge
+- Tooltip mit Live-Vorschau jedes Fensters (Klick holt es nach vorn, × oder
+  Mittelklick schließt es) und Mediensteuerung, wenn die App etwas abspielt
+- Rechtsklick: Sprungliste der App (z. B. „Neues privates Fenster“), Orte,
+  zuletzt verwendete Dateien, Anheften, „Mehr“ (Verschieben, Größe, im
+  Vordergrund, Vollbild, alle Arbeitsflächen), Minimieren, Maximieren, Schließen
+- Mittelklick startet ein neues Fenster, Mausrad wechselt zwischen den Fenstern
+  einer App, eine Datei kurz über das Icon halten holt das Fenster nach vorn
 
-Noch nicht enthalten: Fenster-Vorschaubilder, Sprunglisten, Mediensteuerung, Badges.
+Fortschritt, Zähler und Sprunglisten nutzt die Taskleiste direkt aus KDEs eigener
+Taskleisten-Bibliothek (`taskbar.sh` verknüpft sie). Fehlt diese, läuft die
+Taskleiste ohne diese drei Extras. Nicht enthalten: Anzeige und Stummschalten
+von laufendem Ton.
 
 ```bash
 ./taskbar.sh enable     # KDE-Taskleiste im Panel ersetzen (angeheftete Apps bleiben)

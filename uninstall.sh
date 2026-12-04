@@ -32,6 +32,9 @@ kpackagetool6 --type KWin/Script --remove anthrazit-center-launcher >/dev/null 2
 dbus-send --session --type=method_call --dest=org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect string:anthrazit-osd 2>/dev/null || true
 kwriteconfig6 --file kwinrc --group Plugins --key anthrazit-osdEnabled --delete
 kpackagetool6 --type KWin/Effect --remove anthrazit-osd >/dev/null 2>&1 || true
+dbus-send --session --type=method_call --dest=org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect string:anthrazit-menus 2>/dev/null || true
+kwriteconfig6 --file kwinrc --group Plugins --key anthrazit-menusEnabled --delete
+kpackagetool6 --type KWin/Effect --remove anthrazit-menus >/dev/null 2>&1 || true
 rm -f "$CONF/systemd/user/plasma-plasmashell.service.d/anthrazit.conf"
 rmdir "$CONF/systemd/user/plasma-plasmashell.service.d" 2>/dev/null || true
 systemctl --user daemon-reload 2>/dev/null || true

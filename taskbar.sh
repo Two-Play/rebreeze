@@ -22,6 +22,17 @@ esac
 if [[ "$1" == enable ]]; then
     kpackagetool6 --type Plasma/Applet --upgrade "plasmoid/$OURS" >/dev/null 2>&1 \
         || kpackagetool6 --type Plasma/Applet --install "plasmoid/$OURS" >/dev/null
+    # Fortschritt, Zähler und Sprunglisten kommen aus KDEs eigener Taskleisten-
+    # Bibliothek: eine Verknüpfung darauf macht sie für unser Widget ladbar.
+    # Fehlt sie, läuft die Taskleiste ohne diese Extras.
+    PLUGINS=$(qtpaths6 --query QT_INSTALL_PLUGINS 2>/dev/null || echo /usr/lib64/qt6/plugins)
+    KDE_TM="$PLUGINS/plasma/applets/org.kde.plasma.taskmanager.so"
+    SHIM="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids/$OURS/contents/ui/kdetasks"
+    if [[ -f "$KDE_TM" ]]; then
+        ln -sf "$KDE_TM" "$SHIM/libanthrazittm.so"
+    else
+        echo "  Hinweis: $KDE_TM fehlt – Fortschritt, Zähler und Sprunglisten sind aus."
+    fi
 fi
 
 if ! grep -qE "^plugin=($FROM)\$" "$CONF"; then

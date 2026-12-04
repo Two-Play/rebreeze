@@ -7,6 +7,9 @@
         die vordere Kante schneller als die hintere (dehnt sich wie bei Windows 11)
       - während eine App startet, fliegt eine kleine Pille unter ihr hin und her
       - neue/geschlossene Apps blenden weich ein/aus, die übrigen rücken nach
+      - Fortschritt (Installation, Download …) als Leiste, Zähler als Badge
+      - Tooltip mit Live-Vorschau der Fenster und Mediensteuerung
+      - Rechtsklick: Sprungliste, Orte, zuletzt verwendet, Fensterbefehle
 
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
@@ -29,6 +32,21 @@ PlasmoidItem {
     preferredRepresentation: fullRepresentation
     Plasmoid.constraintHints: Plasmoid.CanFillArea
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
+
+    // KDEs Taskleisten-Bibliothek: erst laden (LoadKdeTasks), danach sind
+    // SmartLauncher und Sprunglisten nutzbar (KdeBackend). Fehlt etwas davon,
+    // bleiben die Loader leer und die Taskleiste läuft ohne diese Extras.
+    Loader { id: kdeTasksLoader; source: "LoadKdeTasks.qml"; visible: false }
+    Loader {
+        id: kdeBackendLoader
+        active: false
+        visible: false
+        source: "KdeBackend.qml"
+        Component.onCompleted: Qt.callLater(() => active = true)
+    }
+    readonly property var kde: kdeBackendLoader.status === Loader.Ready ? kdeBackendLoader.item : null
+    Loader { id: mediaLoader; source: "MediaBackend.qml"; visible: false }
+    readonly property var media: mediaLoader.status === Loader.Ready ? mediaLoader.item : null
 
     TaskManager.VirtualDesktopInfo { id: virtualDesktopInfo }
     TaskManager.ActivityInfo { id: activityInfo }
@@ -134,6 +152,7 @@ PlasmoidItem {
             model: tasksModelObject
 
             delegate: Task {
+                id: delegateTask
                 width: root.cellSize
                 height: root.cellSize
                 tasksModel: tasksModelObject
@@ -141,6 +160,12 @@ PlasmoidItem {
                 vertical: root.vertical
                 animDuration: root.animDuration
                 iconScale: Plasmoid.configuration.iconScale
+                kde: root.kde
+                media: root.media
+                onHoveredChanged: preview.taskHover(delegateTask)
+                // nach Klick/Menü/Ziehen erst wieder beim nächsten Überfahren (wie Windows 11)
+                onPreviewAllowedChanged: if (!previewAllowed) preview.hideFor(delegateTask)
+                onHideRequested: preview.hideFor(delegateTask)
                 onBecameActive: item => content.activeItem = item
                 onBecameInactive: item => {
                     if (content.activeItem === item) content.activeItem = null;
@@ -151,6 +176,127 @@ PlasmoidItem {
             // Übrige Apps rücken weich zur Seite bzw. nach.
             displaced: Transition {
                 NumberAnimation { properties: "x,y"; duration: root.animDuration; easing.type: Easing.OutCubic }
+            }
+        }
+
+        // ---- Vorschau-Popup --------------------------------------------------
+        // Ein gemeinsames Popup für alle Schaltflächen, mit Abstand zur Leiste
+        // wie die Lautstärke. Erscheint nach kurzem Verweilen; ist es schon
+        // offen, wechselt es beim Überfahren sofort zur nächsten App. Bleibt
+        // offen, solange die Maus auf der Schaltfläche oder im Popup ist.
+        PlasmaCore.Dialog {
+            id: preview
+            type: PlasmaCore.Dialog.Tooltip
+            location: Plasmoid.location
+            flags: Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
+            hideOnWindowDeactivate: false
+            floating: 1
+            visible: false
+
+            property Item task: null
+            property Item pending: null
+            // Bezugspunkt ist nicht die Schaltfläche selbst, sondern ein
+            // unsichtbarer Punkt etwas außerhalb der Leiste: so schwebt das Popup
+            // weiter weg. Er gleitet beim Wechsel zur nächsten App hinüber, das
+            // Popup folgt ihm.
+            visualParent: previewAnchor
+            onTaskChanged: if (!task && visible) hide()
+
+            mainItem: ToolTipContent {
+                id: previewContent
+                task: preview.task
+                tasksModel: tasksModelObject
+                media: root.media
+                // Größe weich nachführen (andere App, andere Fensterzahl)
+                width: implicitWidth
+                height: implicitHeight
+                Behavior on width { enabled: preview.visible; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                Behavior on height { enabled: preview.visible; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                onHoveredChanged: if (!hovered) previewHide.restart()
+                onDone: preview.hide()
+            }
+
+            function taskHover(t) {
+                if (t.hovered && t.previewAllowed) {
+                    previewHide.stop();
+                    if (visible) {
+                        showFor(t);
+                    } else {
+                        pending = t;
+                        previewShow.restart();
+                    }
+                } else if (!t.hovered) {
+                    if (pending === t) previewShow.stop();
+                    if (visible) previewHide.restart();
+                }
+            }
+            function showFor(t) {
+                if (task === t && visible) return;
+                const switching = visible;
+                task = t;
+                previewContent.open = true;
+                previewContent.refresh();
+                if (switching) {
+                    // Inhalt kurz überblenden, während das Popup hinübergleitet
+                    switchFade.restart();
+                } else {
+                    previewAnchor.jump();
+                    visible = true;
+                }
+            }
+            function hide() {
+                previewHide.stop();
+                previewAnchor.glide = false;
+                visible = false;
+                previewContent.open = false;
+            }
+            function hideFor(t) {
+                if (pending === t) previewShow.stop();
+                if (task === t) hide();
+            }
+        }
+        // unsichtbarer Bezugspunkt für das Popup (siehe oben)
+        Item {
+            id: previewAnchor
+            readonly property real gap: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
+            readonly property Item t: preview.task
+            readonly property real along: t ? (root.vertical ? t.y - taskList.contentY : t.x - taskList.contentX) : 0
+            property bool glide: false
+            width: root.vertical ? 1 : root.cellSize
+            height: root.vertical ? root.cellSize : 1
+            x: root.vertical ? (Plasmoid.location === PlasmaCore.Types.RightEdge ? -gap : content.width + gap) : along
+            y: root.vertical ? along : (Plasmoid.location === PlasmaCore.Types.TopEdge ? content.height + gap : -gap)
+            Behavior on x { enabled: previewAnchor.glide && !root.vertical; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+            Behavior on y { enabled: previewAnchor.glide && root.vertical; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+            // beim ersten Öffnen ohne Gleiten an die Stelle springen
+            function jump() {
+                glide = false;
+                Qt.callLater(() => previewAnchor.glide = true);
+            }
+        }
+        SequentialAnimation {
+            id: switchFade
+            NumberAnimation { target: previewContent; property: "opacity"; to: 0.35; duration: 70 }
+            NumberAnimation { target: previewContent; property: "opacity"; to: 1; duration: 180; easing.type: Easing.OutCubic }
+        }
+        Timer {
+            id: previewShow
+            interval: 550
+            onTriggered: {
+                const t = preview.pending;
+                if (t && t.hovered && t.previewAllowed) preview.showFor(t);
+            }
+        }
+        Timer {
+            id: previewHide
+            interval: 280
+            onTriggered: {
+                // nicht schließen, solange die Maus auf der Schaltfläche, im Popup
+                // oder schon auf der nächsten Schaltfläche ist
+                if (!preview.visible || previewContent.hovered) return;
+                if (preview.task && preview.task.hovered) return;
+                if (preview.pending && preview.pending.hovered && preview.pending !== preview.task) return;
+                preview.hide();
             }
         }
 
@@ -204,6 +350,8 @@ PlasmoidItem {
             radius: thickness / 2
             color: Kirigami.Theme.focusColor
             visible: grow > 0.01
+            opacity: target && target.showProgress ? 0 : 1
+            Behavior on opacity { NumberAnimation { duration: root.animDuration } }
 
             // Ziel, dessen Icon noch einfliegt: Pille erst nach der Landung zeigen
             property Item waitFor: null

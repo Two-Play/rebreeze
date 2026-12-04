@@ -41,7 +41,7 @@ STYLE = """[Style]
 FrameCornerRadius=FCR_Custom
 FrameCustomCornerRadius=5
 ButtonGradient=false
-MenuOpacity=82
+MenuOpacity=72
 ViewDrawFocusIndicator=true
 MenuItemDrawStrongFocus=true
 """

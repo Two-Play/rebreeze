@@ -175,6 +175,11 @@ kpackagetool6 --type KWin/Effect --upgrade kwin/anthrazit-osd >/dev/null 2>&1 \
     || kpackagetool6 --type KWin/Effect --install kwin/anthrazit-osd >/dev/null
 kwriteconfig6 --file kwinrc --group Plugins --key anthrazit-osdEnabled --type bool true
 dbus-send --session --type=method_call --dest=org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect string:anthrazit-osd 2>/dev/null || true
+# Kontextmenüs gleiten weich auf (statt nur einzublenden)
+kpackagetool6 --type KWin/Effect --upgrade kwin/anthrazit-menus >/dev/null 2>&1 \
+    || kpackagetool6 --type KWin/Effect --install kwin/anthrazit-menus >/dev/null
+kwriteconfig6 --file kwinrc --group Plugins --key anthrazit-menusEnabled --type bool true
+dbus-send --session --type=method_call --dest=org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect string:anthrazit-menus 2>/dev/null || true
 echo "• KWin-Effekt „Anthrazit OSD“ aktiv"
 
 # --- Eigene Bildschirmanzeige (animierter Lautstärkebalken) --------------------

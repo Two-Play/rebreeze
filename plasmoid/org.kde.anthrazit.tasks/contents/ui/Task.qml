@@ -10,7 +10,7 @@ import org.kde.plasma.extras as PlasmaExtras
 import org.kde.kirigami as Kirigami
 import org.kde.taskmanager as TaskManager
 
-PlasmaCore.ToolTipArea {
+Item {
     id: task
 
     required property int index
@@ -21,6 +21,8 @@ PlasmaCore.ToolTipArea {
     property bool vertical: false
     property int animDuration: 260
     property real iconScale: 0.62
+    property var kde: null          // KdeBackend.qml (Fortschritt, Zähler, Sprunglisten) oder null
+    property var media: null        // MediaBackend.qml oder null
 
     signal becameActive(Item item)
     signal becameInactive(Item item)
@@ -32,6 +34,7 @@ PlasmaCore.ToolTipArea {
     readonly property bool isGroup: model.IsGroupParent === true
     readonly property bool isMinimized: model.IsMinimized === true
     readonly property bool demandsAttention: model.IsDemandingAttention === true
+                                             || (smart !== null && smart.urgent === true)
     readonly property bool hovered: mouseArea.containsMouse
     readonly property var modelIndex: tasksModel.makeModelIndex(index)
 
@@ -165,16 +168,62 @@ PlasmaCore.ToolTipArea {
         ScriptAction { script: task.ListView.delayRemove = false }
     }
 
-    // --- Tooltip -----------------------------------------------------------
-    mainText: model.AppName || model.display || ""
-    subText: {
-        if (isGroup) return i18np("%1 Fenster", "%1 Fenster", model.ChildCount);
-        if (isWindow && model.display !== model.AppName) return model.display;
-        if (isStartup) return i18n("Wird gestartet …");
-        return "";
+    // --- Vorschau ------------------------------------------------------------
+    // Die Vorschau ist ein gemeinsames Popup in main.qml (mit Abstand zur
+    // Leiste wie die Lautstärke). Die Schaltfläche meldet nur, ob die Vorschau
+    // gerade erlaubt ist.
+    readonly property bool previewAllowed: !menuOpen && !mouseArea.dragging && !mouseArea.pressed && !previewBlocked
+    // Nach einem Klick keine Vorschau mehr, bis die Maus die Schaltfläche
+    // wirklich verlassen hat. Sonst tauchte sie manchmal auf, obwohl man schon
+    // im Fenster war: Öffnet sich ein Fenster unter dem Zeiger, erfährt die
+    // Leiste nicht immer, dass die Maus weg ist.
+    property bool previewBlocked: false
+    onHoveredChanged: if (!hovered) previewBlocked = false
+    signal hideRequested()
+
+    // --- Fortschritt und Zähler (über KDEs SmartLauncher) -------------------
+    property QtObject smart: null
+    function updateSmart() {
+        if (smart) {
+            smart.destroy();
+            smart = null;
+        }
+        if (kde && launcherUrl.toString() !== "") {
+            smart = kde.smartLauncher(launcherUrl, task);
+        }
     }
-    location: Plasmoid.location
-    active: !contextMenu.opened
+    onKdeChanged: updateSmart()
+    onLauncherUrlChanged: updateSmart()
+    readonly property bool showProgress: smart !== null && smart.progressVisible === true
+    readonly property real progress: smart !== null ? Math.max(0, Math.min(100, smart.progress)) / 100 : 0
+    readonly property int badgeCount: smart !== null && smart.countVisible === true ? smart.count : 0
+
+    // --- Stapel hinter dem Hintergrund (mehrere Fenster, wie bei Windows 11) --
+    // Rechts (bzw. unten bei senkrechter Leiste) schaut ein schmaler Rand einer
+    // zweiten Fläche hervor – nur dieser Rand wird gezeichnet, damit sich die
+    // halbdurchsichtigen Flächen nicht überlagern.
+    Item {
+        id: stackEdge
+        readonly property real gap: 1
+        readonly property real thickness: 2.5
+        readonly property real inset: 4
+        visible: task.isGroup
+        opacity: background.opacity * 0.75
+        x: task.vertical ? background.x + inset : background.x + background.width + gap
+        y: task.vertical ? background.y + background.height + gap : background.y + inset
+        width: task.vertical ? background.width - inset * 2 : thickness
+        height: task.vertical ? thickness : background.height - inset * 2
+        clip: true
+        Rectangle {
+            x: task.vertical ? 0 : -(width - stackEdge.thickness)
+            y: task.vertical ? -(height - stackEdge.thickness) : 0
+            width: task.vertical ? parent.width : 20
+            height: task.vertical ? 20 : parent.height
+            radius: 5
+            color: background.color
+        }
+        Behavior on opacity { NumberAnimation { duration: task.animDuration * 0.6; easing.type: Easing.OutCubic } }
+    }
 
     // --- Hintergrund (Hover / aktiv / Aufmerksamkeit) ---------------------
     Rectangle {
@@ -233,9 +282,83 @@ PlasmaCore.ToolTipArea {
         height: task.vertical ? length : 3
         radius: 1.5
         color: Kirigami.Theme.textColor
-        opacity: (task.isWindow && !task.isActive) ? (task.isMinimized ? 0.28 : 0.5) : 0
+        opacity: (task.isWindow && !task.isActive && !task.showProgress) ? (task.isMinimized ? 0.28 : 0.5) : 0
         Behavior on opacity { NumberAnimation { duration: task.animDuration * 0.6 } }
         Behavior on width { NumberAnimation { duration: task.animDuration; easing.type: Easing.OutCubic } }
+    }
+
+    // --- Fortschritt: Leiste unter dem Symbol (statt der Pille) --------------
+    // Installation, Download, Kopieren … Die Spur ist dezent, die Füllung in
+    // Akzentfarbe gleitet weich nach.
+    Item {
+        id: progressBar
+        readonly property real length: task.width * 0.56
+        x: task.vertical ? 2 : (task.width - length) / 2
+        y: task.vertical ? (task.height - length) / 2 : task.height - height - 4
+        width: task.vertical ? 3 : length
+        height: task.vertical ? length : 3
+        opacity: task.showProgress ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: task.animDuration } }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 1.5
+            color: Kirigami.Theme.textColor
+            opacity: 0.18
+        }
+        Rectangle {
+            id: progressFill
+            property real amount: task.progress
+            Behavior on amount { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            x: 0
+            y: task.vertical ? parent.height * (1 - amount) : 0
+            width: task.vertical ? parent.width : Math.max(height, parent.width * amount)
+            height: task.vertical ? Math.max(width, parent.height * amount) : parent.height
+            radius: 1.5
+            color: task.demandsAttention ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.focusColor
+        }
+    }
+
+    // --- Zähler (ungelesene Nachrichten, Mails …) -----------------------------
+    Rectangle {
+        id: badge
+        readonly property string label: task.badgeCount > 99 ? "99+" : String(task.badgeCount)
+        height: Math.round(Math.max(14, task.height * 0.34))
+        width: Math.max(height, badgeText.implicitWidth + height * 0.5)
+        radius: height / 2
+        x: Math.min(task.width - width - 1, icon.x + icon.width - width * 0.55)
+        y: Math.max(1, icon.y - height * 0.3)
+        color: Kirigami.Theme.focusColor
+        border.width: 1.5
+        border.color: Qt.rgba(0, 0, 0, 0.35)
+        scale: task.badgeCount > 0 ? 1 : 0
+        visible: scale > 0.01
+        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack; easing.overshoot: 2 } }
+
+        Text {
+            id: badgeText
+            anchors.centerIn: parent
+            text: badge.label
+            color: Kirigami.Theme.backgroundColor
+            font.pixelSize: Math.round(badge.height * 0.68)
+            font.weight: Font.Bold
+        }
+
+        // kurzes Aufhüpfen, wenn die Zahl steigt
+        property int lastCount: 0
+        Connections {
+            target: task
+            function onBadgeCountChanged() {
+                if (task.badgeCount > badge.lastCount && badge.lastCount > 0) bump.restart();
+                badge.lastCount = task.badgeCount;
+            }
+        }
+        SequentialAnimation {
+            id: bump
+            NumberAnimation { target: badge; property: "scale"; to: 1.25; duration: 110; easing.type: Easing.OutCubic }
+            NumberAnimation { target: badge; property: "scale"; to: 1.0; duration: 220; easing.type: Easing.OutBack }
+        }
     }
 
     // --- Startanimation: kleine Pille fliegt hin und her -------------------
@@ -331,6 +454,7 @@ PlasmaCore.ToolTipArea {
         property bool dragging: false
 
         onPressed: mouse => {
+            task.previewBlocked = true;
             pressPos = Qt.point(mouse.x, mouse.y);
             dragging = false;
         }
@@ -349,8 +473,12 @@ PlasmaCore.ToolTipArea {
         onReleased: {
             if (dragging) {
                 tasksModel.syncLaunchers();   // neue Reihenfolge der angehefteten Apps speichern
+                // „dragging“ erst nach dem (verworfenen) Klick zurücksetzen. Ohne das
+                // blieb es nach einem Ziehen hängen, und die Vorschau kam nie wieder.
+                Qt.callLater(() => mouseArea.dragging = false);
             }
         }
+        onCanceled: dragging = false
 
         // Doppelklick wie Einzelklick behandeln (der zweite Klick wird verworfen)
         onDoubleClicked: {}
@@ -365,8 +493,49 @@ PlasmaCore.ToolTipArea {
             } else if (mouse.button === Qt.MiddleButton) {
                 tasksModel.requestNewInstance(task.modelIndex);
             } else if (mouse.button === Qt.RightButton) {
-                contextMenu.openRelative();
+                task.openContextMenu();
             }
+        }
+
+        // Mausrad: zwischen den Fenstern der App wechseln (bei einem Fenster: holen)
+        property int wheelDelta: 0
+        onWheel: wheel => {
+            wheelDelta += wheel.angleDelta.y || -wheel.angleDelta.x;
+            const steps = Math.trunc(wheelDelta / 120);
+            if (steps === 0) return;
+            wheelDelta -= steps * 120;
+            if (task.isGroup) {
+                task.cycleGroup(steps > 0 ? -1 : 1);
+            } else if (task.isWindow && !task.isActive) {
+                tasksModel.requestActivate(task.modelIndex);
+            }
+        }
+    }
+
+    // --- Datei auf die Schaltfläche ziehen ----------------------------------
+    // Kurz darüber halten holt das Fenster nach vorn (dort ablegen);
+    // auf einer angehefteten, nicht laufenden App öffnet Loslassen die Datei damit.
+    DropArea {
+        anchors.fill: parent
+        onEntered: drag => {
+            if (task.isWindow) dragActivate.restart();
+            drag.accept(Qt.CopyAction);
+        }
+        onExited: dragActivate.stop()
+        onDropped: drop => {
+            dragActivate.stop();
+            if (drop.hasUrls && task.isLauncher) {
+                tasksModel.requestOpenUrls(task.modelIndex, drop.urls);
+                drop.accept(Qt.CopyAction);
+            }
+        }
+    }
+    Timer {
+        id: dragActivate
+        interval: 500
+        onTriggered: {
+            if (task.isGroup) task.cycleGroup(0);
+            else tasksModel.requestActivate(task.modelIndex);
         }
     }
 
@@ -390,8 +559,10 @@ PlasmaCore.ToolTipArea {
         }
     }
 
-    // Gruppe: nächstes Fenster aktivieren; ist keins aktiv, das zuletzt benutzte
-    function cycleGroup() {
+    // Gruppe: nächstes (step 1) / voriges (-1) Fenster aktivieren; ist keins
+    // aktiv – oder step 0 –, das zuletzt benutzte
+    function cycleGroup(step) {
+        if (step === undefined) step = 1;
         const count = model.ChildCount;
         let activeChild = -1;
         let recent = 0;
@@ -405,7 +576,7 @@ PlasmaCore.ToolTipArea {
             const t = last ? new Date(last).getTime() : 0;
             if (t > recentTime) { recentTime = t; recent = i; }
         }
-        const next = activeChild >= 0 ? (activeChild + 1) % count : recent;
+        const next = activeChild >= 0 && step !== 0 ? (activeChild + step + count) % count : recent;
         tasksModel.requestActivate(tasksModel.makeModelIndex(index, next));
     }
 
@@ -424,53 +595,20 @@ PlasmaCore.ToolTipArea {
     readonly property url launcherUrl: model.LauncherUrlWithoutIcon || ""
     readonly property bool pinned: launcherUrl.toString() !== "" && tasksModel.launcherPosition(launcherUrl) !== -1
 
-    PlasmaExtras.Menu {
-        id: contextMenu
-        readonly property bool opened: status === PlasmaExtras.Menu.Open
-        visualParent: task
-        placement: {
-            switch (Plasmoid.location) {
-            case PlasmaCore.Types.TopEdge: return PlasmaExtras.Menu.BottomPosedLeftAlignedPopup;
-            case PlasmaCore.Types.LeftEdge: return PlasmaExtras.Menu.RightPosedTopAlignedPopup;
-            case PlasmaCore.Types.RightEdge: return PlasmaExtras.Menu.LeftPosedTopAlignedPopup;
-            default: return PlasmaExtras.Menu.TopPosedLeftAlignedPopup;
-            }
-        }
-
-        PlasmaExtras.MenuItem {
-            text: i18n("Neues Fenster")
-            icon: "window-new"
-            visible: model.CanLaunchNewInstance === true && !task.isLauncher
-            onClicked: tasksModel.requestNewInstance(task.modelIndex)
-        }
-        PlasmaExtras.MenuItem {
-            text: task.pinned ? i18n("Von der Taskleiste lösen") : i18n("An die Taskleiste anheften")
-            icon: task.pinned ? "window-unpin" : "window-pin"
-            visible: task.launcherUrl.toString() !== ""
-            onClicked: task.pinned ? tasksModel.requestRemoveLauncher(task.launcherUrl)
-                                   : tasksModel.requestAddLauncher(task.launcherUrl)
-        }
-        PlasmaExtras.MenuItem {
-            separator: true
-            visible: task.isWindow
-        }
-        PlasmaExtras.MenuItem {
-            text: task.isMinimized ? i18n("Wiederherstellen") : i18n("Minimieren")
-            icon: task.isMinimized ? "window-restore" : "window-minimize"
-            visible: task.isWindow && !task.isGroup && model.IsMinimizable === true
-            onClicked: tasksModel.requestToggleMinimized(task.modelIndex)
-        }
-        PlasmaExtras.MenuItem {
-            text: model.IsMaximized ? i18n("Maximierung aufheben") : i18n("Maximieren")
-            icon: model.IsMaximized ? "window-restore" : "window-maximize"
-            visible: task.isWindow && !task.isGroup && model.IsMaximizable === true
-            onClicked: tasksModel.requestToggleMaximized(task.modelIndex)
-        }
-        PlasmaExtras.MenuItem {
-            text: task.isGroup ? i18n("Alle schließen") : i18n("Schließen")
-            icon: "window-close"
-            visible: task.isWindow
-            onClicked: tasksModel.requestClose(task.modelIndex)
-        }
+    property bool menuOpen: false
+    function openContextMenu() {
+        task.hideRequested();
+        const menu = contextMenuComponent.createObject(task, {
+            task: task, tasksModel: tasksModel, modelIndex: modelIndex, kde: kde
+        });
+        menuOpen = true;
+        menu.statusChanged.connect(() => {
+            if (menu.status === PlasmaExtras.Menu.Closed) task.menuOpen = false;
+        });
+        menu.show();
+    }
+    Component {
+        id: contextMenuComponent
+        ContextMenu {}
     }
 }
