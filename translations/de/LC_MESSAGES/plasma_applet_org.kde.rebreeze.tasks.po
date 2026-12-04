@@ -1,0 +1,64 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: ReBreeze Taskbar\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Places"
+msgstr "Orte"
+
+msgid "Recently Used"
+msgstr "Zuletzt verwendet"
+
+msgid "New Window"
+msgstr "Neues Fenster"
+
+msgid "Launch"
+msgstr "Starten"
+
+msgid "Unpin from Taskbar"
+msgstr "Von der Taskleiste lösen"
+
+msgid "Pin to Taskbar"
+msgstr "An Taskleiste anheften"
+
+msgid "More"
+msgstr "Mehr"
+
+msgid "Move"
+msgstr "Verschieben"
+
+msgid "Resize"
+msgstr "Größe ändern"
+
+msgid "Keep Above Others"
+msgstr "Immer im Vordergrund"
+
+msgid "Fullscreen"
+msgstr "Vollbild"
+
+msgid "On All Desktops"
+msgstr "Auf allen Desktops"
+
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+msgid "Minimize"
+msgstr "Minimieren"
+
+msgid "Restore Size"
+msgstr "Größe wiederherstellen"
+
+msgid "Maximize"
+msgstr "Maximieren"
+
+msgid "Close All Windows"
+msgstr "Alle Fenster schließen"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Starting …"
+msgstr "Wird gestartet …"

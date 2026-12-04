@@ -1,7 +1,7 @@
 /*
-    Hintergrund: entweder ein weichgezeichnetes, abgedunkeltes Bild oder ein
-    erzeugter anthrazitfarbener Verlauf mit langsam wanderndem Farbschimmer
-    (drei weiche Lichtflecken in Akzentfarbe, kaum merklich in Bewegung).
+    Background: either a blurred, darkened image or a generated anthracite gradient
+    with a slowly drifting colour sheen
+    (three soft light spots in the accent colour, barely perceptibly moving).
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -27,7 +27,7 @@ Item {
         }
     }
 
-    // ---- Farbschimmer ------------------------------------------------------
+    // ---- Colour sheen ------------------------------------------------------
     Item {
         id: glow
         anchors.fill: parent
@@ -59,7 +59,7 @@ Item {
             }
         }
 
-        // Wanderung: jeder Fleck pendelt sehr langsam auf seiner eigenen Bahn
+        // Drift: each spot slowly sways along its own path
         property real t: 0
         NumberAnimation on t { from: 0; to: Math.PI * 2; duration: 90000; loops: Animation.Infinite }
 
@@ -86,10 +86,10 @@ Item {
         }
     }
 
-    // ---- Bild ---------------------------------------------------------------
-    // Starker, weicher Blur wie bei macOS/Windows: das Bild wird klein
-    // geladen (die Details braucht es ohnehin nicht), dann großflächig
-    // weichgezeichnet und etwas kräftiger in den Farben.
+    // ---- Image ---------------------------------------------------------------
+    // Strong, soft blur as on macOS/Windows: the image is loaded small
+    // (the details are not needed anyway), then blurred over a large area
+    // and slightly more saturated.
     Image {
         id: picture
         anchors.fill: parent
@@ -118,7 +118,7 @@ Item {
         opacity: bg.dim
     }
 
-    // leichte Vignette, hält die Ränder ruhig
+    // subtle vignette, keeps the edges calm
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer

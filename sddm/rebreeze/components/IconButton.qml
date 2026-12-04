@@ -1,6 +1,6 @@
 /*
-    Runde Symbol-Schaltfläche mit Hover-Fläche und optionaler Beschriftung,
-    die beim Hover darunter bzw. darüber einblendet.
+    Round icon button with a hover area and an optional label,
+    which fades in below or above on hover.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */

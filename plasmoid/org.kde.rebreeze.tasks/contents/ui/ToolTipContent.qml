@@ -1,9 +1,9 @@
 /*
-    Inhalt der Vorschau (Popup über der Taskleiste, siehe main.qml):
-    laufende App: Live-Vorschau jedes Fensters (über PipeWire, wie bei KDE),
-    Klick auf eine Vorschau holt das Fenster nach vorn, × schließt es. Spielt
-    die App Medien ab, stehen darunter Titel und Steuerung. Nicht laufende
-    Apps: nur der Name. Die Vorschauen laufen nur, solange das Popup offen ist.
+    Content of the preview (popup above the taskbar, see main.qml):
+    running app: live preview of each window (via PipeWire, as in KDE),
+    clicking a preview brings the window to the front, × closes it. If the
+    app is playing media, title and controls are shown below. Non-running
+    apps: name only. The previews only run while the popup is open.
 
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
@@ -20,23 +20,23 @@ Item {
 
     property Item task: null
     property var tasksModel: null
-    property var media: null        // MediaBackend.qml oder null
+    property var media: null        // MediaBackend.qml or null
     property bool open: false
-    // Fenster ausgewählt: Popup darf sich schließen
+    // window selected: popup may close
     signal done()
-    // wird bei jedem Öffnen hochgezählt, damit Titel/Fensterliste frisch sind
+    // incremented on every open, so the title/window list is fresh
     property int revision: 0
 
     readonly property bool isWindow: !!task && task.isWindow
     readonly property int windowCount: !isWindow ? 0 : (task.isGroup ? (task.model.ChildCount || 0) : 1)
-    // Maus über dem Popup (dann bleibt es offen)
+    // mouse over the popup (then it stays open)
     readonly property bool hovered: hover.hovered
     HoverHandler { id: hover }
     readonly property int pad: Kirigami.Units.smallSpacing * 2
     readonly property real cardWidth: Kirigami.Units.gridUnit * 13
     readonly property real thumbHeight: Math.round(cardWidth * 9 / 16)
-    // Player nur beim Öffnen suchen (die Suche geht die Player-Liste durch
-    // und darf deshalb nicht in einer Bindung stehen)
+    // only look up the player when opening (the lookup walks the player list
+    // and therefore must not be in a binding)
     property var player: null
     function refresh() {
         revision++;
@@ -57,7 +57,7 @@ Item {
         y: tip.pad
         spacing: Kirigami.Units.smallSpacing * 2
 
-        // nicht laufende App (angeheftet / startet): nur Name und Hinweis
+        // not running app (pinned / starting): name and hint only
         ColumnLayout {
             visible: !tip.isWindow
             spacing: 0
@@ -66,7 +66,7 @@ Item {
                 font.weight: Font.DemiBold
             }
             PlasmaComponents.Label {
-                text: tip.task && tip.task.isStartup ? i18n("Wird gestartet …")
+                text: tip.task && tip.task.isStartup ? i18n("Starting …")
                     : (tip.task && tip.task.model.GenericName ? tip.task.model.GenericName : "")
                 visible: text !== ""
                 opacity: 0.7
@@ -78,8 +78,8 @@ Item {
             visible: tip.isWindow
             spacing: Kirigami.Units.smallSpacing * 2
             Repeater {
-                // Karten immer anlegen (damit der Tooltip gleich die richtige
-                // Größe hat); nur der Bildstrom läuft erst, wenn er offen ist
+                // always create the cards (so the tooltip has the right size right away);
+                // only the image stream runs once it is open
                 model: tip.windowCount
                 delegate: windowCard
             }
@@ -118,7 +118,7 @@ Item {
             implicitWidth: tip.cardWidth
             implicitHeight: header.height + Kirigami.Units.smallSpacing + tip.thumbHeight
 
-            // Hover-Fläche wie in der Taskleiste
+            // hover area like in the taskbar
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: -Kirigami.Units.smallSpacing
@@ -179,7 +179,7 @@ Item {
                 border.color: Qt.rgba(1, 1, 1, 0.06)
                 clip: true
 
-                // ohne Vorschau (oder solange sie lädt): großes App-Symbol
+                // without preview (or while it loads): large app icon
                 Kirigami.Icon {
                     anchors.centerIn: parent
                     width: Kirigami.Units.iconSizes.large
@@ -197,8 +197,8 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 1
                     nodeId: request.nodeId
-                    // nicht an „ready“ koppeln: bereit wird sie erst, wenn sie
-                    // schon gezeichnet wird (bis dahin ist sie durchsichtig)
+                    // don't tie to 'ready': it becomes ready only once it is drawn
+                    // (until then it is transparent)
                 }
             }
         }

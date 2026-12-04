@@ -1,6 +1,6 @@
 /*
-    Rundes Benutzerbild. Ohne Bild: Initialen auf getönter Fläche.
-    Optionaler Akzentring, der beim Tippen leise pulsiert.
+    Round user picture. Without a picture: initials on a tinted surface.
+    Optional accent ring that softly pulses while typing.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -14,12 +14,12 @@ Item {
     property string name
     property color accent: "#8fb4ff"
     property string fontFamily: "Inter"
-    property real ring: 0          // 0 = kein Ring, 1 = voller Ring
-    property real pulse: 0         // kurzes Aufleuchten (z. B. bei Tastendruck)
+    property real ring: 0          // 0 = no ring, 1 = full ring
+    property real pulse: 0         // brief flash (e.g. on key press)
 
     readonly property bool hasImage: source !== "" && img.status === Image.Ready
 
-    // Leuchten hinter dem Bild
+    // Glow behind the picture
     Rectangle {
         anchors.centerIn: parent
         width: parent.width + 18 + 10 * avatar.pulse

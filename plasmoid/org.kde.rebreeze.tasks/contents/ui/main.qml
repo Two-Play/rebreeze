@@ -1,15 +1,15 @@
 /*
-    ReBreeze-Taskleiste
+    ReBreeze Taskbar
 
-    Eigene Taskleiste auf Basis von KDEs Task-Modell (org.kde.taskmanager).
-    Alle Indikatoren sind in QML gezeichnet und animiert:
-      - eine einzige Aktiv-Pille gleitet beim Fensterwechsel zur neuen App,
-        die vordere Kante schneller als die hintere (dehnt sich wie bei Windows 11)
-      - während eine App startet, fliegt eine kleine Pille unter ihr hin und her
-      - neue/geschlossene Apps blenden weich ein/aus, die übrigen rücken nach
-      - Fortschritt (Installation, Download …) als Leiste, Zähler als Badge
-      - Tooltip mit Live-Vorschau der Fenster und Mediensteuerung
-      - Rechtsklick: Sprungliste, Orte, zuletzt verwendet, Fensterbefehle
+    Own taskbar based on KDE's task model (org.kde.taskmanager).
+    All indicators are drawn and animated in QML:
+      - a single active pill slides to the new app when the window changes,
+        the leading edge faster than the trailing one (stretches like in Windows 11)
+      - while an app is starting, a small pill flies back and forth beneath it
+      - new/closed apps fade in/out softly, the others move up
+      - progress (installation, download …) as a bar, counters as a badge
+      - tooltip with live preview of the windows and media controls
+      - right-click: jump list, places, recently used, window commands
 
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
@@ -25,7 +25,7 @@ PlasmoidItem {
     id: root
 
     readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
-    // Kantenlänge einer Schaltfläche = Panel-Dicke
+    // Edge length of a button = panel thickness
     readonly property real cellSize: vertical ? width : height
     readonly property int animDuration: Plasmoid.configuration.animationDuration
 
@@ -33,9 +33,9 @@ PlasmoidItem {
     Plasmoid.constraintHints: Plasmoid.CanFillArea
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
 
-    // KDEs Taskleisten-Bibliothek: erst laden (LoadKdeTasks), danach sind
-    // SmartLauncher und Sprunglisten nutzbar (KdeBackend). Fehlt etwas davon,
-    // bleiben die Loader leer und die Taskleiste läuft ohne diese Extras.
+    // KDE's taskbar library: load it first (LoadKdeTasks), then SmartLauncher and
+    // jump lists are usable (KdeBackend). If any of this is missing, the loaders
+    // stay empty and the taskbar runs without these extras.
     Loader { id: kdeTasksLoader; source: "LoadKdeTasks.qml"; visible: false }
     Loader {
         id: kdeBackendLoader
@@ -47,10 +47,10 @@ PlasmoidItem {
     readonly property var kde: kdeBackendLoader.status === Loader.Ready ? kdeBackendLoader.item : null
     Loader { id: mediaLoader; source: "MediaBackend.qml"; visible: false }
     readonly property var media: mediaLoader.status === Loader.Ready ? mediaLoader.item : null
-    // KDE-Jobs: angehaltene und fehlgeschlagene Vorgänge (orange / rot)
+    // KDE jobs: paused and failed operations (orange / red)
     Loader { id: jobsLoader; source: "JobsBackend.qml"; visible: false }
     readonly property var jobs: jobsLoader.status === Loader.Ready ? jobsLoader.item : null
-    // Startmenü-Knopf bekommt dieselbe Hover-Fläche wie die App-Symbole
+    // Start menu button gets the same hover area as the app icons
     LauncherHover { from: root; animDuration: root.animDuration }
 
     TaskManager.VirtualDesktopInfo { id: virtualDesktopInfo }
@@ -66,7 +66,7 @@ PlasmoidItem {
         filterByVirtualDesktop: true
         filterByActivity: true
         filterByScreen: false
-        // nicht true: minimierte Fenster gelten als „hidden“ und würden samt Icon verschwinden
+        // not true: minimized windows count as "hidden" and would disappear along with their icon
         filterHidden: false
 
         groupMode: TaskManager.TasksModel.GroupApplications
@@ -90,9 +90,8 @@ PlasmoidItem {
 
         Layout.fillWidth: root.vertical
         Layout.fillHeight: !root.vertical
-        // Anzahl der Plätze, weich nachgeführt. Beim Öffnen wächst die Leiste sofort
-        // (die anderen Apps rücken zur Seite), beim Schließen erst, nachdem die
-        // Schaltfläche ausgeflogen ist.
+        // Number of slots, softly adjusted. When opening, the bar grows immediately
+        // (the other apps move aside); when closing, only after the button has flown out.
         property real slots: 0
         property bool growing: true
         Behavior on slots {
@@ -111,9 +110,8 @@ PlasmoidItem {
         }
         Component.onCompleted: slots = taskList.count
 
-        // Sicherheitsnetz: falls ein Wechsel kein Signal geliefert hat (z. B. wenn
-        // ein Splash-Fenster durch das Hauptfenster ersetzt wird), die aktive
-        // Schaltfläche direkt suchen.
+        // Safety net: if a switch delivered no signal (e.g. when a splash window is
+        // replaced by the main window), look up the active button directly.
         function resyncActive() {
             if (activeItem && activeItem.isActive && activeItem.index >= 0) return;
             const items = taskList.contentItem.children;
@@ -139,7 +137,7 @@ PlasmoidItem {
         Layout.preferredHeight: Layout.minimumHeight
         Layout.maximumHeight: root.vertical ? Layout.minimumHeight : Infinity
 
-        // Die Schaltfläche der aktiven App (oder null)
+        // The button of the active app (or null)
         property Item activeItem: null
 
         ListView {
@@ -148,9 +146,9 @@ PlasmoidItem {
             orientation: root.vertical ? ListView.Vertical : ListView.Horizontal
             interactive: false
 
-            // Erst nach dem Aufbau beim Plasma-Start einfliegen lassen
+            // Only let them fly in after the build-up at Plasma start
             property bool ready: false
-            // Kürzlich verschwundene Lade-Einträge {time, keys} (siehe Task.qml)
+            // Recently vanished startup entries {time, keys} (see Task.qml)
             property var recentStartups: []
             Timer { interval: 1500; running: true; onTriggered: taskList.ready = true }
             spacing: 0
@@ -169,7 +167,7 @@ PlasmoidItem {
                 media: root.media
                 jobs: root.jobs
                 onHoveredChanged: preview.taskHover(delegateTask)
-                // nach Klick/Menü/Ziehen erst wieder beim nächsten Überfahren (wie Windows 11)
+                // after a click/menu/drag, only again on the next hover (like Windows 11)
                 onPreviewAllowedChanged: if (!previewAllowed) preview.hideFor(delegateTask)
                 onHideRequested: preview.hideFor(delegateTask)
                 onBecameActive: item => content.activeItem = item
@@ -178,18 +176,18 @@ PlasmoidItem {
                 }
             }
 
-            // Ein- und Ausflug steuert Task.qml (flyIn/flyOut).
-            // Übrige Apps rücken weich zur Seite bzw. nach.
+            // Entry and exit are controlled by Task.qml (flyIn/flyOut).
+            // The other apps move softly aside or up.
             displaced: Transition {
                 NumberAnimation { properties: "x,y"; duration: root.animDuration; easing.type: Easing.OutCubic }
             }
         }
 
-        // ---- Vorschau-Popup --------------------------------------------------
-        // Ein gemeinsames Popup für alle Schaltflächen, mit Abstand zur Leiste
-        // wie die Lautstärke. Erscheint nach kurzem Verweilen; ist es schon
-        // offen, wechselt es beim Überfahren sofort zur nächsten App. Bleibt
-        // offen, solange die Maus auf der Schaltfläche oder im Popup ist.
+        // ---- Preview popup --------------------------------------------------
+        // One shared popup for all buttons, spaced from the bar like the volume
+        // popup. Appears after a short hover; if it is already open, it switches
+        // immediately to the next app on hover. Stays open as long as the mouse
+        // is on the button or in the popup.
         PlasmaCore.Dialog {
             id: preview
             type: PlasmaCore.Dialog.Tooltip
@@ -201,10 +199,9 @@ PlasmoidItem {
 
             property Item task: null
             property Item pending: null
-            // Bezugspunkt ist nicht die Schaltfläche selbst, sondern ein
-            // unsichtbarer Punkt etwas außerhalb der Leiste: so schwebt das Popup
-            // weiter weg. Er gleitet beim Wechsel zur nächsten App hinüber, das
-            // Popup folgt ihm.
+            // The reference point is not the button itself, but an invisible point
+            // somewhat outside the bar: so the popup floats further away. It glides
+            // over when switching to the next app, and the popup follows it.
             visualParent: previewAnchor
             onTaskChanged: if (!task && visible) hide()
 
@@ -213,7 +210,7 @@ PlasmoidItem {
                 task: preview.task
                 tasksModel: tasksModelObject
                 media: root.media
-                // Größe weich nachführen (andere App, andere Fensterzahl)
+                // softly adjust the size (other app, other window count)
                 width: implicitWidth
                 height: implicitHeight
                 Behavior on width { enabled: preview.visible; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
@@ -243,7 +240,7 @@ PlasmoidItem {
                 previewContent.open = true;
                 previewContent.refresh();
                 if (switching) {
-                    // Inhalt kurz überblenden, während das Popup hinübergleitet
+                    // briefly fade out the content while the popup glides over
                     switchFade.restart();
                 } else {
                     previewAnchor.jump();
@@ -261,7 +258,7 @@ PlasmoidItem {
                 if (task === t) hide();
             }
         }
-        // unsichtbarer Bezugspunkt für das Popup (siehe oben)
+        // invisible reference point for the popup (see above)
         Item {
             id: previewAnchor
             readonly property real gap: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
@@ -274,7 +271,7 @@ PlasmoidItem {
             y: root.vertical ? along : (Plasmoid.location === PlasmaCore.Types.TopEdge ? content.height + gap : -gap)
             Behavior on x { enabled: previewAnchor.glide && !root.vertical; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
             Behavior on y { enabled: previewAnchor.glide && root.vertical; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-            // beim ersten Öffnen ohne Gleiten an die Stelle springen
+            // on first opening, jump to the position without gliding
             function jump() {
                 glide = false;
                 Qt.callLater(() => previewAnchor.glide = true);
@@ -297,8 +294,8 @@ PlasmoidItem {
             id: previewHide
             interval: 280
             onTriggered: {
-                // nicht schließen, solange die Maus auf der Schaltfläche, im Popup
-                // oder schon auf der nächsten Schaltfläche ist
+                // don't close while the mouse is on the button, in the popup
+                // or already on the next button
                 if (!preview.visible || previewContent.hovered) return;
                 if (preview.task && preview.task.hovered) return;
                 if (preview.pending && preview.pending.hovered && preview.pending !== preview.task) return;
@@ -306,11 +303,11 @@ PlasmoidItem {
             }
         }
 
-        // ---- Aktiv-Pille ----------------------------------------------------
-        // Wechsel zur direkt benachbarten App: die Pille gleitet hinüber, die
-        // Kante in Bewegungsrichtung läuft schneller, die hintere zieht nach.
-        // Weiter entfernte App: an der alten Stelle zur Mitte zusammenschrumpfen,
-        // an der neuen aus der Mitte in die Breite wachsen.
+        // ---- Active pill ----------------------------------------------------
+        // Switch to the directly adjacent app: the pill glides over, the edge in
+        // the direction of movement runs faster, the trailing one follows.
+        // A more distant app: shrink to the center at the old position, grow out
+        // of the center to full width at the new one.
         Rectangle {
             id: activePill
 
@@ -319,11 +316,11 @@ PlasmoidItem {
             property bool movingForward: true
 
             readonly property real pillLength: root.cellSize * 0.34
-            // 0 = zu einem Punkt geschrumpft, 1 = volle Länge
+            // 0 = shrunk to a point, 1 = full length
             property real grow: 0
             readonly property real thickness: 3
-            // Wird die Ziel-App geschlossen, ist target sofort null: dann an der
-            // letzten Stelle bleiben und dort schrumpfen statt an den Rand zu springen.
+            // If the target app is closed, target is immediately null: then stay at
+            // the last position and shrink there instead of jumping to the edge.
             property real lastCenter: 0
             readonly property real targetCenter: target
                 ? (root.vertical ? target.y + target.height / 2 - taskList.contentY
@@ -359,7 +356,7 @@ PlasmoidItem {
             opacity: target && target.showProgress ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: root.animDuration } }
 
-            // Ziel, dessen Icon noch einfliegt: Pille erst nach der Landung zeigen
+            // Target whose icon is still flying in: show the pill only after landing
             property Item waitFor: null
             Connections {
                 target: activePill.waitFor
@@ -376,7 +373,7 @@ PlasmoidItem {
                 hideTimer.stop();
                 waitFor = null;
                 if (item && item.landing) {
-                    // alte Pille schon einmal einziehen, dann auf die Landung warten
+                    // shrink the old pill first, then wait for the landing
                     waitFor = item;
                     swap.stop(); expand.stop();
                     if (grow > 0) shrink.restart();
@@ -398,7 +395,7 @@ PlasmoidItem {
                     shrink.stop();
                     slideEnabled = false;
                     if (target !== item) {
-                        // nach einem Ladevorgang: dort weiterwachsen, wo die Lade-Pille endete
+                        // after a loading process: keep growing where the loading pill ended
                         grow = item.handoffGrow || 0;
                         item.handoffGrow = 0;
                     }
@@ -407,8 +404,8 @@ PlasmoidItem {
                 }
             }
 
-            // Beim Wechsel wird die alte App kurz vor der neuen inaktiv. Erst
-            // ausblenden, wenn danach wirklich keine App aktiv wird.
+            // On a switch, the old app becomes inactive shortly before the new one.
+            // Only fade out if afterwards really no app becomes active.
             Connections {
                 target: content
                 function onActiveItemChanged() {

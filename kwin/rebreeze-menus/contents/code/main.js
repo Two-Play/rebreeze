@@ -1,28 +1,27 @@
 /*
-    ReBreeze Menüs – Kontext- und Aufklappmenüs rollen sich auf wie bei
-    Windows 11: Das Menü wird von der Kante beim Mauszeiger aus aufgedeckt,
-    der Inhalt gleitet dabei ein kleines Stück mit, und es blendet kurz ein.
-    Beim Schließen verschwindet es fast sofort.
+    ReBreeze Menus – context and drop-down menus roll open like in Windows 11:
+    the menu is revealed from the edge at the mouse pointer, the content glides
+    along a little, and it fades in briefly. When closing, it disappears almost
+    instantly.
 
-    Blur: KWin lässt ihn bei verschobenen oder beschnittenen Fenstern weg,
-    deshalb fordert der Effekt ihn für das Menü ausdrücklich an. Außerdem
-    setzt das Menü seinen Blur erst kurz nach dem Erscheinen – es bleibt
-    60 ms unsichtbar. Beim Schließen nimmt KWin den Blur sofort weg, deshalb
-    ist das Ausblenden sehr kurz.
+    Blur: KWin drops it for moved or clipped windows, so the effect explicitly
+    requests it for the menu. Also, the menu only sets its blur shortly after
+    appearing – it stays invisible for 60 ms. When closing, KWin removes the blur
+    immediately, which is why the fade-out is very short.
 
-    Öffnet ein Menü oberhalb des Zeigers (z. B. aus der Taskleiste), rollt
-    es nach oben auf; sonst nach unten. Die Menüs werden dem Effekt „Fading popups“
-    abgenommen, damit nicht zwei Animationen gegeneinander laufen.
+    If a menu opens above the pointer (e.g. from the taskbar), it rolls up;
+    otherwise it rolls down. The menus are taken over from the "Fading popups"
+    effect so that two animations don't run against each other.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 "use strict";
 
-var HOLD_MS = 60;        // kurz unsichtbar warten, bis das Menü seinen Blur gesetzt hat
+var HOLD_MS = 60;        // wait briefly invisible until the menu has set its blur
 var OPEN_MS = 300;
 var FADE_IN_MS = 90;
-var CLOSE_MS = 45;       // kurz: geschlossene Fenster haben keinen Blur mehr
-var DISTANCE = 14;       // px, die der Inhalt beim Aufrollen mitgleitet
+var CLOSE_MS = 45;       // short: closed windows no longer have any blur
+var DISTANCE = 14;       // px the content glides along while rolling out
 
 function isMenu(w) {
     if (!w || !w.visible) return false;
@@ -35,20 +34,20 @@ var menuEffect = {
         if (!isMenu(w)) return;
         var g = w.geometry || w.frameGeometry || { y: 0, height: 0 };
         var cursor = effects.cursorPos || { y: g.y };
-        // Menü überwiegend über dem Zeiger: nach oben aufrollen, sonst nach unten
+        // Menu mostly above the pointer: roll up, otherwise down
         var fromBelow = g.y + g.height / 2 < cursor.y;
         var dy = fromBelow ? DISTANCE : -DISTANCE;
 
         effect.grab(w, Effect.WindowAddedGrabRole, true);
-        // KWin lässt den Blur bei verschobenen/beschnittenen Fenstern weg –
-        // außer er wird ausdrücklich angefordert
+        // KWin drops the blur for moved/clipped windows –
+        // unless it is explicitly requested
         w.setData(Effect.WindowForceBlurRole, true);
         animate({
             window: w,
             animations: [
                 {
-                    // Aufrollen: sichtbarer Ausschnitt wächst von der Kante am Zeiger aus
-                    // (nicht ganz bei 0 beginnen, sonst meldet der Treiber einen Fehler)
+                    // Rolling out: the visible section grows from the edge at the pointer
+                    // (don't start at exactly 0, otherwise the driver reports an error)
                     type: Effect.Clip,
                     curve: QEasingCurve.OutCubic,
                     delay: HOLD_MS, keepAtStart: true,

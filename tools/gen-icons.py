@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Erzeugt das Icon-Theme „ReBreeze“: Breeze Dark mit fest eingefärbten Ordnern.
+"""Generates the icon theme 'ReBreeze': Breeze Dark with fixed-color folders.
 
-Breeze färbt Ordner-Icons mit der Auswahlfarbe des Farbschemas ein. ReBreeze
-nutzt als Auswahl eine gedämpfte, dunkle Akzentfläche – Ordner wären damit
-dunkel und auf der Auswahl unsichtbar. Deshalb bekommen die Ordner hier eine
-feste, kräftige Variante der Akzentfarbe. Alle anderen Icons erbt das Theme
-von Breeze Dark.
+Breeze tints folder icons with the selection color of the color scheme. ReBreeze
+uses a muted, dark accent area as its selection, so folders would be
+dark and invisible on the selection. Therefore the folders get a
+fixed, strong variant of the accent color. The theme inherits all other icons
+from Breeze Dark.
 
-Ausführen (macht install.sh):
+Run (done by install.sh):
     python3 tools/gen-icons.py --accent Eisblau --out ~/.local/share/icons/ReBreeze
 """
 import argparse
@@ -17,7 +17,7 @@ from pathlib import Path
 
 BREEZE = Path("/usr/share/icons/breeze-dark")
 
-# Ordnerfarbe je Akzent: kräftiger und heller als die Auswahlfläche
+# Folder color per accent: stronger and lighter than the selection area
 FOLDER = {
     "Platin":    "#b4bccb",
     "Petrol":    "#26b2a0",
@@ -25,7 +25,7 @@ FOLDER = {
     "Eisblau":   "#5494fa",
 }
 
-# Nur diese Ordner enthalten farbige Icons (16–24 px sind einfarbige Symbole)
+# Only these directories contain colored icons (16–24 px are monochrome symbols)
 DIRS = ["places/32", "places/48", "places/64", "places/96", "mimetypes/32", "mimetypes/64"]
 
 TAG = re.compile(r"<[^<>]*class=\"ColorScheme-Accent\"[^<>]*>")
@@ -71,10 +71,10 @@ def main():
 
     index = (BREEZE / "index.theme").read_text()
     used = [d for d in DIRS if (out / d).is_dir()]
-    head = (f"[Icon Theme]\nName=ReBreeze\nComment=Breeze Dark mit Ordnern in {args.accent}\n"
+    head = (f"[Icon Theme]\nName=ReBreeze\nComment=Breeze Dark with folders in {args.accent}\n"
             f"Inherits=breeze-dark,breeze,hicolor\nDirectories={','.join(used)}\n\n")
     (out / "index.theme").write_text(head + "\n".join(section(index, d) for d in used))
-    print(f"{count} Ordner-Icons in {color} nach {out}")
+    print(f"{count} folder icons in {color} written to {out}")
 
 
 if __name__ == "__main__":

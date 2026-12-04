@@ -1,8 +1,8 @@
 /*
-    Der Startmenü-Knopf (Kickoff & Co.) zeigt beim Überfahren nur ein helleres
-    Symbol. Damit er sich wie die App-Symbole der Taskleiste verhält, legt
-    dieses Element dieselbe abgerundete Hover-Fläche hinter ihn. Es sucht dazu
-    den Starter im selben Panel und hängt die Fläche in dessen Panel-Knopf.
+    The start menu button (Kickoff & Co.) only shows a brighter icon on hover.
+    To make it behave like the app icons in the taskbar, this element places
+    the same rounded hover area behind it. It looks for the launcher in the
+    same panel and attaches the area to that launcher's panel button.
 
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
@@ -12,7 +12,7 @@ import org.kde.kirigami as Kirigami
 Item {
     id: hover
 
-    property Item from: null       // eigenes Widget, Startpunkt der Suche
+    property Item from: null       // own widget, starting point of the search
     property int animDuration: 200
     readonly property var launcherPlugins: ["org.kde.plasma.kickoff", "org.kde.plasma.kicker",
                                             "org.kde.plasma.kickerdash"]
@@ -44,14 +44,13 @@ Item {
         findLaunchers().forEach(launcher => {
             const host = launcher.compactRepresentationItem;
             if (!host || attached.indexOf(host) !== -1) return;
-            // Fläche über das ganze Widget (wie eine Taskleisten-Zelle), den
-            // Zustand liefert der Knopf (host)
+            // area over the whole widget (like a taskbar cell), the state comes from the button (host)
             plate.createObject(launcher, { launcher: launcher, host: host });
             attached.push(host);
         });
     }
 
-    // Der Starter wird evtl. erst nach uns geladen (oder neu angelegt)
+    // The launcher may only be loaded after us (or be recreated)
     Timer {
         id: retry
         interval: 1500
@@ -70,8 +69,8 @@ Item {
             id: bg
             property Item launcher
             property Item host
-            // so groß wie eine Taskleisten-Zelle (Panel-Dicke minus Task.pad),
-            // auch wenn das Starter-Widget selbst schmaler ist
+            // as large as a taskbar cell (panel thickness minus Task.pad),
+            // even if the launcher widget itself is narrower
             readonly property real cell: hover.from && hover.from.cellSize ? hover.from.cellSize : parent.height
             anchors.centerIn: parent
             width: Math.max(parent.width, cell) - 6
@@ -79,8 +78,8 @@ Item {
             z: -1
             radius: 6
             color: Kirigami.Theme.textColor
-            // Kickoffs Knopf ist eine MouseArea: deren Zustand direkt nutzen
-            // (sie nimmt den Hover selbst an), sonst den eigenen HoverHandler
+            // Kickoff's button is a MouseArea: use its state directly
+            // (it handles hover itself), otherwise our own HoverHandler
             readonly property bool isHovered: host && host.containsMouse !== undefined ? host.containsMouse : hh.hovered
             readonly property bool isPressed: !!host && host.pressed === true
             opacity: {

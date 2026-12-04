@@ -1,9 +1,9 @@
 /*
-    Zustand laufender KDE-Jobs (Kopieren, Herunterladen, Installieren …) je App,
-    aus derselben Quelle wie die Fortschrittsanzeigen in den Benachrichtigungen.
-    Liefert, was SmartLauncher nicht kennt: angehalten und fehlgeschlagen.
+    State of running KDE jobs (copying, downloading, installing …) per app,
+    from the same source as the progress displays in notifications.
+    Provides what SmartLauncher doesn't know: paused and failed.
 
-    states: { "<schlüssel>": { state: "paused" | "error", percent: 0–100 } }
+    states: { "<key>": { state: "paused" | "error", percent: 0–100 } }
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
 import QtQuick
@@ -12,7 +12,7 @@ import org.kde.notificationmanager as NM
 Item {
     id: jobs
 
-    // wie lange ein fehlgeschlagener Job die App rot markiert
+    // how long a failed job marks the app red
     readonly property int errorHoldMs: 30000
     property var states: ({})
     property var errorSeen: ({})
@@ -28,8 +28,8 @@ Item {
         onRowsRemoved: rebuild.restart()
         onDataChanged: rebuild.restart()
         onModelReset: rebuild.restart()
-        // Beendete Jobs verschwinden sofort aus dem Modell: einen Fehler
-        // deshalb beim Entfernen festhalten
+        // Finished jobs disappear from the model immediately: so record an
+        // error here when it is removed
         onRowsAboutToBeRemoved: (parent, first, last) => {
             for (let i = first; i <= last; ++i) {
                 const idx = model.index(i, 0);
@@ -38,7 +38,7 @@ Item {
             }
         }
     }
-    // zuletzt fehlgeschlagene Jobs: { time, keys }
+    // recently failed jobs: { time, keys }
     property var failed: []
 
     function keysOf(idx) {
@@ -48,7 +48,7 @@ Item {
     }
 
     Timer { id: rebuild; interval: 150; onTriggered: jobs.update() }
-    // läuft nur, solange ein Fehler angezeigt wird, damit er wieder verschwindet
+    // only runs while an error is shown, so it disappears again
     Timer { id: expire; interval: 5000; repeat: true; onTriggered: jobs.update() }
 
     function update() {
@@ -64,7 +64,7 @@ Item {
             if (jobState === NM.Notifications.JobStateSuspended) {
                 state = "paused";
             } else if (jobState === NM.Notifications.JobStateStopped && error !== 0) {
-                // ab dem ersten Sehen des Fehlers zählen (Zeitstempel fehlen bei Jobs oft)
+                // count from the first time the error is seen (timestamps are often missing for jobs)
                 const id = String(model.data(idx, NM.Notifications.IdRole));
                 if (errorSeen[id] === undefined) errorSeen[id] = now;
                 if (now - errorSeen[id] < errorHoldMs) { state = "error"; anyError = true; }
@@ -81,7 +81,7 @@ Item {
         states = next;
     }
 
-    // keys: Kennungen der App (klein geschrieben, siehe Task.appKeys())
+    // keys: identifiers of the app (lowercase, see Task.appKeys())
     function lookup(keys, all) {
         if (!keys) return null;
         for (const k of keys) {

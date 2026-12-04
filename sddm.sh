@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# ReBreeze – Anmeldebildschirm (SDDM). Installieren braucht einmal sudo,
-# weil SDDM-Themes systemweit unter /usr/share/sddm/themes liegen.
+# ReBreeze – sign-in screen (SDDM). Installing needs sudo once,
+# because SDDM themes live system-wide under /usr/share/sddm/themes.
 #
-#   ./sddm.sh                     installieren und aktivieren (Akzent wie das aktive Farbschema)
-#   ./sddm.sh --accent Petrol     Akzent: Platin | Petrol | Bernstein | Eisblau
-#   ./sddm.sh --wallpaper BILD    anderes Hintergrundbild (Standard: aktuelles Plasma-Hintergrundbild,
-#                                 stark weichgezeichnet wie bei macOS/Windows)
-#   ./sddm.sh --no-wallpaper      ohne Bild: dunkler Hintergrund mit Farbschimmer
-#   ./sddm.sh --test              nur im Fenster ansehen, nichts installieren
-#   ./sddm.sh --remove            entfernen und das vorherige Theme wieder aktivieren
+#   ./sddm.sh                     install and activate (accent as the active color scheme)
+#   ./sddm.sh --accent Petrol     Accent: Platin | Petrol | Bernstein | Eisblau
+#   ./sddm.sh --wallpaper FILE    other background image (default: current Plasma wallpaper,
+#                                 heavily blurred like macOS/Windows)
+#   ./sddm.sh --no-wallpaper      no image: dark background with color shimmer
+#   ./sddm.sh --test              only preview in a window, install nothing
+#   ./sddm.sh --remove            remove and re-activate the previous theme
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
@@ -22,13 +22,13 @@ USE_WALLPAPER=1
 MODE=install
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --accent) ACCENT="${2:?Akzent fehlt}"; shift 2 ;;
-        --wallpaper) WALLPAPER="${2:?Bild fehlt}"; shift 2 ;;
+        --accent) ACCENT="${2:?Accent value missing}"; shift 2 ;;
+        --wallpaper) WALLPAPER="${2:?Image value missing}"; shift 2 ;;
         --no-wallpaper) USE_WALLPAPER=0; shift ;;
         --test) MODE=test; shift ;;
         --remove) MODE=remove; shift ;;
         -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
-        *) echo "Unbekannte Option: $1" >&2; exit 1 ;;
+        *) echo "Unknown option: $1" >&2; exit 1 ;;
     esac
 done
 
@@ -53,11 +53,11 @@ if [[ $MODE == remove ]]; then
     [[ "$PREV" == rebreeze || ! -d "$THEMES/$PREV" ]] && PREV=breeze
     set_theme "$PREV"
     sudo rm -rf "$TARGET" /etc/sddm.conf.d/rebreeze.conf
-    echo "• Anmeldebildschirm entfernt, aktiv ist wieder: $PREV"
+    echo "• Sign-in screen removed, active theme is now: $PREV"
     exit 0
 fi
 
-# Akzent aus dem aktiven ReBreeze-Farbschema übernehmen
+# Take the accent from the active ReBreeze color scheme
 if [[ -z "$ACCENT" ]]; then
     SCHEME=$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null || true)
     ACCENT="${SCHEME#ReBreeze}"
@@ -68,16 +68,16 @@ case "$ACCENT" in
     Petrol) HEX="#5ec4b6" ;;
     Bernstein) HEX="#f0b45a" ;;
     Eisblau) HEX="#8fb4ff" ;;
-    *) echo "Unbekannter Akzent '$ACCENT'. Möglich: Platin, Petrol, Bernstein, Eisblau" >&2; exit 1 ;;
+    *) echo "Unknown accent '$ACCENT'. Valid: Platin, Petrol, Bernstein, Eisblau" >&2; exit 1 ;;
 esac
 
-# Aktuelles Plasma-Hintergrundbild finden (Bilddatei oder Hintergrund-Paket)
+# Find the current Plasma wallpaper (image file or wallpaper package)
 plasma_wallpaper() {
     local img
     img=$(sed -n '/\[Wallpaper\]\[org.kde.image\]\[General\]/,/^\[/ s/^Image=//p' \
           "${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null | head -1)
     img="${img#file://}"
-    if [[ -d "$img" ]]; then        # Paket: größtes Bild aus contents/images
+    if [[ -d "$img" ]]; then        # Package: largest image from contents/images
         img=$(ls -S "$img"/contents/images/* 2>/dev/null | head -1)
     fi
     [[ -f "$img" ]] && echo "$img"
@@ -88,13 +88,13 @@ if [[ $USE_WALLPAPER -eq 1 && -z "$WALLPAPER" ]]; then
 fi
 [[ $USE_WALLPAPER -eq 1 ]] || WALLPAPER=""
 
-# Theme in einem Zwischenordner zusammenstellen
+# Assemble the theme in a staging folder
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 cp -r sddm/rebreeze "$STAGE/rebreeze"
 BG=""
 if [[ -n "$WALLPAPER" ]]; then
-    [[ -r "$WALLPAPER" ]] || { echo "Bild nicht lesbar: $WALLPAPER" >&2; exit 1; }
+    [[ -r "$WALLPAPER" ]] || { echo "Image not readable: $WALLPAPER" >&2; exit 1; }
     EXT="${WALLPAPER##*.}"
     cp "$WALLPAPER" "$STAGE/rebreeze/background.$EXT"
     BG="$TARGET/background.$EXT"
@@ -103,16 +103,16 @@ fi
 printf '[General]\naccent=%s\nbackground=%s\n' "$HEX" "$BG" > "$STAGE/rebreeze/theme.conf.user"
 
 if [[ $MODE == test ]]; then
-    echo "Vorschau im Fenster (schließen mit Alt+F4) – Anmelden ist im Testmodus ohne Wirkung."
+    echo "Preview in a window (close with Alt+F4) – signing in has no effect in test mode."
     sddm-greeter-qt6 --test-mode --theme "$STAGE/rebreeze"
     exit 0
 fi
 
 PREV=$(current_theme)
-echo "Installiere nach $TARGET (sudo) …"
+echo "Installing to $TARGET (sudo) …"
 sudo rm -rf "$TARGET"
 sudo cp -r "$STAGE/rebreeze" "$TARGET"
 [[ -n "$PREV" && "$PREV" != rebreeze ]] && echo "$PREV" | sudo tee "$TARGET/.previous" >/dev/null
 sudo chmod -R a+rX "$TARGET"
 set_theme rebreeze
-echo "• Anmeldebildschirm ReBreeze aktiv (Akzent $ACCENT) – sichtbar bei der nächsten Abmeldung"
+echo "• ReBreeze sign-in screen active (accent $ACCENT) – visible at the next log-out"

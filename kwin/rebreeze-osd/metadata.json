@@ -2,7 +2,7 @@
     "KPackageStructure": "KWin/Effect",
     "KPlugin": {
         "Category": "Appearance",
-        "Description": "Lautstärke- und Helligkeitsanzeige fährt aus dem Panel heraus und wieder hinein",
+        "Description": "Volume and brightness display slides out of the panel and back in again",
         "EnabledByDefault": false,
         "Id": "rebreeze-osd",
         "License": "GPL",

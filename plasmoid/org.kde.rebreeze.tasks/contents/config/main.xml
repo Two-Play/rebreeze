@@ -4,7 +4,7 @@
       xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
   <kcfgfile name=""/>
   <group name="General">
-    <!-- gleicher Schlüssel wie KDEs Taskleiste: angeheftete Apps bleiben beim Wechsel erhalten -->
+    <!-- same key as KDE's taskbar: pinned apps are kept when switching -->
     <entry name="launchers" type="StringList">
       <default></default>
     </entry>

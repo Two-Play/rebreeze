@@ -3,11 +3,11 @@
     "KPlugin": {
         "Authors": [{ "Name": "ReBreeze contributors" }],
         "Category": "Windows and Tasks",
-        "Description": "Taskleiste mit gleitenden Indikatoren und Startanimation",
+        "Description": "Taskbar with sliding indicators and launch animation",
         "Icon": "preferences-system-windows",
         "Id": "org.kde.rebreeze.tasks",
         "License": "LGPL-2.1-or-later",
-        "Name": "ReBreeze-Taskleiste",
+        "Name": "ReBreeze Taskbar",
         "Version": "1.0"
     },
     "X-Plasma-API-Minimum-Version": "6.0",

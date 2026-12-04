@@ -1,7 +1,7 @@
 /*
-    Lädt nur KDEs Taskleisten-Bibliothek (siehe kdetasks/qmldir). Das Laden
-    meldet einen harmlosen Fehler, weil die Bibliothek kein QML-Plugin im
-    üblichen Sinn ist – ihre Typen sind danach trotzdem registriert.
+    Only loads KDE's taskbar library (see kdetasks/qmldir). Loading it
+    reports a harmless error, because the library is not a QML plugin in the
+    usual sense – its types are registered anyway.
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
 import QtQuick

@@ -1,39 +1,39 @@
 #!/usr/bin/env python3
-"""Erzeugt die Rahmen-SVGs des Plasma-Themes „ReBreeze“.
+"""Generates the frame SVGs of the Plasma theme 'ReBreeze'.
 
-Plasma setzt Panels, Popups und Tooltips aus neun Teilen zusammen
-(topleft, top, …, center). Dieses Skript zeichnet diese Teile mit
-einstellbarem Radius, Deckkraft und Haarlinien-Rahmen, dazu passende
-mask-* (Blur-Bereich) und shadow-* Elemente.
+Plasma assembles panels, popups and tooltips from nine parts
+(topleft, top, …, center). This script draws these parts with
+an adjustable radius, opacity and hairline border, plus matching
+mask-* (blur area) and shadow-* elements.
 
-Alles, was nicht hier erzeugt wird, fällt auf breeze-dark zurück.
-Ausführen: python3 tools/gen-plasma-svgs.py
+Anything not generated here falls back to breeze-dark.
+Run: python3 tools/gen-plasma-svgs.py
 """
 import gzip
 from pathlib import Path
 
 THEME = Path(__file__).resolve().parent.parent / "desktoptheme" / "rebreeze"
 
-# Datei: (Radius, Innenabstand)
+# File: (radius, inner padding)
 FRAMES = {
     "widgets/panel-background": (14, 4),
     "dialogs/background": (12, 6),
     "widgets/tooltip": (8, 6),
 }
 
-# Je Variante: (Abdunklung, Deckkraft der Fensterfarbe)
-#   Basis (Compositing ohne Blur), translucent (mit Blur), opaque/solid (deckend)
-# Acryl-Prinzip wie bei Windows: unter der Fensterfarbe liegt eine halbdunkle
-# schwarze Schicht. Helle Fenster dahinter scheinen so nur gedämpft durch –
-# über Weiß ergibt das etwa #343436 statt Hellgrau, über Dunkel bleibt es dunkel.
-# (KWin 6.8 hat keinen eigenen Kontrast-Effekt mehr, der das übernehmen könnte.)
+# Per variant: (darkening, opacity of the window color)
+#   Base (compositing without blur), translucent (with blur), opaque/solid (opaque)
+# Acrylic principle as on Windows: under the window color lies a semi-dark
+# black layer. Bright windows behind it only shine through muted –
+# over white this gives roughly #343436 instead of light gray; over dark it stays dark.
+# (KWin 6.8 no longer has its own contrast effect that could take this over.)
 VARIANTS = {"": (0.5, 0.88), "translucent/": (0.45, 0.80),
             "opaque/": (0, 1.0), "solid/": (0, 1.0)}
 
-BORDER_OPACITY = 0.10   # weiße Haarlinie (ColorScheme-Text)
-SHADOW = 12             # Schattengröße in px
+BORDER_OPACITY = 0.10   # white hairline (ColorScheme-Text)
+SHADOW = 12             # shadow size in px
 SHADOW_OPACITY = 0.32
-EDGE = 10               # Länge der gekachelten Kantenstücke
+EDGE = 10               # length of the tiled edge pieces
 
 STYLE = """<style type="text/css" id="current-color-scheme">
   .ColorScheme-Text { color:#fcfcfc; }
@@ -42,17 +42,17 @@ STYLE = """<style type="text/css" id="current-color-scheme">
 
 
 def pin(w, h):
-    """Unsichtbares Rechteck, damit die Elementgrenzen exakt stimmen."""
+    """Invisible rectangle so the element boundaries match exactly."""
     return f'<rect width="{w}" height="{h}" fill="#000" fill-opacity="0"/>'
 
 
 def layers(bg):
-    """bg darf ein Attribut-String oder eine Liste (Schichten, unten zuerst) sein."""
+    """bg may be an attribute string or a list (layers, bottom first)."""
     return bg if isinstance(bg, list) else [bg]
 
 
 def corner(r, bg, border):
-    """Ecke oben links; die anderen Ecken entstehen durch Rotation."""
+    """Top-left corner; the other corners are created by rotation."""
     disk = f"M 0,{r} A {r},{r} 0 0 1 {r},0 L {r},{r} Z"
     ring = (f"M 0,{r} A {r},{r} 0 0 1 {r},0 L {r},1 "
             f"A {r-1},{r-1} 0 0 0 1,{r} Z")
@@ -63,7 +63,7 @@ def corner(r, bg, border):
 
 
 def frame(prefix, x0, y0, r, bg, border):
-    """Neun Teile eines Rahmens ab Position (x0, y0)."""
+    """Nine parts of a frame starting at position (x0, y0)."""
     e = EDGE
     parts = []
     rot = {"topleft": 0, "topright": 90, "bottomright": 180, "bottomleft": 270}
@@ -91,12 +91,12 @@ def frame(prefix, x0, y0, r, bg, border):
 
 
 def shadow(x0, y0, r):
-    """Schatten: alle Teile sind s+r stark; der innere Teil (r) liegt unter
-    dem Panel und bleibt transparent, nur die äußeren s px sind Verlauf."""
+    """Shadow: all parts are s+r wide; the inner part (r) lies under
+    the panel and stays transparent; only the outer s px are a gradient."""
     s, o, e = SHADOW, SHADOW_OPACITY, EDGE
     c = s + r
     k = r / c
-    # unter dem Panel transparent (sonst scheint es durch), ab Panelkante Verlauf
+    # transparent under the panel (otherwise it shows through), gradient from the panel edge
     stops = (f'<stop offset="{max(k - 0.001, 0):.4f}" stop-color="#000" stop-opacity="0"/>'
              f'<stop offset="{k:.4f}" stop-color="#000" stop-opacity="{o}"/>'
              f'<stop offset="{k + 0.4*(1-k):.4f}" stop-color="#000" stop-opacity="{o*0.35:.3f}"/>'

@@ -2,11 +2,11 @@
     "KPackageStructure": "KWin/Effect",
     "KPlugin": {
         "Category": "Appearance",
-        "Description": "Kontextmenüs gleiten weich auf und blenden ein wie bei Windows 11",
+        "Description": "Context menus slide open smoothly and fade in, like in Windows 11",
         "EnabledByDefault": false,
         "Id": "rebreeze-menus",
         "License": "GPL",
-        "Name": "ReBreeze Menüs"
+        "Name": "ReBreeze Menus"
     },
     "X-KDE-Ordering": 61,
     "X-Plasma-API": "javascript"

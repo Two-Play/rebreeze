@@ -1,5 +1,5 @@
 /*
-    Mediensteuerung (MPRIS) für den Tooltip: findet den Player einer App.
+    Media control (MPRIS) for the tooltip: finds the player of an app.
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
 import QtQuick
@@ -8,13 +8,13 @@ import org.kde.plasma.private.mpris as Mpris
 Item {
     Mpris.Mpris2Model { id: mpris }
 
-    // keys: Kennungen der App (klein geschrieben, siehe Task.appKeys())
+    // keys: identifiers of the app (lowercase, see Task.appKeys())
     function playerFor(launcherUrl, pid, keys) {
         if (!launcherUrl || launcherUrl.toString() === "") return null;
         const direct = mpris.playerForLauncherUrl(launcherUrl, pid || 0);
         if (direct) return direct;
-        // Flatpaks & Co. melden sich oft unter anderem Namen (com.spotify.Client
-        // vs. „spotify“): dann über Desktop-Eintrag oder Namen zuordnen
+        // Flatpaks & Co. often register under a different name (com.spotify.Client
+        // vs. "spotify"): then match via desktop entry or name
         if (!keys || keys.length === 0) return null;
         const matches = v => {
             v = String(v || "").toLowerCase();

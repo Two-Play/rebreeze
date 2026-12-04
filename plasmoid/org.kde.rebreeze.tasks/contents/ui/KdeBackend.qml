@@ -1,11 +1,11 @@
 /*
-    Zugriff auf KDEs Taskleisten-Logik, die wir nicht nachbauen wollen:
-      - SmartLauncher: Fortschritt und Zähler, die Apps über das
-        Unity-LauncherEntry-Protokoll melden, plus Fortschritt von
-        Hintergrund-Aufgaben (Kopieren in Dolphin, Downloads …)
-      - Backend: Sprunglisten, Orte und zuletzt verwendete Dateien
-    Wird nur geladen, wenn die Bibliothek verfügbar ist (sonst fehlen diese
-    Funktionen einfach).
+    Access to KDE's taskbar logic, which we don't want to reimplement:
+      - SmartLauncher: progress and counters that apps report via the
+        Unity LauncherEntry protocol, plus progress of background tasks
+        (copying in Dolphin, downloads …)
+      - Backend: jump lists, places and recently used files
+    Only loaded if the library is available (otherwise these functions are
+    simply missing).
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
 import QtQuick

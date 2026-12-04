@@ -1,11 +1,11 @@
 /*
-    ReBreeze – Anmeldebildschirm für SDDM (Qt 6).
+    ReBreeze – login screen for SDDM (Qt 6).
 
-    Aufbau: große, ruhige Uhr oben, darunter eine Acryl-Karte mit Benutzerbild,
-    Name und Passwortfeld; unten links Sitzung und Tastaturlayout, unten
-    rechts Bereitschaft/Neustart/Ausschalten.
-    Animationen: Uhr und Karte gleiten beim Start herein, die Karte schüttelt
-    sich bei falschem Passwort, bei Erfolg blendet alles ins Schwarze aus.
+    Layout: large, calm clock at the top, below it an acrylic card with user picture,
+    name and password field; bottom left session and keyboard layout, bottom
+    right suspend/restart/shut down.
+    Animations: clock and card slide in on start, the card shakes
+    on a wrong password, on success everything fades to black.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -19,19 +19,19 @@ Rectangle {
     height: 1080
     color: "black"
 
-    // ---- Einstellungen aus theme.conf --------------------------------------
+    // ---- Settings from theme.conf --------------------------------------
     function cfg(key, fallback) {
         let v = config[key];
-        // SDDM liest Werte mit Komma als Liste – wieder zusammensetzen
+        // SDDM reads comma-separated values as a list – join them back together
         if (Array.isArray(v) || (v && typeof v === "object" && v.length !== undefined)) v = Array.from(v).join(", ");
         return (v === undefined || v === null || v === "") ? fallback : v;
     }
     readonly property color accent: cfg("accent", "#8fb4ff")
     readonly property string fontFamily: cfg("font", "Inter")
     readonly property bool isPrimary: typeof primaryScreen === "undefined" ? true : primaryScreen
-    readonly property real ui: Math.max(0.8, Math.min(1.4, height / 1080))   // Maßstab
+    readonly property real ui: Math.max(0.8, Math.min(1.4, height / 1080))   // scale
 
-    // ---- Benutzer und Sitzungen einsammeln ---------------------------------
+    // ---- Collect users and sessions ---------------------------------
     property var users: []
     property var sessions: []
     property int userIndex: 0
@@ -68,7 +68,7 @@ Rectangle {
     }
     readonly property var user: users[userIndex] ?? ({ name: "", realName: "", icon: "", needsPassword: true })
 
-    // ---- Anmelden ------------------------------------------------------------
+    // ---- Log in ------------------------------------------------------------
     property bool busy: false
     property string message: ""
     function login() {
@@ -81,7 +81,7 @@ Rectangle {
         target: sddm
         function onLoginFailed() {
             root.busy = false;
-            root.message = "Das Passwort ist falsch.";
+            root.message = "The password is incorrect.";
             password.text = "";
             password.forceActiveFocus();
             shake.restart();
@@ -92,11 +92,11 @@ Rectangle {
         function onInformationMessage(msg) { root.message = msg; }
     }
 
-    // ---- Uhrzeit ---------------------------------------------------------------
+    // ---- Time ---------------------------------------------------------------
     property date now: new Date()
     Timer { interval: 1000; running: true; repeat: true; onTriggered: root.now = new Date() }
 
-    // ---- Hintergrund -----------------------------------------------------------
+    // ---- Background -----------------------------------------------------------
     Background {
         id: background
         anchors.fill: parent
@@ -106,10 +106,10 @@ Rectangle {
         dim: Number(root.cfg("dim", 0.3))
     }
 
-    // ---- Start- und Endanimation ---------------------------------------------
+    // ---- Start and end animation ---------------------------------------------
     property real intro: 0
     NumberAnimation on intro { from: 0; to: 1; duration: 1100; easing.type: Easing.OutCubic; running: true }
-    Rectangle {                       // Einblenden aus Schwarz
+    Rectangle {                       // Fade in from black
         anchors.fill: parent
         color: "black"
         opacity: 1 - Math.min(1, root.intro * 1.6)
@@ -132,7 +132,7 @@ Rectangle {
         id: content
         anchors.fill: parent
 
-        // ---- Uhr ---------------------------------------------------------------
+        // ---- Clock ---------------------------------------------------------------
         MultiEffect {
             source: clock
             anchors.fill: clock
@@ -170,7 +170,7 @@ Rectangle {
             }
         }
 
-        // ---- Anmeldekarte (nur auf dem Hauptbildschirm) -------------------------
+        // ---- Login card (primary screen only) -------------------------
         Item {
             id: card
             visible: root.isPrimary
@@ -190,7 +190,7 @@ Rectangle {
                 NumberAnimation { target: card; property: "shakeOffset"; to: 0; duration: 60; easing.type: Easing.OutQuad }
             }
 
-            // Acryl: weichgezeichneter Hintergrund hinter der Karte
+            // Acrylic: blurred background behind the card
             ShaderEffectSource {
                 id: behind
                 sourceItem: background
@@ -259,7 +259,7 @@ Rectangle {
                     bottomPadding: 6 * root.ui
                 }
 
-                // ---- Passwortfeld ----------------------------------------------
+                // ---- Password field ----------------------------------------------
                 Rectangle {
                     id: field
                     width: 300 * root.ui
@@ -297,7 +297,7 @@ Rectangle {
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "Passwort"
+                            text: "Password"
                             color: "#8e9096"
                             font.family: root.fontFamily
                             font.pixelSize: 15 * root.ui
@@ -305,7 +305,7 @@ Rectangle {
                         }
                     }
 
-                    // Anmelden-Knopf: Pfeil, beim Prüfen ein drehender Ring
+                    // Log-in button: arrow, a rotating ring while checking
                     Rectangle {
                         id: submit
                         anchors.right: parent.right
@@ -358,7 +358,7 @@ Rectangle {
                     }
                 }
 
-                // Hinweise: Fehler, Feststelltaste
+                // Hints: errors, Caps Lock
                 Item {
                     width: field.width
                     height: 22 * root.ui
@@ -385,7 +385,7 @@ Rectangle {
                             opacity: 0.8
                         }
                         Text {
-                            text: "Feststelltaste ist aktiv"
+                            text: "Caps Lock is on"
                             color: "#c8c9ce"
                             font.family: root.fontFamily
                             font.pixelSize: 13 * root.ui
@@ -395,7 +395,7 @@ Rectangle {
             }
         }
 
-        // ---- Weitere Benutzer (nur wenn es mehrere gibt) ------------------------
+        // ---- Other users (only if there are several) ------------------------
         Row {
             visible: root.isPrimary && root.users.length > 1
             anchors.horizontalCenter: parent.horizontalCenter
@@ -435,7 +435,7 @@ Rectangle {
             }
         }
 
-        // ---- Unten links: Sitzung und Tastaturlayout ---------------------------
+        // ---- Bottom left: session and keyboard layout ---------------------------
         Row {
             visible: root.isPrimary
             anchors.left: parent.left
@@ -466,7 +466,7 @@ Rectangle {
             }
         }
 
-        // ---- Unten rechts: Energie ------------------------------------------------
+        // ---- Bottom right: power ------------------------------------------------
         Row {
             visible: root.isPrimary
             anchors.right: parent.right
@@ -475,23 +475,23 @@ Rectangle {
             spacing: 6
             opacity: root.intro
             IconButton {
-                icon: "suspend"; label: "Bereitschaft"; fontFamily: root.fontFamily
+                icon: "suspend"; label: "Suspend"; fontFamily: root.fontFamily
                 visible: sddm.canSuspend
                 onClicked: sddm.suspend()
             }
             IconButton {
-                icon: "reboot"; label: "Neu starten"; fontFamily: root.fontFamily
+                icon: "reboot"; label: "Restart"; fontFamily: root.fontFamily
                 visible: sddm.canReboot
                 onClicked: sddm.reboot()
             }
             IconButton {
-                icon: "power"; label: "Ausschalten"; fontFamily: root.fontFamily
+                icon: "power"; label: "Shut down"; fontFamily: root.fontFamily
                 visible: sddm.canPowerOff
                 onClicked: sddm.powerOff()
             }
         }
 
-        // Rechnername dezent unten mittig
+        // Host name, subtle, bottom center
         Text {
             visible: root.isPrimary
             anchors.horizontalCenter: parent.horizontalCenter
@@ -506,7 +506,7 @@ Rectangle {
         }
     }
 
-    // Klick ins Leere: Passwortfeld wieder fokussieren
+    // Click on empty space: focus the password field again
     MouseArea {
         anchors.fill: parent
         z: -1

@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
-"""Erzeugt die Sound-Themes „ReBreeze“ (glas), „ReBreeze Tiefe“ (tiefe) und
-„ReBreeze Aura“ (aura).
+"""Generates the sound themes 'ReBreeze' (glas), 'ReBreeze Tiefe' (tiefe) and
+'ReBreeze Aura' (aura).
 
-glas:  kurze, weiche, gläserne Klänge, heller kleiner Raum.
-tiefe: moderner und voluminöser – eine Oktave tiefer, warmer Mallet-Anschlag
-       (FM, klingt wie Holz/Stein und wird dann zum reinen Ton), weicher
-       Sub-Bass mit leichtem Abwärts-Gleiten, ein Hauch Atem-Rauschen, breiter
-       Chorus und ein großer, dunkler Raum.
-aura:  im Stil moderner Windows-11-Systemklänge (eigene Melodien, nichts
-       nachgebaut): weicher FM-E-Piano-/Kalimba-Ton, eigene Melodien in
-       As-Dur-lydisch mit offenen Akkorden (None, Septime), oft zwei Töne
-       zugleich. Anmelden: ein aufsteigender Luftzug, dann ein aufgefächerter
-       Akkord über einer anschwellenden Fläche. Weicher, mittelgroßer Raum.
+glas:  short, soft, glassy sounds, bright small room.
+tiefe: more modern and fuller – one octave lower, warm mallet attack
+       (FM, sounds like wood/stone and then turns into a pure tone), soft
+       sub bass with a slight downward glide, a hint of breath noise, wide
+       chorus and a large, dark room.
+aura:  in the style of modern Windows 11 system sounds (own melodies, nothing
+       copied): soft FM e-piano/kalimba tone, own melodies in
+       A-flat lydian with open chords (ninths, sevenths), often two tones
+       at once. Sign-in: a rising breeze of air, then a fanned-out
+       chord over a swelling pad. Soft, medium-sized room.
 
-Alle Klänge werden hier synthetisiert (keine fremden Aufnahmen): Sinus-Teiltöne
-mit weichem Anschlag und Abklingen, leichte Stereobreite, etwas Hall. Tonart
-D-Dur-pentatonisch, damit alle Klänge zueinander passen. Häufige Klänge
-(Lautstärke, Glocke, Knöpfe) sind bewusst leise und kurz.
+All sounds are synthesized here (no foreign recordings): sine partials
+with soft attack and decay, slight stereo width, some reverb. Key
+D major pentatonic, so all sounds fit together. Frequent sounds
+(volume, bell, buttons) are deliberately quiet and short.
 
-Ausführen (macht install.sh, braucht numpy und ffmpeg):
+Run (done by install.sh, requires numpy and ffmpeg):
     python3 tools/gen-sounds.py --out ~/.local/share/sounds/ReBreeze
     python3 tools/gen-sounds.py --variant tiefe --out ~/.local/share/sounds/ReBreezeTiefe
     python3 tools/gen-sounds.py --variant aura --out ~/.local/share/sounds/ReBreezeAura
@@ -33,17 +33,17 @@ from pathlib import Path
 import numpy as np
 
 SR = 48000
-RNG = np.random.default_rng(7)      # fester Startwert: jedes Mal gleiche Klänge
+RNG = np.random.default_rng(7)      # fixed seed: same sounds every time
 
 VARIANTS = {
-    "glas":  {"name": "ReBreeze", "comment": "Weiche, gläserne Klänge passend zu ReBreeze",
+    "glas":  {"name": "ReBreeze", "comment": "Soft, glassy sounds matching ReBreeze",
               "room": 1.0, "ir_len": 1.1, "ir_decay": 5.5, "ir_smooth": 6, "tail": 0.002},
     "tiefe": {"name": "ReBreeze Tiefe",
-              "comment": "Moderne, voluminöse Klänge mit warmem Bass passend zu ReBreeze",
-              # weniger Hall als zuerst (war 1,9 / 2,4 s / 2,6): Raum klein, aber warm
+              "comment": "Modern, full-bodied sounds with warm bass matching ReBreeze",
+              # less reverb than at first (was 1.9 / 2.4 s / 2.6): room small, but warm
               "room": 1.05, "ir_len": 1.3, "ir_decay": 4.5, "ir_smooth": 12, "tail": 0.012},
     "aura":  {"name": "ReBreeze Aura",
-              "comment": "Runde, luftige Klänge im Stil moderner Systemklänge passend zu ReBreeze",
+              "comment": "Round, airy sounds in the style of modern system sounds matching ReBreeze",
               "room": 1.25, "ir_len": 1.5, "ir_decay": 3.8, "ir_smooth": 9, "tail": 0.006},
 }
 STYLE = VARIANTS["glas"]
@@ -52,7 +52,7 @@ STYLE = VARIANTS["glas"]
 # ---- Bausteine ---------------------------------------------------------------
 
 def note(name):
-    """Notenname (z. B. 'A5', 'F#6') -> Frequenz in Hz."""
+    """Note name (e.g. 'A5', 'F#6') -> frequency in Hz."""
     names = {"C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5, "F#": 6,
              "G": 7, "G#": 8, "A": 9, "A#": 10, "B": 11,
              "Db": 1, "Eb": 3, "Gb": 6, "Ab": 8, "Bb": 10}
@@ -66,7 +66,7 @@ def silence(sec):
 
 
 def glass(freq, dur=0.9, amp=1.0, decay=5.0, attack=0.004, bright=1.0, pan=0.0):
-    """Ton der aktiven Variante (alle Klänge rufen nur diese Funktion auf)."""
+    """Tone of the active variant (all sounds call only this function)."""
     if STYLE is VARIANTS["tiefe"]:
         return deep(freq, dur, amp, decay, bright, pan)
     if STYLE is VARIANTS["aura"]:
@@ -75,8 +75,8 @@ def glass(freq, dur=0.9, amp=1.0, decay=5.0, attack=0.004, bright=1.0, pan=0.0):
 
 
 def glass_tone(freq, dur=0.9, amp=1.0, decay=5.0, attack=0.004, bright=1.0, pan=0.0):
-    """Gläserner Ton: Grundton plus leicht unharmonische Obertöne, die schneller
-    verklingen als der Grundton."""
+    """Glassy tone: fundamental plus slightly inharmonic overtones that decay
+    faster than the fundamental."""
     t = np.arange(int(dur * SR)) / SR
     partials = [(1.0, 1.0, 1.0), (2.0, 0.32 * bright, 1.8),
                 (3.01, 0.12 * bright, 2.8), (4.17, 0.05 * bright, 4.0)]
@@ -89,24 +89,24 @@ def glass_tone(freq, dur=0.9, amp=1.0, decay=5.0, attack=0.004, bright=1.0, pan=
             phase = RNG.uniform(0, 2 * np.pi)
             out[:, ch] += a * np.sin(2 * np.pi * (f + detune) * t + phase) * np.exp(-decay * dk * t)
     env = np.minimum(1.0, t / attack)
-    fade = np.minimum(1.0, (dur - t) / 0.02)                # kein Knacken am Ende
+    fade = np.minimum(1.0, (dur - t) / 0.02)                # no clicking at the end
     out *= (env * fade)[:, None] * amp
     return panned(out, pan)
 
 
 def deep(freq, dur, amp, decay, bright, pan):
-    """Tiefe: Mallet-Körper eine Oktave tiefer, Sub-Bass, Atem, Chorus."""
+    """Deep: mallet body one octave lower, sub bass, breath, chorus."""
     f = freq / 2
-    dur = dur * 1.1 + 0.08                  # knapp, der Bass trägt den Ausklang
+    dur = dur * 1.1 + 0.08                  # short, the bass carries the decay
     decay = decay * 0.9
     n = int(dur * SR)
     t = np.arange(n) / SR
     out = np.zeros((n, 2))
 
-    # Körper: FM-Mallet. Der Modulationsindex fällt schnell ab – der Anschlag
-    # klingt holzig/natürlich, danach bleibt ein runder, reiner Ton.
-    # Dynamik: kräftiger Anschlag, der schnell auf einen leiseren, kurzen
-    # Ausklang fällt (zweistufige Hüllkurve) – so wirkt der Ton „gespielt“.
+    # Body: FM mallet. The modulation index drops quickly – the attack
+    # sounds woody/natural, then a round, pure tone remains.
+    # Dynamics: a strong attack that quickly drops to a quieter, short
+    # decay (two-stage envelope) – so the tone sounds 'played'.
     index = (2.6 + 1.0 * bright) * np.exp(-t * 45)
     body_env = np.minimum(1, t / 0.003) * (0.62 * np.exp(-decay * 3.2 * t) + 0.38 * np.exp(-decay * t))
     for ch, cents, delay in ((0, -4, 0.0), (1, 4, 0.0006)):   # Chorus + Breite
@@ -114,26 +114,26 @@ def deep(freq, dur, amp, decay, bright, pan):
         tt = np.maximum(0, t - delay)
         mod = index * np.sin(2 * np.pi * fc * 1.0 * tt)
         out[:, ch] += np.sin(2 * np.pi * fc * tt + mod) * body_env
-        # schwebender Oberton für den „futuristischen“ Glanz, setzt weich ein
+        # floating overtone for the 'futuristic' shimmer, fades in softly
         shimmer_env = (1 - np.exp(-t * 18)) * np.exp(-decay * 1.6 * t) * 0.16 * bright
         out[:, ch] += np.sin(2 * np.pi * fc * 2.005 * tt + ch) * shimmer_env
 
-    # Sub-Bass: gleiche Tonklasse im Bereich 55–110 Hz, gleitet sanft von oben ein
+    # Sub bass: same pitch class in the 55–110 Hz range, glides in gently from above
     sub = f
     while sub > 110:
         sub /= 2
-    glide = 1 + 0.14 * np.exp(-t * 55)      # kurzer Punch von oben
+    glide = 1 + 0.14 * np.exp(-t * 55)      # short punch from above
     phase = 2 * np.pi * np.cumsum(sub * glide) / SR
     sub_env = np.minimum(1, t / 0.005) * (0.6 * np.exp(-t * 22) + 0.4 * np.exp(-decay * 1.2 * t))
     s = np.sin(phase) * sub_env * 0.6
     out += s[:, None]
 
-    # Atem: kurzer, gefilterter Rauschhauch beim Anschlag
+    # Breath: short, filtered noise puff at the attack
     breath_n = min(n, int(0.08 * SR))
     if breath_n > 64:
         b = swoosh(breath_n / SR, f * 3, f * 1.5, 0.05, 0.7)
         out[:breath_n] += b
-    # Anschlagsgeräusch: kurzer, gefilterter Klick (~2 kHz) für Präsenz
+    # Attack noise: short, filtered click (~2 kHz) for presence
     click = swoosh(0.012, 2600, 1600, 0.10, 0.5)
     out[:len(click)] += click * np.exp(-np.arange(len(click)) / SR * 400)[:, None]
 
@@ -143,12 +143,12 @@ def deep(freq, dur, amp, decay, bright, pan):
 
 
 def tine(freq, dur, amp, decay, bright, pan):
-    """Aura: weicher E-Piano-/Kalimba-Ton (FM).
+    """Aura: soft e-piano/kalimba tone (FM).
 
-    Ein Modulator in gleicher Höhe gibt beim Anschlag einen hellen, glockigen
-    Kern, der in wenigen Millisekunden zu einem fast reinen Sinus wird. Eine
-    leise Oktave darüber gibt Glanz, eine zweite, um 6 Cent verstimmte Stimme
-    auf der anderen Seite gibt Breite.
+    A modulator at the same pitch gives a bright, bell-like core at the attack,
+    which becomes an almost pure sine within a few milliseconds. A
+    quiet octave above adds sparkle, a second voice detuned by 6 cents
+    on the other side adds width.
     """
     dur = dur + 0.1
     n = int(dur * SR)
@@ -161,8 +161,8 @@ def tine(freq, dur, amp, decay, bright, pan):
         mod = index * np.sin(2 * np.pi * f * t)
         sig = np.sin(2 * np.pi * f * t + mod)
         sig += 0.16 * np.sin(2 * np.pi * 2 * f * t) * np.exp(-t * decay * 2)
-        sig += 0.12 * np.sin(np.pi * f * t) * np.exp(-t * decay)              # Wärme
-        sig += 0.07 * bright * np.sin(2 * np.pi * 2.76 * f * t) * np.exp(-t * decay * 4)  # Glockenspiel
+        sig += 0.12 * np.sin(np.pi * f * t) * np.exp(-t * decay)              # warmth
+        sig += 0.07 * bright * np.sin(2 * np.pi * 2.76 * f * t) * np.exp(-t * decay * 4)  # bell-like
         out[:, ch] = sig * env
     fade = np.minimum(1.0, (dur - t) / 0.05)
     out *= fade[:, None] * amp
@@ -170,10 +170,10 @@ def tine(freq, dur, amp, decay, bright, pan):
 
 
 def airpad(freqs, dur, amp=1.0, swell=0.35):
-    """Aura: luftige Fläche, die langsam anschwillt und ausatmet.
+    """Aura: airy pad that slowly swells and breathes out.
 
-    Jeder Akkordton aus zwei leicht verstimmten Sinus-/Dreieck-Stimmen mit
-    langsamem Schweben, dazu ein Band aus weichem Rauschen („Luft“).
+    Each chord tone made of two slightly detuned sine/triangle voices with
+    slow beating, plus a band of soft noise ('air').
     """
     n = int(dur * SR)
     t = np.arange(n) / SR
@@ -192,7 +192,7 @@ def airpad(freqs, dur, amp=1.0, swell=0.35):
 
 
 def thump(freq=70, dur=0.12, amp=1.0):
-    """Weicher, tiefer Puls (Tiefe-Variante unter Klicks)."""
+    """Soft, deep pulse (Tiefe variant, under clicks)."""
     t = np.arange(int(dur * SR)) / SR
     phase = 2 * np.pi * np.cumsum(freq * (1 + 0.6 * np.exp(-t * 60))) / SR
     env = np.minimum(1, t / 0.003) * np.exp(-t * 32)
@@ -201,9 +201,9 @@ def thump(freq=70, dur=0.12, amp=1.0):
 
 
 def tick(freq=1800, dur=0.05, amp=1.0, pan=0.0):
-    """Sehr kurzer, weicher Klick (Lautstärke, Knöpfe)."""
+    """Very short, soft click (volume, buttons)."""
     if STYLE is VARIANTS["aura"]:
-        # winziger, weicher Tupfer
+        # tiny, soft dab
         return tine(note("Eb6") if freq < 2000 else note("Bb6"), 0.04, amp, 34, 0.5, pan)
     if STYLE is VARIANTS["tiefe"]:
         click = tick_raw(freq * 0.6, dur * 1.2, 0.45, pan)
@@ -220,7 +220,7 @@ def tick_raw(freq, dur, amp=1.0, pan=0.0):
 
 
 def swoosh(dur=0.35, f_from=600, f_to=4200, amp=1.0, width=0.5):
-    """Gefiltertes Rauschen mit wanderndem Bandpass (Senden, Papierkorb)."""
+    """Filtered noise with a sweeping bandpass (send, trash)."""
     n = int(dur * SR)
     frame, hop = 1024, 256
     window = np.hanning(frame)
@@ -230,13 +230,13 @@ def swoosh(dur=0.35, f_from=600, f_to=4200, amp=1.0, width=0.5):
         noise = RNG.standard_normal(n + frame)
         for start in range(0, n, hop):
             p = start / n
-            fc = f_from * (f_to / f_from) ** p                # logarithmisch wandern
+            fc = f_from * (f_to / f_from) ** p                # sweep logarithmically
             mask = np.exp(-0.5 * (np.log(np.maximum(freqs, 1) / fc) / width) ** 2)
             spec = np.fft.rfft(noise[start:start + frame] * window) * mask
             out[start:start + frame, ch] += np.fft.irfft(spec) * window
     out = out[:n]
     t = np.arange(n) / SR
-    env = np.sin(np.pi * np.minimum(1, t / dur)) ** 1.5      # an- und abschwellen
+    env = np.sin(np.pi * np.minimum(1, t / dur)) ** 1.5      # fade in and out
     out *= env[:, None]
     return out / (np.abs(out).max() + 1e-9) * amp
 
@@ -250,14 +250,14 @@ def panned(x, pan):
 
 
 def seq(*parts):
-    """[(Startzeit, Klang), …] übereinanderlegen."""
+    """Layer [(start time, sound), …] on top of each other."""
     end = max(int(s * SR) + len(x) for s, x in parts)
     out = np.zeros((end, 2))
     for k, (s, x) in enumerate(parts):
         i = int(s * SR)
         v = 1.0
         if STYLE is not VARIANTS["glas"] and len(parts) > 1:
-            # Phrasierung: zum letzten Ton hin lauter werden, leicht lebendig variiert
+            # phrasing: get louder toward the last tone, slightly varied
             v = (0.62 + 0.38 * k / (len(parts) - 1)) * RNG.uniform(0.93, 1.05)
         out[i:i + len(x)] += x * v
     return out
@@ -267,17 +267,17 @@ _IR = None
 
 
 def reverb(x, mix=0.16):
-    """Raum der Variante: Faltung mit abklingendem, gefiltertem Rauschen
-    (glas: klein und hell, tiefe: groß und dunkel)."""
+    """Room of the variant: convolution with decaying, filtered noise
+    (glas: small and bright, tiefe: large and dark)."""
     global _IR
     if _IR is None:
         n = int(STYLE["ir_len"] * SR)
         t = np.arange(n) / SR
         ir = RNG.standard_normal((n, 2)) * np.exp(-t * STYLE["ir_decay"])[:, None]
-        # Höhen im Hallschwanz dämpfen (einfacher gleitender Mittelwert)
+        # damp highs in the reverb tail (simple moving average)
         k = np.ones(STYLE["ir_smooth"]) / STYLE["ir_smooth"]
         ir = np.stack([np.convolve(ir[:, c], k, mode="same") for c in range(2)], axis=1)
-        ir[: int(0.012 * SR)] = 0                           # kleine Vorverzögerung
+        ir[: int(0.012 * SR)] = 0                           # small pre-delay
         _IR = ir / np.sqrt((ir ** 2).sum(axis=0))
     n = len(x) + len(_IR)
     size = 1 << (n - 1).bit_length()
@@ -285,7 +285,7 @@ def reverb(x, mix=0.16):
                     for c in range(2)], axis=1)
     dry = np.vstack([x, np.zeros((len(_IR), 2))])
     out = dry + mix * wet
-    # Nachklang auf ein sinnvolles Ende kürzen
+    # trim the reverb tail to a sensible end
     level = np.abs(out).max(axis=1)
     last = np.nonzero(level > level.max() * STYLE["tail"])[0]
     out = out[: (last[-1] + 1) if len(last) else len(out)]
@@ -300,8 +300,8 @@ def finish(x, peak_db=-6.0, room=0.16):
     return x / peak * 10 ** (peak_db / 20)
 
 
-# ---- Die Klänge ----------------------------------------------------------------
-# D-Dur-pentatonisch: D E F# A B
+# ---- The sounds ----------------------------------------------------------------
+# D major pentatonic: D E F# A B
 
 def login():
     return finish(seq((0.00, glass(note("D5"), 1.6, 0.8, decay=2.2, pan=-0.2)),
@@ -317,33 +317,33 @@ def logout():
                       (0.38, glass(note("D5"), 1.6, 0.8, decay=2.2, pan=-0.2))), -6, 0.22)
 
 
-def info():          # freundliches Ding-dong nach oben
+def info():          # friendly ding-dong, rising
     return finish(seq((0.00, glass(note("A5"), 0.8, 0.8, decay=5)),
                       (0.09, glass(note("D6"), 0.9, 0.9, decay=4.5))), -7)
 
 
-def message():       # leiser, kürzer als info
+def message():       # quieter, shorter than info
     return finish(seq((0.00, glass(note("B5"), 0.6, 0.7, decay=6)),
                       (0.075, glass(note("E6"), 0.7, 0.8, decay=5.5))), -9)
 
 
-def email():         # drei Töne
+def email():         # three tones
     return finish(seq((0.00, glass(note("D6"), 0.6, 0.6, decay=6)),
                       (0.08, glass(note("F#6"), 0.6, 0.65, decay=6)),
                       (0.16, glass(note("A6"), 0.8, 0.75, decay=5))), -8)
 
 
-def question():      # nach oben, offen
+def question():      # rising, open
     return finish(seq((0.00, glass(note("E5"), 0.7, 0.7, decay=5)),
                       (0.10, glass(note("B5"), 0.9, 0.8, decay=4))), -7)
 
 
-def warning():       # zweimal derselbe Ton, etwas tiefer
+def warning():       # same tone twice, a bit lower
     return finish(seq((0.00, glass(note("F#5"), 0.5, 0.9, decay=6, bright=1.3)),
                       (0.14, glass(note("F#5"), 0.8, 0.8, decay=5, bright=1.3))), -6)
 
 
-def error():         # nach unten, dunkler
+def error():         # falling, darker
     return finish(seq((0.00, glass(note("B4"), 0.6, 0.9, decay=6, bright=1.4)),
                       (0.12, glass(note("F#4"), 0.9, 1.0, decay=4.5, bright=1.4))), -5)
 
@@ -354,11 +354,11 @@ def critical():
                       (0.22, glass(note("D4"), 1.0, 1.0, decay=4, bright=1.5))), -4)
 
 
-def bell():          # einzelner kurzer Glas-Ping
+def bell():          # single short glass ping
     return finish(glass(note("A6"), 0.5, 1.0, decay=8), -12, 0.1)
 
 
-def volume():        # sehr leises, kurzes Tick – kommt beim Drehen oft hintereinander
+def volume():        # very quiet, short tick – often plays one after another when turning
     return finish(tick(1500, 0.045), -16, 0)
 
 
@@ -418,7 +418,7 @@ def partial():
     return finish(glass(note("A5"), 0.7, 1.0, decay=5), -9)
 
 
-def sent():          # kurzer Luftzug nach oben plus Ping
+def sent():          # short rising breeze of air plus ping
     return finish(seq((0.00, swoosh(0.22, 700, 5000, 0.5)),
                       (0.14, glass(note("A6"), 0.5, 0.6, decay=8))), -10, 0.1)
 
@@ -428,7 +428,7 @@ def contact_in():
                       (0.06, glass(note("B6"), 0.5, 0.7, decay=7))), -10)
 
 
-def shutter():       # Auslöser: zwei kurze, gedämpfte Klicks (Screenshot, Kamera)
+def shutter():       # shutter: two short, muted clicks (screenshot, camera)
     first = swoosh(0.025, 3200, 1800, 0.9, 0.5)
     second = swoosh(0.035, 2400, 1200, 0.7, 0.5)
     parts = [(0.00, first), (0.07, second)]
@@ -437,7 +437,7 @@ def shutter():       # Auslöser: zwei kurze, gedämpfte Klicks (Screenshot, Kam
     return finish(seq(*parts), -10, 0.08)
 
 
-def trash():         # Rascheln nach unten
+def trash():         # rustle, falling
     return finish(seq((0.00, swoosh(0.30, 4500, 900, 0.9, 0.6)),
                       (0.10, swoosh(0.25, 3000, 500, 0.6, 0.6))), -9, 0.08)
 
@@ -452,7 +452,7 @@ def service_logout():
                       (0.08, glass(note("A5"), 0.8, 0.7, decay=4))), -9)
 
 
-def ring():          # Anruf / Wecker: Muster zweimal
+def ring():          # call / alarm: pattern twice
     pat = lambda s: [(s + 0.00, glass(note("D6"), 0.5, 0.8, decay=5)),
                      (s + 0.10, glass(note("A6"), 0.5, 0.8, decay=5)),
                      (s + 0.20, glass(note("F#6"), 0.5, 0.8, decay=5)),
@@ -460,12 +460,12 @@ def ring():          # Anruf / Wecker: Muster zweimal
     return finish(seq(*pat(0.0), *pat(1.1)), -6)
 
 
-# ---- Aura: eigene Melodien ----------------------------------------------------
-# As-Dur-lydisch / Es-Dur (As B C Es F G), offene Akkorde mit None und Septime,
-# oft zwei Töne gleichzeitig statt nacheinander – klingt weicher und „runder“.
+# ---- Aura: own melodies ----------------------------------------------------
+# A-flat lydian / E-flat major (Ab B C Eb F G), open chords with ninths and sevenths,
+# often two tones at once instead of one after another – sounds softer and 'rounder'.
 
 def chord(names, start=0.0, dur=0.8, amp=0.8, decay=4.0, roll=0.0, bright=1.0, spread=0.3):
-    """Mehrere Töne fast gleichzeitig (roll = Abstand beim Auffächern)."""
+    """Several tones almost at once (roll = spacing when fanning out)."""
     k = len(names)
     return [(start + i * roll,
              tine(note(n), dur, amp / np.sqrt(k), decay, bright,
@@ -474,8 +474,8 @@ def chord(names, start=0.0, dur=0.8, amp=0.8, decay=4.0, roll=0.0, bright=1.0, s
 
 
 def a_login():
-    # kurzer, sanft aufsteigender Akkord – hell, schwebend, wie ein dezentes
-    # digitales Glockenspiel über einer leisen Fläche
+    # short, gently rising chord – bright, floating, like a subtle
+    # digital glockenspiel over a quiet pad
     return finish(seq((0.00, airpad([note("Ab3"), note("Eb4"), note("C5"), note("G5")], 2.0, 0.35, 0.35)),
                       *chord(["Ab5", "C6", "Eb6", "G6", "Bb6"], 0.0, 1.2, 1.0, 2.8, roll=0.075, spread=0.45),
                       (0.42, tine(note("Eb7"), 0.9, 0.22, 3.4, 0.8, 0.25))), -8, 0.3)
@@ -486,12 +486,12 @@ def a_logout():
                       *chord(["Bb6", "G6", "Eb6", "Bb5"], 0.0, 1.1, 0.9, 3.0, roll=0.08, spread=-0.4)), -9, 0.28)
 
 
-def a_info():         # „Pling“ in der warmen, gedämpften Farbe des Fehlertons, nach oben
+def a_info():         # 'ping' in the warm, muted color of the error tone, rising
     return finish(seq((0.00, tine(note("Eb5"), 0.35, 0.45, 9, 0.35, 0.0)),
                       (0.06, tine(note("Bb5"), 1.0, 1.0, 3.8, 0.35, 0.0))), -9, 0.22)
 
 
-def a_message():      # wie Info, kürzer und leiser
+def a_message():      # like info, shorter and quieter
     return finish(seq((0.00, tine(note("G5"), 0.3, 0.45, 10, 0.35, 0.0)),
                       (0.05, tine(note("Eb6"), 0.7, 1.0, 5.0, 0.35, 0.0))), -12, 0.2)
 
@@ -507,12 +507,12 @@ def a_question():
                       (0.09, tine(note("F5"), 0.9, 1.0, 4, 0.35, 0.1))), -9, 0.2)
 
 
-def a_warning():      # gedämpft, mittlere Lage
+def a_warning():      # muted, middle register
     return finish(seq((0.00, tine(note("F5"), 0.9, 1.0, 4.0, 0.35, 0.0)),
                       (0.00, tine(note("C5"), 0.9, 0.4, 4.5, 0.25, 0.0))), -9, 0.2)
 
 
-def a_error():        # tiefer, gedämpfter Ton – aufmerksam, nicht aggressiv
+def a_error():        # lower, muted tone – attentive, not aggressive
     return finish(seq((0.00, tine(note("Bb4"), 0.35, 0.45, 9, 0.3, 0.0)),
                       (0.06, tine(note("Eb4"), 1.0, 1.0, 3.8, 0.3, 0.0))), -8, 0.2)
 
@@ -527,12 +527,12 @@ def a_bell():
     return finish(tine(note("G5"), 0.5, 1.0, 8, 0.35, 0.0), -14, 0.12)
 
 
-def a_device_added():    # „Einstecken“: zwei kurze Töne nach oben
+def a_device_added():    # 'plug in': two short tones, rising
     return finish(seq((0.00, tine(note("Eb6"), 0.12, 0.8, 18, 0.5, -0.1)),
                       (0.08, tine(note("Bb6"), 0.25, 0.9, 12, 0.5, 0.1))), -11, 0.1)
 
 
-def a_device_removed():  # „Ausstecken“: dieselben Töne nach unten
+def a_device_removed():  # 'unplug': same tones, falling
     return finish(seq((0.00, tine(note("Bb6"), 0.12, 0.8, 18, 0.5, 0.1)),
                       (0.08, tine(note("Eb6"), 0.25, 0.9, 12, 0.5, -0.1))), -11, 0.1)
 
@@ -591,11 +591,11 @@ def a_service_logout():
                       (0.08, tine(note("Ab4"), 0.8, 0.9, 4.5, 0.35, -0.1))), -10, 0.2)
 
 
-def a_trash():        # kurzer, sauberer Wusch nach unten
+def a_trash():        # short, clean whoosh, falling
     return finish(swoosh(0.26, 3800, 700, 1.0, 0.45), -13, 0.06)
 
 
-def a_ring():         # Erinnerung: mehrere sanfte Töne hintereinander, zweimal
+def a_ring():         # reminder: several gentle tones in a row, twice
     notes = ["Eb5", "G5", "Bb5", "G5", "Eb6"]
     pat = lambda s: [(s + 0.16 * i, tine(note(n), 0.6 if i < 4 else 1.0, 0.85, 4.5, 0.35,
                                          0.25 * ((i % 2) * 2 - 1)))
@@ -639,8 +639,8 @@ SOUNDS = {
     "complete": success, "message": message, "window-attention": message,
     "window-question": question, "suspend-error": error,
     "network-connectivity-established": device_added, "network-connectivity-lost": device_removed,
-    # bewusst nicht: audio-channel-*/audio-test-signal – das sind gesprochene
-    # Lautsprecher-Tests („vorne links“), die sollen aus freedesktop kommen
+    # deliberately not included: audio-channel-*/audio-test-signal – these are spoken
+    # speaker tests ('front left'), these should come from freedesktop
     "phone-incoming-call": ring, "alarm-clock-elapsed": ring,
 }
 
@@ -661,7 +661,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--variant", default="glas", choices=VARIANTS)
-    ap.add_argument("--only", help="nur diesen Klang erzeugen (zum Ausprobieren)")
+    ap.add_argument("--only", help="only generate this sound (for trying out)")
     args = ap.parse_args()
     global STYLE
     STYLE = VARIANTS[args.variant]
@@ -681,12 +681,12 @@ def main():
             if args.only and name != args.only:
                 continue
             target = out / "stereo" / f"{name}.oga"
-            if fn in cache:                               # gleiche Klänge nur einmal rechnen
+            if fn in cache:                               # compute identical sounds only once
                 shutil.copyfile(cache[fn], target)
             else:
                 write_oga(fn(), target, tmp)
                 cache[fn] = target
-    print(f"{len(SOUNDS) if not args.only else 1} Klänge nach {out}")
+    print(f"{len(SOUNDS) if not args.only else 1} sounds written to {out}")
 
 
 if __name__ == "__main__":

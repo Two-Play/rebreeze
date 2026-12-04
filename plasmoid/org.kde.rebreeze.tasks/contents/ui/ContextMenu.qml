@@ -1,16 +1,15 @@
 /*
-    Rechtsklick-Menü einer Schaltfläche. Wird bei jedem Öffnen neu erzeugt
-    (die Sprunglisten und zuletzt verwendeten Dateien ändern sich) und beim
-    Schließen wieder entfernt.
+    Right-click menu of a button. Recreated every time it opens (the jump
+    lists and recently used files change) and removed again when it closes.
 
-    Aufbau wie bei KDE / Windows 11:
-      App-Aktionen (Sprungliste, z. B. „Neues privates Fenster“)
-      Orte (Dateimanager) und zuletzt verwendete Dateien
+    Layout as in KDE / Windows 11:
+      App actions (jump list, e.g. "New private window")
+      Places (file manager) and recently used files
       ───
-      Neues Fenster · Anheften/Lösen
+      New window · Pin/Unpin
       ───
-      Mehr ▸ (Verschieben, Größe, im Vordergrund, Vollbild, alle Arbeitsflächen)
-      Minimieren · Maximieren · Schließen
+      More ▸ (Move, Resize, Keep above, Fullscreen, All desktops)
+      Minimize · Maximize · Close
 
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
@@ -27,7 +26,7 @@ PlasmaExtras.Menu {
     required property Item task
     required property var tasksModel
     required property var modelIndex
-    property var kde: null          // KdeBackend.qml oder null
+    property var kde: null          // KdeBackend.qml or null
 
     readonly property var m: task.model
     readonly property url launcherUrl: task.launcherUrl
@@ -57,8 +56,8 @@ PlasmaExtras.Menu {
         openRelative();
     }
 
-    // ---- Sprungliste, Orte, zuletzt verwendet ---------------------------------
-    // (als Eigenschaft: direkte Kinder des Menüs dürfen nur Einträge sein)
+    // ---- Jump list, places, recently used -------------------------------------
+    // (as a property: direct children of the menu may only be entries)
     property Component dynamicItem: Component {
         PlasmaExtras.MenuItem {}
     }
@@ -81,30 +80,30 @@ PlasmaExtras.Menu {
         const b = kde.backend;
         let any = false;
         any = addActions(b.jumpListActions(launcherUrl, menu), "") || any;
-        any = addActions(b.placesActions(launcherUrl, false, menu), i18n("Orte")) || any;
-        any = addActions(b.recentDocumentActions(launcherUrl, menu), i18n("Zuletzt verwendet")) || any;
+        any = addActions(b.placesActions(launcherUrl, false, menu), i18n("Places")) || any;
+        any = addActions(b.recentDocumentActions(launcherUrl, menu), i18n("Recently Used")) || any;
         if (any) {
             const sep = dynamicItem.createObject(menu, { separator: true });
             menu.addMenuItem(sep, firstStaticItem);
         }
     }
 
-    // ---- Feste Einträge -------------------------------------------------------
+    // ---- Fixed entries --------------------------------------------------------
     PlasmaExtras.MenuItem {
         id: firstStaticItem
-        text: i18n("Neues Fenster")
+        text: i18n("New Window")
         icon: "window-new"
         visible: menu.m.CanLaunchNewInstance === true && !menu.task.isLauncher
         onClicked: menu.tasksModel.requestNewInstance(menu.modelIndex)
     }
     PlasmaExtras.MenuItem {
-        text: menu.task.isLauncher ? i18n("Starten") : ""
+        text: menu.task.isLauncher ? i18n("Launch") : ""
         icon: "media-playback-start"
         visible: menu.task.isLauncher
         onClicked: menu.tasksModel.requestActivate(menu.modelIndex)
     }
     PlasmaExtras.MenuItem {
-        text: menu.task.pinned ? i18n("Von der Taskleiste lösen") : i18n("An die Taskleiste anheften")
+        text: menu.task.pinned ? i18n("Unpin from Taskbar") : i18n("Pin to Taskbar")
         icon: menu.task.pinned ? "window-unpin" : "window-pin"
         visible: menu.hasLauncher
         onClicked: menu.task.pinned ? menu.tasksModel.requestRemoveLauncher(menu.launcherUrl)
@@ -118,7 +117,7 @@ PlasmaExtras.Menu {
 
     PlasmaExtras.MenuItem {
         id: moreItem
-        text: i18n("Mehr")
+        text: i18n("More")
         icon: "view-more-symbolic"
         visible: menu.isWindow && !menu.isGroup
 
@@ -126,26 +125,26 @@ PlasmaExtras.Menu {
             visualParent: moreItem.action
 
             PlasmaExtras.MenuItem {
-                text: i18n("Verschieben")
+                text: i18n("Move")
                 icon: "transform-move"
                 enabled: menu.m.IsMovable === true
                 onClicked: menu.tasksModel.requestMove(menu.modelIndex)
             }
             PlasmaExtras.MenuItem {
-                text: i18n("Größe ändern")
+                text: i18n("Resize")
                 icon: "transform-scale"
                 enabled: menu.m.IsResizable === true
                 onClicked: menu.tasksModel.requestResize(menu.modelIndex)
             }
             PlasmaExtras.MenuItem {
-                text: i18n("Immer im Vordergrund")
+                text: i18n("Keep Above Others")
                 icon: "window-keep-above"
                 checkable: true
                 checked: menu.m.IsKeepAbove === true
                 onClicked: menu.tasksModel.requestToggleKeepAbove(menu.modelIndex)
             }
             PlasmaExtras.MenuItem {
-                text: i18n("Vollbild")
+                text: i18n("Fullscreen")
                 icon: "view-fullscreen"
                 checkable: true
                 checked: menu.m.IsFullScreen === true
@@ -153,7 +152,7 @@ PlasmaExtras.Menu {
                 onClicked: menu.tasksModel.requestToggleFullScreen(menu.modelIndex)
             }
             PlasmaExtras.MenuItem {
-                text: i18n("Auf allen Arbeitsflächen")
+                text: i18n("On All Desktops")
                 icon: "virtual-desktops"
                 checkable: true
                 checked: menu.m.IsOnAllVirtualDesktops === true
@@ -165,19 +164,19 @@ PlasmaExtras.Menu {
     }
 
     PlasmaExtras.MenuItem {
-        text: menu.m.IsMinimized === true ? i18n("Wiederherstellen") : i18n("Minimieren")
+        text: menu.m.IsMinimized === true ? i18n("Restore") : i18n("Minimize")
         icon: menu.m.IsMinimized === true ? "window-restore" : "window-minimize"
         visible: menu.isWindow && !menu.isGroup && menu.m.IsMinimizable === true
         onClicked: menu.tasksModel.requestToggleMinimized(menu.modelIndex)
     }
     PlasmaExtras.MenuItem {
-        text: menu.m.IsMaximized === true ? i18n("Maximierung aufheben") : i18n("Maximieren")
+        text: menu.m.IsMaximized === true ? i18n("Restore Size") : i18n("Maximize")
         icon: menu.m.IsMaximized === true ? "window-restore" : "window-maximize"
         visible: menu.isWindow && !menu.isGroup && menu.m.IsMaximizable === true
         onClicked: menu.tasksModel.requestToggleMaximized(menu.modelIndex)
     }
     PlasmaExtras.MenuItem {
-        text: menu.isGroup ? i18n("Alle Fenster schließen") : i18n("Schließen")
+        text: menu.isGroup ? i18n("Close All Windows") : i18n("Close")
         icon: "window-close"
         visible: menu.isWindow
         onClicked: menu.tasksModel.requestClose(menu.modelIndex)

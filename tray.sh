@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Tray aufräumen wie bei Windows 11 oder zurücksetzen.
+# Tidy the tray like Windows 11, or reset it.
 #
-#   ./tray.sh group   nur Netzwerk, Lautstärke, Akku und Benachrichtigungen fest
-#                     im Panel; Zwischenablage, KDE Connect, Bluetooth & Co. ins
-#                     ^-Menü. Apps (Discord, Steam …) und Widgets wie Medien,
-#                     Geräte oder Drucker erscheinen weiterhin, solange sie aktiv sind.
-#   ./tray.sh reset   KDE-Standard (Plasma entscheidet nach Status)
+#   ./tray.sh group   only network, volume, battery and notifications fixed
+#                     in the panel; clipboard, KDE Connect, Bluetooth & Co. go into the
+#                     ^ menu. Apps (Discord, Steam …) and widgets such as media,
+#                     devices or printers still appear as long as they are active.
+#   ./tray.sh reset   KDE default (Plasma decides based on status)
 #
-# Elemente, die Aufmerksamkeit brauchen, zeigt Plasma immer an.
+# Items that need attention are always shown by Plasma.
 set -euo pipefail
 
 SHOWN='["org.kde.plasma.networkmanagement","org.kde.plasma.volume","org.kde.plasma.battery","org.kde.plasma.notifications"]'

@@ -1,14 +1,13 @@
-// ReBreeze: zentriert den Anwendungsstarter (Kickoff) horizontal auf dem Bildschirm
-// und setzt die Lautstärke-/Helligkeitsanzeige knapp über das Panel.
+// ReBreeze: centers the application launcher (Kickoff) horizontally on the screen
+// and places the volume/brightness display just above the panel.
 //
-// Plasma öffnet Applet-Popups immer über ihrem Panel-Symbol. Sitzt der Starter
-// in einer mittigen Gruppe (Windows-11-Stil), liegt das Menü daher etwas links
-// der Mitte. Dieses Skript verschiebt große Applet-Popups, die ohnehin nahe der
-// Bildschirmmitte aufgehen, exakt in die Mitte. Popups am Rand (Systemabschnitt,
-// Uhr) bleiben unberührt.
+// Plasma always opens applet popups above their panel icon. If the launcher sits in
+// a centered group (Windows 11 style), the menu therefore sits slightly left of the
+// center. This script moves large applet popups that open near the screen center
+// exactly to the center. Popups at the edge (system tray, clock) are left untouched.
 
-const MIN_HEIGHT = 300;        // kleine Popups (Tooltips, Lautstärke …) ignorieren
-const CENTER_ZONE = 0.15;      // nur Popups, deren Mitte < 15 % Bildschirmbreite von der Mitte entfernt ist
+const MIN_HEIGHT = 300;        // ignore small popups (tooltips, volume …)
+const CENTER_ZONE = 0.15;      // only popups whose center is less than 15 % of the screen width away from the screen center
 
 function shouldCenter(w) {
     if (!w.appletPopup) return false;
@@ -33,13 +32,13 @@ function track(w) {
     if (!w.appletPopup || w.rebreezeTracked) return;
     w.rebreezeTracked = true;
     center(w);
-    // Plasma setzt die Position beim erneuten Öffnen neu – dann wieder zentrieren
+    // Plasma resets the position when reopened – then center again
     w.frameGeometryChanged.connect(() => center(w));
 }
 
-// ---- Bildschirmanzeige (Lautstärke, Helligkeit …) knapp über das Panel -----
-// Plasma setzt sie fest ins untere Drittel. Wirklich verschieben (nicht nur
-// optisch), damit der Blur dahinter an der richtigen Stelle liegt.
+// ---- On-screen display (volume, brightness …) just above the panel -----
+// Plasma places it fixed in the lower third. Move it for real (not just visually)
+// so that the blur behind it sits in the right place.
 const OSD_GAP = 12;
 
 function panelTop(w) {
@@ -74,7 +73,7 @@ function placeOsd(w) {
 function trackOsd(w) {
     if (!w.onScreenDisplay || w.rebreezeOsdTracked) return;
     w.rebreezeOsdTracked = true;
-    placeOsd(w);   // Einblenden macht der Effekt rebreeze-osd
+    placeOsd(w);   // fading in is handled by the rebreeze-osd effect
     w.frameGeometryChanged.connect(() => placeOsd(w));
 }
 

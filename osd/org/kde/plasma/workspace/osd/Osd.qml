@@ -1,9 +1,9 @@
 /*
-    ReBreeze: Bildschirmanzeige (Lautstärke, Helligkeit …) – Fenster.
-    Ersetzt Plasmas Osd.qml über einen vorangestellten QML-Suchpfad, das
-    Fenster selbst (OsdWindow) kommt weiterhin aus Plasma.
+    ReBreeze: on-screen display (volume, brightness …) – window.
+    Replaces Plasma's Osd.qml via a prepended QML search path; the
+    window itself (OsdWindow) still comes from Plasma.
 
-    Basis: Plasma 6.8, Osd.qml
+    Based on: Plasma 6.8, Osd.qml
     SPDX-FileCopyrightText: 2014 Martin Klapetek <mklapetek@kde.org>
     SPDX-FileCopyrightText: 2026 David Edmundson <davidedmundson@kde.org>
     SPDX-License-Identifier: GPL-2.0-or-later
@@ -24,7 +24,7 @@ OsdWindow {
     property alias icon: osd.icon
     property alias showingProgress: osd.showingProgress
 
-    // feste, kompakte Breite wie bei Windows 11
+    // fixed, compact width as in Windows 11
     width: Math.max(Math.min(Screen.desktopAvailableWidth / 2, mainItem.implicitWidth), Kirigami.Units.gridUnit * 16) + leftPadding + rightPadding
     height: mainItem.implicitHeight + topPadding + bottomPadding
 

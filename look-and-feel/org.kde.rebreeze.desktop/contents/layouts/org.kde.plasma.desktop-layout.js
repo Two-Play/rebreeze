@@ -1,5 +1,5 @@
-// ReBreeze: schwebendes Panel unten, Starter + Taskleiste mittig (Windows-11-Stil),
-// Systemabschnitt und Uhr rechts. Kickoff öffnet sich dadurch mittig über dem Starter.
+// ReBreeze: floating panel at the bottom, launcher + task manager centered (Windows 11 style),
+// system tray and clock on the right. Kickoff thereby opens centered above the launcher.
 
 var desktopsArray = desktopsForActivity(currentActivity());
 for (var j = 0; j < desktopsArray.length; j++) {
@@ -11,7 +11,7 @@ panel.location = "bottom";
 panel.height = 2 * Math.ceil(gridUnit * 2.75 / 2);
 panel.floating = true;
 
-// Flexibler Abstand links schiebt Starter + Taskleiste in die Mitte
+// Flexible spacer on the left pushes launcher + task manager into the center
 var leftSpacer = panel.addWidget("org.kde.plasma.panelspacer");
 leftSpacer.currentConfigGroup = ["General"];
 leftSpacer.writeConfig("expanding", true);
@@ -24,7 +24,7 @@ kickoff.writeConfig("icon", "start-here-kde-symbolic");
 
 var tasks = panel.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
-// nicht den ganzen freien Platz füllen, sonst wäre nichts zentriert
+// don't fill all the free space, otherwise nothing would be centered
 tasks.writeConfig("fill", false);
 tasks.writeConfig("launchers", [
     "applications:org.kde.dolphin.desktop",

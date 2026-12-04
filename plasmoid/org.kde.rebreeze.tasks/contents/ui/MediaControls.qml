@@ -1,6 +1,6 @@
 /*
-    Titel und Interpret, darunter in eigener Zeile ein zusammenhängender,
-    runder Block: Zurück · Abspielen/Pause (in Akzentfarbe) · Weiter.
+    Title and artist, below them on its own line a connected, rounded block:
+    Back · Play/Pause (in accent color) · Forward.
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
 import QtQuick
@@ -36,7 +36,7 @@ ColumnLayout {
         horizontalAlignment: Text.AlignHCenter
     }
 
-    // Zusammenhängender, runder 3er-Block (wie eine Pille mit drei Feldern)
+    // Connected, rounded 3-segment block (like a pill with three fields)
     Rectangle {
         id: block
         Layout.alignment: Qt.AlignHCenter
@@ -70,7 +70,7 @@ ColumnLayout {
                 onActivated: controls.player.Next()
             }
         }
-        // feine Trennlinien zwischen den Feldern
+        // thin dividers between the fields
         Repeater {
             model: 2
             Rectangle {
@@ -85,8 +85,8 @@ ColumnLayout {
         }
     }
 
-    // Ein Feld des Blocks. Die Hover-Fläche ist an den Außenkanten rund
-    // (edge -1 = links, 1 = rechts), innen gerade.
+    // One segment of the block. The hover area is rounded at the outer edges
+    // (edge -1 = left, 1 = right), straight on the inside.
     component Segment: Item {
         id: seg
         property string iconName
@@ -103,7 +103,7 @@ ColumnLayout {
             anchors.margins: 2
             clip: true
             Rectangle {
-                // nach innen über den Rand verlängert, damit dort keine Rundung sichtbar ist
+                // extended inward past the edge, so no rounding is visible there
                 x: seg.edge === 1 ? -radius : 0
                 width: parent.width + (seg.edge === 0 ? 0 : radius)
                 height: parent.height

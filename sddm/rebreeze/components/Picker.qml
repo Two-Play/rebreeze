@@ -1,6 +1,6 @@
 /*
-    Auswahl (Sitzung, Tastaturlayout): kleine Pille mit Symbol und aktuellem
-    Eintrag; klappt eine Acryl-Liste nach oben auf.
+    Selector (session, keyboard layout): small pill with icon and current
+    entry; opens an acrylic list upwards.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -10,7 +10,7 @@ Item {
     id: picker
 
     property string icon
-    property var entries: []          // Liste von Texten
+    property var entries: []          // list of texts
     property int currentIndex: 0
     property color accent: "#8fb4ff"
     property string fontFamily: "Inter"
@@ -69,7 +69,7 @@ Item {
         }
     }
 
-    // ---- Liste -------------------------------------------------------------
+    // ---- List -------------------------------------------------------------
     Rectangle {
         id: list
         z: 100
@@ -97,7 +97,7 @@ Item {
                     height: 34
                     radius: 9
                     color: Qt.rgba(1, 1, 1, rowArea.containsMouse ? 0.08 : 0)
-                    Rectangle {          // Akzent-Pille wie in der Taskleiste
+                    Rectangle {          // Accent pill, as in the taskbar
                         visible: index === picker.currentIndex
                         width: 3; height: 14; radius: 1.5
                         x: 6

@@ -1,9 +1,9 @@
 /*
-    ReBreeze: Inhalt der Bildschirmanzeige.
-    Der Balken gleitet weich zum neuen Wert, die Zahl zählt mit, das Symbol
-    federt kurz bei jeder Änderung.
+    ReBreeze: content of the on-screen display.
+    The bar glides smoothly to the new value, the number counts along, and the
+    icon bounces briefly with each change.
 
-    Basis: Plasma 6.8, OsdItem.qml
+    Based on: Plasma 6.8, OsdItem.qml
     SPDX-FileCopyrightText: 2014 Martin Klapetek <mklapetek@kde.org>
     SPDX-FileCopyrightText: 2019 Kai Uwe Broulik <kde@broulik.de>
     SPDX-License-Identifier: GPL-2.0-or-later
@@ -24,9 +24,9 @@ RowLayout {
     property string icon
     property bool showingProgress: false
 
-    // Zielwert und weich nachgeführter Anzeigewert. In den ersten Momenten
-    // nach dem Einblenden springt der Balken direkt auf den Wert (Plasma setzt
-    // die Werte beim Öffnen in mehreren Schritten); danach gleitet er.
+    // Target value and the smoothly tracked display value. In the first moments
+    // after showing, the bar jumps straight to the value (Plasma sets the values in
+    // several steps when opening); after that it glides.
     readonly property real targetValue: showingProgress ? Math.max(0, Number(osdValue) || 0) : 0
     property real shownValue: targetValue
     property bool settling: true
@@ -41,7 +41,7 @@ RowLayout {
     }
     function settle() {
         settling = true;
-        shownValue = Qt.binding(() => root.targetValue);   // Bindung bleibt erhalten
+        shownValue = Qt.binding(() => root.targetValue);   // binding is kept
         settleTimer.restart();
     }
     Connections {
@@ -53,9 +53,9 @@ RowLayout {
         return i18nc("Percentage value", "%1%", number);
     }
 
-    // Sanftes Vergrößern des Symbols – nur bei der ersten Änderung nach einer
-    // Pause. Beim Drehen am Lautstärkerad kommen viele Änderungen schnell
-    // hintereinander, dann bleibt das Symbol ruhig.
+    // Gentle enlarging of the icon – only on the first change after a pause. When
+    // turning the volume knob, many changes come in quickly one after another, so
+    // the icon stays calm.
     readonly property int bumpPause: 2500
     property double lastChange: 0
     onOsdValueChanged: {
@@ -71,8 +71,8 @@ RowLayout {
 
     spacing: Kirigami.Units.largeSpacing
 
-    // Symbolwechsel (stumm, leise, laut …): altes Symbol schrumpft und blendet
-    // aus, neues wächst aus der Mitte ein.
+    // Icon change (muted, quiet, loud …): the old icon shrinks and fades out, the
+    // new one grows in from the center.
     readonly property string iconSource: root.icon + (Application.layoutDirection === Qt.RightToLeft ? "-rtl" : "")
     property string lastIconSource: ""
     onIconSourceChanged: {
@@ -142,7 +142,7 @@ RowLayout {
             visible: root.showingProgress
             spacing: Kirigami.Units.largeSpacing
 
-            // Balken: abgerundete Spur, Akzentfüllung mit Glanzpunkt am Ende
+            // Bar: rounded track, accent fill with a highlight at the end
             Item {
                 id: bar
                 Layout.fillWidth: true
@@ -170,7 +170,7 @@ RowLayout {
                          : Kirigami.Theme.focusColor
                     Behavior on color { ColorAnimation { duration: 200 } }
                 }
-                // Griff am Ende der Füllung
+                // Handle at the end of the fill
                 Rectangle {
                     width: 14; height: 14; radius: 7
                     anchors.verticalCenter: parent.verticalCenter
@@ -197,7 +197,7 @@ RowLayout {
                 level: 3
                 horizontalAlignment: Text.AlignRight
                 verticalAlignment: Text.AlignVCenter
-                // zählt mit dem Balken mit
+                // counts along with the bar
                 text: root.formatPercent(Math.round(root.shownValue))
                 textFormat: Text.PlainText
                 wrapMode: Text.NoWrap

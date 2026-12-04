@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Erzeugt Panel-Grafiken des Plasma-Themes „ReBreeze“:
+"""Generates panel graphics of the Plasma theme 'ReBreeze':
 
-- widgets/tasks.svgz      Task-Indikatoren im Windows-11-Stil: abgerundeter
-                          Hintergrund, darunter eine mittige Pille
-                          (Akzent = aktiv, grau = läuft, gedimmt = minimiert)
-- widgets/busywidget.svgz Ladeanzeige als kreisende Punkte statt Ring
+- widgets/tasks.svgz      task indicators in Windows 11 style: rounded
+                          background, with a centered pill below it
+                          (accent = active, gray = running, dimmed = minimized)
+- widgets/busywidget.svgz busy indicator as circling dots instead of a ring
 
-Die Pille sitzt mittig, weil sie in den Ecken eingerückt beginnt und nur die
-untere Kante gestreckt wird: Länge = Breite der Taskschaltfläche − 2 × Einzug.
-Gleitende Animationen sind mit Theme-Grafiken nicht möglich.
-Ausführen: python3 tools/gen-plasma-widgets.py
+The pill is centered because it starts indented at the corners and only the
+bottom edge is stretched: length = width of the task button − 2 × inset.
+Smooth animations are not possible with theme graphics.
+Run: python3 tools/gen-plasma-widgets.py
 """
 import gzip
 import math
@@ -17,13 +17,13 @@ from pathlib import Path
 
 THEME = Path(__file__).resolve().parent.parent / "desktoptheme" / "rebreeze" / "widgets"
 
-C = 10          # Ecken klein halten: 2 × C muss kleiner als die kleinste Schaltfläche sein,
-                # sonst überlappen die Ecken und die Transparenz addiert sich (helles „Kreuz“)
-EDGE = 8        # Größe der gestreckten Kanten-/Mittelstücke
-INSET = 2       # Abstand des Hover-Hintergrunds zum Rand der Schaltfläche
-RADIUS = 6      # Eckenradius des Hover-Hintergrunds
-PILL_H = 3      # Höhe der Pille
-PILL_GAP = 3    # Abstand der Pille zur Unterkante (innerhalb des Hover-Hintergrunds)
+C = 10          # Keep corners small: 2 × C must be smaller than the smallest button,
+                # otherwise the corners overlap and the transparency adds up (a bright 'cross')
+EDGE = 8        # size of the stretched edge/middle pieces
+INSET = 2       # distance of the hover background to the button edge
+RADIUS = 6      # corner radius of the hover background
+PILL_H = 3      # height of the pill
+PILL_GAP = 3    # distance of the pill to the bottom edge (inside the hover background)
 
 STYLE = """<style type="text/css" id="current-color-scheme">
   .ColorScheme-Text { color:#ededef; }
@@ -32,7 +32,7 @@ STYLE = """<style type="text/css" id="current-color-scheme">
   .ColorScheme-NegativeText { color:#ff6b6b; }
 </style>"""
 
-# Zustand: (Hintergrund-Klasse, Deckkraft | None, Pillen-Klasse, Deckkraft, Einzug)
+# State: (background class, opacity | None, pill class, opacity, inset)
 STATES = {
     "normal":    (None, 0, "ColorScheme-Text", 0.45, 8),
     "minimized": (None, 0, "ColorScheme-Text", 0.25, 8),
@@ -52,18 +52,18 @@ def pin(w, h):
 
 
 def piece_content(name, w, h, bg, pill, pill_inset):
-    """Inhalt eines der neun Stücke in lokalen Koordinaten (w×h).
+    """Content of one of the nine pieces in local coordinates (w×h).
 
-    Das Gesamtbild ist ein Rechteck mit Rand INSET und Radius RADIUS, plus Pille
-    in der unteren Zeile. Ecken: C×C, Kanten oben/unten: EDGE×C,
-    Kanten links/rechts: C×EDGE, Mitte: EDGE×EDGE.
+    The overall image is a rectangle with margin INSET and radius RADIUS, plus a pill
+    in the bottom row. Corners: C×C, top/bottom edges: EDGE×C,
+    left/right edges: C×EDGE, middle: EDGE×EDGE.
     """
     out = [pin(w, h)]
     r, i = RADIUS, INSET
     if bg:
-        # Hintergrund: jeweils der Ausschnitt des abgerundeten Rechtecks
+        # background: the section of the rounded rectangle for each piece
         if name in ("topleft", "topright", "bottomleft", "bottomright"):
-            # Ecke oben links konstruieren, die anderen per Spiegelung
+            # construct the top-left corner, mirror the others
             path = (f"M {i},{i+r} A {r},{r} 0 0 1 {i+r},{i} L {C},{i} L {C},{C} L {i},{C} Z")
             tf = {"topleft": "", "topright": f"translate({C},0) scale(-1,1)",
                   "bottomleft": f"translate(0,{C}) scale(1,-1)",
@@ -110,7 +110,7 @@ def tasks_svg():
         for name, (x, y, w, h) in pieces.items():
             body.append(f'<g id="{state}-{name}" transform="translate({ox+x},{y})">'
                         f'{piece_content(name, w, h, bg, pill, inset)}</g>')
-    # Innenabstände der Icons (wie Breeze)
+    # icon padding (like Breeze)
     for k, (w, h) in {"top": (4, 4), "bottom": (4, 4), "left": (4, 4), "right": (4, 4)}.items():
         body.append(f'<rect id="normal-hint-{k}-margin" x="{k and 0}" y="{2*C+EDGE+20}" '
                     f'width="{w}" height="{h}" fill="#000" fill-opacity="0"/>')
@@ -120,7 +120,7 @@ def tasks_svg():
             + "\n".join(body) + "\n</svg>\n")
 
 
-# --- Gemeinsame 9-Slice-Hilfen ------------------------------------------------
+# --- Shared 9-slice helpers ------------------------------------------------
 GRID = [["topleft", "top", "topright"], ["left", "center", "right"],
         ["bottomleft", "bottom", "bottomright"]]
 
@@ -130,7 +130,7 @@ def canon_size(r, c):
 
 
 def rounded_bg(name, w, h, bg, inset=INSET, radius=RADIUS):
-    """Ausschnitt eines abgerundeten Rechtecks (Rand inset, Radius radius)."""
+    """Section of a rounded rectangle (margin inset, radius radius)."""
     r, i = radius, inset
     if name in ("topleft", "topright", "bottomleft", "bottomright"):
         path = f"M {i},{i+r} A {r},{r} 0 0 1 {i+r},{i} L {C},{i} L {C},{C} L {i},{C} Z"
@@ -150,8 +150,8 @@ def rounded_bg(name, w, h, bg, inset=INSET, radius=RADIUS):
 
 
 def oriented_frame(prefix, ox, oy, draw, edge):
-    """Neun Stücke mit Präfix; draw(name, w, h) zeichnet die Grundform mit
-    Indikator unten, edge dreht sie: bottom, top, left oder right."""
+    """Nine pieces with a prefix; draw(name, w, h) draws the base shape with
+    indicator at the bottom; edge rotates it: bottom, top, left or right."""
     out = []
     for vr in range(3):
         for vc in range(3):
@@ -170,8 +170,8 @@ def oriented_frame(prefix, ox, oy, draw, edge):
             else:
                 vw, vh = h, w
                 tf = "matrix(0,1,1,0,0,0)" if edge == "right" else f"matrix(0,1,-1,0,{h},0)"
-            # Position im Raster der Variante
-            # Das Raster ist in jeder Ausrichtung C | EDGE | C
+            # position in the grid of the variant
+            # the grid is C | EDGE | C in every orientation
             px = ox + (0, C, C + EDGE)[vc]
             py = oy + (0, C, C + EDGE)[vr]
             out.append(f'<g id="{prefix}-{GRID[vr][vc]}" transform="translate({px},{py})">'
@@ -180,8 +180,8 @@ def oriented_frame(prefix, ox, oy, draw, edge):
 
 
 def tabbar_svg():
-    """Aktiver Reiter / geöffnetes Tray-Element: dezente Fläche + Akzent-Pille
-    an der Kante, an der auch Breeze seine Linie zeichnet."""
+    """Active tab / opened tray item: subtle surface + accent pill
+    on the edge where Breeze also draws its line."""
     bg = fill("ColorScheme-Text", 0.07)
     pill = 'class="ColorScheme-Highlight" fill="currentColor" style="fill:currentColor;fill-opacity:1"'
     inset = 9
@@ -201,7 +201,7 @@ def tabbar_svg():
         return "".join(out)
     body = []
     size = 2 * C + EDGE
-    # Breeze: north = Linie unten, south = oben, east = links, west = rechts
+    # Breeze: north = line at the bottom, south = top, east = left, west = right
     for k, (prefix, edge) in enumerate([("north-active-tab", "bottom"), ("south-active-tab", "top"),
                                         ("east-active-tab", "left"), ("west-active-tab", "right"),
                                         ("active-tab", "bottom")]):
@@ -215,7 +215,7 @@ def tabbar_svg():
 
 
 def viewitem_svg():
-    """Hover/Auswahl in Listen, Tray und Popups: abgerundet wie die Taskleiste."""
+    """Hover/selection in lists, tray and popups: rounded like the taskbar."""
     states = {
         "normal": None,
         "hover": [("ColorScheme-Text", 0.09)],
@@ -239,12 +239,12 @@ def viewitem_svg():
 
 
 def dots(size, cx, cy, n=6, arc=250):
-    """Kreisende Punkte: n Punkte auf einem Bogen, nach hinten kleiner und blasser."""
+    """Circling dots: n dots on an arc, smaller and paler toward the back."""
     ring = size * 0.36
     out = []
     for k in range(n):
         t = k / (n - 1)
-        ang = math.radians(-90 + arc * (1 - t))   # vorderster Punkt oben
+        ang = math.radians(-90 + arc * (1 - t))   # front-most dot at the top
         x = cx + ring * math.cos(ang)
         y = cy + ring * math.sin(ang)
         rad = size * (0.085 - 0.04 * t)
@@ -260,7 +260,7 @@ def busy_svg():
     for name, s in [("busywidget", 36), ("22-22-busywidget", 22), ("16-16-busywidget", 16)]:
         parts.append(f'<g id="{name}" transform="translate({x},0)">{pin(s, s)}{dots(s, s/2, s/2)}</g>')
         x += s + 4
-    # Gestoppt: drei ruhende Punkte
+    # Stopped: three resting dots
     s = 36
     st = "".join(f'<circle cx="{s/2 + d*8}" cy="{s/2}" r="2.4" class="ColorScheme-Text" '
                  f'fill="currentColor" fill-opacity="0.5"/>' for d in (-1, 0, 1))

@@ -3,7 +3,7 @@
     "KPlugin": {
         "Authors": [{ "Name": "ReBreeze contributors" }],
         "Category": "",
-        "Description": "Neutrales, dunkles Theme mit Blur, runden Ecken und zentriertem Panel",
+        "Description": "Neutral, dark theme with blur, rounded corners and a centered panel",
         "Id": "org.kde.rebreeze.desktop",
         "License": "LGPL-2.1-or-later",
         "Name": "ReBreeze",

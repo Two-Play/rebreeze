@@ -1,18 +1,16 @@
 /*
-    ReBreeze OSD – Ein- und Ausblenden der Bildschirmanzeige für Lautstärke,
-    Helligkeit usw.
+    ReBreeze OSD – fading the on-screen display for volume, brightness, etc. in and out.
 
-    Die Anzeige wird nur weich ein- und ausgeblendet. (Hinter das Panel kann
-    sie nicht fahren: KWin legt Bildschirmanzeigen immer über das Panel.)
-    Sie wird dafür dem Effekt „Fading popups“ abgenommen, sonst liefen zwei
-    Animationen gegeneinander. Die Position setzt das KWin-Skript
-    rebreeze-center-launcher.
+    The display is only faded in and out smoothly. (It cannot slide behind the panel:
+    KWin always places on-screen displays above the panel.) It is therefore taken
+    over from the "Fading popups" effect, otherwise two animations would run against
+    each other. The position is set by the KWin script rebreeze-center-launcher.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 "use strict";
 
-var HOLD_MS = 70;        // kurz unsichtbar warten, bis Plasma den Blur gesetzt hat
+var HOLD_MS = 70;        // wait briefly invisible until Plasma has set the blur
 var FADE_IN_MS = 180;
 var FADE_OUT_MS = 160;
 
@@ -38,7 +36,7 @@ var osdEffect = {
     windowClosed: function (window) {
         if (!window.onScreenDisplay || !window.visible || window.skipsCloseAnimation) return;
         effect.grab(window, Effect.WindowClosedGrabRole, true);
-        // schnell ausblenden: KWin nimmt geschlossenen Fenstern sofort den Blur
+        // fade out quickly: KWin removes the blur from closed windows immediately
         animate({
             window: window,
             duration: FADE_OUT_MS,
