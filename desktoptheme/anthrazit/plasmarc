@@ -1,0 +1,16 @@
+# Alles, was Anthrazit nicht selbst mitbringt, kommt aus Breeze Dark.
+# Ohne eigene "colors"-Datei folgt das Plasma-Theme dem System-Farbschema,
+# so wirken alle Akzentvarianten auch auf Panel und Popups.
+[Settings]
+FallbackTheme=breeze-dark
+
+[ContrastEffect]
+# Ältere KWin-Versionen dunkeln damit den Hintergrund ab. KWin 6.8 ignoriert es;
+# dort sorgt die schwarze Unterlage in den SVGs (tools/gen-plasma-svgs.py) dafür.
+enabled=true
+contrast=0.45
+intensity=0.4
+saturation=1.1
+
+[AdaptiveTransparency]
+enabled=true

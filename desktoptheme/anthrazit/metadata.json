@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Anthrazit contributors" }],
+        "Category": "",
+        "Description": "Anthrazit – runde, halbtransparente Panels und Popups mit Blur",
+        "EnabledByDefault": true,
+        "Id": "anthrazit",
+        "License": "LGPL-2.1-or-later",
+        "Name": "Anthrazit",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "5.0"
+}

@@ -1,0 +1,13 @@
+[SddmGreeterTheme]
+Name=Anthrazit
+Description=Anthrazit – dunkler, ruhiger Anmeldebildschirm mit Acryl-Karte und sanftem Farbschimmer
+Author=Anthrazit
+License=GPL-2.0-or-later
+Type=sddm-theme
+Version=1.0
+Screenshot=preview.png
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=anthrazit
+Theme-API=2.0
+QtVersion=6
