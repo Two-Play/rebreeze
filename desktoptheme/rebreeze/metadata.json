@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "ReBreeze contributors" }],
+        "Category": "",
+        "Description": "ReBreeze – runde, halbtransparente Panels und Popups mit Blur",
+        "EnabledByDefault": true,
+        "Id": "rebreeze",
+        "License": "LGPL-2.1-or-later",
+        "Name": "ReBreeze",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "5.0"
+}

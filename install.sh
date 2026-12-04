@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Anthrazit – installiert und aktiviert das Theme für den aktuellen Benutzer.
+# ReBreeze – installiert und aktiviert das Theme für den aktuellen Benutzer.
 # Kein sudo nötig, alles landet in ~/.local/share bzw. ~/.config.
 #
 #   ./install.sh                  Platin-Akzent, Panels bleiben unverändert
@@ -27,21 +27,21 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-SCHEME="Anthrazit${ACCENT}"
+SCHEME="ReBreeze${ACCENT}"
 if [[ ! -f "colors/${SCHEME}.colors" ]]; then
     echo "Unbekannter Akzent '${ACCENT}'. Möglich: Platin, Petrol, Bernstein, Eisblau" >&2
     exit 1
 fi
 case "$SOUND" in
-    glas)  SOUND_THEME="Anthrazit" ;;
-    tiefe) SOUND_THEME="AnthrazitTiefe" ;;
-    aura)  SOUND_THEME="AnthrazitAura" ;;
+    glas)  SOUND_THEME="ReBreeze" ;;
+    tiefe) SOUND_THEME="ReBreezeTiefe" ;;
+    aura)  SOUND_THEME="ReBreezeAura" ;;
     *) echo "Unbekannte Klang-Variante '${SOUND}'. Möglich: glas, tiefe, aura" >&2; exit 1 ;;
 esac
 
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
-LNF_ID="org.kde.anthrazit.desktop"
+LNF_ID="org.kde.rebreeze.desktop"
 
 for cmd in kwriteconfig6 plasma-apply-lookandfeel plasma-apply-colorscheme; do
     command -v "$cmd" >/dev/null || { echo "Fehlt: $cmd" >&2; exit 1; }
@@ -52,7 +52,7 @@ if ! command -v klassy-settings >/dev/null; then
 fi
 
 # --- Sicherung der bisherigen Einstellungen (nur beim ersten Mal) -----------
-BACKUP="$DATA/anthrazit/backup"
+BACKUP="$DATA/rebreeze/backup"
 if [[ ! -d "$BACKUP" ]]; then
     mkdir -p "$BACKUP"
     for f in kdeglobals kwinrc plasmarc kcminputrc klaunchrc klassy/klassyrc plasma-org.kde.plasma.desktop-appletsrc plasmashellrc; do
@@ -65,20 +65,20 @@ if [[ ! -d "$BACKUP" ]]; then
 fi
 
 # --- Dateien installieren -----------------------------------------------------
-mkdir -p "$DATA/color-schemes" "$DATA/plasma/desktoptheme" "$DATA/plasma/look-and-feel" "$DATA/anthrazit"
-cp colors/Anthrazit*.colors "$DATA/color-schemes/"
-rm -rf "$DATA/plasma/desktoptheme/anthrazit" "$DATA/plasma/look-and-feel/$LNF_ID"
-cp -r desktoptheme/anthrazit "$DATA/plasma/desktoptheme/anthrazit"
+mkdir -p "$DATA/color-schemes" "$DATA/plasma/desktoptheme" "$DATA/plasma/look-and-feel" "$DATA/rebreeze"
+cp colors/ReBreeze*.colors "$DATA/color-schemes/"
+rm -rf "$DATA/plasma/desktoptheme/rebreeze" "$DATA/plasma/look-and-feel/$LNF_ID"
+cp -r desktoptheme/rebreeze "$DATA/plasma/desktoptheme/rebreeze"
 cp -r "look-and-feel/$LNF_ID" "$DATA/plasma/look-and-feel/$LNF_ID"
-cp klassy/Anthrazit.klpw klassy/anthrazit.klassyrc "$DATA/anthrazit/"
+cp klassy/ReBreeze.klpw klassy/rebreeze.klassyrc "$DATA/rebreeze/"
 # Icon-Theme: Breeze Dark mit Ordnern in kräftiger Akzentfarbe
-python3 tools/gen-icons.py --accent "$ACCENT" --out "$DATA/icons/Anthrazit" >/dev/null
+python3 tools/gen-icons.py --accent "$ACCENT" --out "$DATA/icons/ReBreeze" >/dev/null
 # Sound-Theme: synthetisierte, weiche Klänge (braucht numpy und ffmpeg)
 SOUNDS=0
 if python3 -c "import numpy" 2>/dev/null && command -v ffmpeg >/dev/null; then
-    python3 tools/gen-sounds.py --variant glas --out "$DATA/sounds/Anthrazit" >/dev/null \
-        && python3 tools/gen-sounds.py --variant tiefe --out "$DATA/sounds/AnthrazitTiefe" >/dev/null \
-        && python3 tools/gen-sounds.py --variant aura --out "$DATA/sounds/AnthrazitAura" >/dev/null \
+    python3 tools/gen-sounds.py --variant glas --out "$DATA/sounds/ReBreeze" >/dev/null \
+        && python3 tools/gen-sounds.py --variant tiefe --out "$DATA/sounds/ReBreezeTiefe" >/dev/null \
+        && python3 tools/gen-sounds.py --variant aura --out "$DATA/sounds/ReBreezeAura" >/dev/null \
         && SOUNDS=1
 else
     echo "• Sound-Theme übersprungen (numpy oder ffmpeg fehlt)"
@@ -90,7 +90,7 @@ echo "• Dateien installiert"
 # --- Global Theme anwenden (ohne Panel-Layout, außer mit --layout) -----------
 if [[ $APPLY_LAYOUT -eq 1 ]]; then
     echo "ACHTUNG: --layout ersetzt ALLE Panels. Angeheftete Apps, Widgets, Popup-Größen"
-    echo "und das Hintergrundbild werden auf die Anthrazit-Vorgabe zurückgesetzt."
+    echo "und das Hintergrundbild werden auf die ReBreeze-Vorgabe zurückgesetzt."
     read -r -p "Wirklich fortfahren? [j/N] " answer
     [[ "$answer" =~ ^[jJyY]$ ]] || { echo "Abgebrochen – ohne --layout erneut starten."; exit 1; }
     plasma-apply-lookandfeel --apply "$LNF_ID" --resetLayout
@@ -100,9 +100,9 @@ else
     echo "• Global Theme angewendet (Panels unverändert)"
 fi
 plasma-apply-colorscheme "$SCHEME" >/dev/null
-/usr/libexec/plasma-changeicons Anthrazit >/dev/null 2>&1 \
-    || kwriteconfig6 --file kdeglobals --group Icons --key Theme Anthrazit
-echo "• Farbschema $SCHEME und Icon-Theme Anthrazit angewendet"
+/usr/libexec/plasma-changeicons ReBreeze >/dev/null 2>&1 \
+    || kwriteconfig6 --file kdeglobals --group Icons --key Theme ReBreeze
+echo "• Farbschema $SCHEME und Icon-Theme ReBreeze angewendet"
 if [[ $SOUNDS -eq 1 ]]; then
     kwriteconfig6 --file kdeglobals --group Sounds --key Theme "$SOUND_THEME"
     # GTK-Apps (libcanberra) lesen das Sound-Theme aus ihrer eigenen Einstellung
@@ -122,17 +122,17 @@ fi
 # geänderte Grafiken sicher neu lädt.
 dbus-send --session --type=method_call --dest=org.kde.plasmashell /PlasmaShell \
     org.kde.PlasmaShell.evaluateScript string:'panels().forEach(function (p) { p.opacity = "translucent"; });' 2>/dev/null || true
-rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/plasma_theme_anthrazit.kcache"
-plasma-apply-desktoptheme anthrazit >/dev/null 2>&1 || true
+rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/plasma_theme_rebreeze.kcache"
+plasma-apply-desktoptheme rebreeze >/dev/null 2>&1 || true
 echo "• Panels durchscheinend, Plasma-Theme neu geladen"
 echo "• Farbschema: $SCHEME"
 
 # --- Klassy: Fensterdekoration (Windows-artige Buttons) ---------------------
 # Das Preset passt zu der Klassy-Version, für die es erzeugt wurde
 # (tools/gen-klassy.py). Nach einem Klassy-Update ggf. neu erzeugen.
-if klassy-settings -f -i "$PWD/klassy/Anthrazit.klpw" >/dev/null 2>&1 \
-   && klassy-settings -w "Anthrazit" >/dev/null 2>&1; then
-    echo "• Klassy-Preset „Anthrazit“ geladen"
+if klassy-settings -f -i "$PWD/klassy/ReBreeze.klpw" >/dev/null 2>&1 \
+   && klassy-settings -w "ReBreeze" >/dev/null 2>&1; then
+    echo "• Klassy-Preset „ReBreeze“ geladen"
 else
     echo "• Klassy-Preset konnte nicht geladen werden – schreibe Einstellungen direkt"
     group=""
@@ -140,12 +140,12 @@ else
         [[ -z "$line" || "$line" == \#* ]] && continue
         if [[ "$line" =~ ^\[(.*)\]$ ]]; then group="${BASH_REMATCH[1]}"; continue; fi
         kwriteconfig6 --file klassy/klassyrc --group "$group" --key "${line%%=*}" "${line#*=}"
-    done < klassy/anthrazit.klassyrc
+    done < klassy/rebreeze.klassyrc
 fi
 
 # --- Klassy: Anwendungsstil (Radius der Bedienelemente, Menü-Blur) -----------
 # Diese Werte gehören nicht zum Deko-Preset und werden immer gesetzt.
-sed -n '/^\[Style\]/,/^\[/p' klassy/anthrazit.klassyrc | grep '=' | while IFS= read -r line; do
+sed -n '/^\[Style\]/,/^\[/p' klassy/rebreeze.klassyrc | grep '=' | while IFS= read -r line; do
     kwriteconfig6 --file klassy/klassyrc --group Style --key "${line%%=*}" "${line#*=}"
 done
 echo "• Klassy-Anwendungsstil: Radius 5 px, flache Buttons, Menü-Blur"
@@ -165,34 +165,34 @@ kwriteconfig6 --file klaunchrc --group BusyCursorSettings --key Blinking --type 
 echo "• Startfeedback: hüpfendes App-Icon"
 
 # --- KWin-Skript: Anwendungsstarter genau in der Bildschirmmitte öffnen -------
-kpackagetool6 --type KWin/Script --upgrade kwin/anthrazit-center-launcher >/dev/null 2>&1 \
-    || kpackagetool6 --type KWin/Script --install kwin/anthrazit-center-launcher >/dev/null
-kwriteconfig6 --file kwinrc --group Plugins --key anthrazit-center-launcherEnabled --type bool true
+kpackagetool6 --type KWin/Script --upgrade kwin/rebreeze-center-launcher >/dev/null 2>&1 \
+    || kpackagetool6 --type KWin/Script --install kwin/rebreeze-center-launcher >/dev/null
+kwriteconfig6 --file kwinrc --group Plugins --key rebreeze-center-launcherEnabled --type bool true
 echo "• KWin-Skript „Starter zentrieren“ aktiv"
 
 # --- KWin-Effekt: Lautstärke-/Helligkeitsanzeige über dem Panel, fährt heraus --
-kpackagetool6 --type KWin/Effect --upgrade kwin/anthrazit-osd >/dev/null 2>&1 \
-    || kpackagetool6 --type KWin/Effect --install kwin/anthrazit-osd >/dev/null
-kwriteconfig6 --file kwinrc --group Plugins --key anthrazit-osdEnabled --type bool true
-dbus-send --session --type=method_call --dest=org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect string:anthrazit-osd 2>/dev/null || true
+kpackagetool6 --type KWin/Effect --upgrade kwin/rebreeze-osd >/dev/null 2>&1 \
+    || kpackagetool6 --type KWin/Effect --install kwin/rebreeze-osd >/dev/null
+kwriteconfig6 --file kwinrc --group Plugins --key rebreeze-osdEnabled --type bool true
+dbus-send --session --type=method_call --dest=org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect string:rebreeze-osd 2>/dev/null || true
 # Kontextmenüs gleiten weich auf (statt nur einzublenden)
-kpackagetool6 --type KWin/Effect --upgrade kwin/anthrazit-menus >/dev/null 2>&1 \
-    || kpackagetool6 --type KWin/Effect --install kwin/anthrazit-menus >/dev/null
-kwriteconfig6 --file kwinrc --group Plugins --key anthrazit-menusEnabled --type bool true
-dbus-send --session --type=method_call --dest=org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect string:anthrazit-menus 2>/dev/null || true
-echo "• KWin-Effekt „Anthrazit OSD“ aktiv"
+kpackagetool6 --type KWin/Effect --upgrade kwin/rebreeze-menus >/dev/null 2>&1 \
+    || kpackagetool6 --type KWin/Effect --install kwin/rebreeze-menus >/dev/null
+kwriteconfig6 --file kwinrc --group Plugins --key rebreeze-menusEnabled --type bool true
+dbus-send --session --type=method_call --dest=org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect string:rebreeze-menus 2>/dev/null || true
+echo "• KWin-Effekt „ReBreeze OSD“ aktiv"
 
 # --- Eigene Bildschirmanzeige (animierter Lautstärkebalken) --------------------
 # Plasma lädt sein OSD als QML-Modul; ein vorangestellter Suchpfad nur für den
 # plasmashell-Dienst ersetzt Osd.qml/OsdItem.qml. Wirksam ab dem nächsten
 # Plasma-Start.
-OSD_QML="$DATA/anthrazit/qml"
+OSD_QML="$DATA/rebreeze/qml"
 rm -rf "$OSD_QML"
 mkdir -p "$OSD_QML/org/kde/plasma/workspace"
 cp -r osd/org/kde/plasma/workspace/osd "$OSD_QML/org/kde/plasma/workspace/"
 DROPIN="$CONF/systemd/user/plasma-plasmashell.service.d"
 mkdir -p "$DROPIN"
-printf '# Anthrazit: eigene Bildschirmanzeige vor Plasmas eingebauter laden\n[Service]\nEnvironment=QML_IMPORT_PATH=%s\n' "$OSD_QML" > "$DROPIN/anthrazit.conf"
+printf '# ReBreeze: eigene Bildschirmanzeige vor Plasmas eingebauter laden\n[Service]\nEnvironment=QML_IMPORT_PATH=%s\n' "$OSD_QML" > "$DROPIN/rebreeze.conf"
 systemctl --user daemon-reload 2>/dev/null || true
 echo "• Eigene Lautstärkeanzeige installiert (aktiv nach Plasma-Neustart/Neuanmeldung)"
 

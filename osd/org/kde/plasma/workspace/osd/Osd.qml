@@ -1,5 +1,5 @@
 /*
-    Anthrazit: Bildschirmanzeige (Lautstärke, Helligkeit …) – Fenster.
+    ReBreeze: Bildschirmanzeige (Lautstärke, Helligkeit …) – Fenster.
     Ersetzt Plasmas Osd.qml über einen vorangestellten QML-Suchpfad, das
     Fenster selbst (OsdWindow) kommt weiterhin aus Plasma.
 

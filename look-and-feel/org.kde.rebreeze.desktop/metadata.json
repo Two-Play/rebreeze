@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [{ "Name": "ReBreeze contributors" }],
+        "Category": "",
+        "Description": "Neutrales, dunkles Theme mit Blur, runden Ecken und zentriertem Panel",
+        "Id": "org.kde.rebreeze.desktop",
+        "License": "LGPL-2.1-or-later",
+        "Name": "ReBreeze",
+        "Version": "1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Erzeugt klassy/Anthrazit.klpw und klassy/anthrazit.klassyrc.
+"""Erzeugt klassy/ReBreeze.klpw und klassy/rebreeze.klassyrc.
 
 Basis ist Klassys Windows-11-Preset „Defenestrated 11“ aus genau der
 Klassy-Version, die installiert ist, denn Schlüsselnamen ändern sich zwischen
@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Anthrazit-Änderungen gegenüber „Defenestrated 11“. Je Einstellung sind alle
+# ReBreeze-Änderungen gegenüber „Defenestrated 11“. Je Einstellung sind alle
 # bekannten Schlüsselnamen aufgeführt; gesetzt wird nur, was die Version kennt.
 OVERRIDES = {
     "WindowCornerRadius": "12",
@@ -88,22 +88,22 @@ def main():
     out = ROOT / "klassy"
     out.mkdir(exist_ok=True)
     preset = [f"[Klassy Window Decoration Preset File]\nversion={version}\n",
-              "[Windeco Preset Anthrazit]"]
+              "[Windeco Preset ReBreeze]"]
     preset += [f"{k}={v}" for k, v in sorted(base.items())]
-    (out / "Anthrazit.klpw").write_text("\n".join(preset) + "\n")
+    (out / "ReBreeze.klpw").write_text("\n".join(preset) + "\n")
 
     groups = {}
     for k, v in sorted(base.items()):
         if k in keys:
             groups.setdefault(keys[k], []).append(f"{k}={v}")
-    rc = [f"# Klassy {version} – Einstellungen für Anthrazit (Basis: Preset „Defenestrated 11“).",
+    rc = [f"# Klassy {version} – Einstellungen für ReBreeze (Basis: Preset „Defenestrated 11“).",
           "# Generiert von tools/gen-klassy.py. install.sh nutzt das als Rückfallebene,",
           "# falls der Preset-Import scheitert; [Style] wird immer gesetzt.", ""]
     for g in sorted(groups):
         rc += [f"[{g}]", *groups[g], ""]
     rc.append(STYLE)
-    (out / "anthrazit.klassyrc").write_text("\n".join(rc))
-    print(f"klassy/Anthrazit.klpw und klassy/anthrazit.klassyrc für Klassy {version} erzeugt")
+    (out / "rebreeze.klassyrc").write_text("\n".join(rc))
+    print(f"klassy/ReBreeze.klpw und klassy/rebreeze.klassyrc für Klassy {version} erzeugt")
 
 
 if __name__ == "__main__":

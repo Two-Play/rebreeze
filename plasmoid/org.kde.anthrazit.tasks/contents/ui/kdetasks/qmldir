@@ -1,4 +1,0 @@
-# Lädt KDEs Taskleisten-Bibliothek (taskbar.sh legt libanthrazittm.so als
-# Verknüpfung darauf an). Danach ist plasma.applet.org.kde.plasma.taskmanager
-# importierbar: SmartLauncher (Fortschritt, Zähler) und Sprunglisten.
-plugin anthrazittm

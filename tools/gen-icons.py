@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Erzeugt das Icon-Theme „Anthrazit“: Breeze Dark mit fest eingefärbten Ordnern.
+"""Erzeugt das Icon-Theme „ReBreeze“: Breeze Dark mit fest eingefärbten Ordnern.
 
-Breeze färbt Ordner-Icons mit der Auswahlfarbe des Farbschemas ein. Anthrazit
+Breeze färbt Ordner-Icons mit der Auswahlfarbe des Farbschemas ein. ReBreeze
 nutzt als Auswahl eine gedämpfte, dunkle Akzentfläche – Ordner wären damit
 dunkel und auf der Auswahl unsichtbar. Deshalb bekommen die Ordner hier eine
 feste, kräftige Variante der Akzentfarbe. Alle anderen Icons erbt das Theme
 von Breeze Dark.
 
 Ausführen (macht install.sh):
-    python3 tools/gen-icons.py --accent Eisblau --out ~/.local/share/icons/Anthrazit
+    python3 tools/gen-icons.py --accent Eisblau --out ~/.local/share/icons/ReBreeze
 """
 import argparse
 import re
@@ -71,7 +71,7 @@ def main():
 
     index = (BREEZE / "index.theme").read_text()
     used = [d for d in DIRS if (out / d).is_dir()]
-    head = (f"[Icon Theme]\nName=Anthrazit\nComment=Breeze Dark mit Ordnern in {args.accent}\n"
+    head = (f"[Icon Theme]\nName=ReBreeze\nComment=Breeze Dark mit Ordnern in {args.accent}\n"
             f"Inherits=breeze-dark,breeze,hicolor\nDirectories={','.join(used)}\n\n")
     (out / "index.theme").write_text(head + "\n".join(section(index, d) for d in used))
     print(f"{count} Ordner-Icons in {color} nach {out}")

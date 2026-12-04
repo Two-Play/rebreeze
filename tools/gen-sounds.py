@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Erzeugt die Sound-Themes „Anthrazit“ (glas), „Anthrazit Tiefe“ (tiefe) und
-„Anthrazit Aura“ (aura).
+"""Erzeugt die Sound-Themes „ReBreeze“ (glas), „ReBreeze Tiefe“ (tiefe) und
+„ReBreeze Aura“ (aura).
 
 glas:  kurze, weiche, gläserne Klänge, heller kleiner Raum.
 tiefe: moderner und voluminöser – eine Oktave tiefer, warmer Mallet-Anschlag
@@ -19,9 +19,9 @@ D-Dur-pentatonisch, damit alle Klänge zueinander passen. Häufige Klänge
 (Lautstärke, Glocke, Knöpfe) sind bewusst leise und kurz.
 
 Ausführen (macht install.sh, braucht numpy und ffmpeg):
-    python3 tools/gen-sounds.py --out ~/.local/share/sounds/Anthrazit
-    python3 tools/gen-sounds.py --variant tiefe --out ~/.local/share/sounds/AnthrazitTiefe
-    python3 tools/gen-sounds.py --variant aura --out ~/.local/share/sounds/AnthrazitAura
+    python3 tools/gen-sounds.py --out ~/.local/share/sounds/ReBreeze
+    python3 tools/gen-sounds.py --variant tiefe --out ~/.local/share/sounds/ReBreezeTiefe
+    python3 tools/gen-sounds.py --variant aura --out ~/.local/share/sounds/ReBreezeAura
 """
 import argparse
 import shutil
@@ -36,14 +36,14 @@ SR = 48000
 RNG = np.random.default_rng(7)      # fester Startwert: jedes Mal gleiche Klänge
 
 VARIANTS = {
-    "glas":  {"name": "Anthrazit", "comment": "Weiche, gläserne Klänge passend zu Anthrazit",
+    "glas":  {"name": "ReBreeze", "comment": "Weiche, gläserne Klänge passend zu ReBreeze",
               "room": 1.0, "ir_len": 1.1, "ir_decay": 5.5, "ir_smooth": 6, "tail": 0.002},
-    "tiefe": {"name": "Anthrazit Tiefe",
-              "comment": "Moderne, voluminöse Klänge mit warmem Bass passend zu Anthrazit",
+    "tiefe": {"name": "ReBreeze Tiefe",
+              "comment": "Moderne, voluminöse Klänge mit warmem Bass passend zu ReBreeze",
               # weniger Hall als zuerst (war 1,9 / 2,4 s / 2,6): Raum klein, aber warm
               "room": 1.05, "ir_len": 1.3, "ir_decay": 4.5, "ir_smooth": 12, "tail": 0.012},
-    "aura":  {"name": "Anthrazit Aura",
-              "comment": "Runde, luftige Klänge im Stil moderner Systemklänge passend zu Anthrazit",
+    "aura":  {"name": "ReBreeze Aura",
+              "comment": "Runde, luftige Klänge im Stil moderner Systemklänge passend zu ReBreeze",
               "room": 1.25, "ir_len": 1.5, "ir_decay": 3.8, "ir_smooth": 9, "tail": 0.006},
 }
 STYLE = VARIANTS["glas"]

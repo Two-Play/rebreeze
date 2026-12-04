@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Anthrazit-Taskleiste ein- oder ausschalten.
+# ReBreeze-Taskleiste ein- oder ausschalten.
 #
-#   ./taskbar.sh enable    KDE-Taskleiste(n) im Panel durch die Anthrazit-Taskleiste ersetzen
+#   ./taskbar.sh enable    KDE-Taskleiste(n) im Panel durch die ReBreeze-Taskleiste ersetzen
 #   ./taskbar.sh disable   zurück zur KDE-Taskleiste (nur Symbole)
 #
 # Getauscht wird nur der Plugin-Name des vorhandenen Widgets. Position im Panel
@@ -11,7 +11,7 @@ set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc"
-OURS="org.kde.anthrazit.tasks"
+OURS="org.kde.rebreeze.tasks"
 
 case "${1:-}" in
     enable)  FROM="org.kde.plasma.icontasks|org.kde.plasma.taskmanager"; TO="$OURS" ;;
@@ -29,7 +29,7 @@ if [[ "$1" == enable ]]; then
     KDE_TM="$PLUGINS/plasma/applets/org.kde.plasma.taskmanager.so"
     SHIM="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids/$OURS/contents/ui/kdetasks"
     if [[ -f "$KDE_TM" ]]; then
-        ln -sf "$KDE_TM" "$SHIM/libanthrazittm.so"
+        ln -sf "$KDE_TM" "$SHIM/librebreezetm.so"
     else
         echo "  Hinweis: $KDE_TM fehlt – Fortschritt, Zähler und Sprunglisten sind aus."
     fi
@@ -40,7 +40,7 @@ if ! grep -qE "^plugin=($FROM)\$" "$CONF"; then
     exit 0
 fi
 
-cp -a "$CONF" "$CONF.anthrazit-taskbar.bak"
+cp -a "$CONF" "$CONF.rebreeze-taskbar.bak"
 kquitapp6 plasmashell >/dev/null 2>&1 || true
 sleep 1
 sed -i -E "s/^plugin=($FROM)\$/plugin=$TO/" "$CONF"
@@ -48,4 +48,4 @@ sed -i -E "s/^plugin=($FROM)\$/plugin=$TO/" "$CONF"
 systemctl --user start plasma-plasmashell.service 2>/dev/null || (kstart plasmashell >/dev/null 2>&1 &)
 
 echo "• Taskleiste umgestellt auf: $TO"
-echo "  (vorherige Panel-Konfiguration: $CONF.anthrazit-taskbar.bak)"
+echo "  (vorherige Panel-Konfiguration: $CONF.rebreeze-taskbar.bak)"

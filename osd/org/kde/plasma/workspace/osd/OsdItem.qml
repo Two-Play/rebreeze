@@ -1,5 +1,5 @@
 /*
-    Anthrazit: Inhalt der Bildschirmanzeige.
+    ReBreeze: Inhalt der Bildschirmanzeige.
     Der Balken gleitet weich zum neuen Wert, die Zahl zählt mit, das Symbol
     federt kurz bei jeder Änderung.
 

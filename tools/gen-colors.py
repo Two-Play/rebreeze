@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Erzeugt die Anthrazit-Farbschemata (eins pro Akzentfarbe) nach colors/.
+"""Erzeugt die ReBreeze-Farbschemata (eins pro Akzentfarbe) nach colors/.
 
 Alle Werte sind hier zentral definiert. Nach einer Änderung einfach
 `python3 tools/gen-colors.py` ausführen und neu installieren.
 """
 from pathlib import Path
 
-# --- Grundflächen (neutrales Anthrazit, kein Blaustich) -------------------
+# --- Grundflächen (neutrales ReBreeze, kein Blaustich) -------------------
 WINDOW = "30,31,34"          # #1E1F22
 WINDOW_ALT = "38,39,43"      # #26272B
 VIEW = "22,22,24"            # #161618  Listen, Eingabefelder
@@ -69,9 +69,9 @@ ForegroundVisited={visited}
 
 
 def scheme(accent_name, accent, accent_dim):
-    scheme_id = f"Anthrazit{accent_name}"
+    scheme_id = f"ReBreeze{accent_name}"
     parts = [
-        "# Anthrazit – modernes, neutrales Dark Theme auf Breeze/Klassy-Basis",
+        "# ReBreeze – modernes, neutrales Dark Theme auf Breeze/Klassy-Basis",
         "# Generiert von tools/gen-colors.py – nicht von Hand bearbeiten.",
         "",
         """[ColorEffects:Disabled]
@@ -106,7 +106,7 @@ IntensityEffect=0
         group("Colors:Window", WINDOW, WINDOW_ALT, accent),
         f"""[General]
 ColorScheme={scheme_id}
-Name=Anthrazit ({accent_name})
+Name=ReBreeze ({accent_name})
 shadeSortColumn=true
 
 [KDE]

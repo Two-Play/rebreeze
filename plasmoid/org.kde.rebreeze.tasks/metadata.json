@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "ReBreeze contributors" }],
+        "Category": "Windows and Tasks",
+        "Description": "Taskleiste mit gleitenden Indikatoren und Startanimation",
+        "Icon": "preferences-system-windows",
+        "Id": "org.kde.rebreeze.tasks",
+        "License": "LGPL-2.1-or-later",
+        "Name": "ReBreeze-Taskleiste",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": ["org.kde.plasma.multitasking"]
+}

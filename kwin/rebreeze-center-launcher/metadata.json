@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [{ "Name": "ReBreeze contributors" }],
+        "Description": "Öffnet den Anwendungsstarter genau in der horizontalen Bildschirmmitte",
+        "EnabledByDefault": false,
+        "Id": "rebreeze-center-launcher",
+        "License": "LGPL-2.1-or-later",
+        "Name": "ReBreeze: Starter zentrieren",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "javascript"
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Erzeugt die Rahmen-SVGs des Plasma-Themes „Anthrazit“.
+"""Erzeugt die Rahmen-SVGs des Plasma-Themes „ReBreeze“.
 
 Plasma setzt Panels, Popups und Tooltips aus neun Teilen zusammen
 (topleft, top, …, center). Dieses Skript zeichnet diese Teile mit
@@ -12,7 +12,7 @@ Ausführen: python3 tools/gen-plasma-svgs.py
 import gzip
 from pathlib import Path
 
-THEME = Path(__file__).resolve().parent.parent / "desktoptheme" / "anthrazit"
+THEME = Path(__file__).resolve().parent.parent / "desktoptheme" / "rebreeze"
 
 # Datei: (Radius, Innenabstand)
 FRAMES = {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Anthrazit – Anmeldebildschirm (SDDM). Installieren braucht einmal sudo,
+# ReBreeze – Anmeldebildschirm (SDDM). Installieren braucht einmal sudo,
 # weil SDDM-Themes systemweit unter /usr/share/sddm/themes liegen.
 #
 #   ./sddm.sh                     installieren und aktivieren (Akzent wie das aktive Farbschema)
@@ -13,7 +13,7 @@ set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
 THEMES=/usr/share/sddm/themes
-TARGET="$THEMES/anthrazit"
+TARGET="$THEMES/rebreeze"
 SDDM_CONF=/etc/sddm.conf.d/kde_settings.conf
 
 ACCENT=""
@@ -44,24 +44,24 @@ set_theme() {
         fi
     else
         sudo mkdir -p /etc/sddm.conf.d
-        printf '[Theme]\nCurrent=%s\n' "$1" | sudo tee /etc/sddm.conf.d/anthrazit.conf >/dev/null
+        printf '[Theme]\nCurrent=%s\n' "$1" | sudo tee /etc/sddm.conf.d/rebreeze.conf >/dev/null
     fi
 }
 
 if [[ $MODE == remove ]]; then
     PREV=$(cat "$TARGET/.previous" 2>/dev/null || echo breeze)
-    [[ "$PREV" == anthrazit || ! -d "$THEMES/$PREV" ]] && PREV=breeze
+    [[ "$PREV" == rebreeze || ! -d "$THEMES/$PREV" ]] && PREV=breeze
     set_theme "$PREV"
-    sudo rm -rf "$TARGET" /etc/sddm.conf.d/anthrazit.conf
+    sudo rm -rf "$TARGET" /etc/sddm.conf.d/rebreeze.conf
     echo "• Anmeldebildschirm entfernt, aktiv ist wieder: $PREV"
     exit 0
 fi
 
-# Akzent aus dem aktiven Anthrazit-Farbschema übernehmen
+# Akzent aus dem aktiven ReBreeze-Farbschema übernehmen
 if [[ -z "$ACCENT" ]]; then
     SCHEME=$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null || true)
-    ACCENT="${SCHEME#Anthrazit}"
-    [[ "$SCHEME" == Anthrazit* ]] || ACCENT=Platin
+    ACCENT="${SCHEME#ReBreeze}"
+    [[ "$SCHEME" == ReBreeze* ]] || ACCENT=Platin
 fi
 case "$ACCENT" in
     Platin) HEX="#e4e4e7" ;;
@@ -91,28 +91,28 @@ fi
 # Theme in einem Zwischenordner zusammenstellen
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
-cp -r sddm/anthrazit "$STAGE/anthrazit"
+cp -r sddm/rebreeze "$STAGE/rebreeze"
 BG=""
 if [[ -n "$WALLPAPER" ]]; then
     [[ -r "$WALLPAPER" ]] || { echo "Bild nicht lesbar: $WALLPAPER" >&2; exit 1; }
     EXT="${WALLPAPER##*.}"
-    cp "$WALLPAPER" "$STAGE/anthrazit/background.$EXT"
+    cp "$WALLPAPER" "$STAGE/rebreeze/background.$EXT"
     BG="$TARGET/background.$EXT"
-    [[ $MODE == test ]] && BG="$STAGE/anthrazit/background.$EXT"
+    [[ $MODE == test ]] && BG="$STAGE/rebreeze/background.$EXT"
 fi
-printf '[General]\naccent=%s\nbackground=%s\n' "$HEX" "$BG" > "$STAGE/anthrazit/theme.conf.user"
+printf '[General]\naccent=%s\nbackground=%s\n' "$HEX" "$BG" > "$STAGE/rebreeze/theme.conf.user"
 
 if [[ $MODE == test ]]; then
     echo "Vorschau im Fenster (schließen mit Alt+F4) – Anmelden ist im Testmodus ohne Wirkung."
-    sddm-greeter-qt6 --test-mode --theme "$STAGE/anthrazit"
+    sddm-greeter-qt6 --test-mode --theme "$STAGE/rebreeze"
     exit 0
 fi
 
 PREV=$(current_theme)
 echo "Installiere nach $TARGET (sudo) …"
 sudo rm -rf "$TARGET"
-sudo cp -r "$STAGE/anthrazit" "$TARGET"
-[[ -n "$PREV" && "$PREV" != anthrazit ]] && echo "$PREV" | sudo tee "$TARGET/.previous" >/dev/null
+sudo cp -r "$STAGE/rebreeze" "$TARGET"
+[[ -n "$PREV" && "$PREV" != rebreeze ]] && echo "$PREV" | sudo tee "$TARGET/.previous" >/dev/null
 sudo chmod -R a+rX "$TARGET"
-set_theme anthrazit
-echo "• Anmeldebildschirm Anthrazit aktiv (Akzent $ACCENT) – sichtbar bei der nächsten Abmeldung"
+set_theme rebreeze
+echo "• Anmeldebildschirm ReBreeze aktiv (Akzent $ACCENT) – sichtbar bei der nächsten Abmeldung"

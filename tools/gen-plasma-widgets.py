@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Erzeugt Panel-Grafiken des Plasma-Themes „Anthrazit“:
+"""Erzeugt Panel-Grafiken des Plasma-Themes „ReBreeze“:
 
 - widgets/tasks.svgz      Task-Indikatoren im Windows-11-Stil: abgerundeter
                           Hintergrund, darunter eine mittige Pille
@@ -15,7 +15,7 @@ import gzip
 import math
 from pathlib import Path
 
-THEME = Path(__file__).resolve().parent.parent / "desktoptheme" / "anthrazit" / "widgets"
+THEME = Path(__file__).resolve().parent.parent / "desktoptheme" / "rebreeze" / "widgets"
 
 C = 10          # Ecken klein halten: 2 × C muss kleiner als die kleinste Schaltfläche sein,
                 # sonst überlappen die Ecken und die Transparenz addiert sich (helles „Kreuz“)

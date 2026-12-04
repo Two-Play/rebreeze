@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Category": "Appearance",
+        "Description": "Lautstärke- und Helligkeitsanzeige fährt aus dem Panel heraus und wieder hinein",
+        "EnabledByDefault": false,
+        "Id": "rebreeze-osd",
+        "License": "GPL",
+        "Name": "ReBreeze OSD"
+    },
+    "X-KDE-Ordering": 61,
+    "X-Plasma-API": "javascript"
+}
