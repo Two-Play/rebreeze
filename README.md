@@ -50,8 +50,11 @@ Task-Modell, komplett in QML (kein Kompilieren, übersteht Plasma-Updates):
   die Leiste passt ihre Breite weich an
 - Hover-/Klick-Animationen, Pulsieren bei „Aufmerksamkeit“
 - Anheften, Gruppieren, Umsortieren per Ziehen
-- Fortschritt (Installation, Download, Kopieren) als Leiste in Akzentfarbe unter
-  dem Icon, Zähler (ungelesene Nachrichten, Mails) als Badge
+- Fortschritt (Installation, Download, Kopieren) als Leiste unter dem Icon, wie
+  bei Windows farbig: grün läuft, orange angehalten oder wartet auf dich, rot
+  fehlgeschlagen (Angehalten/Fehler kommen aus KDEs Job-Anzeige, z. B. Dolphin,
+  Discover). Zähler (ungelesene Nachrichten, Mails) als Badge
+- der Startmenü-Knopf bekommt dieselbe Hover-Fläche wie die App-Symbole
 - Tooltip mit Live-Vorschau jedes Fensters (Klick holt es nach vorn, × oder
   Mittelklick schließt es) und Mediensteuerung, wenn die App etwas abspielt
 - Rechtsklick: Sprungliste der App (z. B. „Neues privates Fenster“), Orte,

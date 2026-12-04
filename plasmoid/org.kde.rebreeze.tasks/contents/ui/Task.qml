@@ -23,6 +23,7 @@ Item {
     property real iconScale: 0.62
     property var kde: null          // KdeBackend.qml (Fortschritt, Zähler, Sprunglisten) oder null
     property var media: null        // MediaBackend.qml oder null
+    property var jobs: null         // JobsBackend.qml oder null
 
     signal becameActive(Item item)
     signal becameInactive(Item item)
@@ -194,8 +195,18 @@ Item {
     }
     onKdeChanged: updateSmart()
     onLauncherUrlChanged: updateSmart()
-    readonly property bool showProgress: smart !== null && smart.progressVisible === true
-    readonly property real progress: smart !== null ? Math.max(0, Math.min(100, smart.progress)) / 100 : 0
+    // angehaltener oder fehlgeschlagener KDE-Job dieser App
+    readonly property var job: jobs ? jobs.lookup(appKeys(), jobs.states) : null
+    readonly property bool smartProgress: smart !== null && smart.progressVisible === true
+    readonly property bool showProgress: smartProgress || job !== null
+    readonly property real progress: {
+        if (smartProgress) return Math.max(0, Math.min(100, smart.progress)) / 100;
+        if (job) return job.state === "error" && job.percent <= 0 ? 1 : Math.max(0, Math.min(100, job.percent)) / 100;
+        return 0;
+    }
+    // wie bei Windows: grün läuft, orange angehalten oder wartet auf dich, rot Fehler
+    readonly property string progressState: job && job.state === "error" ? "error"
+        : (job && job.state === "paused") || demandsAttention ? "paused" : "normal"
     readonly property int badgeCount: smart !== null && smart.countVisible === true ? smart.count : 0
 
     // --- Stapel hinter dem Hintergrund (mehrere Fenster, wie bei Windows 11) --
@@ -288,8 +299,8 @@ Item {
     }
 
     // --- Fortschritt: Leiste unter dem Symbol (statt der Pille) --------------
-    // Installation, Download, Kopieren … Die Spur ist dezent, die Füllung in
-    // Akzentfarbe gleitet weich nach.
+    // Installation, Download, Kopieren … Die Spur ist dezent, die Füllung
+    // gleitet weich nach: grün läuft, orange angehalten, rot fehlgeschlagen.
     Item {
         id: progressBar
         readonly property real length: task.width * 0.56
@@ -316,7 +327,10 @@ Item {
             width: task.vertical ? parent.width : Math.max(height, parent.width * amount)
             height: task.vertical ? Math.max(width, parent.height * amount) : parent.height
             radius: 1.5
-            color: task.demandsAttention ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.focusColor
+            color: task.progressState === "error" ? Kirigami.Theme.negativeTextColor
+                 : task.progressState === "paused" ? Kirigami.Theme.neutralTextColor
+                 : Kirigami.Theme.positiveTextColor
+            Behavior on color { ColorAnimation { duration: 200 } }
         }
     }
 

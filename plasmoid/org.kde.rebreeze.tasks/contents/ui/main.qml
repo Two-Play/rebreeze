@@ -47,6 +47,11 @@ PlasmoidItem {
     readonly property var kde: kdeBackendLoader.status === Loader.Ready ? kdeBackendLoader.item : null
     Loader { id: mediaLoader; source: "MediaBackend.qml"; visible: false }
     readonly property var media: mediaLoader.status === Loader.Ready ? mediaLoader.item : null
+    // KDE-Jobs: angehaltene und fehlgeschlagene Vorgänge (orange / rot)
+    Loader { id: jobsLoader; source: "JobsBackend.qml"; visible: false }
+    readonly property var jobs: jobsLoader.status === Loader.Ready ? jobsLoader.item : null
+    // Startmenü-Knopf bekommt dieselbe Hover-Fläche wie die App-Symbole
+    LauncherHover { from: root; animDuration: root.animDuration }
 
     TaskManager.VirtualDesktopInfo { id: virtualDesktopInfo }
     TaskManager.ActivityInfo { id: activityInfo }
@@ -162,6 +167,7 @@ PlasmoidItem {
                 iconScale: Plasmoid.configuration.iconScale
                 kde: root.kde
                 media: root.media
+                jobs: root.jobs
                 onHoveredChanged: preview.taskHover(delegateTask)
                 // nach Klick/Menü/Ziehen erst wieder beim nächsten Überfahren (wie Windows 11)
                 onPreviewAllowedChanged: if (!previewAllowed) preview.hideFor(delegateTask)
