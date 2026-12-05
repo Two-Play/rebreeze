@@ -73,6 +73,13 @@ cp -r "look-and-feel/$LNF_ID" "$DATA/plasma/look-and-feel/$LNF_ID"
 cp klassy/ReBreeze.klpw klassy/rebreeze.klassyrc "$DATA/rebreeze/"
 # Icon theme: Breeze Dark with folders in a strong accent color
 python3 tools/gen-icons.py --accent "$ACCENT" --out "$DATA/icons/ReBreeze" >/dev/null
+# Keep the own icon theme (./icons.sh) if it is in use, with folders in the new accent
+ICON_THEME="ReBreeze"
+if [[ "$(kreadconfig6 --file kdeglobals --group Icons --key Theme 2>/dev/null)" == ReBreezeFluent \
+      && -d "$DATA/icons/ReBreezeFluent" ]]; then
+    ICON_THEME="ReBreezeFluent"
+    python3 tools/gen-icon-theme.py --folders "$ACCENT" --out "$DATA/icons/ReBreezeFluent" >/dev/null
+fi
 # Sound theme: synthesized, soft sounds (requires numpy and ffmpeg)
 SOUNDS=0
 if python3 -c "import numpy" 2>/dev/null && command -v ffmpeg >/dev/null; then
@@ -100,9 +107,9 @@ else
     echo "• Global theme applied (panels unchanged)"
 fi
 plasma-apply-colorscheme "$SCHEME" >/dev/null
-/usr/libexec/plasma-changeicons ReBreeze >/dev/null 2>&1 \
-    || kwriteconfig6 --file kdeglobals --group Icons --key Theme ReBreeze
-echo "• Color scheme $SCHEME and icon theme ReBreeze applied"
+/usr/libexec/plasma-changeicons "$ICON_THEME" >/dev/null 2>&1 \
+    || kwriteconfig6 --file kdeglobals --group Icons --key Theme "$ICON_THEME"
+echo "• Color scheme $SCHEME and icon theme $ICON_THEME applied"
 if [[ $SOUNDS -eq 1 ]]; then
     kwriteconfig6 --file kdeglobals --group Sounds --key Theme "$SOUND_THEME"
     # GTK apps (libcanberra) read the sound theme from their own setting

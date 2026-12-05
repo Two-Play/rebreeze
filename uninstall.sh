@@ -43,7 +43,7 @@ kpackagetool6 --type Plasma/Applet --remove org.kde.rebreeze.tasks >/dev/null 2>
 # Reset launch feedback to the KDE default if no klaunchrc existed before ReBreeze
 [[ -f "$BACKUP/klaunchrc" ]] || rm -f "$CONF/klaunchrc"
 rm -f "$DATA"/color-schemes/ReBreeze*.colors
-rm -rf "$DATA/icons/ReBreeze"
+rm -rf "$DATA/icons/ReBreeze" "$DATA/icons/ReBreezeFluent"
 rm -rf "$DATA/sounds/ReBreeze" "$DATA/sounds/ReBreezeTiefe" "$DATA/sounds/ReBreezeAura"
 case "$(gsettings get org.gnome.desktop.sound theme-name 2>/dev/null)" in
     *ReBreeze*) gsettings set org.gnome.desktop.sound theme-name "$(kreadconfig6 --file kdeglobals --group Sounds --key Theme --default ocean)" 2>/dev/null || true ;;
