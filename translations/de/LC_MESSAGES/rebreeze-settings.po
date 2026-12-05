@@ -1,0 +1,95 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rebreeze-settings\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "Accent colour"
+msgstr "Akzentfarbe"
+
+msgid "All colour schemes, also from other themes"
+msgstr "Alle Farbschemata, auch aus anderen Designs"
+
+msgid "Apply"
+msgstr "Anwenden"
+
+msgid "Apply the changes?"
+msgstr "Änderungen anwenden?"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Colours"
+msgstr "Farben"
+
+msgid "Colours the selection, links and highlights."
+msgstr "Färbt Auswahl, Links und Hervorhebungen."
+
+msgid "Cursors"
+msgstr "Mauszeiger"
+
+msgid "Defaults"
+msgstr "Voreinstellungen"
+
+msgid "Discard"
+msgstr "Verwerfen"
+
+msgid "Find a setting"
+msgstr "Einstellung suchen"
+
+msgid "Fonts"
+msgstr "Schriftarten"
+
+msgid "Icons"
+msgstr "Symbole"
+
+msgid "Image, slideshow or colour"
+msgstr "Bild, Diashow oder Farbe"
+
+msgid "Local account"
+msgstr "Lokales Konto"
+
+msgid "More appearance settings"
+msgstr "Weitere Einstellungen zum Erscheinungsbild"
+
+msgid "No setting matches this search."
+msgstr "Keine Einstellung passt zu dieser Suche."
+
+msgid "Panel, menus and title bars translucent with blur"
+msgstr "Panel, Menüs und Titelleisten durchscheinend mit Unschärfe"
+
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+msgid "Results for “%1”"
+msgstr "Ergebnisse für „%1“"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Settings in the ReBreeze style"
+msgstr "Einstellungen im ReBreeze-Stil"
+
+msgid "Settings module or category to open, e.g. kcm_mouse or network"
+msgstr "Zu öffnendes Einstellungsmodul oder Kategorie, z. B. kcm_mouse oder network"
+
+msgid "System sounds"
+msgstr "Systemklänge"
+
+msgid "The settings on this page were changed but not applied yet."
+msgstr "Die Einstellungen auf dieser Seite wurden geändert, aber noch nicht angewendet."
+
+msgid "This page could not be opened"
+msgstr "Diese Seite konnte nicht geöffnet werden"
+
+msgid "Transparency effects"
+msgstr "Transparenzeffekte"
+
+msgid "Unsaved changes"
+msgstr "Ungespeicherte Änderungen"
+
+msgid "Wallpaper"
+msgstr "Hintergrundbild"

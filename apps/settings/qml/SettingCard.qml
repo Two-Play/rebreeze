@@ -1,0 +1,88 @@
+/*
+    One row in a page: icon, title, short description and either a
+    chevron (opens something) or its own control (e.g. a switch).
+
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import ReBreeze.Settings
+
+QQC2.AbstractButton {
+    id: card
+
+    property string iconName
+    property string title
+    property string subtitle
+    property bool chevron: true
+    // single-colour icon (true) or the original colours
+    property bool maskIcon: true
+    default property alias trailing: trailingHost.data
+
+    Layout.fillWidth: true
+    implicitHeight: Math.max(Kirigami.Units.gridUnit * 3.4, row.implicitHeight + topPadding + bottomPadding)
+    leftPadding: Kirigami.Units.gridUnit
+    rightPadding: Kirigami.Units.gridUnit
+    topPadding: Kirigami.Units.smallSpacing * 2
+    bottomPadding: Kirigami.Units.smallSpacing * 2
+    hoverEnabled: true
+    activeFocusOnTab: true
+    Accessible.name: title
+    Accessible.description: subtitle
+
+    background: Rectangle {
+        radius: Style.radius
+        color: card.down ? Style.cardPressed : (card.hovered && card.chevron ? Style.cardHover : Style.card)
+        border.width: card.visualFocus ? 2 : 1
+        border.color: card.visualFocus ? Style.accent : Style.cardBorder
+        Behavior on color { ColorAnimation { duration: Style.animDuration / 2 } }
+    }
+
+    contentItem: RowLayout {
+        id: row
+        spacing: Kirigami.Units.gridUnit * 0.8
+
+        Kirigami.Icon {
+            source: card.iconName
+            visible: card.iconName !== ""
+            isMask: card.maskIcon
+            color: Style.text
+            Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+            Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+        }
+        ColumnLayout {
+            spacing: 1
+            Layout.fillWidth: true
+            QQC2.Label {
+                text: card.title
+                color: Style.text
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+            }
+            QQC2.Label {
+                text: card.subtitle
+                visible: text !== ""
+                color: Style.subText
+                font: Kirigami.Theme.smallFont
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+            }
+        }
+        Item {
+            id: trailingHost
+            implicitWidth: childrenRect.width
+            implicitHeight: childrenRect.height
+            Layout.alignment: Qt.AlignVCenter
+        }
+        Kirigami.Icon {
+            visible: card.chevron
+            source: "go-next-symbolic"
+            color: Style.subText
+            isMask: true
+            Layout.preferredWidth: Kirigami.Units.iconSizes.small
+            Layout.preferredHeight: Kirigami.Units.iconSizes.small
+        }
+    }
+}

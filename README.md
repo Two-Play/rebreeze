@@ -103,6 +103,24 @@ SDDM themes are installed system-wide, so the script asks for sudo once:
 ./sddm.sh --remove              # back to the previous sign-in screen
 ```
 
+## Settings app (optional, in progress)
+
+`apps/settings` is an own settings app in the ReBreeze look (C++/QML):
+navigation and search on the left, pages as calm cards on the right. The
+"Appearance" category has its own page (desktop preview, accent colour,
+transparency); every other KDE settings module is embedded in the same
+frame, with an Apply/Reset bar that only appears for unsaved changes.
+Widget-based modules open in their own window.
+
+It is built in a toolbox with the same Fedora release (the commands are at
+the top of `settings.sh`) and installed per user:
+
+```
+./settings.sh install     # build and install to ~/.local
+./settings.sh run         # build and start from the build folder
+./settings.sh uninstall
+```
+
 ## Uninstalling
 
 ```bash

@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=ReBreeze Settings
+Name[de]=ReBreeze-Einstellungen
+GenericName=Settings
+GenericName[de]=Einstellungen
+Comment=Change the settings of the computer
+Comment[de]=Einstellungen des Computers ändern
+Exec=rebreeze-settings %U
+Icon=preferences-system
+Categories=Qt;KDE;Settings;
+Keywords=settings;preferences;configuration;system;
+Keywords[de]=Einstellungen;Systemeinstellungen;Konfiguration;System;
+StartupNotify=true
