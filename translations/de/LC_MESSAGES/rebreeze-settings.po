@@ -1294,7 +1294,7 @@ msgid "Shake to find the pointer"
 msgstr "Zeiger durch Schütteln finden"
 
 msgid "The pointer grows for a moment when you shake the mouse"
-msgstr "Der Zeiger wird kurz größer, wenn Sie die Maus schütteln"
+msgstr "Der Zeiger wird kurz größer, wenn du die Maus schüttelst"
 
 msgid "Zoom"
 msgstr "Bildschirmlupe"
@@ -1727,3 +1727,1020 @@ msgstr "Name der Regel (optional)"
 
 msgid "What should happen"
 msgstr "Was passieren soll"
+
+msgid "General behaviour"
+msgstr "Allgemeines Verhalten"
+
+msgid "Clicking and scrolling"
+msgstr "Klicken und Scrollen"
+
+msgid "Clicking files or folders"
+msgstr "Klick auf Dateien oder Ordner"
+
+msgid "Selects them"
+msgstr "Wählt sie aus"
+
+msgid "Opens them"
+msgstr "Öffnet sie"
+
+msgid "Clicking in the scroll bar track"
+msgstr "Klick in die Bildlaufleiste"
+
+msgid "Scrolls one page"
+msgstr "Blättert eine Seite weiter"
+
+msgid "Jumps to that spot"
+msgstr "Springt an diese Stelle"
+
+msgid "Paste with the middle mouse button"
+msgstr "Mit der mittleren Maustaste einfügen"
+
+msgid "Selected text can be pasted with a middle click"
+msgstr "Markierter Text lässt sich per Mittelklick einfügen"
+
+msgid "Motion and feedback"
+msgstr "Bewegung und Rückmeldung"
+
+msgid "Animation speed"
+msgstr "Animationstempo"
+
+msgid "Fast"
+msgstr "Schnell"
+
+msgid "Slow"
+msgstr "Langsam"
+
+msgid "Show tooltips in the panel"
+msgstr "Kurzinfos in der Kontrollleiste zeigen"
+
+msgid "Show volume and brightness changes"
+msgstr "Lautstärke- und Helligkeitsänderungen anzeigen"
+
+msgid "A small display above the panel"
+msgstr "Eine kleine Anzeige über der Kontrollleiste"
+
+msgid "Touch"
+msgstr "Touch"
+
+msgid "Touch mode"
+msgstr "Touch-Modus"
+
+msgid "Bigger controls when there is no keyboard"
+msgstr "Größere Bedienelemente, wenn keine Tastatur da ist"
+
+msgid "Always on"
+msgstr "Immer an"
+
+msgid "Single settings of the complete KDE module"
+msgstr "Einzelne Einstellungen des vollständigen KDE-Moduls"
+
+msgid "Language & region"
+msgstr "Sprache & Region"
+
+msgid "Language, formats, spell checking"
+msgstr "Sprache, Formate, Rechtschreibprüfung"
+
+msgid "Clicking, animations, scroll bars"
+msgstr "Klicken, Animationen, Bildlaufleisten"
+
+msgid "Focus, title bar, where windows open"
+msgstr "Fokus, Titelleiste, wo Fenster öffnen"
+
+msgid "Corners and edges of the screen"
+msgstr "Ecken und Ränder des Bildschirms"
+
+msgid "Search"
+msgstr "Suche"
+
+msgid "Where the search looks"
+msgstr "Wo die Suche sucht"
+
+msgid "Like the region"
+msgstr "Wie die Region"
+
+msgid "Sign out and in again to see the change everywhere."
+msgstr "Ab- und wieder anmelden, damit die Änderung überall gilt."
+
+msgid "Language"
+msgstr "Sprache"
+
+msgid "Display language"
+msgstr "Anzeigesprache"
+
+msgid "Menus, windows and messages"
+msgstr "Menüs, Fenster und Meldungen"
+
+msgid "Region"
+msgstr "Region"
+
+msgid "Date and time"
+msgstr "Datum und Uhrzeit"
+
+msgid "Numbers"
+msgstr "Zahlen"
+
+msgid "Currency"
+msgstr "Währung"
+
+msgid "Units"
+msgstr "Maßeinheiten"
+
+msgid "Metric (metres, kilograms)"
+msgstr "Metrisch (Meter, Kilogramm)"
+
+msgid "Imperial (feet, pounds)"
+msgstr "Angloamerikanisch (Fuß, Pfund)"
+
+msgid "Spell checking"
+msgstr "Rechtschreibprüfung"
+
+msgid "Dictionary"
+msgstr "Wörterbuch"
+
+msgid "No dictionary installed"
+msgstr "Kein Wörterbuch installiert"
+
+msgid "Used when the language is not detected"
+msgstr "Wird benutzt, wenn die Sprache nicht erkannt wird"
+
+msgid "Detect the language"
+msgstr "Sprache erkennen"
+
+msgid "Choose the dictionary by the text you type"
+msgstr "Das Wörterbuch nach dem eingegebenen Text wählen"
+
+msgid "Check spelling while typing"
+msgstr "Rechtschreibung beim Tippen prüfen"
+
+msgid "Underline unknown words in text fields"
+msgstr "Unbekannte Wörter in Textfeldern unterstreichen"
+
+msgid "Skip words in capitals"
+msgstr "Wörter in Großbuchstaben überspringen"
+
+msgid "All language settings"
+msgstr "Alle Spracheinstellungen"
+
+msgid "Several languages in order, paper size, addresses and the complete KDE module"
+msgstr "Mehrere Sprachen in Reihenfolge, Papiergröße, Adressen und das vollständige KDE-Modul"
+
+msgid "All spell check settings"
+msgstr "Alle Einstellungen zur Rechtschreibprüfung"
+
+msgid "Own words, ignored words and the complete KDE module"
+msgstr "Eigene Wörter, ignorierte Wörter und das vollständige KDE-Modul"
+
+msgid "Top left corner"
+msgstr "Ecke oben links"
+
+msgid "Top right corner"
+msgstr "Ecke oben rechts"
+
+msgid "Bottom left corner"
+msgstr "Ecke unten links"
+
+msgid "Bottom right corner"
+msgstr "Ecke unten rechts"
+
+msgid "Nothing"
+msgstr "Nichts"
+
+msgid "Overview"
+msgstr "Übersicht"
+
+msgid "Show the desktop"
+msgstr "Arbeitsfläche zeigen"
+
+msgid "Open the start menu"
+msgstr "Startmenü öffnen"
+
+msgid "Open the search"
+msgstr "Suche öffnen"
+
+msgid "Corners"
+msgstr "Ecken"
+
+msgid "Edges"
+msgstr "Ränder"
+
+msgid "Maximise when dragged to the top"
+msgstr "Maximieren, wenn ans obere Ende gezogen"
+
+msgid "Reaction time"
+msgstr "Reaktionszeit"
+
+msgid "How long the pointer has to stay at the edge"
+msgstr "Wie lange der Zeiger am Rand bleiben muss"
+
+msgid "At once"
+msgstr "Sofort"
+
+msgid "Short"
+msgstr "Kurz"
+
+msgid "Long"
+msgstr "Lang"
+
+msgid "Edges in the middle, touch screen edges and the complete KDE module"
+msgstr "Ränder in der Mitte, Touchscreen-Ränder und das vollständige KDE-Modul"
+
+msgid "Search window"
+msgstr "Suchfenster"
+
+msgid "Top of the screen"
+msgstr "Oben am Bildschirm"
+
+msgid "Middle of the screen"
+msgstr "In der Bildschirmmitte"
+
+msgid "History"
+msgstr "Verlauf"
+
+msgid "Suggest earlier searches"
+msgstr "Frühere Suchen vorschlagen"
+
+msgid "Complete them right away"
+msgstr "Sofort vervollständigen"
+
+msgid "Do not remember"
+msgstr "Nicht merken"
+
+msgid "Search when typing on the desktop"
+msgstr "Beim Tippen auf der Arbeitsfläche suchen"
+
+msgid "Which files can be found"
+msgstr "Welche Dateien gefunden werden"
+
+msgid "What the search finds"
+msgstr "Was die Suche findet"
+
+msgid "Order of the results and the options of single plugins"
+msgstr "Reihenfolge der Ergebnisse und Optionen einzelner Module"
+
+msgid "Focus"
+msgstr "Fokus"
+
+msgid "Activate a window"
+msgstr "Ein Fenster aktivieren"
+
+msgid "By clicking it"
+msgstr "Durch Anklicken"
+
+msgid "When the pointer is over it"
+msgstr "Wenn der Zeiger darüber ist"
+
+msgid "Always the one under the pointer"
+msgstr "Immer das unter dem Zeiger"
+
+msgid "Bring the window to the front too"
+msgstr "Fenster dabei auch nach vorne holen"
+
+msgid "Clicking a window brings it to the front"
+msgstr "Klick auf ein Fenster holt es nach vorne"
+
+msgid "Each screen has its own active window"
+msgstr "Jeder Bildschirm hat sein eigenes aktives Fenster"
+
+msgid "Title bar"
+msgstr "Titelleiste"
+
+msgid "Double click"
+msgstr "Doppelklick"
+
+msgid "Maximise"
+msgstr "Maximieren"
+
+msgid "Minimise"
+msgstr "Minimieren"
+
+msgid "Roll up"
+msgstr "Einrollen"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Mouse wheel"
+msgstr "Mausrad"
+
+msgid "To the front or back"
+msgstr "Nach vorne oder hinten"
+
+msgid "Maximise or restore"
+msgstr "Maximieren oder wiederherstellen"
+
+msgid "Roll up or down"
+msgstr "Ein- oder ausrollen"
+
+msgid "Change opacity"
+msgstr "Deckkraft ändern"
+
+msgid "New windows"
+msgstr "Neue Fenster"
+
+msgid "Where new windows open"
+msgstr "Wo neue Fenster öffnen"
+
+msgid "Where there is room"
+msgstr "Wo Platz ist"
+
+msgid "In the middle"
+msgstr "In der Mitte"
+
+msgid "Under the pointer"
+msgstr "Unter dem Zeiger"
+
+msgid "Maximised"
+msgstr "Maximiert"
+
+msgid "Anywhere"
+msgstr "Irgendwo"
+
+msgid "Hide tool windows of inactive apps"
+msgstr "Werkzeugfenster inaktiver Apps ausblenden"
+
+msgid "Moving"
+msgstr "Verschieben"
+
+msgid "Snap to screen edges and windows"
+msgstr "An Bildschirmränder und Fenster einrasten"
+
+msgid "Distance at which a moved window snaps into place"
+msgstr "Abstand, ab dem ein verschobenes Fenster einrastet"
+
+msgid "Small"
+msgstr "Klein"
+
+msgid "Every mouse action on windows, focus protection and the complete KDE module"
+msgstr "Alle Mausaktionen auf Fenstern, Fokusschutz und das vollständige KDE-Modul"
+
+msgid "Activity history"
+msgstr "Aktivitätsverlauf"
+
+msgid "Remember recently used files and apps"
+msgstr "Zuletzt verwendete Dateien und Apps merken"
+
+msgid "Shown in the start menu, in Dolphin and in the taskbar menus"
+msgstr "Angezeigt im Startmenü, in Dolphin und in den Menüs der Taskleiste"
+
+msgid "Keep the history for"
+msgstr "Verlauf aufbewahren für"
+
+msgid "One month"
+msgstr "Einen Monat"
+
+msgid "Three months"
+msgstr "Drei Monate"
+
+msgid "Six months"
+msgstr "Sechs Monate"
+
+msgid "One year"
+msgstr "Ein Jahr"
+
+msgid "Forever"
+msgstr "Für immer"
+
+msgid "Only some apps are remembered right now; the list is in all settings."
+msgstr "Zurzeit werden nur einige Apps gemerkt; die Liste steht in allen Einstellungen."
+
+msgid "Clear the history and choose apps"
+msgstr "Verlauf löschen und Apps auswählen"
+
+msgid "Forget the last hour, day or everything, and the complete KDE module"
+msgstr "Die letzte Stunde, den letzten Tag oder alles vergessen und das vollständige KDE-Modul"
+
+msgid "Sign in and out"
+msgstr "An- und Abmelden"
+
+msgid "Restore apps, confirm signing out"
+msgstr "Apps wiederherstellen, Abmelden bestätigen"
+
+msgid "Automatic updates, reminders"
+msgstr "Automatische Aktualisierungen, Erinnerungen"
+
+msgid "Recently used files and apps"
+msgstr "Zuletzt verwendete Dateien und Apps"
+
+msgid "Sound theme, sounds on or off"
+msgstr "Klangdesign, Klänge ein oder aus"
+
+msgid "When you sign in"
+msgstr "Beim Anmelden"
+
+msgid "Open apps"
+msgstr "Apps öffnen"
+
+msgid "The ones open when you signed out"
+msgstr "Die beim Abmelden geöffneten"
+
+msgid "A saved set of apps"
+msgstr "Eine gespeicherte Auswahl"
+
+msgid "None, start empty"
+msgstr "Keine, leer starten"
+
+msgid "Save the apps open now"
+msgstr "Jetzt geöffnete Apps speichern"
+
+msgid "They open again at every sign-in"
+msgstr "Sie öffnen sich bei jeder Anmeldung wieder"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Never restore these apps"
+msgstr "Diese Apps nie wiederherstellen"
+
+msgid "Program names, separated by commas"
+msgstr "Programmnamen, durch Kommas getrennt"
+
+msgid "When you sign out"
+msgstr "Beim Abmelden"
+
+msgid "Ask before signing out, restarting or shutting down"
+msgstr "Vor dem Abmelden, Neustarten oder Herunterfahren nachfragen"
+
+msgid "Start into the firmware setup and the complete KDE module"
+msgstr "In die Firmware-Einstellungen starten und das vollständige KDE-Modul"
+
+msgid "Play system sounds"
+msgstr "Systemklänge abspielen"
+
+msgid "For notifications, volume changes, errors and signing in"
+msgstr "Bei Benachrichtigungen, Lautstärkeänderungen, Fehlern und beim Anmelden"
+
+msgid "Sound theme"
+msgstr "Klangdesign"
+
+msgid "Play a sample"
+msgstr "Hörprobe abspielen"
+
+msgid "Install and download sound themes in the complete KDE module"
+msgstr "Klangdesigns im vollständigen KDE-Modul installieren und herunterladen"
+
+msgid "Look for updates"
+msgstr "Nach Aktualisierungen suchen"
+
+msgid "Last automatic update: %1"
+msgstr "Letzte automatische Aktualisierung: %1"
+
+msgid "Apps and the system in Discover"
+msgstr "Apps und das System in Discover"
+
+msgid "Open Discover"
+msgstr "Discover öffnen"
+
+msgid "Automatic updates"
+msgstr "Automatische Aktualisierungen"
+
+msgid "Install updates by themselves"
+msgstr "Aktualisierungen selbstständig installieren"
+
+msgid "In the background, without asking"
+msgstr "Im Hintergrund, ohne Nachfrage"
+
+msgid "Apply system updates when restarting"
+msgstr "Systemaktualisierungen beim Neustart anwenden"
+
+msgid "Safer: nothing changes while the system runs"
+msgstr "Sicherer: Im laufenden Betrieb ändert sich nichts"
+
+msgid "Remind me of updates"
+msgstr "An Aktualisierungen erinnern"
+
+msgid "Daily"
+msgstr "Täglich"
+
+msgid "Weekly"
+msgstr "Wöchentlich"
+
+msgid "Monthly"
+msgstr "Monatlich"
+
+msgid "The complete KDE module"
+msgstr "Das vollständige KDE-Modul"
+
+msgid "Desktop effects"
+msgstr "Desktop-Effekte"
+
+msgid "Fade"
+msgstr "Überblenden"
+
+msgid "Glide"
+msgstr "Gleiten"
+
+msgid "Grow"
+msgstr "Wachsen"
+
+msgid "Fall apart"
+msgstr "Zerfallen"
+
+msgid "Squash"
+msgstr "Stauchen"
+
+msgid "Magic lamp"
+msgstr "Wunderlampe"
+
+msgid "Slide"
+msgstr "Schieben"
+
+msgid "Blur behind transparent areas"
+msgstr "Hinter durchsichtigen Flächen verwischen"
+
+msgid "Panels, menus and transparent windows"
+msgstr "Leisten, Menüs und durchsichtige Fenster"
+
+msgid "Transparent while moving"
+msgstr "Beim Verschieben durchsichtig"
+
+msgid "Windows become see-through while they are moved"
+msgstr "Fenster werden beim Verschieben durchscheinend"
+
+msgid "Dim inactive windows"
+msgstr "Inaktive Fenster abdunkeln"
+
+msgid "Only the active window stays bright"
+msgstr "Nur das aktive Fenster bleibt hell"
+
+msgid "Dim the screen for administrator prompts"
+msgstr "Bildschirm bei Administrator-Abfragen abdunkeln"
+
+msgid "Animate maximising"
+msgstr "Maximieren animieren"
+
+msgid "Dialogs slide out of their window"
+msgstr "Dialoge gleiten aus ihrem Fenster"
+
+msgid "Sliding pop-ups"
+msgstr "Gleitende Aufklappfenster"
+
+msgid "Pop-ups of the panel slide in"
+msgstr "Aufklappfenster der Leiste gleiten herein"
+
+msgid "Wobbly windows"
+msgstr "Wabbelnde Fenster"
+
+msgid "Windows wobble while they are moved"
+msgstr "Fenster wabbeln beim Verschieben"
+
+msgid "The pointer grows when you shake the mouse"
+msgstr "Der Zeiger wird größer, wenn du die Maus schüttelst"
+
+msgid "Show mouse clicks"
+msgstr "Mausklicks anzeigen"
+
+msgid "Rings around the pointer when you click"
+msgstr "Ringe um den Zeiger beim Klicken"
+
+msgid "Rounded window corners"
+msgstr "Abgerundete Fensterecken"
+
+msgid "Round corners and an outline for every window"
+msgstr "Runde Ecken und ein Rahmen für jedes Fenster"
+
+msgid "Animations and visual effects of the windows and the desktop."
+msgstr "Animationen und visuelle Effekte der Fenster und der Arbeitsfläche."
+
+msgid "Opening and closing windows"
+msgstr "Fenster öffnen und schließen"
+
+msgid "Minimising windows"
+msgstr "Fenster minimieren"
+
+msgid "Switching desktops"
+msgstr "Arbeitsflächen wechseln"
+
+msgid "All effects"
+msgstr "Alle Effekte"
+
+msgid "Every effect with its own options and the complete KDE module"
+msgstr "Jeder Effekt mit seinen Optionen und das vollständige KDE-Modul"
+
+msgid "Day and night"
+msgstr "Tag und Nacht"
+
+msgid "Light and dark"
+msgstr "Hell und dunkel"
+
+msgid "Switch between light and dark by itself"
+msgstr "Selbstständig zwischen hell und dunkel wechseln"
+
+msgid "Light during the day, dark at night"
+msgstr "Tagsüber hell, nachts dunkel"
+
+msgid "Theme for the day"
+msgstr "Design für den Tag"
+
+msgid "Theme for the night"
+msgstr "Design für die Nacht"
+
+msgid "Only switch when the computer is idle"
+msgstr "Nur wechseln, wenn der Computer nicht benutzt wird"
+
+msgid "Does not change the look while you work"
+msgstr "Ändert das Aussehen nicht während der Arbeit"
+
+msgid "Day and night times"
+msgstr "Tages- und Nachtzeiten"
+
+msgid "When night begins"
+msgstr "Wann die Nacht beginnt"
+
+msgid "Also used by the night light"
+msgstr "Wird auch vom Nachtlicht verwendet"
+
+msgid "Night begins"
+msgstr "Nacht beginnt"
+
+msgid "Day begins"
+msgstr "Tag beginnt"
+
+msgid "Transition"
+msgstr "Übergang"
+
+msgid "5 minutes"
+msgstr "5 Minuten"
+
+msgid "15 minutes"
+msgstr "15 Minuten"
+
+msgid "30 minutes"
+msgstr "30 Minuten"
+
+msgid "1 hour"
+msgstr "1 Stunde"
+
+msgid "10 minutes"
+msgstr "10 Minuten"
+
+msgid "Find the location by itself"
+msgstr "Standort selbst ermitteln"
+
+msgid "Needs location services; otherwise the KDE module takes coordinates"
+msgstr "Benötigt Ortungsdienste; sonst nimmt das KDE-Modul Koordinaten an"
+
+msgid "Coordinates on a map and the complete KDE module"
+msgstr "Koordinaten auf einer Karte und das vollständige KDE-Modul"
+
+msgid "Start screen"
+msgstr "Startbildschirm"
+
+msgid "Shown while the desktop starts after you sign in."
+msgstr "Wird angezeigt, während die Arbeitsfläche nach der Anmeldung startet."
+
+msgid "Try the start screen"
+msgstr "Startbildschirm ausprobieren"
+
+msgid "Shows it in a window for a few seconds"
+msgstr "Zeigt ihn einige Sekunden in einem Fenster"
+
+msgid "Download new start screens in the complete KDE module"
+msgstr "Neue Startbildschirme im vollständigen KDE-Modul herunterladen"
+
+msgid "Background services"
+msgstr "Hintergrunddienste"
+
+msgid "Small services of the desktop, for example for notifications, Bluetooth or network drives. Turning one off can make a feature stop working."
+msgstr "Kleine Dienste der Arbeitsfläche, etwa für Benachrichtigungen, Bluetooth oder Netzlaufwerke. Wird einer ausgeschaltet, kann eine Funktion nicht mehr arbeiten."
+
+msgid "Started with the desktop"
+msgstr "Mit der Arbeitsfläche gestartet"
+
+msgid "Running"
+msgstr "Läuft"
+
+msgid "Not running"
+msgstr "Läuft nicht"
+
+msgid "Started when needed"
+msgstr "Bei Bedarf gestartet"
+
+msgid "Stop"
+msgstr "Beenden"
+
+msgid "Password wallet"
+msgstr "Passwortspeicher"
+
+msgid "The wallet keeps the passwords of Wi-Fi networks, online accounts and apps encrypted."
+msgstr "Der Passwortspeicher bewahrt die Passwörter von WLANs, Online-Konten und Apps verschlüsselt auf."
+
+msgid "Use the password wallet"
+msgstr "Passwortspeicher verwenden"
+
+msgid "When off, apps ask for passwords every time"
+msgstr "Wenn aus, fragen Apps jedes Mal nach Passwörtern"
+
+msgid "Safety"
+msgstr "Sicherheit"
+
+msgid "Close the wallet when it is not used"
+msgstr "Passwortspeicher schließen, wenn er nicht benutzt wird"
+
+msgid "Close after"
+msgstr "Schließen nach"
+
+msgid "Close the wallet when the screen locks"
+msgstr "Passwortspeicher beim Sperren des Bildschirms schließen"
+
+msgid "Show saved passwords"
+msgstr "Gespeicherte Passwörter anzeigen"
+
+msgid "Opens the wallet manager"
+msgstr "Öffnet die Passwortspeicher-Verwaltung"
+
+msgid "Several wallets, app access and the complete KDE module"
+msgstr "Mehrere Passwortspeicher, App-Zugriff und das vollständige KDE-Modul"
+
+msgid "Activities"
+msgstr "Aktivitäten"
+
+msgid "Activities keep their own windows, widgets and recent files, for example one for work and one for free time. Switch with Meta+Tab."
+msgstr "Aktivitäten haben eigene Fenster, Miniprogramme und zuletzt verwendete Dateien, zum Beispiel eine für die Arbeit und eine für die Freizeit. Wechseln mit Meta+Tab."
+
+msgid "Add an activity"
+msgstr "Aktivität hinzufügen"
+
+msgid "Current activity"
+msgstr "Aktuelle Aktivität"
+
+msgid "Switch to"
+msgstr "Wechseln"
+
+msgid "Icons, private activities, own shortcuts and the complete KDE module"
+msgstr "Symbole, private Aktivitäten, eigene Kürzel und das vollständige KDE-Modul"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Remove “%1”?"
+msgstr "„%1“ entfernen?"
+
+msgid "Its windows move to another activity; its widgets and history are removed."
+msgstr "Ihre Fenster wandern in eine andere Aktivität; ihre Miniprogramme und ihr Verlauf werden entfernt."
+
+msgid "Window animations, blur, wobbly windows"
+msgstr "Fensteranimationen, Unschärfe, wabbelnde Fenster"
+
+msgid "Light and dark by itself, times of day"
+msgstr "Selbstständig hell und dunkel, Tageszeiten"
+
+msgid "Shown while the desktop starts"
+msgstr "Wird beim Start der Arbeitsfläche angezeigt"
+
+msgid "Services that run with the desktop"
+msgstr "Dienste, die mit der Arbeitsfläche laufen"
+
+msgid "Keep passwords of apps safe"
+msgstr "Passwörter von Apps sicher aufbewahren"
+
+msgid "Separate sets of windows and widgets"
+msgstr "Getrennte Sätze von Fenstern und Miniprogrammen"
+
+msgid "Connection"
+msgstr "Verbindung"
+
+msgid "Use a proxy"
+msgstr "Proxy verwenden"
+
+msgid "No proxy"
+msgstr "Kein Proxy"
+
+msgid "As set in the system"
+msgstr "Wie im System eingestellt"
+
+msgid "Find it by itself"
+msgstr "Selbst ermitteln"
+
+msgid "Configuration script"
+msgstr "Konfigurationsskript"
+
+msgid "Set by hand"
+msgstr "Von Hand festlegen"
+
+msgid "Script address"
+msgstr "Adresse des Skripts"
+
+msgid "HTTP proxy"
+msgstr "HTTP-Proxy"
+
+msgid "HTTPS proxy"
+msgstr "HTTPS-Proxy"
+
+msgid "FTP proxy"
+msgstr "FTP-Proxy"
+
+msgid "SOCKS proxy"
+msgstr "SOCKS-Proxy"
+
+msgid "Address"
+msgstr "Adresse"
+
+msgid "Port"
+msgstr "Port"
+
+msgid "No proxy for"
+msgstr "Kein Proxy für"
+
+msgid "Addresses separated by commas"
+msgstr "Adressen, durch Kommas getrennt"
+
+msgid "The proxy comes from the variables http_proxy, https_proxy and no_proxy of the session."
+msgstr "Der Proxy kommt aus den Variablen http_proxy, https_proxy und no_proxy der Sitzung."
+
+msgid "Other variable names and the complete KDE module"
+msgstr "Andere Variablennamen und das vollständige KDE-Modul"
+
+msgid "Removable media"
+msgstr "Wechselmedien"
+
+msgid "USB sticks, memory cards and external drives."
+msgstr "USB-Sticks, Speicherkarten und externe Laufwerke."
+
+msgid "Mount by itself"
+msgstr "Selbstständig einhängen"
+
+msgid "When plugged in"
+msgstr "Beim Anschließen"
+
+msgid "The files can be opened right away"
+msgstr "Die Dateien lassen sich sofort öffnen"
+
+msgid "At sign-in"
+msgstr "Bei der Anmeldung"
+
+msgid "Drives that are already plugged in"
+msgstr "Laufwerke, die schon angeschlossen sind"
+
+msgid "Also drives never seen before"
+msgstr "Auch unbekannte Laufwerke"
+
+msgid "Otherwise only drives that were opened here once"
+msgstr "Sonst nur Laufwerke, die hier schon einmal geöffnet wurden"
+
+msgid "Single drives and the complete KDE module"
+msgstr "Einzelne Laufwerke und das vollständige KDE-Modul"
+
+msgid "Folders"
+msgstr "Ordner"
+
+msgid "Desktop"
+msgstr "Schreibtisch"
+
+msgid "Downloads"
+msgstr "Downloads"
+
+msgid "Documents"
+msgstr "Dokumente"
+
+msgid "Templates"
+msgstr "Vorlagen"
+
+msgid "Public"
+msgstr "Öffentlich"
+
+msgid "The folders apps use for saving and opening files. Files already in a folder are not moved."
+msgstr "Die Ordner, die Apps zum Speichern und Öffnen verwenden. Dateien darin werden nicht verschoben."
+
+msgid "Change…"
+msgstr "Ändern …"
+
+msgid "Change %1"
+msgstr "%1 ändern"
+
+msgid "Move existing files along and the complete KDE module"
+msgstr "Vorhandene Dateien mitverschieben und das vollständige KDE-Modul"
+
+msgid "Web search keywords"
+msgstr "Web-Suchkürzel"
+
+msgid "Use web search keywords"
+msgstr "Web-Suchkürzel verwenden"
+
+msgid "For example %1 searches Wikipedia"
+msgstr "Zum Beispiel sucht %1 in Wikipedia"
+
+msgid "Search engine for plain words"
+msgstr "Suchmaschine für einfache Wörter"
+
+msgid "Character after the keyword"
+msgstr "Zeichen nach dem Kürzel"
+
+msgid "Colon (wp:term)"
+msgstr "Doppelpunkt (wp:Begriff)"
+
+msgid "Space (wp term)"
+msgstr "Leerzeichen (wp Begriff)"
+
+msgid "Keywords"
+msgstr "Kürzel"
+
+msgid "Search for a site or a keyword"
+msgstr "Nach einer Seite oder einem Kürzel suchen"
+
+msgid "Switched on: shown first in the search. Search to see all %1 sites."
+msgstr "Eingeschaltet: zuerst in der Suche angezeigt. Suchen, um alle %1 Seiten zu sehen."
+
+msgid "Own keywords, changing addresses and the complete KDE module"
+msgstr "Eigene Kürzel, Adressen ändern und das vollständige KDE-Modul"
+
+msgid "A keyboard on the screen for touch screens and tablets. It opens when you tap a text field."
+msgstr "Eine Tastatur auf dem Bildschirm für Touchscreens und Tablets. Sie öffnet sich beim Tippen in ein Textfeld."
+
+msgid "Remote desktop"
+msgstr "Fernzugriff"
+
+msgid "KRdp is not installed."
+msgstr "KRdp ist nicht installiert."
+
+msgid "On · reachable on port %1"
+msgstr "An · erreichbar über Port %1"
+
+msgid "Allow signing in first"
+msgstr "Erst das Anmelden erlauben"
+
+msgid "Start with the desktop"
+msgstr "Mit der Arbeitsfläche starten"
+
+msgid "Sign in"
+msgstr "Anmelden"
+
+msgid "Sign in with your own account"
+msgstr "Mit dem eigenen Konto anmelden"
+
+msgid "Your user name and password on this computer"
+msgstr "Dein Benutzername und Passwort auf diesem Computer"
+
+msgid "Other users"
+msgstr "Weitere Benutzer"
+
+msgid "Extra names with their own password, in the complete KDE module"
+msgstr "Zusätzliche Namen mit eigenem Passwort, im vollständigen KDE-Modul"
+
+msgid "Picture quality"
+msgstr "Bildqualität"
+
+msgid "Adapt to the connection"
+msgstr "An die Verbindung anpassen"
+
+msgid "Best"
+msgstr "Beste"
+
+msgid "Certificates, own users and the complete KDE module"
+msgstr "Zertifikate, eigene Benutzer und das vollständige KDE-Modul"
+
+msgid "Feedback"
+msgstr "Feedback"
+
+msgid "Send nothing"
+msgstr "Nichts senden"
+
+msgid "No information leaves this computer."
+msgstr "Keine Information verlässt diesen Computer."
+
+msgid "Basic system information"
+msgstr "Grundlegende Systeminformationen"
+
+msgid "Plasma version, the system and the screen sizes."
+msgstr "Plasma-Version, das System und die Bildschirmgrößen."
+
+msgid "Basic usage"
+msgstr "Grundlegende Nutzung"
+
+msgid "Like above, and how often and how long Plasma is used."
+msgstr "Wie oben, und wie oft und wie lange Plasma benutzt wird."
+
+msgid "Like above, and the graphics, the screens and the hardware."
+msgstr "Wie oben, und Grafik, Bildschirme und Hardware."
+
+msgid "Detailed usage"
+msgstr "Ausführliche Nutzung"
+
+msgid "Like above, and which features of Plasma are used."
+msgstr "Wie oben, und welche Funktionen von Plasma benutzt werden."
+
+msgid "Anonymous information helps KDE improve Plasma. It never contains files, names or what you type."
+msgstr "Anonyme Informationen helfen KDE, Plasma zu verbessern. Sie enthalten nie Dateien, Namen oder Eingaben."
+
+msgid "What exactly is sent, per app, and the complete KDE module"
+msgstr "Was genau gesendet wird, je App, und das vollständige KDE-Modul"
+
+msgid "Connect through a proxy server"
+msgstr "Über einen Proxy-Server verbinden"
+
+msgid "Mount USB sticks and drives by themselves"
+msgstr "USB-Sticks und Laufwerke selbstständig einhängen"
+
+msgid "Desktop, downloads, documents, pictures"
+msgstr "Schreibtisch, Downloads, Dokumente, Bilder"
+
+msgid "Search sites with keywords like wp:"
+msgstr "Seiten mit Kürzeln wie wp: durchsuchen"
+
+msgid "Keyboard on the screen for touch input"
+msgstr "Tastatur auf dem Bildschirm für Toucheingabe"
+
+msgid "Control this desktop from another computer"
+msgstr "Diese Arbeitsfläche von einem anderen Computer steuern"
+
+msgid "Anonymous usage information for KDE"
+msgstr "Anonyme Nutzungsinformationen für KDE"

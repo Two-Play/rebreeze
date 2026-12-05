@@ -93,6 +93,7 @@ QQC2.ScrollView {
             subtitle: i18n("How far the pointer moves")
             chevron: false
             QQC2.Slider {
+                WheelGuard {}
                 width: Kirigami.Units.gridUnit * 11
                 from: -1; to: 1
                 value: Number(page.val("pointerAcceleration") || 0)
@@ -212,6 +213,7 @@ QQC2.ScrollView {
             subtitle: page.kind === "mouse" ? i18n("Distance per notch of the wheel") : i18n("Distance per finger movement")
             chevron: false
             QQC2.Slider {
+                WheelGuard {}
                 width: Kirigami.Units.gridUnit * 11
                 from: 0.2; to: 3
                 value: Number(page.val("scrollFactor") || 1)

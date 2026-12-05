@@ -71,6 +71,7 @@ QQC2.ScrollView {
         RowLayout {
             spacing: Kirigami.Units.smallSpacing
             QQC2.Slider {
+                WheelGuard {}
                 id: slider
                 Layout.fillWidth: true
                 from: PulseAudio.MinimalVolume
@@ -279,7 +280,7 @@ QQC2.ScrollView {
             iconName: "preferences-desktop-notification-bell"
             title: i18n("System sounds")
             subtitle: i18n("Sounds for notifications and events")
-            onClicked: page.moduleClicked("kcm_soundtheme")
+            onClicked: page.moduleClicked("@sounds")
         }
         SettingCard {
             iconName: "configure"

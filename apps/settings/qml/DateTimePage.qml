@@ -75,6 +75,7 @@ OwnPage {
         title: i18n("Time zone")
         chevron: false
         QQC2.ComboBox {
+            wheelEnabled: false
             width: Kirigami.Units.gridUnit * 15
             model: page.zones
             currentIndex: page.zones.indexOf(page.zone)
@@ -93,7 +94,7 @@ OwnPage {
         iconName: "globe"
         title: i18n("Language and formats")
         subtitle: i18n("Language, date and number formats, 24-hour clock")
-        onClicked: page.moduleClicked("kcm_regionandlang")
+        onClicked: page.moduleClicked("@region")
     }
 
     SectionLabel { text: i18n("More") }

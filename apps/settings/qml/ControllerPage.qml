@@ -268,7 +268,7 @@ QQC2.ScrollView {
                     width: pad.width
                     height: pad.height - y
                     radius: pad.u * 3.5
-                    color: Qt.rgba(1, 1, 1, 0.025)
+                    color: Style.track
                     border.width: 1
                     border.color: Style.cardBorder
 

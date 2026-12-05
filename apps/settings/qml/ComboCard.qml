@@ -16,6 +16,7 @@ SettingCard {
     signal activated(var value)
     chevron: false
     QQC2.ComboBox {
+        wheelEnabled: false
         width: card.comboWidth
         model: card.model
         textRole: "text"

@@ -122,9 +122,20 @@ game controllers (battery, live test), printers (state, default printer, queue, 
 airplane mode), personalization, background (wallpapers, fit, lock
 screen), themes (colour scheme, icons, pointer and global theme as previews, Plasma style, application style, window frame), fonts
 (font, text size, smoothing), accessibility (zoom, colour filters,
-sticky/slow/bounce keys, pointer size), lock screen, your account, date & time, default
-apps, autostart and file search. They use the same configuration and
-services as the KDE modules.
+sticky/slow/bounce keys, pointer size), lock screen, system sounds,
+your account, date & time, language & region (display language,
+formats, spell checking), general behaviour (single click, animation
+speed, touch mode), window behaviour (focus, title bar, placement,
+snapping), screen edges, search, activities, desktop effects (window
+animations, blur, wobbly windows), day and night (light and dark theme by
+itself, times of day), start screen, background services, password
+wallet, proxy, removable media, folders, web search keywords, on-screen
+keyboard, remote desktop, feedback, sign in and out, updates (automatic and offline updates,
+reminders), activity history, default apps, autostart and file search. They use the same configuration and services
+as the KDE modules. The app follows the colour scheme, so it fits Breeze
+Light as well as dark schemes, and the mouse wheel only scrolls the page:
+drop-down lists, number fields and sliders change with the wheel only
+after they were clicked.
 
 Every other KDE settings module is embedded in the same frame, with an
 Apply/Reset bar that only appears for unsaved changes, and each own page

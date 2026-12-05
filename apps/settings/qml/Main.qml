@@ -353,6 +353,97 @@ QQC2.ApplicationWindow {
         }
     }
     Component {
+        id: own_effects
+        EffectsPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_daynight
+        DayNightPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_splash
+        SplashPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_services
+        ServicesPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_wallet
+        WalletPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_activities
+        ActivitiesPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_proxy
+        ProxyPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_media
+        MediaPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_folders
+        FoldersPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_webshortcuts
+        WebShortcutsPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_virtualkeyboard
+        VirtualKeyboardPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_remotedesktop
+        RemoteDesktopPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_feedback
+        FeedbackPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
         id: own_kwinscripts
         KWinScriptsPage {
             onCategoryClicked: id => win.openCategory(id)
@@ -373,7 +464,92 @@ QQC2.ApplicationWindow {
             onModuleClicked: id => win.openModule(id, true)
         }
     }
+    Component {
+        id: own_region
+        RegionPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_behavior
+        BehaviorPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_windows
+        WindowsPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_screenedges
+        ScreenEdgesPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_search
+        SearchSettingsPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_session
+        SessionPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_updates
+        UpdatesPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_history
+        HistoryPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_sounds
+        SoundThemePage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
     readonly property var ownPages: ({
+        "@proxy": own_proxy,
+        "@media": own_media,
+        "@folders": own_folders,
+        "@webshortcuts": own_webshortcuts,
+        "@virtualkeyboard": own_virtualkeyboard,
+        "@remotedesktop": own_remotedesktop,
+        "@feedback": own_feedback,
+        "@effects": own_effects,
+        "@daynight": own_daynight,
+        "@splash": own_splash,
+        "@services": own_services,
+        "@wallet": own_wallet,
+        "@activities": own_activities,
+        "@session": own_session,
+        "@updates": own_updates,
+        "@history": own_history,
+        "@sounds": own_sounds,
+        "@behavior": own_behavior,
+        "@windows": own_windows,
+        "@screenedges": own_screenedges,
+        "@search": own_search,
+        "@region": own_region,
         "@filetypes": own_filetypes,
         "@windowrules": own_windowrules,
         "@kwinscripts": own_kwinscripts,

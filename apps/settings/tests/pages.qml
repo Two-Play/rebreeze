@@ -457,6 +457,218 @@ QQC2.ApplicationWindow {
             check("rule removed", page.ids.length === win.rulesBefore && Sys.groups("kwinrulesrc").indexOf(win.ruleId) < 0, Sys.groups("kwinrulesrc"));
         },
 
+        // ---- General behaviour and windows (kwinrc, kdeglobals) -----------
+        () => {
+            open("BehaviorPage.qml");
+            card("Clicking files or folders").activated(true);
+            card("Animation speed").activated(0.5);
+            card("Show volume and brightness changes").switched(false);
+            card("Touch mode").activated("off");
+        },
+        () => {
+            check("single click", Sys.read("kdeglobals", "KDE", "SingleClick", false) === true);
+            check("animation speed", Number(Sys.read("kdeglobals", "KDE", "AnimationDurationFactor", "1")) === 0.5 && find(page, "Animation speed").value === 0.5);
+            check("OSD off", Sys.read("plasmarc", "OSD", "Enabled", true) === false);
+            check("touch mode", String(Sys.read("kwinrc", "Input", "TabletMode", "")) === "off");
+            card("Animation speed").activated(1);
+            card("Show volume and brightness changes").switched(true);
+        },
+        () => {
+            check("animation speed back to default", Sys.read("kdeglobals", "KDE", "AnimationDurationFactor", "unset") === "unset");
+            open("WindowsPage.qml");
+            card("Activate a window").activated("FocusFollowsMouse");
+            card("Double click").activated("Shade");
+            card("Where new windows open").activated("Centered");
+        },
+        () => {
+            check("focus policy", String(Sys.read("kwinrc", "Windows", "FocusPolicy", "")) === "FocusFollowsMouse");
+            check("titlebar double click", String(Sys.read("kwinrc", "Windows", "TitlebarDoubleClickCommand", "")) === "Shade");
+            check("placement", String(Sys.read("kwinrc", "Windows", "Placement", "")) === "Centered");
+            check("focus card follows", page.activation === "FocusFollowsMouse", page.activation);
+        },
+
+        // ---- Screen edges ---------------------------------------------------
+        () => {
+            open("ScreenEdgesPage.qml");
+            page.setAction(page.corners[0], "None");
+            page.setAction(page.corners[1], "Overview");
+            page.setAction(page.corners[3], "ShowDesktop");
+        },
+        () => {
+            check("overview edge moved", String(Sys.read("kwinrc", "Effect-overview", "BorderActivate", "")) === "1", Sys.read("kwinrc", "Effect-overview", "BorderActivate", ""));
+            check("corner actions", page.actionOf(page.corners[0]) === "None" && page.actionOf(page.corners[1]) === "Overview" && page.actionOf(page.corners[3]) === "ShowDesktop");
+            check("show desktop corner", String(Sys.read("kwinrc", "ElectricBorders", "BottomRight", "")) === "ShowDesktop");
+            page.setAction(page.corners[1], "None");
+        },
+        () => {
+            check("no overview edge", String(Sys.read("kwinrc", "Effect-overview", "BorderActivate", "")) === "9");
+            page.setAction(page.corners[0], "Overview");
+        },
+        () => check("overview edge without the none marker", String(Sys.read("kwinrc", "Effect-overview", "BorderActivate", "")) === "7", Sys.read("kwinrc", "Effect-overview", "BorderActivate", "")),
+
+        // ---- Search, language, session, updates, history, sounds ----------
+        () => {
+            open("SearchSettingsPage.qml");
+            card("History").activated("Disabled");
+            open("RegionPage.qml");
+            page.setFormat("LC_TIME", "en_GB.UTF-8");
+            open("SessionPage.qml");
+            card("Open apps").activated("restoreSavedSession");
+        },
+        () => {
+            check("search history", String(Sys.read("krunnerrc", "General", "historyBehavior", "")) === "Disabled");
+            check("time format", String(Sys.read("plasma-localerc", "Formats", "LC_TIME", "")) === "en_GB.UTF-8");
+            check("login mode", page.mode === "restoreSavedSession" && String(Sys.read("ksmserverrc", "General", "loginMode", "")) === "restoreSavedSession");
+            check("save card shown", card("Save the apps open now").visible === true);
+            open("RegionPage.qml");
+            page.setFormat("LC_TIME", "");
+        },
+        () => {
+            check("time format like the region", Sys.read("plasma-localerc", "Formats", "LC_TIME", "unset") === "unset");
+            open("UpdatesPage.qml");
+            card("Remind me of updates").activated(2592000);
+            card("Apply system updates when restarting").switched(true);
+            open("HistoryPage.qml");
+            card("Keep the history for").activated(6);
+            card("Remember recently used files and apps").switched(false);
+            open("SoundThemePage.qml");
+            card("Play system sounds").switched(false);
+        },
+        () => {
+            check("update reminder", Sys.read("PlasmaDiscoverUpdates", "Global", "RequiredNotificationInterval", 0) === 2592000);
+            check("offline updates", Sys.read("discoverrc", "Software", "UseOfflineUpdates", false) === true);
+            check("history kept", Sys.read("kactivitymanagerd-pluginsrc", "Plugin-org.kde.ActivityManager.Resources.Scoring", "keep-history-for", 0) === 6);
+            check("history off", Sys.read("kactivitymanagerd-pluginsrc", "Plugin-org.kde.ActivityManager.Resources.Scoring", "what-to-remember", 0) === 2
+                  && Sys.read("kdeglobals", "RecentDocuments", "UseRecent", true) === false);
+            check("system sounds off", Sys.read("kdeglobals", "Sounds", "Enable", true) === false);
+            check("sound themes listed", page.themes !== undefined && page.themes.length > 0, page.themes);
+        },
+
+        // ---- Desktop effects (nested KWin) ----------------------------------
+        () => {
+            open("EffectsPage.qml");
+            check("effects known", page.known.length > 0 && page.single.length > 0, page.known.length);
+            win.effectWas = page.loaded("wobblywindows");
+            page.setOn("wobblywindows", !win.effectWas);
+            win.minimiseWas = page.chosen(page.minimise);
+            page.choose(page.minimise, "magiclamp");
+        },
+        () => {
+            check("effect switched", page.loaded("wobblywindows") === !win.effectWas && Sys.read("kwinrc", "Plugins", "wobblywindowsEnabled", win.effectWas) === !win.effectWas);
+            check("only one minimise effect", page.loaded("magiclamp") && !page.loaded("squash") && page.chosen(page.minimise) === "magiclamp");
+            page.setOn("wobblywindows", win.effectWas);
+            page.choose(page.minimise, win.minimiseWas);
+        },
+        () => {
+            check("effect back", page.loaded("wobblywindows") === win.effectWas);
+            check("minimise effect back", page.chosen(page.minimise) === win.minimiseWas, page.chosen(page.minimise));
+        },
+
+        // ---- Day and night, start screen, wallet ---------------------------
+        () => {
+            open("DayNightPage.qml");
+            check("global themes listed", page.themes.length > 0);
+            card("Switch between light and dark by itself").switched(true);
+            card("When night begins").activated("Times");
+        },
+        () => {
+            check("automatic light and dark", Sys.read("kdeglobals", "KDE", "AutomaticLookAndFeel", false) === true);
+            check("night hours shown", card("Night begins").visible === true);
+            card("Night begins").activated("21:30:00");
+        },
+        () => {
+            check("night begins written", String(Sys.read("knighttimerc", "Times", "SunsetStart", "")) === "21:30:00");
+            open("SplashPage.qml");
+            check("start screens listed", page.themes.length > 0);
+            page.choose("None");
+        },
+        () => {
+            check("no start screen", page.current === "None" && String(Sys.read("ksplashrc", "KSplash", "Engine", "")) === "none");
+            if (page.themes.length > 0) page.choose(page.themes[0].id);
+        },
+        () => {
+            if (page.themes.length > 0) check("start screen chosen", page.current === page.themes[0].id && String(Sys.read("ksplashrc", "KSplash", "Engine", "")) === "KSplashQML");
+            open("WalletPage.qml");
+            card("Close the wallet when it is not used").switched(true);
+            card("Close after").activated(30);
+        },
+        () => check("wallet closes after 30 minutes", Sys.read("kwalletrc", "Wallet", "Close When Idle", false) === true && Sys.read("kwalletrc", "Wallet", "Idle Timeout", 0) === 30),
+
+        // ---- Background services and activities (private bus) -------------
+        () => {
+            open("ServicesPage.qml");
+            check("background services listed", page.modules.length > 5, page.modules.length);
+        },
+        () => {
+            open("ActivitiesPage.qml");
+            win.activitiesBefore = page.activities.length;
+            win.activity = win.activitiesBefore > 0 ? page.add("Test activity") : "";
+        },
+        () => {
+            if (win.activitiesBefore === 0) return;   // no activity manager on this bus
+            check("activity added", page.activities.length === win.activitiesBefore + 1 && page.activities.some(a => a.name === "Test activity"));
+            page.rename(win.activity, "Renamed activity");
+        },
+        () => {
+            if (win.activitiesBefore === 0) return;
+            check("activity renamed", page.activities.some(a => a.id === win.activity && a.name === "Renamed activity"));
+            page.remove(win.activity);
+        },
+        () => { if (win.activitiesBefore > 0) check("activity removed", page.activities.length === win.activitiesBefore); },
+
+        // ---- Proxy, media, folders, web keywords, keyboard, feedback --------
+        () => {
+            open("ProxyPage.qml");
+            card("Use a proxy").activated(1);
+            page.setManual("httpProxy", "http://proxy.test", "3128");
+            open("MediaPage.qml");
+            card("When plugged in").switched(true);
+            open("WebShortcutsPage.qml");
+            check("search providers listed", page.providers.length > 10, page.providers.length);
+            card("Character after the keyword").activated(" ");
+            open("FeedbackPage.qml");
+            page.levels.length;
+            Sys.write("PlasmaUserFeedback", "Global", "FeedbackLevel", 16);
+        },
+        () => {
+            check("manual proxy", Sys.read("kioslaverc", "Proxy Settings", "ProxyType", 0) === 1
+                  && String(Sys.read("kioslaverc", "Proxy Settings", "httpProxy", "")) === "http://proxy.test 3128");
+            check("automount on plug", Sys.read("kded_device_automounterrc", "General", "AutomountOnPlugin", false) === true
+                  && Sys.read("kded_device_automounterrc", "General", "AutomountEnabled", false) === true);
+            check("keyword delimiter", String(Sys.read("kuriikwsfilterrc", "General", "KeywordDelimiter", "")) === " ");
+            check("feedback level shown", page.level === 16);
+            open("ProxyPage.qml");
+            check("proxy fields read back", page.split("httpProxy")[1] === "3128");
+            card("Use a proxy").activated(0);
+            open("MediaPage.qml");
+            card("When plugged in").switched(false);
+        },
+        () => {
+            check("no proxy", Sys.read("kioslaverc", "Proxy Settings", "ProxyType", 1) === 0);
+            check("automount off", Sys.read("kded_device_automounterrc", "General", "AutomountEnabled", true) === false);
+            open("FoldersPage.qml");
+            win.folderWas = page.path("TEMPLATES");
+            page.setPath("TEMPLATES", Sys.configPath());
+        },
+        () => {
+            check("templates folder changed", page.path("TEMPLATES") === Sys.configPath(), page.path("TEMPLATES"));
+            check("kept in the throw-away config", Sys.readFile(Sys.configPath() + "/user-dirs.dirs").indexOf("XDG_TEMPLATES_DIR") >= 0);
+            open("VirtualKeyboardPage.qml");
+            check("on-screen keyboards listed", page.keyboards.length >= 0);
+            if (page.keyboards.length > 0) page.choose(page.keyboards[0].value);
+        },
+        () => {
+            open("VirtualKeyboardPage.qml");
+            if (page.keyboards.length > 0) check("on-screen keyboard chosen", page.current === page.keyboards[0].value);
+            page.choose("");
+            open("RemoteDesktopPage.qml");
+            // only the config: the service belongs to the real user session
+            if (!page.running) card("Sign in with your own account").switched(true);
+        },
+        () => {
+            if (!page.running) check("remote sign-in with own account", Sys.read("krdpserverrc", "General", "SystemUserEnabled", false) === true && page.canSignIn);
+        },
+
         // ---- Every own page loads -----------------------------------------
         () => {
             for (const f of ["SoundPage.qml", "ControllerPage.qml", "MousePage.qml", "AboutPage.qml", "AccountPage.qml",
@@ -482,4 +694,9 @@ QQC2.ApplicationWindow {
     property string mdApp: ""
     property int rulesBefore: 0
     property string ruleId: ""
+    property bool effectWas: false
+    property string minimiseWas: ""
+    property int activitiesBefore: 0
+    property string activity: ""
+    property string folderWas: ""
 }

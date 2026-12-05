@@ -64,6 +64,7 @@ OwnPage {
             subtitle: modelData.patterns.length > 0 ? modelData.patterns.slice(0, 4).join("  ") : modelData.name
             chevron: false
             QQC2.ComboBox {
+                wheelEnabled: false
                 width: Kirigami.Units.gridUnit * 13
                 enabled: row.apps.length > 0
                 model: row.apps

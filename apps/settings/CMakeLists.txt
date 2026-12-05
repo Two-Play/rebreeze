@@ -36,6 +36,27 @@ qt_add_resources(rebreeze-settings "qml"
     PREFIX "/"
     FILES
         qml/AboutPage.qml
+        qml/SoundThemePage.qml
+        qml/HistoryPage.qml
+        qml/UpdatesPage.qml
+        qml/SessionPage.qml
+        qml/SearchSettingsPage.qml
+        qml/ScreenEdgesPage.qml
+        qml/WindowsPage.qml
+        qml/ProxyPage.qml
+        qml/MediaPage.qml
+        qml/FoldersPage.qml
+        qml/WebShortcutsPage.qml
+        qml/VirtualKeyboardPage.qml
+        qml/RemoteDesktopPage.qml
+        qml/FeedbackPage.qml
+        qml/EffectsPage.qml
+        qml/DayNightPage.qml
+        qml/SplashPage.qml
+        qml/ServicesPage.qml
+        qml/WalletPage.qml
+        qml/ActivitiesPage.qml
+        qml/BehaviorPage.qml
         qml/AccessibilityPage.qml
         qml/AccountPage.qml
         qml/BluetoothPage.qml
@@ -66,6 +87,7 @@ qt_add_resources(rebreeze-settings "qml"
         qml/PersonalizationPage.qml
         qml/PowerPage.qml
         qml/PrintersPage.qml
+        qml/RegionPage.qml
         qml/SearchPage.qml
         qml/SectionLabel.qml
         qml/SettingCard.qml
@@ -77,6 +99,7 @@ qt_add_resources(rebreeze-settings "qml"
         qml/SystemPage.qml
         qml/ThemesPage.qml
         qml/WallpaperPage.qml
+        qml/WheelGuard.qml
         qml/WindowRulesPage.qml
 )
 

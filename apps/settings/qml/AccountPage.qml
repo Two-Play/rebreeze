@@ -108,11 +108,10 @@ OwnPage {
         onClicked: page.moduleClicked("kcm_kaccounts")
     }
     SettingCard {
-        visible: !!Catalog.module("kcm_kwallet5").id
         iconName: "wallet-open"
-        title: Catalog.module("kcm_kwallet5").name || ""
-        subtitle: Catalog.module("kcm_kwallet5").description || ""
-        onClicked: page.moduleClicked("kcm_kwallet5")
+        title: i18n("Password wallet")
+        subtitle: i18n("Keep passwords of apps safe")
+        onClicked: page.moduleClicked("@wallet")
     }
     SettingCard {
         iconName: "system-lock-screen"

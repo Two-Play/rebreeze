@@ -91,6 +91,7 @@ OwnPage {
         RowLayout {
             spacing: Kirigami.Units.smallSpacing
             QQC2.ComboBox {
+                wheelEnabled: false
                 id: newLayout
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 13
                 model: page.allLayouts
@@ -130,6 +131,7 @@ OwnPage {
         subtitle: i18n("%1 ms", Math.round(delay.value))
         chevron: false
         QQC2.Slider {
+            WheelGuard {}
             id: delay
             width: Kirigami.Units.gridUnit * 11
             from: 100; to: 1000
@@ -145,6 +147,7 @@ OwnPage {
         subtitle: i18n("%1 per second", Math.round(rate.value))
         chevron: false
         QQC2.Slider {
+            WheelGuard {}
             id: rate
             width: Kirigami.Units.gridUnit * 11
             from: 5; to: 60

@@ -40,6 +40,7 @@ OwnPage {
             subtitle: apps.length === 0 ? i18n("No app installed") : ""
             chevron: false
             QQC2.ComboBox {
+                wheelEnabled: false
                 width: Kirigami.Units.gridUnit * 14
                 visible: card.apps.length > 0
                 model: card.apps
@@ -66,6 +67,7 @@ OwnPage {
         title: i18n("Terminal")
         chevron: false
         QQC2.ComboBox {
+            wheelEnabled: false
             width: Kirigami.Units.gridUnit * 14
             model: terminal.apps
             textRole: "name"

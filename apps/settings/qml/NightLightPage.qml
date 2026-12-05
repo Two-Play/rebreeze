@@ -72,6 +72,7 @@ OwnPage {
             spacing: Kirigami.Units.smallSpacing
             QQC2.Label { text: i18n("Warm"); color: Style.subText; font: Kirigami.Theme.smallFont }
             QQC2.Slider {
+                WheelGuard {}
                 id: slider
                 width: Kirigami.Units.gridUnit * 11
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 11

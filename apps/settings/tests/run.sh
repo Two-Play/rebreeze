@@ -29,6 +29,10 @@ dbus-run-session -- bash -c '
         REBREEZE_SETTINGS_TEST="$2" timeout 180 "$3" >"$1/app.log" 2>&1
     echo $? >"$1/status"
     kill $K; sleep 1; kill -9 $K 2>/dev/null
+    # services the private bus started (portal, ksecretd, …) outlive it otherwise
+    for p in $(pgrep -u "$(id -u)"); do
+        tr "\0" "\n" <"/proc/$p/environ" 2>/dev/null | grep -qxF "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS" && [ "$p" != $$ ] && kill "$p" 2>/dev/null
+    done
 ' _ "$TMP" "$QML" "$APP" </dev/null >/dev/null 2>&1
 
 grep -E "PASS|FAIL|RESULT" "$TMP/app.log" | sed -E 's/^.*(PASS|FAIL|RESULT)/\1/'

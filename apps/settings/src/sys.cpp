@@ -4,6 +4,7 @@
 #include "sys.h"
 
 #include <KConfig>
+#include <KPluginMetaData>
 #include <KApplicationTrader>
 #include <KDesktopFile>
 #include <KService>
@@ -399,6 +400,55 @@ QVariantList Sys::kwinScripts() const
     return out;
 }
 
+QVariantList Sys::kdedModules() const
+{
+    QVariantList out;
+    for (const KPluginMetaData &m : KPluginMetaData::findPlugins(u"kf6/kded"_s)) {
+        const QJsonObject raw = m.rawData();
+        const bool startup = raw.value(u"X-KDE-Kded-autoload"_s).toVariant().toBool();
+        const bool onDemand = raw.value(u"X-KDE-Kded-load-on-demand"_s).toVariant().toBool();
+        if (!startup && !onDemand) continue;
+        out << QVariantMap{{u"id"_s, m.pluginId()}, {u"name"_s, m.name().isEmpty() ? m.pluginId() : m.name()},
+                           {u"description"_s, m.description()}, {u"startup"_s, startup}, {u"onDemand"_s, onDemand}};
+    }
+    return out;
+}
+
+QVariantList Sys::virtualKeyboards() const
+{
+    QVariantList out;
+    QSet<QString> seen;
+    for (const QString &base : QStandardPaths::standardLocations(QStandardPaths::ApplicationsLocation)) {
+        for (const QFileInfo &fi : QDir(base).entryInfoList({u"*.desktop"_s}, QDir::Files, QDir::Name)) {
+            if (seen.contains(fi.fileName())) continue;
+            seen.insert(fi.fileName());
+            KDesktopFile file(fi.absoluteFilePath());
+            if (!file.desktopGroup().readEntry("X-KDE-Wayland-VirtualKeyboard", false)) continue;
+            out << QVariantMap{{u"value"_s, fi.absoluteFilePath()}, {u"text"_s, file.readName()}};
+        }
+    }
+    return out;
+}
+
+QVariantList Sys::searchProviders() const
+{
+    QVariantList out;
+    QSet<QString> seen;
+    // the user's own folder comes first, so it overrides the system's
+    for (const QString &base : QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, u"kf6/searchproviders"_s, QStandardPaths::LocateDirectory)) {
+        for (const QFileInfo &fi : QDir(base).entryInfoList({u"*.desktop"_s}, QDir::Files, QDir::Name)) {
+            const QString id = fi.completeBaseName();
+            if (seen.contains(id)) continue;
+            seen.insert(id);
+            KDesktopFile file(fi.absoluteFilePath());
+            const KConfigGroup g = file.desktopGroup();
+            if (g.readEntry("Hidden", false)) continue;
+            out << QVariantMap{{u"id"_s, id}, {u"name"_s, file.readName()}, {u"keys"_s, g.readEntry("Keys", QStringList())}};
+        }
+    }
+    return out;
+}
+
 static QVariantMap mimeInfo(const QMimeType &m)
 {
     return {{u"name"_s, m.name()}, {u"comment"_s, m.comment()}, {u"patterns"_s, m.globPatterns()},
@@ -434,6 +484,128 @@ QVariantList Sys::mimeTypesNamed(const QStringList &names) const
     return out;
 }
 
+static QString localeText(const QString &code)
+{
+    const QLocale l(code);
+    if (l.language() == QLocale::C) return code;
+    QString lang = l.nativeLanguageName();
+    if (!lang.isEmpty()) lang[0] = lang[0].toUpper();
+    const QString land = l.nativeTerritoryName();
+    return code.contains(u'_') && !land.isEmpty() ? lang + u" (" + land + u')' : lang;
+}
+
+QVariantList Sys::languages() const
+{
+    QVariantList out;
+    QSet<QString> seen;
+    for (const QString &base : QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, u"locale"_s, QStandardPaths::LocateDirectory)) {
+        for (const QString &code : QDir(base).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+            if (seen.contains(code) || code.contains(u'@')) continue;
+            if (!QFile::exists(base + u'/' + code + u"/LC_MESSAGES/plasmashell.mo"_s) && code != u"en_US"_s) continue;
+            seen.insert(code);
+            out << QVariantMap{{u"value"_s, code}, {u"text"_s, localeText(code)}};
+        }
+    }
+    if (!seen.contains(u"en_US"_s)) out << QVariantMap{{u"value"_s, u"en_US"_s}, {u"text"_s, localeText(u"en_US"_s)}};
+    std::sort(out.begin(), out.end(), [](const QVariant &a, const QVariant &b) {
+        return a.toMap().value(u"text"_s).toString().localeAwareCompare(b.toMap().value(u"text"_s).toString()) < 0;
+    });
+    return out;
+}
+
+QVariantList Sys::regions() const
+{
+    QVariantList out;
+    QSet<QString> seen;
+    QProcess p;
+    p.start(u"locale"_s, {u"-a"_s});
+    p.waitForFinished(5000);
+    for (const QString &line : QString::fromUtf8(p.readAllStandardOutput()).split(u'\n')) {
+        if (!line.endsWith(u".utf8"_s) || !line.contains(u'_')) continue;
+        const QString code = line.section(u'.', 0, 0);
+        if (code.contains(u'@') || seen.contains(code)) continue;
+        seen.insert(code);
+        out << QVariantMap{{u"value"_s, code + u".UTF-8"_s}, {u"text"_s, localeText(code)}};
+    }
+    std::sort(out.begin(), out.end(), [](const QVariant &a, const QVariant &b) {
+        return a.toMap().value(u"text"_s).toString().localeAwareCompare(b.toMap().value(u"text"_s).toString()) < 0;
+    });
+    return out;
+}
+
+QVariantList Sys::dictionaries() const
+{
+    QVariantList out;
+    QSet<QString> seen;
+    for (const QString &dir : {u"/usr/share/hunspell"_s, u"/usr/share/myspell"_s}) {
+        for (const QString &f : QDir(dir).entryList({u"*.dic"_s}, QDir::Files)) {
+            const QString code = f.chopped(4);
+            if (seen.contains(code) || code.startsWith(u"hyph"_s)) continue;
+            seen.insert(code);
+            out << QVariantMap{{u"value"_s, code}, {u"text"_s, localeText(code)}};
+        }
+    }
+    std::sort(out.begin(), out.end(), [](const QVariant &a, const QVariant &b) {
+        return a.toMap().value(u"text"_s).toString().localeAwareCompare(b.toMap().value(u"text"_s).toString()) < 0;
+    });
+    return out;
+}
+
+QVariantList Sys::soundThemes() const
+{
+    QVariantList out;
+    QSet<QString> seen;
+    for (const QString &base : QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, u"sounds"_s, QStandardPaths::LocateDirectory)) {
+        for (const QFileInfo &fi : QDir(base).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
+            const QString index = fi.absoluteFilePath() + u"/index.theme"_s;
+            if (seen.contains(fi.fileName()) || !QFile::exists(index)) continue;
+            const KConfig config(index, KConfig::SimpleConfig);   // must outlive the group
+            const KConfigGroup g = config.group(u"Sound Theme"_s);
+            if (g.readEntry("Hidden", false)) continue;
+            seen.insert(fi.fileName());
+            QString sample;
+            for (const QString &name : {u"dialog-information"_s, u"message-new-instant"_s, u"bell"_s, u"complete"_s}) {
+                for (const QString &ext : {u".oga"_s, u".ogg"_s, u".wav"_s}) {
+                    const QString f = fi.absoluteFilePath() + u"/stereo/"_s + name + ext;
+                    if (sample.isEmpty() && QFile::exists(f)) sample = f;
+                }
+            }
+            out << QVariantMap{{u"id"_s, fi.fileName()}, {u"name"_s, g.readEntry("Name", fi.fileName())}, {u"sample"_s, sample}};
+        }
+    }
+    return out;
+}
+
+QVariantList Sys::searchPlugins() const
+{
+    QVariantList out;
+    auto add = [&out](const KPluginMetaData &m) {
+        if (!m.isValid() || m.pluginId().isEmpty()) return;
+        out << QVariantMap{{u"id"_s, m.pluginId()}, {u"name"_s, m.name().isEmpty() ? m.pluginId() : m.name()},
+                           {u"description"_s, m.description()}, {u"icon"_s, m.iconName()},
+                           {u"byDefault"_s, m.isEnabledByDefault()}};
+    };
+    for (const KPluginMetaData &m : KPluginMetaData::findPlugins(u"kf6/krunner"_s)) add(m);
+    // runners other programs offer over D-Bus (file search, …)
+    for (const QString &dir : QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, u"krunner/dbusplugins"_s, QStandardPaths::LocateDirectory)) {
+        for (const QString &f : QDir(dir).entryList({u"*.desktop"_s, u"*.json"_s}, QDir::Files)) {
+            if (f.endsWith(u".json"_s)) {
+                add(KPluginMetaData::fromJsonFile(dir + u'/' + f));
+                continue;
+            }
+            KDesktopFile file(dir + u'/' + f);
+            const KConfigGroup g = file.desktopGroup();
+            const QString id = g.readEntry("X-KDE-PluginInfo-Name", f.chopped(8));
+            out << QVariantMap{{u"id"_s, id}, {u"name"_s, file.readName()}, {u"description"_s, file.readComment()},
+                               {u"icon"_s, file.readIcon()}, {u"byDefault"_s, g.readEntry("X-KDE-PluginInfo-EnabledByDefault", true)}};
+        }
+    }
+    std::sort(out.begin(), out.end(), [](const QVariant &a, const QVariant &b) {
+        return a.toMap().value(u"name"_s).toString().localeAwareCompare(b.toMap().value(u"name"_s).toString()) < 0;
+    });
+    return out;
+}
+
 QStringList Sys::widgetStyles() const
 {
     return QStyleFactory::keys();
@@ -452,9 +624,12 @@ QVariantList Sys::lookAndFeels() const
             const QJsonObject plugin = QJsonDocument::fromJson(meta.readAll()).object().value(u"KPlugin"_s).toObject();
             const QString preview = fi.absoluteFilePath() + u"/contents/previews/preview.png"_s;
             seen.insert(fi.fileName());
+            const QString splash = fi.absoluteFilePath() + u"/contents/previews/splash.png"_s;
             out << QVariantMap{{u"id"_s, fi.fileName()},
                                {u"name"_s, plugin.value(u"Name["_s + lang + u']').toString(plugin.value(u"Name"_s).toString(fi.fileName()))},
-                               {u"preview"_s, QFile::exists(preview) ? preview : QString()}};
+                               {u"preview"_s, QFile::exists(preview) ? preview : QString()},
+                               {u"hasSplash"_s, QFileInfo::exists(fi.absoluteFilePath() + u"/contents/splash"_s)},
+                               {u"splashPreview"_s, QFile::exists(splash) ? splash : QString()}};
         }
     }
     return out;

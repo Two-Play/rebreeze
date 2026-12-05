@@ -82,12 +82,28 @@ public:
     Q_INVOKABLE QVariantList lookAndFeels() const;
     // application (widget) styles Qt can load
     Q_INVOKABLE QStringList widgetStyles() const;
+    // languages Plasma is translated into: [{value, text}] (text in that language)
+    Q_INVOKABLE QVariantList languages() const;
+    // regions (UTF-8 locales installed): [{value: "de_DE.UTF-8", text}]
+    Q_INVOKABLE QVariantList regions() const;
+    // spell check dictionaries: [{value, text}]
+    Q_INVOKABLE QVariantList dictionaries() const;
+    // search (KRunner) plugins: [{id, name, description, icon, byDefault}]
+    Q_INVOKABLE QVariantList searchPlugins() const;
+    // sound themes: [{id, name, sample}] (sample: a sound file to preview)
+    Q_INVOKABLE QVariantList soundThemes() const;
     // file types matching a text (name, description or pattern), or the
     // given names: [{name, comment, patterns, icon}]
     Q_INVOKABLE QVariantList mimeTypes(const QString &query, int limit) const;
     Q_INVOKABLE QVariantList mimeTypesNamed(const QStringList &names) const;
     // installed KWin scripts: [{id, name, description, icon, byDefault}]
     Q_INVOKABLE QVariantList kwinScripts() const;
+    // background services of kded: [{id, name, description, startup, onDemand}]
+    Q_INVOKABLE QVariantList kdedModules() const;
+    // web search keywords of KIO: [{id, name, keys}] without hidden ones
+    Q_INVOKABLE QVariantList searchProviders() const;
+    // on-screen keyboards for Wayland: [{value: desktop file path, text}]
+    Q_INVOKABLE QVariantList virtualKeyboards() const;
     // global shortcuts from kglobalaccel: [{component, componentName,
     // action, name, keys, defaults}] (keys as portable text)
     Q_INVOKABLE QVariantList shortcuts() const;

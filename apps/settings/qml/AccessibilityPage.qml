@@ -161,7 +161,7 @@ OwnPage {
         iconName: "input-keyboard-virtual"
         title: i18n("On-screen keyboard")
         subtitle: i18n("Type with the mouse or by touch")
-        onClicked: page.moduleClicked("kcm_virtualkeyboard")
+        onClicked: page.moduleClicked("@virtualkeyboard")
     }
 
     SectionLabel { text: i18n("More") }

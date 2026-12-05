@@ -52,9 +52,23 @@ ColumnLayout {
         }
     }
 
-    Kirigami.SearchField {
+    // own search field: the magnifier is drawn in the text colour, so it
+    // shows on light and dark schemes alike
+    QQC2.TextField {
         id: search
         placeholderText: i18n("Find a setting")
+        leftPadding: Kirigami.Units.gridUnit * 1.8
+        Accessible.name: placeholderText
+        Kirigami.Icon {
+            anchors.left: parent.left
+            anchors.leftMargin: Kirigami.Units.smallSpacing * 2
+            anchors.verticalCenter: parent.verticalCenter
+            width: Kirigami.Units.iconSizes.small
+            height: width
+            source: "search"
+            isMask: true
+            color: Style.subText
+        }
         Layout.fillWidth: true
         Layout.leftMargin: Kirigami.Units.largeSpacing
         Layout.rightMargin: Kirigami.Units.largeSpacing

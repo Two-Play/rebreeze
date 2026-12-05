@@ -121,6 +121,7 @@ OwnPage {
         subtitle: i18n("Used for windows, menus and the panel")
         chevron: false
         QQC2.ComboBox {
+            wheelEnabled: false
             width: Kirigami.Units.gridUnit * 13
             model: page.families
             currentIndex: page.families.indexOf(page.main[0])
@@ -135,6 +136,7 @@ OwnPage {
         subtitle: i18n("Used for terminals and code")
         chevron: false
         QQC2.ComboBox {
+            wheelEnabled: false
             width: Kirigami.Units.gridUnit * 13
             model: page.fixedFamilies
             currentIndex: page.fixedFamilies.indexOf(page.fixed[0])
@@ -149,6 +151,7 @@ OwnPage {
         subtitle: i18n("%1 pt · all fonts grow or shrink together", size.value)
         chevron: false
         QQC2.SpinBox {
+            wheelEnabled: false
             id: size
             from: 6; to: 24
             value: Number(page.main[1])

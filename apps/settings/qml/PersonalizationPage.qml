@@ -16,7 +16,7 @@ CategoryPage {
     id: page
 
     areaId: "appearance"
-    skip: ["@wallpaper", "@themes", "@fonts", "kcm_soundtheme"]
+    skip: ["@wallpaper", "@themes", "@fonts", "@sounds"]
 
     function moduleName(id, fallback) {
         return Catalog.module(id).name || fallback;
@@ -185,7 +185,7 @@ CategoryPage {
             iconName: "audio-volume-high"
             title: page.moduleName("kcm_soundtheme", i18n("System sounds"))
             subtitle: Desktop.soundTheme
-            onClicked: page.moduleClicked("kcm_soundtheme")
+            onClicked: page.moduleClicked("@sounds")
         }
         SettingCard {
             iconName: "blurfx"
