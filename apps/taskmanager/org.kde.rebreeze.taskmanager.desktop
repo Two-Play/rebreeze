@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Task Manager
+Name[de]=Task-Manager
+GenericName=Task Manager
+GenericName[de]=Task-Manager
+Comment=See running apps, processor and memory, and end apps that hang
+Comment[de]=Laufende Apps, Prozessor und Arbeitsspeicher sehen und hängende Apps beenden
+Exec=rebreeze-taskmanager
+Icon=utilities-system-monitor
+Categories=Qt;KDE;System;Monitor;
+Keywords=task manager;processes;memory;ram;cpu;kill;
+Keywords[de]=Task-Manager;Prozesse;Arbeitsspeicher;RAM;Prozessor;beenden;
+StartupNotify=true
+X-KDE-Shortcuts=Ctrl+Shift+Esc

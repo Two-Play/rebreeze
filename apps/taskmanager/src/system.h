@@ -1,0 +1,141 @@
+/*
+    The readings for the window: processor and memory (with a history for
+    the graphs) and the process list, refreshed on a timer. Also the
+    settings of the task manager and what it needs from KWin (keep the
+    window above the others, bring it to the front).
+
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+#pragma once
+
+#include "procscan.h"
+
+#include <QObject>
+#include <QTimer>
+#include <QVariantList>
+
+class Hardware;
+class ProcessModel;
+class QWindow;
+
+class System : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(ProcessModel *processes READ processes CONSTANT)
+    Q_PROPERTY(Hardware *hardware READ hardware CONSTANT)
+    Q_PROPERTY(double cpu READ cpu NOTIFY updated)
+    Q_PROPERTY(QVariantList cpuHistory READ cpuHistory NOTIFY updated)
+    Q_PROPERTY(QVariantList cores READ cores NOTIFY updated)
+    Q_PROPERTY(double memTotal READ memTotal NOTIFY updated)
+    Q_PROPERTY(double memUsed READ memUsed NOTIFY updated)
+    Q_PROPERTY(double memAvailable READ memAvailable NOTIFY updated)
+    Q_PROPERTY(double memCached READ memCached NOTIFY updated)
+    Q_PROPERTY(double memPercent READ memPercent NOTIFY updated)
+    Q_PROPERTY(QVariantList memHistory READ memHistory NOTIFY updated)
+    Q_PROPERTY(double swapTotal READ swapTotal NOTIFY updated)
+    Q_PROPERTY(double swapUsed READ swapUsed NOTIFY updated)
+    Q_PROPERTY(QString uptime READ uptime NOTIFY updated)
+    Q_PROPERTY(QString cpuName READ cpuName CONSTANT)
+    Q_PROPERTY(int coreCount READ coreCount CONSTANT)
+    Q_PROPERTY(int historyLength READ historyLength CONSTANT)
+    Q_PROPERTY(bool paused READ paused WRITE setPaused NOTIFY pausedChanged)
+    // settings (rebreeze-taskmanagerrc)
+    Q_PROPERTY(int interval READ interval WRITE setInterval NOTIFY settingsChanged)
+    Q_PROPERTY(bool alwaysOnTop READ alwaysOnTop WRITE setAlwaysOnTop NOTIFY settingsChanged)
+    Q_PROPERTY(bool warnEnabled READ warnEnabled WRITE setWarnEnabled NOTIFY settingsChanged)
+    Q_PROPERTY(int warnThreshold READ warnThreshold WRITE setWarnThreshold NOTIFY settingsChanged)
+    Q_PROPERTY(bool watcherRunning READ watcherRunning NOTIFY watcherChanged)
+    Q_PROPERTY(QString shortcut READ shortcut NOTIFY shortcutChanged)
+    Q_PROPERTY(bool defaultShortcut READ defaultShortcut NOTIFY shortcutChanged)
+public:
+    explicit System(QObject *parent = nullptr);
+
+    ProcessModel *processes() const { return m_model; }
+    Hardware *hardware() const { return m_hardware; }
+    double cpu() const { return m_cpu; }
+    QVariantList cpuHistory() const { return m_cpuHistory; }
+    QVariantList cores() const { return m_cores; }
+    double memTotal() const { return double(m_mem.total); }
+    double memUsed() const { return double(m_mem.used()); }
+    double memAvailable() const { return double(m_mem.available); }
+    double memCached() const { return double(m_mem.cached); }
+    double memPercent() const { return m_mem.percent(); }
+    QVariantList memHistory() const { return m_memHistory; }
+    double swapTotal() const { return double(m_mem.swapTotal); }
+    double swapUsed() const { return double(m_mem.swapTotal - m_mem.swapFree); }
+    QString uptime() const;
+    QString cpuName() const { return m_cpuName; }
+    int coreCount() const { return m_scanner.cores(); }
+    int historyLength() const { return 60; }
+    bool paused() const { return m_paused; }
+    void setPaused(bool p);
+
+    int interval() const;
+    void setInterval(int ms);
+    bool alwaysOnTop() const;
+    void setAlwaysOnTop(bool on);
+    bool warnEnabled() const;
+    void setWarnEnabled(bool on);
+    int warnThreshold() const;
+    void setWarnThreshold(int percent);
+    bool watcherRunning() const { return m_watcherRunning; }
+    QString shortcut() const;
+    bool defaultShortcut() const;
+
+    Q_INVOKABLE QString formatBytes(double bytes) const;
+    // the RAM watcher (rebreeze-taskmanager --watch) in the background
+    Q_INVOKABLE void startWatcher();
+    // registers Ctrl+Shift+Esc for the task manager (again)
+    Q_INVOKABLE bool registerShortcut();
+    // keep the window above all others; on Wayland through a KWin script
+    Q_INVOKABLE void keepAbove(QWindow *window, bool above);
+    // bring the window to the front (also when another app has the focus)
+    Q_INVOKABLE void activate(QWindow *window);
+    Q_INVOKABLE void openSettings(const QString &module);
+
+Q_SIGNALS:
+    void updated();
+    void pausedChanged();
+    void settingsChanged();
+    void watcherChanged();
+    void shortcutChanged();
+
+private:
+    void sample();
+    void runKWinScript(const QString &code);
+    void checkWatcher();
+
+    ProcScanner m_scanner;
+    ProcessModel *m_model;
+    Hardware *m_hardware;
+    QTimer m_timer;
+    MemInfo m_mem;
+    double m_cpu = 0;
+    QVariantList m_cpuHistory, m_memHistory, m_cores;
+    QString m_cpuName;
+    bool m_paused = false;
+    bool m_watcherRunning = false;
+    int m_scriptCount = 0;
+};
+
+// the D-Bus face of the open window: a second start only calls activate()
+class Instance : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.kde.rebreeze.TaskManager")
+public:
+    using QObject::QObject;
+public Q_SLOTS:
+    Q_SCRIPTABLE void activate(const QString &token);
+Q_SIGNALS:
+    void activateRequested();
+};
+
+// development only: a picture of a window for the tests
+class TestTools : public QObject
+{
+    Q_OBJECT
+public:
+    using QObject::QObject;
+    Q_INVOKABLE bool grab(QWindow *window, const QString &path);
+};

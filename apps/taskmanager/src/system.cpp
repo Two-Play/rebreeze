@@ -1,0 +1,293 @@
+/*
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+#include "system.h"
+#include "hardware.h"
+#include "processmodel.h"
+
+#include <KConfigGroup>
+#include <KFormat>
+#include <KLocalizedString>
+#include <KSharedConfig>
+
+#include <QDBusConnection>
+#include <QDBusConnectionInterface>
+#include <QDBusInterface>
+#include <QDBusReply>
+#include <QDir>
+#include <QFile>
+#include <QGuiApplication>
+#include <QKeySequence>
+#include <QProcess>
+#include <QStandardPaths>
+#include <QQuickWindow>
+#include <QWindow>
+
+using namespace Qt::StringLiterals;
+
+namespace
+{
+const QString kWatcherService = u"org.kde.rebreeze.taskmanager.watcher"_s;
+const QString kDesktopFile = u"org.kde.rebreeze.taskmanager.desktop"_s;
+
+KConfigGroup settings()
+{
+    return KSharedConfig::openConfig(u"rebreeze-taskmanagerrc"_s)->group(u"General"_s);
+}
+
+QVariantList push(QVariantList list, double value, int length)
+{
+    list << value;
+    while (list.size() > length) list.removeFirst();
+    return list;
+}
+}
+
+System::System(QObject *parent)
+    : QObject(parent)
+    , m_model(new ProcessModel(this))
+    , m_hardware(new Hardware(60, this))
+{
+    QFile info(u"/proc/cpuinfo"_s);
+    if (info.open(QIODevice::ReadOnly)) {
+        while (!info.atEnd()) {
+            const QByteArray l = info.readLine();
+            if (l.startsWith("model name")) {
+                m_cpuName = QString::fromUtf8(l).section(u':', 1).simplified();
+                break;
+            }
+        }
+    }
+    for (int i = 0; i < historyLength(); ++i) {
+        m_cpuHistory << 0.0;
+        m_memHistory << 0.0;
+    }
+    connect(&m_timer, &QTimer::timeout, this, &System::sample);
+    m_timer.start(interval());
+    sample();
+    // the first CPU shares need two readings
+    QTimer::singleShot(400, this, &System::sample);
+
+    // the watcher may start or end while the window is open
+    auto *watch = QDBusConnection::sessionBus().interface();
+    connect(watch, &QDBusConnectionInterface::serviceOwnerChanged, this, [this](const QString &name) {
+        if (name == kWatcherService) checkWatcher();
+    });
+    checkWatcher();
+}
+
+void System::checkWatcher()
+{
+    const bool running = QDBusConnection::sessionBus().interface()->isServiceRegistered(kWatcherService);
+    if (running != m_watcherRunning) {
+        m_watcherRunning = running;
+        Q_EMIT watcherChanged();
+    }
+}
+
+void System::sample()
+{
+    const QList<Proc> procs = m_scanner.scan();
+    m_model->update(procs);
+    m_hardware->sample();
+    m_mem = readMemInfo();
+    m_cpu = m_scanner.cpuTotal();
+    m_cpuHistory = push(m_cpuHistory, m_cpu, historyLength());
+    m_memHistory = push(m_memHistory, m_mem.percent(), historyLength());
+    m_cores.clear();
+    for (double c : m_scanner.cpuCores()) m_cores << c;
+    Q_EMIT updated();
+}
+
+void System::setPaused(bool p)
+{
+    if (m_paused == p) return;
+    m_paused = p;
+    if (p) m_timer.stop();
+    else m_timer.start(interval());
+    Q_EMIT pausedChanged();
+}
+
+QString System::uptime() const
+{
+    QFile f(u"/proc/uptime"_s);
+    if (!f.open(QIODevice::ReadOnly)) return {};
+    const qint64 s = qint64(f.readAll().split(' ').value(0).toDouble());
+    const QString time = u"%1:%2:%3"_s.arg(s / 3600 % 24, 2, 10, u'0').arg(s / 60 % 60, 2, 10, u'0').arg(s % 60, 2, 10, u'0');
+    return s >= 86400 ? i18ncp("uptime", "%1 day, %2", "%1 days, %2", s / 86400, time) : time;
+}
+
+int System::interval() const
+{
+    return std::clamp(settings().readEntry("Interval", 1500), 500, 10000);
+}
+
+void System::setInterval(int ms)
+{
+    settings().writeEntry("Interval", ms);
+    settings().sync();
+    if (!m_paused) m_timer.start(interval());
+    Q_EMIT settingsChanged();
+}
+
+bool System::alwaysOnTop() const
+{
+    return settings().readEntry("AlwaysOnTop", false);
+}
+
+void System::setAlwaysOnTop(bool on)
+{
+    settings().writeEntry("AlwaysOnTop", on);
+    settings().sync();
+    Q_EMIT settingsChanged();
+}
+
+bool System::warnEnabled() const
+{
+    return settings().readEntry("WarnEnabled", true);
+}
+
+void System::setWarnEnabled(bool on)
+{
+    settings().writeEntry("WarnEnabled", on);
+    settings().sync();
+    // the watcher reads the file on every check and ends itself when off
+    if (on) startWatcher();
+    Q_EMIT settingsChanged();
+}
+
+int System::warnThreshold() const
+{
+    return std::clamp(settings().readEntry("WarnThreshold", 90), 50, 99);
+}
+
+void System::setWarnThreshold(int percent)
+{
+    settings().writeEntry("WarnThreshold", percent);
+    settings().sync();
+    Q_EMIT settingsChanged();
+}
+
+QString System::formatBytes(double bytes) const
+{
+    return KFormat().formatByteSize(bytes, 1, KFormat::JEDECBinaryDialect);
+}
+
+void System::startWatcher()
+{
+    if (!warnEnabled() || m_watcherRunning) return;
+    QProcess::startDetached(QCoreApplication::applicationFilePath(), {u"--watch"_s});
+}
+
+static QKeySequence launchKeys()
+{
+    const KConfigGroup g = KSharedConfig::openConfig(u"kglobalshortcutsrc"_s)->group(u"services"_s).group(kDesktopFile);
+    const QString keys = g.readEntry("_launch", QString());
+    if (keys.isEmpty() || keys == u"none"_s) return {};
+    return QKeySequence::fromString(keys.section(u'\t', 0, 0), QKeySequence::PortableText);
+}
+
+QString System::shortcut() const
+{
+    return launchKeys().toString(QKeySequence::NativeText);
+}
+
+bool System::defaultShortcut() const
+{
+    return launchKeys() == QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Escape);
+}
+
+bool System::registerShortcut()
+{
+    QDBusInterface accel(u"org.kde.kglobalaccel"_s, u"/kglobalaccel"_s, u"org.kde.KGlobalAccel"_s);
+    // component "<desktop file>" with the action "_launch" starts the app
+    const QStringList id = {kDesktopFile, u"_launch"_s, i18n("Task Manager"), i18n("Launch")};
+    accel.call(u"doRegister"_s, id);
+    const QList<int> keys = {QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Escape)[0].toCombined()};
+    const QDBusMessage reply = accel.call(u"setForeignShortcut"_s, id, QVariant::fromValue(keys));
+    KSharedConfig::openConfig(u"kglobalshortcutsrc"_s)->reparseConfiguration();
+    settings().writeEntry("ShortcutRegistered", true);
+    settings().sync();
+    Q_EMIT shortcutChanged();
+    return reply.type() == QDBusMessage::ReplyMessage;
+}
+
+void System::runKWinScript(const QString &code)
+{
+    // a short script for KWin: load, run, unload again
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+    const QString name = u"rebreeze-taskmanager-%1-%2"_s.arg(QCoreApplication::applicationPid()).arg(++m_scriptCount);
+    const QString path = dir + u'/' + name + u".js"_s;
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) return;
+    f.write(code.toUtf8());
+    f.close();
+    QDBusInterface scripting(u"org.kde.KWin"_s, u"/Scripting"_s, u"org.kde.kwin.Scripting"_s);
+    const QDBusReply<int> id = scripting.call(u"loadScript"_s, path, name);
+    if (id.isValid() && id.value() >= 0) {
+        QDBusInterface script(u"org.kde.KWin"_s, u"/Scripting/Script%1"_s.arg(id.value()), u"org.kde.kwin.Script"_s);
+        script.call(u"run"_s);
+    }
+    QTimer::singleShot(1500, this, [name, path] {
+        QDBusInterface s(u"org.kde.KWin"_s, u"/Scripting"_s, u"org.kde.kwin.Scripting"_s);
+        s.call(u"unloadScript"_s, name);
+        QFile::remove(path);
+    });
+}
+
+void System::keepAbove(QWindow *window, bool above)
+{
+    if (!window) return;
+    if (QGuiApplication::platformName() == u"xcb"_s) {
+        window->setFlag(Qt::WindowStaysOnTopHint, above);
+        window->show();
+        return;
+    }
+    runKWinScript(uR"((function () {
+    for (const w of workspace.windowList()) {
+        if (w.pid === %1 && w.normalWindow) w.keepAbove = %2;
+    }
+})();)"_s.arg(QCoreApplication::applicationPid())
+                      .arg(above ? u"true"_s : u"false"_s));
+}
+
+void System::activate(QWindow *window)
+{
+    if (!window) return;
+    window->show();
+    window->raise();
+    window->requestActivate();
+    if (QGuiApplication::platformName() == u"xcb"_s) return;
+    // Wayland: KWin may refuse focus to an app that was not clicked; a
+    // script may give it
+    runKWinScript(uR"((function () {
+    for (const w of workspace.windowList()) {
+        if (w.pid === %1 && w.normalWindow) {
+            w.minimized = false;
+            workspace.activeWindow = w;
+        }
+    }
+})();)"_s.arg(QCoreApplication::applicationPid()));
+}
+
+void System::openSettings(const QString &module)
+{
+    if (!QStandardPaths::findExecutable(u"rebreeze-settings"_s).isEmpty()) {
+        QProcess::startDetached(u"rebreeze-settings"_s, {module});
+    } else {
+        QProcess::startDetached(u"systemsettings"_s, {module.startsWith(u'@') ? QString() : module});
+    }
+}
+
+void Instance::activate(const QString &token)
+{
+    // the activation token of the second start lets this window take the focus
+    if (!token.isEmpty()) qputenv("XDG_ACTIVATION_TOKEN", token.toUtf8());
+    Q_EMIT activateRequested();
+}
+
+bool TestTools::grab(QWindow *window, const QString &path)
+{
+    auto *quick = qobject_cast<QQuickWindow *>(window);
+    return quick && quick->grabWindow().save(path);
+}

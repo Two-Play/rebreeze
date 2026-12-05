@@ -1,0 +1,452 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rebreeze-taskmanager\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-05 16:47+0100\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "Intel Graphics"
+msgstr "Intel-Grafik"
+
+msgctxt "transfer rate"
+msgid "%1/s"
+msgstr "%1/s"
+
+msgid "bit/s"
+msgstr "Bit/s"
+
+msgid "Kbit/s"
+msgstr "KBit/s"
+
+msgid "Mbit/s"
+msgstr "MBit/s"
+
+msgid "Gbit/s"
+msgstr "GBit/s"
+
+msgid "Task Manager"
+msgstr "Task-Manager"
+
+msgid "Running apps, processor and memory in the ReBreeze style"
+msgstr "Laufende Apps, Prozessor und Arbeitsspeicher im ReBreeze-Stil"
+
+msgid "Only watch the memory and warn when it is almost full (no window)"
+msgstr ""
+"Nur den Arbeitsspeicher überwachen und warnen, wenn er fast voll ist (ohne "
+"Fenster)"
+
+msgctxt "uptime"
+msgid "%1 day, %2"
+msgid_plural "%1 days, %2"
+msgstr[0] "%1 Tag, %2"
+msgstr[1] "%1 Tage, %2"
+
+msgid "Launch"
+msgstr "Starten"
+
+msgctxt "app name and its memory"
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
+
+msgid ""
+"%1 of %2 in use. Close apps you do not need, or the computer may become slow."
+msgstr ""
+"%1 von %2 belegt. Schließe Apps, die du nicht brauchst, sonst kann der "
+"Computer langsam werden."
+
+msgid "Biggest: %1"
+msgstr "Am größten: %1"
+
+msgid "Memory almost full (%1 %)"
+msgstr "Arbeitsspeicher fast voll (%1 %)"
+
+msgid "Open Task Manager"
+msgstr "Task-Manager öffnen"
+
+msgid "Show biggest apps"
+msgstr "Größte Apps zeigen"
+
+msgctxt "percent"
+msgid "%1 %"
+msgstr "%1 %"
+
+msgid "SSD (NVMe)"
+msgstr "SSD (NVMe)"
+
+msgid "Hard disk"
+msgstr "Festplatte"
+
+msgid "USB drive"
+msgstr "USB-Laufwerk"
+
+msgid "SSD"
+msgstr "SSD"
+
+msgctxt "disk number and where it is mounted"
+msgid "Disk %1 (%2)"
+msgstr "Datenträger %1 (%2)"
+
+msgid "Disk %1"
+msgstr "Datenträger %1"
+
+msgid "Wi-Fi"
+msgstr "WLAN"
+
+msgid "VPN"
+msgstr "VPN"
+
+msgid "Ethernet"
+msgstr "Ethernet"
+
+msgid "GPU %1"
+msgstr "GPU %1"
+
+msgid "Performance"
+msgstr "Leistung"
+
+msgid "Up for %1"
+msgstr "Läuft seit %1"
+
+msgid "Continue"
+msgstr "Fortsetzen"
+
+msgid "Pause"
+msgstr "Anhalten"
+
+msgid "Processor"
+msgstr "Prozessor"
+
+msgid "%1  %2 GHz"
+msgstr "%1  %2 GHz"
+
+msgid "Memory"
+msgstr "Arbeitsspeicher"
+
+msgid "%1 of %2 (%3)"
+msgstr "%1 von %2 (%3)"
+
+msgid "%1  %2"
+msgstr "%1  %2"
+
+msgid "%1  ↓ %2  ↑ %3"
+msgstr "%1  ↓ %2  ↑ %3"
+
+msgid "Usage over the last %1 seconds"
+msgstr "Auslastung der letzten %1 Sekunden"
+
+msgid "Cores"
+msgstr "Kerne"
+
+msgid "Core %1: %2 %"
+msgstr "Kern %1: %2 %"
+
+msgid "Usage"
+msgstr "Auslastung"
+
+msgid "Speed"
+msgstr "Takt"
+
+msgid "%1 GHz"
+msgstr "%1 GHz"
+
+msgid "Temperature"
+msgstr "Temperatur"
+
+msgid "%1 °C"
+msgstr "%1 °C"
+
+msgid "Processes"
+msgstr "Prozesse"
+
+msgid "Up time"
+msgstr "Betriebszeit"
+
+msgid "%1 of %2 in use · warning at %3 %"
+msgstr "%1 von %2 belegt · Warnung ab %3 %"
+
+msgid "%1 of %2 in use"
+msgstr "%1 von %2 belegt"
+
+msgid "Composition"
+msgstr "Zusammensetzung"
+
+msgid "In use"
+msgstr "Belegt"
+
+msgid "Cached"
+msgstr "Zwischengespeichert"
+
+msgid "Available"
+msgstr "Verfügbar"
+
+msgid "Total"
+msgstr "Gesamt"
+
+msgid "Swap"
+msgstr "Auslagerung"
+
+msgid "%1 of %2"
+msgstr "%1 von %2"
+
+msgid "None"
+msgstr "Keine"
+
+msgid "Active time"
+msgstr "Aktive Zeit"
+
+msgid "Transfer rate"
+msgstr "Übertragungsrate"
+
+msgid "Read"
+msgstr "Lesen"
+
+msgid "Write"
+msgstr "Schreiben"
+
+msgid "Capacity"
+msgstr "Kapazität"
+
+msgid "Type"
+msgstr "Typ"
+
+msgid "Mounted at"
+msgstr "Eingehängt unter"
+
+msgid "Not mounted"
+msgstr "Nicht eingehängt"
+
+msgid "Throughput over the last %1 seconds"
+msgstr "Durchsatz der letzten %1 Sekunden"
+
+msgid "Receive"
+msgstr "Empfangen"
+
+msgid "Send"
+msgstr "Senden"
+
+msgid "IPv4 address"
+msgstr "IPv4-Adresse"
+
+msgid "Link speed"
+msgstr "Verbindungsgeschwindigkeit"
+
+msgid "%1 Mbit/s"
+msgstr "%1 MBit/s"
+
+msgid "Adapter"
+msgstr "Adapter"
+
+msgid "Connection type"
+msgstr "Verbindungsart"
+
+msgid "This graphics card does not report its usage"
+msgstr "Diese Grafikkarte meldet ihre Auslastung nicht"
+
+msgid "Dedicated graphics memory"
+msgstr "Eigener Grafikspeicher"
+
+msgid "Graphics memory"
+msgstr "Grafikspeicher"
+
+msgid "Power draw"
+msgstr "Leistungsaufnahme"
+
+msgid "%1 W"
+msgstr "%1 W"
+
+msgid "Maker"
+msgstr "Hersteller"
+
+msgid "%1 app"
+msgid_plural "%1 apps"
+msgstr[0] "%1 App"
+msgstr[1] "%1 Apps"
+
+msgid "%1 process"
+msgid_plural "%1 processes"
+msgstr[0] "%1 Prozess"
+msgstr[1] "%1 Prozesse"
+
+msgid "%1 · %2"
+msgstr "%1 · %2"
+
+msgid "End task"
+msgstr "Task beenden"
+
+msgid "Close the selected app (Del)"
+msgstr "Die ausgewählte App schließen (Entf)"
+
+msgid "Sort by %1"
+msgstr "Nach %1 sortieren"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "CPU"
+msgstr "CPU"
+
+msgid "No process matches “%1”"
+msgstr "Kein Prozess passt zu „%1“"
+
+msgid "Reading processes…"
+msgstr "Prozesse werden gelesen …"
+
+msgid "End immediately"
+msgstr "Sofort beenden"
+
+msgid "Collapse"
+msgstr "Zuklappen"
+
+msgid "Show single processes"
+msgstr "Einzelne Prozesse zeigen"
+
+msgid "“%1” is still running"
+msgstr "„%1“ läuft noch"
+
+msgid "End “%1” immediately?"
+msgstr "„%1“ sofort beenden?"
+
+msgid "It did not close by itself – maybe it is not responding."
+msgstr ""
+"Es hat sich nicht von selbst geschlossen – vielleicht reagiert es nicht mehr."
+
+msgid "Ending it immediately loses everything it has not saved."
+msgstr ""
+"Beim sofortigen Beenden geht alles verloren, was nicht gespeichert ist."
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Could not end the task"
+msgstr "Der Task konnte nicht beendet werden"
+
+msgid "It belongs to another user or to the system."
+msgstr "Er gehört einem anderen Benutzer oder dem System."
+
+msgid "Apps"
+msgstr "Apps"
+
+msgid "Background processes"
+msgstr "Hintergrundprozesse"
+
+msgid "Processes of other users"
+msgstr "Prozesse anderer Benutzer"
+
+msgid "Expand"
+msgstr "Aufklappen"
+
+msgctxt "section title and number of entries"
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
+
+msgctxt "app name and number of processes"
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
+
+msgctxt "process id"
+msgid "PID %1"
+msgstr "PID %1"
+
+msgctxt "percent with one decimal"
+msgid "%1 %"
+msgstr "%1 %"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Window"
+msgstr "Fenster"
+
+msgid "Always on top"
+msgstr "Immer im Vordergrund"
+
+msgid "The task manager stays in front of all other windows (Ctrl+T)"
+msgstr "Der Task-Manager bleibt vor allen anderen Fenstern (Strg+T)"
+
+msgid "Open with a shortcut"
+msgstr "Mit Tastenkürzel öffnen"
+
+msgid "Currently: %1 – also brings an open task manager to the front"
+msgstr "Zurzeit: %1 – holt einen offenen Task-Manager auch nach vorne"
+
+msgid "No shortcut set"
+msgstr "Kein Tastenkürzel festgelegt"
+
+msgid "Use Ctrl+Shift+Esc"
+msgstr "Strg+Umschalt+Esc verwenden"
+
+msgid "All shortcuts"
+msgstr "Alle Tastenkürzel"
+
+msgid "Change the shortcut in the settings"
+msgstr "Das Tastenkürzel in den Einstellungen ändern"
+
+msgid "Memory warning"
+msgstr "Speicherwarnung"
+
+msgid "Warn when the memory is almost full"
+msgstr "Warnen, wenn der Arbeitsspeicher fast voll ist"
+
+msgid "A notification appears, also when the task manager is closed"
+msgstr ""
+"Eine Benachrichtigung erscheint, auch wenn der Task-Manager geschlossen ist"
+
+msgid "The watcher is not running yet"
+msgstr "Die Überwachung läuft noch nicht"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "Warn from"
+msgstr "Warnen ab"
+
+msgid "Share of the memory in use"
+msgstr "Anteil des belegten Arbeitsspeichers"
+
+msgid "Start the watcher"
+msgstr "Überwachung starten"
+
+msgid "It normally starts with the session"
+msgstr "Sie startet normalerweise mit der Sitzung"
+
+msgid "Updates"
+msgstr "Aktualisierung"
+
+msgid "Update speed"
+msgstr "Aktualisierungsgeschwindigkeit"
+
+msgid "How often processor, memory and the process list are read"
+msgstr "Wie oft Prozessor, Arbeitsspeicher und Prozessliste gelesen werden"
+
+msgid "High (every ½ s)"
+msgstr "Hoch (alle ½ s)"
+
+msgid "Normal (every 1½ s)"
+msgstr "Normal (alle 1½ s)"
+
+msgid "Low (every 4 s)"
+msgstr "Niedrig (alle 4 s)"
+
+msgid "Apps that start with the session"
+msgstr "Apps, die mit der Sitzung starten"
+
+msgid "Open the autostart settings"
+msgstr "Die Autostart-Einstellungen öffnen"
+
+msgid "%1 app open"
+msgid_plural "%1 apps open"
+msgstr[0] "%1 App offen"
+msgstr[1] "%1 Apps offen"
+
+msgid "Always on top: on (Ctrl+T)"
+msgstr "Immer im Vordergrund: an (Strg+T)"
+
+msgid "Always on top (Ctrl+T)"
+msgstr "Immer im Vordergrund (Strg+T)"
+
+msgid "Find a process"
+msgstr "Prozess suchen"
