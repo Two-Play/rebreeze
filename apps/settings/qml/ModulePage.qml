@@ -19,11 +19,21 @@ Item {
     readonly property var info: Catalog.module(moduleId)
     readonly property var area: Nav.area(Nav.areaOf(moduleId))
     property QtObject kcm: null
-    readonly property bool dirty: kcm !== null && kcm.needsSave
-    signal categoryClicked(string id)
-
     // KAbstractConfigModule::Button
     readonly property int buttonDefault: 2
+    readonly property int buttonApply: 4
+    // modules without an Apply button save every change themselves (like
+    // in System Settings); only the others get the bar and the question
+    readonly property bool hasApply: kcm !== null && (kcm.buttons & buttonApply) !== 0
+    readonly property bool dirty: hasApply && kcm.needsSave
+    signal categoryClicked(string id)
+
+    // sub-pages the user opened inside the module: "back" closes them first
+    property int baseDepth: 1
+    readonly property bool innerBack: kcm !== null && kcm.depth > baseDepth
+    function goBack() {
+        if (innerBack) kcm.pop();
+    }
 
     // the module pages draw on our surface instead of their own background
     function adopt(item) {
@@ -45,6 +55,7 @@ Item {
         for (let i = 0; i < kcm.depth - 1; ++i) {
             host.pageStack.push(adopt(ModuleHost.subPage(i)));
         }
+        baseDepth = kcm.depth;
     }
     Component.onDestruction: {
         host.pageStack.clear();
@@ -56,6 +67,9 @@ Item {
         function onPagePushed(item) { host.pageStack.push(page.adopt(item)); }
         function onPageRemoved() { host.pageStack.pop(); }
         function onCurrentIndexChanged(index) { host.pageStack.columnView.currentIndex = index; }
+        function onNeedsSaveChanged() {
+            if (!page.hasApply && page.kcm.needsSave) Qt.callLater(ModuleHost.save);
+        }
     }
     Connections {
         target: host.pageStack
@@ -76,32 +90,27 @@ Item {
             Layout.fillWidth: true
             Layout.leftMargin: Kirigami.Units.gridUnit * 1.5
             Layout.rightMargin: Kirigami.Units.gridUnit * 1.5
-            Layout.topMargin: Kirigami.Units.gridUnit * 1.2
             Layout.bottomMargin: Kirigami.Units.largeSpacing
 
-            QQC2.Label {
-                id: crumb
-                text: page.area.name + "  ›"
-                color: crumbArea.containsMouse ? Style.accent : Style.subText
-                MouseArea {
-                    id: crumbArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: page.categoryClicked(page.area.id)
-                }
-            }
             RowLayout {
                 Layout.fillWidth: true
-                Kirigami.Heading {
-                    text: page.info.name || ""
-                    level: 1
-                    font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.9
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
-                    Layout.fillWidth: true
+                PageHeader {
+                    category: page.area.id
+                    title: page.info.name || ""
+                    // titles of the sub-pages the user opened in the module
+                    trail: {
+                        if (!page.kcm || page.kcm.depth <= page.baseDepth) return [];
+                        const items = host.pageStack.items;
+                        const list = [];
+                        for (let i = page.baseDepth; i < items.length; ++i) list.push(items[i].title || "");
+                        return list;
+                    }
+                    Layout.bottomMargin: 0
+                    onCategoryClicked: id => page.categoryClicked(id)
+                    onLevelClicked: index => { while (page.kcm && page.kcm.depth > page.baseDepth + index) page.kcm.pop(); }
                 }
                 QQC2.ToolButton {
+                    Layout.alignment: Qt.AlignBottom
                     visible: page.kcm !== null && (page.kcm.buttons & page.buttonDefault) && !page.kcm.representsDefaults
                     text: i18n("Defaults")
                     icon.name: "edit-reset"
@@ -125,7 +134,8 @@ Item {
             pageStack.separatorVisible: pageStack.depth > 0 && (pageStack.items[0].sidebarMode ?? false)
             // our header shows the title: only show the module's toolbar for sub-pages
             pageStack.globalToolBar.style: pageStack.depth > 1 ? Kirigami.ApplicationHeaderStyle.ToolBar : Kirigami.ApplicationHeaderStyle.None
-            pageStack.globalToolBar.showNavigationButtons: Kirigami.ApplicationHeaderStyle.ShowBackButton
+            // the path in our title leads back, so no extra back arrow
+            pageStack.globalToolBar.showNavigationButtons: Kirigami.ApplicationHeaderStyle.NoNavigationButtons
             pageStack.columnView.columnResizeMode: pageStack.items.length > 0
                 && (pageStack.items[0].Kirigami.ColumnView.fillWidth || pageStack.items.filter(item => item.visible).length === 1)
                 ? Kirigami.ColumnView.SingleColumn : Kirigami.ColumnView.FixedColumns

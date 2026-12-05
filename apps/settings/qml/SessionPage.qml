@@ -27,40 +27,43 @@ OwnPage {
     }
 
     SectionLabel { first: true; text: i18n("When you sign in") }
-    ComboCard {
+    ExpanderCard {
         iconName: "system-run"
         title: i18n("Open apps")
-        model: [
-            { value: "restorePreviousLogout", text: i18n("The ones open when you signed out") },
-            { value: "restoreSavedSession", text: i18n("A saved set of apps") },
-            { value: "emptySession", text: i18n("None, start empty") }
-        ]
-        value: page.mode
-        comboWidth: Kirigami.Units.gridUnit * 15
-        onActivated: v => Sys.write("ksmserverrc", "General", "loginMode", v)
-    }
-    SettingCard {
-        visible: page.mode === "restoreSavedSession"
-        iconName: "document-save"
-        title: i18n("Save the apps open now")
-        subtitle: i18n("They open again at every sign-in")
-        chevron: false
-        QQC2.Button {
-            text: i18n("Save")
-            onClicked: Sys.call("session", "org.kde.ksmserver", "/KSMServer", "org.kde.KSMServerInterface", "saveCurrentSession")
+        subtitle: ({ restorePreviousLogout: i18n("The ones open when you signed out"), restoreSavedSession: i18n("A saved set of apps"), emptySession: i18n("None, start empty") })[page.mode]
+        expanded: true
+        ComboCard {
+            title: i18n("Which apps open")
+            model: [
+                { value: "restorePreviousLogout", text: i18n("The ones open when you signed out") },
+                { value: "restoreSavedSession", text: i18n("A saved set of apps") },
+                { value: "emptySession", text: i18n("None, start empty") }
+            ]
+            value: page.mode
+            comboWidth: Kirigami.Units.gridUnit * 15
+            onActivated: v => Sys.write("ksmserverrc", "General", "loginMode", v)
         }
-    }
-    SettingCard {
-        iconName: "process-stop"
-        title: i18n("Never restore these apps")
-        subtitle: i18n("Program names, separated by commas")
-        chevron: false
-        QQC2.TextField {
-            width: Kirigami.Units.gridUnit * 14
-            text: String(page.get("excludeApps", ""))
-            placeholderText: "xterm, konsole"
-            onEditingFinished: Sys.write("ksmserverrc", "General", "excludeApps", text.split(",").map(s => s.trim()).filter(s => s).join(","))
-            Accessible.name: i18n("Never restore these apps")
+        SettingCard {
+            visible: page.mode === "restoreSavedSession"
+            title: i18n("Save the apps open now")
+            subtitle: i18n("They open again at every sign-in")
+            chevron: false
+            QQC2.Button {
+                text: i18n("Save")
+                onClicked: Sys.call("session", "org.kde.ksmserver", "/KSMServer", "org.kde.KSMServerInterface", "saveCurrentSession")
+            }
+        }
+        SettingCard {
+            title: i18n("Never restore these apps")
+            subtitle: i18n("Program names, separated by commas")
+            chevron: false
+            QQC2.TextField {
+                width: Kirigami.Units.gridUnit * 14
+                text: String(page.get("excludeApps", ""))
+                placeholderText: "xterm, konsole"
+                onEditingFinished: Sys.write("ksmserverrc", "General", "excludeApps", text.split(",").map(s => s.trim()).filter(s => s).join(","))
+                Accessible.name: i18n("Never restore these apps")
+            }
         }
     }
 

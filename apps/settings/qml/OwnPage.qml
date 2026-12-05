@@ -20,6 +20,14 @@ QQC2.ScrollView {
     default property alias content: column.data
     signal categoryClicked(string id)
     signal moduleClicked(string id)
+    // deeper levels inside the page (e.g. one app's shortcuts), shown in
+    // the title path; goToLevel(0) returns to the page itself. Going back
+    // (Alt+Left, mouse button) leaves them first.
+    property var trail: []
+    property string description
+    function goToLevel(index) {}
+    readonly property bool innerBack: trail.length > 0
+    function goBack() { goToLevel(trail.length - 1); }
 
     contentWidth: availableWidth
     // fixed implicit size: the page is sized by the window, this breaks the
@@ -36,7 +44,10 @@ QQC2.ScrollView {
             category: root.area
             title: root.title
             crumb: !root.landing
+            trail: root.trail
+            description: root.description
             onCategoryClicked: id => root.categoryClicked(id)
+            onLevelClicked: index => root.goToLevel(index)
         }
         ColumnLayout {
             id: column

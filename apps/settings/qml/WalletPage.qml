@@ -44,26 +44,28 @@ OwnPage {
     }
 
     SectionLabel { text: i18n("Safety") }
-    SwitchCard {
+    ExpanderCard {
         enabled: page.enabled_
         iconName: "wallet-closed"
         title: i18n("Close the wallet when it is not used")
+        subtitle: page.closeIdle ? i18np("After 1 minute", "After %1 minutes", Number(page.get("Idle Timeout", 10))) : i18n("Off")
+        switchable: true
         isOn: page.closeIdle
-        onSwitched: on => page.set("Close When Idle", on)
-    }
-    ComboCard {
-        enabled: page.enabled_ && page.closeIdle
-        iconName: "chronometer"
-        title: i18n("Close after")
-        model: [
-            { value: 5, text: i18n("5 minutes") },
-            { value: 10, text: i18n("10 minutes") },
-            { value: 30, text: i18n("30 minutes") },
-            { value: 60, text: i18n("1 hour") }
-        ]
-        value: Number(page.get("Idle Timeout", 10))
-        comboWidth: Kirigami.Units.gridUnit * 7
-        onActivated: v => page.set("Idle Timeout", v)
+        expanded: page.closeIdle
+        onSwitched: on => { page.set("Close When Idle", on); expanded = on; }
+        ComboCard {
+            enabled: page.closeIdle
+            title: i18n("Close after")
+            model: [
+                { value: 5, text: i18n("5 minutes") },
+                { value: 10, text: i18n("10 minutes") },
+                { value: 30, text: i18n("30 minutes") },
+                { value: 60, text: i18n("1 hour") }
+            ]
+            value: Number(page.get("Idle Timeout", 10))
+            comboWidth: Kirigami.Units.gridUnit * 7
+            onActivated: v => page.set("Idle Timeout", v)
+        }
     }
     SwitchCard {
         enabled: page.enabled_

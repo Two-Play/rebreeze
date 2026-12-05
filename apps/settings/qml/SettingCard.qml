@@ -19,11 +19,16 @@ QQC2.AbstractButton {
     property bool chevron: true
     // single-colour icon (true) or the original colours
     property bool maskIcon: true
+    // without its own background (header of an ExpanderCard)
+    property bool flat: false
+    // a row inside an ExpanderCard: flat, a line on top, indented to the
+    // title of the expander
+    property bool nested: false
     default property alias trailing: trailingHost.data
 
     Layout.fillWidth: true
     implicitHeight: Math.max(Kirigami.Units.gridUnit * 3.4, row.implicitHeight + topPadding + bottomPadding)
-    leftPadding: Kirigami.Units.gridUnit
+    leftPadding: nested ? Kirigami.Units.gridUnit + Kirigami.Units.iconSizes.smallMedium + Kirigami.Units.gridUnit * 0.8 : Kirigami.Units.gridUnit
     rightPadding: Kirigami.Units.gridUnit
     topPadding: Kirigami.Units.smallSpacing * 2
     bottomPadding: Kirigami.Units.smallSpacing * 2
@@ -32,12 +37,26 @@ QQC2.AbstractButton {
     Accessible.name: title
     Accessible.description: subtitle
 
+    // a light press feedback
+    scale: down && !nested && !flat ? 0.99 : 1
+    Behavior on scale { NumberAnimation { duration: Style.animDuration / 2; easing.type: Easing.OutCubic } }
+
     background: Rectangle {
-        radius: Style.radius
-        color: card.down ? Style.cardPressed : (card.hovered && card.chevron ? Style.cardHover : Style.card)
-        border.width: card.visualFocus ? 2 : 1
+        readonly property bool plain: card.flat || card.nested
+        radius: card.nested ? 0 : Style.radius
+        color: card.down ? Style.cardPressed
+             : card.hovered && (card.chevron || card.flat) ? Style.cardHover
+             : plain ? "transparent" : Style.card
+        border.width: card.visualFocus ? 2 : (plain ? 0 : 1)
         border.color: card.visualFocus ? Style.accent : Style.cardBorder
         Behavior on color { ColorAnimation { duration: Style.animDuration / 2 } }
+        Rectangle {
+            visible: card.nested
+            anchors.top: parent.top
+            width: parent.width
+            height: 1
+            color: Style.cardBorder
+        }
     }
 
     contentItem: RowLayout {
@@ -46,7 +65,7 @@ QQC2.AbstractButton {
 
         Kirigami.Icon {
             source: card.iconName
-            visible: card.iconName !== ""
+            visible: card.iconName !== "" && !card.nested
             isMask: card.maskIcon
             color: Style.text
             Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
@@ -79,6 +98,11 @@ QQC2.AbstractButton {
         Kirigami.Icon {
             visible: card.chevron
             source: "go-next-symbolic"
+            // nudges towards where the card leads
+            transform: Translate {
+                x: card.hovered ? 2 : 0
+                Behavior on x { NumberAnimation { duration: Style.animDuration / 2; easing.type: Easing.OutCubic } }
+            }
             color: Style.subText
             isMask: true
             Layout.preferredWidth: Kirigami.Units.iconSizes.small

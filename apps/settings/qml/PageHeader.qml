@@ -1,5 +1,9 @@
 /*
-    Breadcrumb (category) and title of an own page.
+    Title of a page as a path, like the Windows 11 settings:
+    "Network & internet › Proxy" in one large line. The earlier parts
+    are links back (grey, highlighted on hover), the last part is the
+    page itself. trail adds deeper levels (e.g. one app's shortcuts);
+    levelClicked(0) means the page itself, i the i-th trail entry.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -15,31 +19,89 @@ ColumnLayout {
     property string category
     property string title
     property bool crumb: true
+    property var trail: []
+    property string description
     signal categoryClicked(string id)
+    signal levelClicked(int index)
 
-    spacing: 2
+    spacing: Kirigami.Units.smallSpacing
     Layout.fillWidth: true
     Layout.bottomMargin: Kirigami.Units.largeSpacing
 
-    Item { implicitHeight: Kirigami.Units.gridUnit * 1.2 - parent.spacing }
-    QQC2.Label {
-        visible: header.crumb
-        text: Nav.area(header.category).name + "  ›"
-        color: crumbArea.containsMouse ? Style.accent : Style.subText
-        MouseArea {
-            id: crumbArea
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: header.categoryClicked(header.category)
+    // [{text, action}]; action -1 = the area, i >= 0 = levelClicked(i)
+    readonly property var parts: {
+        const list = [];
+        if (crumb) list.push({ text: Nav.area(category).name, action: -1 });
+        list.push({ text: title, action: 0 });
+        for (let i = 0; i < trail.length; ++i) list.push({ text: trail[i], action: i + 1 });
+        return list;
+    }
+
+    component Part: QQC2.AbstractButton {
+        id: part
+        property bool last
+        hoverEnabled: !last
+        enabled: !last
+        activeFocusOnTab: !last
+        Layout.fillWidth: last
+        Layout.minimumWidth: last ? Kirigami.Units.gridUnit * 4 : implicitWidth
+        Accessible.role: last ? Accessible.Heading : Accessible.Link
+        contentItem: Kirigami.Heading {
+            text: part.text
+            level: 1
+            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.9
+            font.weight: part.last ? Font.DemiBold : Font.Normal
+            elide: Text.ElideRight
+            color: part.last ? Style.text : (part.hovered || part.visualFocus ? Style.accent : Style.subText)
+            Behavior on color { ColorAnimation { duration: Style.animDuration / 2 } }
+        }
+        background: Rectangle {
+            visible: part.visualFocus
+            color: "transparent"
+            radius: Style.radius
+            border.width: 2
+            border.color: Style.accent
+        }
+        HoverHandler { cursorShape: part.last ? Qt.ArrowCursor : Qt.PointingHandCursor }
+    }
+
+    Item { implicitHeight: Kirigami.Units.gridUnit * 1.2 - header.spacing }
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Kirigami.Units.smallSpacing * 2
+        Repeater {
+            model: header.parts
+            delegate: RowLayout {
+                id: step
+                required property var modelData
+                required property int index
+                readonly property bool last: index === header.parts.length - 1
+                spacing: Kirigami.Units.smallSpacing * 2
+                Layout.fillWidth: last
+                Part {
+                    text: step.modelData.text
+                    last: step.last
+                    onClicked: {
+                        if (step.modelData.action < 0) header.categoryClicked(header.category);
+                        else header.levelClicked(step.modelData.action);
+                    }
+                }
+                Kirigami.Icon {
+                    visible: !step.last
+                    source: "go-next-symbolic"
+                    isMask: true
+                    color: Style.subText
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                }
+            }
         }
     }
-    Kirigami.Heading {
-        text: header.title
-        level: 1
-        font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.9
-        font.weight: Font.DemiBold
-        elide: Text.ElideRight
+    QQC2.Label {
+        visible: header.description !== ""
+        text: header.description
+        color: Style.subText
+        wrapMode: Text.Wrap
         Layout.fillWidth: true
     }
 }

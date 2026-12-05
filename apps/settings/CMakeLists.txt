@@ -43,6 +43,7 @@ qt_add_resources(rebreeze-settings "qml"
         qml/SearchSettingsPage.qml
         qml/ScreenEdgesPage.qml
         qml/WindowsPage.qml
+        qml/ExpanderCard.qml
         qml/ProxyPage.qml
         qml/MediaPage.qml
         qml/FoldersPage.qml

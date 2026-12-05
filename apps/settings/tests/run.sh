@@ -26,7 +26,7 @@ dbus-run-session -- bash -c '
     K=$!
     sleep 3
     LANGUAGE=en QT_FORCE_STDERR_LOGGING=1 WAYLAND_DISPLAY=rbtest-pages QT_QPA_PLATFORM=wayland \
-        REBREEZE_SETTINGS_TEST="$2" timeout 180 "$3" >"$1/app.log" 2>&1
+        REBREEZE_SETTINGS_TEST="$2" timeout ${REBREEZE_TEST_TIMEOUT:-180} "$3" >"$1/app.log" 2>&1
     echo $? >"$1/status"
     kill $K; sleep 1; kill -9 $K 2>/dev/null
     # services the private bus started (portal, ksecretd, …) outlive it otherwise

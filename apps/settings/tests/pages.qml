@@ -61,6 +61,17 @@ QQC2.ApplicationWindow {
     function screens() {
         return JSON.parse(Sys.run("kscreen-doctor", ["-j"]) || "{}").outputs.filter(o => o.enabled);
     }
+    // the page loaded in a main window (an own page or a module page)
+    function findLoaded(root) {
+        if (!root) return null;
+        const stack = [root.contentItem];
+        while (stack.length > 0) {
+            const it = stack.pop();
+            if (it && it.objectName === "pageLoader") return it.item;
+            for (let i = 0; it && i < it.children.length; ++i) stack.push(it.children[i]);
+        }
+        return null;
+    }
     function vdm(prop) {
         return Sys.prop("session", "org.kde.KWin", "/VirtualDesktopManager", "org.kde.KWin.VirtualDesktopManager", prop);
     }
@@ -95,7 +106,7 @@ QQC2.ApplicationWindow {
         () => {
             check("night light: config", Sys.read("kwinrc", "NightColor", "Active", false) === true);
             check("night light: KWin", Sys.prop("session", "org.kde.KWin", "/org/kde/KWin/NightLight", "org.kde.KWin.NightLight", "enabled") === true);
-            card("When").activated("Times");
+            card("Schedule").activated("Times");
         },
         () => {
             check("night light: schedule", Sys.read("kwinrc", "NightColor", "Mode", "") === "Times");
@@ -513,7 +524,7 @@ QQC2.ApplicationWindow {
             open("RegionPage.qml");
             page.setFormat("LC_TIME", "en_GB.UTF-8");
             open("SessionPage.qml");
-            card("Open apps").activated("restoreSavedSession");
+            card("Which apps open").activated("restoreSavedSession");
         },
         () => {
             check("search history", String(Sys.read("krunnerrc", "General", "historyBehavior", "")) === "Disabled");
@@ -619,7 +630,7 @@ QQC2.ApplicationWindow {
         // ---- Proxy, media, folders, web keywords, keyboard, feedback --------
         () => {
             open("ProxyPage.qml");
-            card("Use a proxy").activated(1);
+            card("Use a proxy server").switched(true);
             page.setManual("httpProxy", "http://proxy.test", "3128");
             open("MediaPage.qml");
             card("When plugged in").switched(true);
@@ -639,7 +650,7 @@ QQC2.ApplicationWindow {
             check("feedback level shown", page.level === 16);
             open("ProxyPage.qml");
             check("proxy fields read back", page.split("httpProxy")[1] === "3128");
-            card("Use a proxy").activated(0);
+            card("Use a proxy server").switched(false);
             open("MediaPage.qml");
             card("When plugged in").switched(false);
         },
@@ -667,6 +678,69 @@ QQC2.ApplicationWindow {
         },
         () => {
             if (!page.running) check("remote sign-in with own account", Sys.read("krdpserverrc", "General", "SystemUserEnabled", false) === true && page.canSignIn);
+        },
+
+        // ---- The main window: back and forward, modules without Apply ------
+        () => {
+            const c = Qt.createComponent("qrc:/qml/Main.qml");
+            win.main = c.status === Component.Ready ? c.createObject(null) : null;
+            check("main window", win.main !== null, c.errorString());
+            if (!win.main) return;
+            win.main.openCategory("devices");
+            win.main.openModule("@mouse");
+            win.main.openModule("@keyboard");
+        },
+        () => {
+            const m = win.main; if (!m) return;
+            check("history kept", m.page === "@keyboard" && m.history.length === 3 && m.canGoBack, m.history);
+            m.goBack();
+        },
+        () => {
+            const m = win.main; if (!m) return;
+            check("back to the previous page", m.page === "@mouse" && m.canGoForward, m.page);
+            m.goForward();
+        },
+        () => {
+            const m = win.main; if (!m) return;
+            check("forward again", m.page === "@keyboard" && !m.canGoForward, m.page);
+            m.goBack(); m.goBack();
+        },
+        () => {
+            const m = win.main; if (!m) return;
+            check("back to the overview", m.area === "devices" && m.page === "", [m.area, m.page]);
+            m.openModule("@shortcuts");
+        },
+        () => {
+            const m = win.main; if (!m) return;
+            const item = win.findLoaded(m);
+            if (!item) { check("shortcuts page loaded", false); return; }
+            item.component = item.components.length > 0 ? item.components[0].component : "";
+            check("inner back offered", item.component === "" || (item.innerBack && m.canGoBack));
+            m.goBack();
+            check("inner back first", m.page === "@shortcuts" && item.component === "", [m.page, item.component]);
+            m.openModule("kcm_autostart", true);
+        },
+        () => {
+            const m = win.main; if (!m) return;
+            const item = win.findLoaded(m);
+            check("autostart module loaded", item && item.kcm !== null && !item.hasApply, item ? item.hasApply : null);
+            if (item && item.kcm) item.kcm.needsSave = true;
+            win.loadedModule = item;
+        },
+        () => {
+            const item = win.loadedModule; if (!item || !item.kcm) return;
+            check("module without Apply saves itself", item.kcm.needsSave === false && item.dirty === false);
+            win.main.openModule("kcm_kwinoptions", true);
+        },
+        () => {
+            const item = win.findLoaded(win.main);
+            check("module with Apply", item && item.kcm !== null && item.hasApply);
+            if (!item || !item.kcm) return;
+            item.kcm.needsSave = true;
+            check("Apply bar for unsaved changes", item.dirty === true);
+            item.kcm.needsSave = false;
+            win.main.destroy();
+            win.main = null;
         },
 
         // ---- Every own page loads -----------------------------------------
@@ -699,4 +773,6 @@ QQC2.ApplicationWindow {
     property int activitiesBefore: 0
     property string activity: ""
     property string folderWas: ""
+    property var main: null
+    property var loadedModule: null
 }

@@ -31,6 +31,8 @@ OwnPage {
         return Object.values(map).sort((a, b) => a.name.localeCompare(b.name));
     }
     property string component: ""
+    trail: component !== "" && query === "" ? [components.find(c => c.component === component)?.name ?? ""] : []
+    function goToLevel(index) { if (index === 0) component = ""; }
     property string query: ""
     readonly property var shown: {
         const q = query.trim().toLowerCase();
@@ -81,20 +83,6 @@ OwnPage {
     }
 
     // ---- One app or the search result ----------------------------------
-    RowLayout {
-        visible: page.query === "" && page.component !== ""
-        Layout.topMargin: Kirigami.Units.largeSpacing
-        QQC2.ToolButton {
-            icon.name: "go-previous"
-            onClicked: page.component = ""
-            Accessible.name: i18n("Back to all apps")
-        }
-        Kirigami.Heading {
-            level: 3
-            text: { const c = page.components.find(c => c.component === page.component); return c ? c.name : ""; }
-            Layout.fillWidth: true
-        }
-    }
     QQC2.Label {
         visible: page.query !== "" && page.shown.length === 0
         text: i18n("No shortcut found.")

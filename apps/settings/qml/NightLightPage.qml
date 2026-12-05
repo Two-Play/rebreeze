@@ -93,42 +93,38 @@ OwnPage {
 
     // ---- Schedule ------------------------------------------------------
     SectionLabel { text: i18n("Schedule") }
-    ComboCard {
+    ExpanderCard {
         iconName: "clock"
         title: i18n("When")
-        model: [
-            { value: "Automatic", text: i18n("Sunset to sunrise") },
-            { value: "Times", text: i18n("Set hours") },
-            { value: "Constant", text: i18n("Always") }
-        ]
-        value: page.mode === "Location" ? "Automatic" : page.mode
-        onActivated: v => page.set("Mode", v)
-    }
-    ComboCard {
-        visible: page.mode === "Times"
-        iconName: "weather-clear-night"
-        title: i18n("Turn on")
-        model: page.times()
-        value: String(page.get("EveningBeginFixed", "1800")).padStart(4, "0")
-        comboWidth: Kirigami.Units.gridUnit * 7
-        onActivated: v => page.set("EveningBeginFixed", v)
-    }
-    ComboCard {
-        visible: page.mode === "Times"
-        iconName: "weather-clear"
-        title: i18n("Turn off")
-        model: page.times()
-        value: String(page.get("MorningBeginFixed", "0600")).padStart(4, "0")
-        comboWidth: Kirigami.Units.gridUnit * 7
-        onActivated: v => page.set("MorningBeginFixed", v)
-    }
-    QQC2.Label {
-        visible: page.mode === "Automatic" || page.mode === "Location"
-        text: i18n("The times follow your location (if location services are allowed), otherwise a fixed sunset and sunrise.")
-        color: Style.subText
-        wrapMode: Text.Wrap
-        Layout.fillWidth: true
-        Layout.leftMargin: Kirigami.Units.smallSpacing
+        subtitle: page.mode === "Times" ? String(page.get("EveningBeginFixed", "1800")).padStart(4, "0").replace(/(..)(..)/, "$1:$2") + " – " + String(page.get("MorningBeginFixed", "0600")).padStart(4, "0").replace(/(..)(..)/, "$1:$2")
+                : page.mode === "Constant" ? i18n("Always") : i18n("Sunset to sunrise")
+        expanded: true
+        ComboCard {
+            title: i18n("Schedule")
+            model: [
+                { value: "Automatic", text: i18n("Sunset to sunrise") },
+                { value: "Times", text: i18n("Set hours") },
+                { value: "Constant", text: i18n("Always") }
+            ]
+            value: page.mode === "Location" ? "Automatic" : page.mode
+            onActivated: v => page.set("Mode", v)
+        }
+        ComboCard {
+            visible: page.mode === "Times"
+            title: i18n("Turn on")
+            model: page.times()
+            value: String(page.get("EveningBeginFixed", "1800")).padStart(4, "0")
+            comboWidth: Kirigami.Units.gridUnit * 7
+            onActivated: v => page.set("EveningBeginFixed", v)
+        }
+        ComboCard {
+            visible: page.mode === "Times"
+            title: i18n("Turn off")
+            model: page.times()
+            value: String(page.get("MorningBeginFixed", "0600")).padStart(4, "0")
+            comboWidth: Kirigami.Units.gridUnit * 7
+            onActivated: v => page.set("MorningBeginFixed", v)
+        }
     }
 
     SectionLabel { text: i18n("More") }

@@ -34,38 +34,37 @@ OwnPage {
     }
 
     SectionLabel { first: true; text: i18n("Light and dark") }
-    SwitchCard {
+    ExpanderCard {
         iconName: "lighttable"
         title: i18n("Switch between light and dark by itself")
         subtitle: i18n("Light during the day, dark at night")
+        switchable: true
         isOn: page.automatic
-        onSwitched: on => Sys.write("kdeglobals", "KDE", "AutomaticLookAndFeel", on)
-    }
-    ComboCard {
-        enabled: page.automatic
-        iconName: "weather-clear"
-        title: i18n("Theme for the day")
-        model: page.themes
-        value: String(page.get("kdeglobals", "KDE", "DefaultLightLookAndFeel", "org.kde.breeze.desktop"))
-        comboWidth: Kirigami.Units.gridUnit * 13
-        onActivated: v => Sys.write("kdeglobals", "KDE", "DefaultLightLookAndFeel", v)
-    }
-    ComboCard {
-        enabled: page.automatic
-        iconName: "weather-clear-night"
-        title: i18n("Theme for the night")
-        model: page.themes
-        value: String(page.get("kdeglobals", "KDE", "DefaultDarkLookAndFeel", "org.kde.breezedark.desktop"))
-        comboWidth: Kirigami.Units.gridUnit * 13
-        onActivated: v => Sys.write("kdeglobals", "KDE", "DefaultDarkLookAndFeel", v)
-    }
-    SwitchCard {
-        enabled: page.automatic
-        iconName: "user-away"
-        title: i18n("Only switch when the computer is idle")
-        subtitle: i18n("Does not change the look while you work")
-        isOn: page.get("kdeglobals", "KDE", "AutomaticLookAndFeelOnIdle", true) === true
-        onSwitched: on => Sys.write("kdeglobals", "KDE", "AutomaticLookAndFeelOnIdle", on)
+        expanded: page.automatic
+        onSwitched: on => { Sys.write("kdeglobals", "KDE", "AutomaticLookAndFeel", on); expanded = on; }
+        ComboCard {
+            enabled: page.automatic
+            title: i18n("Theme for the day")
+            model: page.themes
+            value: String(page.get("kdeglobals", "KDE", "DefaultLightLookAndFeel", "org.kde.breeze.desktop"))
+            comboWidth: Kirigami.Units.gridUnit * 13
+            onActivated: v => Sys.write("kdeglobals", "KDE", "DefaultLightLookAndFeel", v)
+        }
+        ComboCard {
+            enabled: page.automatic
+            title: i18n("Theme for the night")
+            model: page.themes
+            value: String(page.get("kdeglobals", "KDE", "DefaultDarkLookAndFeel", "org.kde.breezedark.desktop"))
+            comboWidth: Kirigami.Units.gridUnit * 13
+            onActivated: v => Sys.write("kdeglobals", "KDE", "DefaultDarkLookAndFeel", v)
+        }
+        SwitchCard {
+            enabled: page.automatic
+            title: i18n("Only switch when the computer is idle")
+            subtitle: i18n("Does not change the look while you work")
+            isOn: page.get("kdeglobals", "KDE", "AutomaticLookAndFeelOnIdle", true) === true
+            onSwitched: on => Sys.write("kdeglobals", "KDE", "AutomaticLookAndFeelOnIdle", on)
+        }
     }
 
     SectionLabel { text: i18n("Day and night times") }
@@ -81,37 +80,38 @@ OwnPage {
         comboWidth: Kirigami.Units.gridUnit * 13
         onActivated: v => Sys.write(page.rc, "General", "Source", v)
     }
-    ComboCard {
-        visible: page.source === "Times"
-        iconName: "weather-clear-night"
-        title: i18n("Night begins")
-        model: page.times()
-        value: String(page.get(page.rc, "Times", "SunsetStart", "18:00:00"))
-        comboWidth: Kirigami.Units.gridUnit * 7
-        onActivated: v => Sys.write(page.rc, "Times", "SunsetStart", v)
-    }
-    ComboCard {
-        visible: page.source === "Times"
-        iconName: "weather-clear"
-        title: i18n("Day begins")
-        model: page.times()
-        value: String(page.get(page.rc, "Times", "SunriseStart", "06:00:00"))
-        comboWidth: Kirigami.Units.gridUnit * 7
-        onActivated: v => Sys.write(page.rc, "Times", "SunriseStart", v)
-    }
-    ComboCard {
+    ExpanderCard {
         visible: page.source === "Times"
         iconName: "chronometer"
-        title: i18n("Transition")
-        model: [
-            { value: 300, text: i18n("5 minutes") },
-            { value: 900, text: i18n("15 minutes") },
-            { value: 1800, text: i18n("30 minutes") },
-            { value: 3600, text: i18n("1 hour") }
-        ]
-        value: Number(page.get(page.rc, "Times", "TransitionDuration", 1800))
-        comboWidth: Kirigami.Units.gridUnit * 7
-        onActivated: v => Sys.write(page.rc, "Times", "TransitionDuration", v)
+        title: i18n("Hours")
+        subtitle: String(page.get(page.rc, "Times", "SunsetStart", "18:00:00")).slice(0, 5) + " – " + String(page.get(page.rc, "Times", "SunriseStart", "06:00:00")).slice(0, 5)
+        expanded: true
+        ComboCard {
+            title: i18n("Night begins")
+            model: page.times()
+            value: String(page.get(page.rc, "Times", "SunsetStart", "18:00:00"))
+            comboWidth: Kirigami.Units.gridUnit * 7
+            onActivated: v => Sys.write(page.rc, "Times", "SunsetStart", v)
+        }
+        ComboCard {
+            title: i18n("Day begins")
+            model: page.times()
+            value: String(page.get(page.rc, "Times", "SunriseStart", "06:00:00"))
+            comboWidth: Kirigami.Units.gridUnit * 7
+            onActivated: v => Sys.write(page.rc, "Times", "SunriseStart", v)
+        }
+        ComboCard {
+            title: i18n("Transition")
+            model: [
+                { value: 300, text: i18n("5 minutes") },
+                { value: 900, text: i18n("15 minutes") },
+                { value: 1800, text: i18n("30 minutes") },
+                { value: 3600, text: i18n("1 hour") }
+            ]
+            value: Number(page.get(page.rc, "Times", "TransitionDuration", 1800))
+            comboWidth: Kirigami.Units.gridUnit * 7
+            onActivated: v => Sys.write(page.rc, "Times", "TransitionDuration", v)
+        }
     }
     SwitchCard {
         visible: page.source === "Location"

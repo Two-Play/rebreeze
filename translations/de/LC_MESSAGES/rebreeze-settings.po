@@ -2744,3 +2744,44 @@ msgstr "Diese Arbeitsfläche von einem anderen Computer steuern"
 
 msgid "Anonymous usage information for KDE"
 msgstr "Anonyme Nutzungsinformationen für KDE"
+
+msgid "Back (Alt+Left)"
+msgstr "Zurück (Alt+Links)"
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Use a proxy server for Ethernet or Wi-Fi connections. These settings apply to KDE apps and do not apply to VPN connections."
+msgstr "Einen Proxyserver für Ethernet- oder WLAN-Verbindungen verwenden. Diese Einstellungen gelten für KDE-Apps, nicht für VPN-Verbindungen."
+
+msgid "Automatic proxy setup"
+msgstr "Automatische Proxyeinrichtung"
+
+msgid "Detect settings automatically"
+msgstr "Einstellungen automatisch erkennen"
+
+msgid "Use a setup script"
+msgstr "Setupskript verwenden"
+
+msgid "Manual proxy setup"
+msgstr "Manuelle Proxyeinrichtung"
+
+msgid "Use a proxy server"
+msgstr "Proxyserver verwenden"
+
+msgid "Use the proxy of the session"
+msgstr "Proxy der Sitzung verwenden"
+
+msgid "From the variables http_proxy, https_proxy and no_proxy"
+msgstr "Aus den Variablen http_proxy, https_proxy und no_proxy"
+
+msgid "Hours"
+msgstr "Uhrzeiten"
+
+msgid "Which apps open"
+msgstr "Welche Apps sich öffnen"
+
+msgid "After 1 minute"
+msgid_plural "After %1 minutes"
+msgstr[0] "Nach 1 Minute"
+msgstr[1] "Nach %1 Minuten"

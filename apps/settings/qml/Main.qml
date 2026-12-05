@@ -41,14 +41,72 @@ QQC2.ApplicationWindow {
         }
         fn();
     }
+    // ---- History: back and forward like a browser ----------------------
+    property var history: []
+    property var ahead: []
+    // 1 = forward (new page), -1 = back; the page transition follows it
+    property int direction: 1
+    readonly property bool canGoBack: history.length > 0 || query !== ""
+        || (pageLoader.item !== null && pageLoader.item.innerBack === true)
+        || (page !== "" && Nav.landing[area] !== page)
+    readonly property bool canGoForward: ahead.length > 0 && query === ""
+    function here() {
+        return { area: area, page: page, arg: arg };
+    }
+    function go(state) {
+        sidebar.searchField.text = "";
+        query = "";
+        area = state.area;
+        arg = state.arg;
+        page = state.page;
+        if (state.page === "") Desktop.refresh();
+    }
     function show(areaId, pageId, argument) {
         navigate(() => {
+            const next = { area: areaId, page: pageId, arg: argument || "" };
+            const cur = here();
+            if (query !== "" || cur.area !== next.area || cur.page !== next.page || cur.arg !== next.arg) {
+                if (cur.area !== next.area || cur.page !== next.page || cur.arg !== next.arg)
+                    history = history.concat([cur]).slice(-50);
+                ahead = [];
+            }
+            direction = 1;
+            go(next);
+        });
+    }
+    function goBack() {
+        // first the sub-pages inside a page, then the search, then the history
+        const item = pageLoader.item;
+        if (item && item.innerBack === true && item.goBack) {
+            item.goBack();
+            return;
+        }
+        if (query !== "") {
             sidebar.searchField.text = "";
-            query = "";
-            area = areaId;
-            arg = argument || "";
-            page = pageId;
-            if (pageId === "") Desktop.refresh();
+            return;
+        }
+        navigate(() => {
+            direction = -1;
+            const cur = here();
+            if (history.length > 0) {
+                const prev = history[history.length - 1];
+                history = history.slice(0, -1);
+                ahead = ahead.concat([cur]);
+                go(prev);
+            } else if (page !== "" && Nav.landing[area] !== page) {
+                ahead = ahead.concat([cur]);
+                go({ area: area, page: Nav.landing[area] || "", arg: "" });
+            }
+        });
+    }
+    function goForward() {
+        if (!canGoForward) return;
+        navigate(() => {
+            direction = 1;
+            const next = ahead[ahead.length - 1];
+            ahead = ahead.slice(0, -1);
+            history = history.concat([here()]);
+            go(next);
         });
     }
     function openCategory(id) {
@@ -81,9 +139,24 @@ QQC2.ApplicationWindow {
         onActivated: sidebar.searchField.forceActiveFocus()
     }
     Shortcut {
-        sequences: [StandardKey.Back]
-        enabled: win.page !== ""
-        onActivated: win.openCategory(win.area)
+        sequences: [StandardKey.Back, "Alt+Left"]
+        enabled: win.canGoBack
+        onActivated: win.goBack()
+    }
+    Shortcut {
+        sequences: [StandardKey.Forward, "Alt+Right"]
+        enabled: win.canGoForward
+        onActivated: win.goForward()
+    }
+    // the side buttons of the mouse; other clicks pass through
+    MouseArea {
+        anchors.fill: parent
+        z: 1000
+        acceptedButtons: Qt.BackButton | Qt.ForwardButton
+        onClicked: mouse => {
+            if (mouse.button === Qt.BackButton) win.goBack();
+            else win.goForward();
+        }
     }
 
     Component.onCompleted: {
@@ -124,10 +197,26 @@ QQC2.ApplicationWindow {
 
             Loader {
                 id: pageLoader
+                objectName: "pageLoader"
                 anchors.fill: parent
                 anchors.rightMargin: parent.radius
                 anchors.bottomMargin: parent.radius
                 clip: true
+
+                // a new page rises in, going back it comes from the left
+                transform: Translate { id: shift }
+                ParallelAnimation {
+                    id: enter
+                    NumberAnimation { target: pageLoader; property: "opacity"; from: 0; to: 1; duration: Style.animDuration; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: shift; property: "x"; to: 0; duration: Style.animDuration; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: shift; property: "y"; to: 0; duration: Style.animDuration; easing.type: Easing.OutCubic }
+                }
+                onLoaded: {
+                    shift.x = win.direction < 0 ? -Kirigami.Units.gridUnit * 1.5 : 0;
+                    shift.y = win.direction < 0 ? 0 : Kirigami.Units.gridUnit;
+                    enter.restart();
+                    win.direction = 1;
+                }
 
                 property string key: win.pageKey
                 onKeyChanged: Qt.callLater(reload)
