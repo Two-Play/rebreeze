@@ -21,6 +21,10 @@ QQC2.ScrollView {
 
     readonly property var info: Catalog.category(categoryId)
     contentWidth: availableWidth
+    // fixed implicit size: the page is sized by the window, this breaks the
+    // implicitWidth ↔ availableWidth loop of ScrollView
+    implicitWidth: Kirigami.Units.gridUnit * 20
+    implicitHeight: Kirigami.Units.gridUnit * 20
 
     ColumnLayout {
         width: Math.min(page.availableWidth - Kirigami.Units.gridUnit * 3, Kirigami.Units.gridUnit * 48)

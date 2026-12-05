@@ -55,13 +55,13 @@ Item {
         target: page.kcm
         function onPagePushed(item) { host.pageStack.push(page.adopt(item)); }
         function onPageRemoved() { host.pageStack.pop(); }
-        function onCurrentIndexChanged(index) { host.pageStack.currentIndex = index; }
+        function onCurrentIndexChanged(index) { host.pageStack.columnView.currentIndex = index; }
     }
     Connections {
         target: host.pageStack
         function onCurrentIndexChanged() {
             if (page.kcm && page.kcm.currentIndex !== host.pageStack.currentIndex) {
-                page.kcm.currentIndex = host.pageStack.currentIndex;
+                ModuleHost.setCurrentIndex(host.pageStack.currentIndex);
             }
         }
     }

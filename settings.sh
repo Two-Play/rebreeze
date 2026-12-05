@@ -27,7 +27,7 @@ build() {
     fi
     toolbox run -c "$TOOLBOX" bash -c "
         cmake -S '$PWD/apps/settings' -B '$BUILD' -G Ninja \
-              -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX='$PREFIX' >/dev/null &&
+              -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX='$PREFIX' >'$BUILD.log' 2>&1 &&
         cmake --build '$BUILD'"
 }
 

@@ -93,3 +93,219 @@ msgstr "Ungespeicherte Änderungen"
 
 msgid "Wallpaper"
 msgstr "Hintergrundbild"
+
+msgid "Mouse & touchpad"
+msgstr "Maus & Touchpad"
+
+msgid "Mouse"
+msgstr "Maus"
+
+msgid "Touchpad"
+msgstr "Touchpad"
+
+msgid "Not connected"
+msgstr "Nicht verbunden"
+
+msgid "No mouse or touchpad found."
+msgstr "Keine Maus und kein Touchpad gefunden."
+
+msgid "Pointer"
+msgstr "Zeiger"
+
+msgid "Pointer speed"
+msgstr "Zeigergeschwindigkeit"
+
+msgid "How far the pointer moves"
+msgstr "Wie weit sich der Zeiger bewegt"
+
+msgid "Enhance pointer precision"
+msgstr "Zeigerpräzision verbessern"
+
+msgid "Fast movements take the pointer further (acceleration)"
+msgstr "Schnelle Bewegungen bringen den Zeiger weiter (Beschleunigung)"
+
+msgid "Primary mouse button"
+msgstr "Primäre Maustaste"
+
+msgid "Set it to right for left-handed use"
+msgstr "Für Linkshänder auf rechts stellen"
+
+msgid "Left"
+msgstr "Links"
+
+msgid "Right"
+msgstr "Rechts"
+
+msgid "Disable while typing"
+msgstr "Beim Tippen deaktivieren"
+
+msgid "Ignores accidental touches with the palm"
+msgstr "Ignoriert versehentliche Berührungen mit dem Handballen"
+
+msgid "Tapping and clicking"
+msgstr "Tippen und Klicken"
+
+msgid "Tap to click"
+msgstr "Tippen zum Klicken"
+
+msgid "A light tap counts as a click"
+msgstr "Leichtes Antippen zählt als Klick"
+
+msgid "Right-click with two fingers"
+msgstr "Rechtsklick mit zwei Fingern"
+
+msgid "Otherwise: press the bottom right corner"
+msgstr "Sonst: unten rechts drücken"
+
+msgid "Scrolling"
+msgstr "Scrollen"
+
+msgid "Scrolling speed"
+msgstr "Scrollgeschwindigkeit"
+
+msgid "Distance per notch of the wheel"
+msgstr "Weg pro Raste des Mausrads"
+
+msgid "Distance per finger movement"
+msgstr "Weg pro Fingerbewegung"
+
+msgid "Scroll with two fingers"
+msgstr "Mit zwei Fingern scrollen"
+
+msgid "Natural scrolling"
+msgstr "Natürliches Scrollen"
+
+msgid "The content follows the fingers, like on a phone"
+msgstr "Der Inhalt folgt den Fingern, wie am Handy"
+
+msgid "All settings"
+msgstr "Alle Einstellungen"
+
+msgid "The complete KDE mouse module"
+msgstr "Das vollständige KDE-Modul für die Maus"
+
+msgid "The complete KDE touchpad module"
+msgstr "Das vollständige KDE-Modul für das Touchpad"
+
+msgid "Apps"
+msgstr "Apps"
+
+msgid "Axis calibration and the complete KDE module"
+msgstr "Achsen-Kalibrierung und das vollständige KDE-Modul"
+
+msgid "Battery"
+msgstr "Akku"
+
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+msgid "Charging"
+msgstr "Wird geladen"
+
+msgid "Connected"
+msgstr "Verbunden"
+
+msgid "Connect one with a cable or pair it over Bluetooth"
+msgstr "Per Kabel anschließen oder über Bluetooth koppeln"
+
+msgid "Create"
+msgstr "Create"
+
+msgid "Game controllers"
+msgstr "Gamecontroller"
+
+msgid "Input"
+msgstr "Eingabe"
+
+msgid "Menu"
+msgstr "Menü"
+
+msgid "Microphone level"
+msgstr "Mikrofonpegel"
+
+msgid "More"
+msgstr "Weitere"
+
+msgid "Mute"
+msgstr "Stummschalten"
+
+msgid "No app is playing sound right now."
+msgstr "Gerade spielt keine App Ton ab."
+
+msgid "No controller connected"
+msgstr "Kein Controller verbunden"
+
+msgid "No microphone found."
+msgstr "Kein Mikrofon gefunden."
+
+msgid "No output device found."
+msgstr "Kein Ausgabegerät gefunden."
+
+msgid "On battery"
+msgstr "Im Akkubetrieb"
+
+msgid "Options"
+msgstr "Options"
+
+msgid "Output"
+msgstr "Ausgabe"
+
+msgid "Pair a wireless controller"
+msgstr "Einen kabellosen Controller koppeln"
+
+msgid "Paused"
+msgstr "Pausiert"
+
+msgid "Press buttons and move the sticks"
+msgstr "Tasten drücken und Sticks bewegen"
+
+msgid "Profiles, channels and the complete KDE sound module"
+msgstr "Profile, Kanäle und das vollständige KDE-Klangmodul"
+
+msgid "Select"
+msgstr "Select"
+
+msgid "Sound"
+msgstr "Klang"
+
+msgid "Sounds for notifications and events"
+msgstr "Töne für Benachrichtigungen und Ereignisse"
+
+msgid "Speak to see the level move"
+msgstr "Sprechen, um den Pegel zu sehen"
+
+msgid "Start"
+msgstr "Start"
+
+msgid "Test"
+msgstr "Test"
+
+msgid "The controller cannot be read (no permission)"
+msgstr "Der Controller kann nicht gelesen werden (keine Berechtigung)"
+
+msgid "Unknown app"
+msgstr "Unbekannte App"
+
+msgid "Unmute"
+msgstr "Ton an"
+
+msgid "USB"
+msgstr "USB"
+
+msgid "View"
+msgstr "Ansicht"
+
+msgid "Volume"
+msgstr "Lautstärke"
+
+msgctxt "battery"
+msgid "%1 %"
+msgstr "%1 %"
+
+msgctxt "battery"
+msgid "%1 % · charging"
+msgstr "%1 % · lädt"
+
+msgctxt "volume percentage"
+msgid "%1 %"
+msgstr "%1 %"

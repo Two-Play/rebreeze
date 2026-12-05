@@ -108,7 +108,11 @@ SDDM themes are installed system-wide, so the script asks for sudo once:
 `apps/settings` is an own settings app in the ReBreeze look (C++/QML):
 navigation and search on the left, pages as calm cards on the right. The
 "Appearance" category has its own page (desktop preview, accent colour,
-transparency); every other KDE settings module is embedded in the same
+transparency), and so do mouse and touchpad (speed, precision, primary
+button, scrolling, tapping; changes apply at once through KWin), sound
+(output and input device, volume with a live level, volume per app) and
+game controllers (battery, live test of buttons, sticks and triggers;
+read only); every other KDE settings module is embedded in the same
 frame, with an Apply/Reset bar that only appears for unsaved changes.
 Widget-based modules open in their own window.
 

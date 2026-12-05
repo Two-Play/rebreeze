@@ -31,6 +31,7 @@ public:
     Q_INVOKABLE void reload();
     Q_INVOKABLE void defaults();
     Q_INVOKABLE QObject *subPage(int index) const;
+    Q_INVOKABLE void setCurrentIndex(int index);
 
     QString error() const;
 

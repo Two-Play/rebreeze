@@ -24,10 +24,22 @@ QQC2.ApplicationWindow {
     property string category: "appearance"
     property string moduleId: ""
     property string query: ""
+    // own page that replaces KDE modules ("" = none)
+    property string ownPage: ""
+    property string ownArg: ""
+    // KDE modules with an own page: module → [page, argument]
+    readonly property var ownPages: ({
+        "kcm_mouse": ["mouse", "mouse"],
+        "kcm_touchpad": ["mouse", "touchpad"],
+        "kcm_pulseaudio": ["sound", ""],
+        "kcm_gamecontroller": ["controller", ""]
+    })
     // navigation that waits for the "unsaved changes" question
     property var pending: null
 
-    readonly property string pageKey: query !== "" ? "search" : (moduleId !== "" ? "module:" + moduleId : "category:" + category)
+    readonly property string pageKey: query !== "" ? "search"
+        : ownPage !== "" ? "own:" + ownPage + ":" + ownArg
+        : moduleId !== "" ? "module:" + moduleId : "category:" + category
 
     function navigate(fn) {
         const item = pageLoader.item;
@@ -43,13 +55,27 @@ QQC2.ApplicationWindow {
             sidebar.searchField.text = "";
             query = "";
             moduleId = "";
+            ownPage = "";
             category = id;
             Desktop.refresh();
         });
     }
-    function openModule(id) {
+    // full: always the KDE module, even if there is an own page
+    function openModule(id, full) {
         const m = Catalog.module(id);
         if (!m.id) return;
+        const own = full ? undefined : ownPages[id];
+        if (own) {
+            navigate(() => {
+                sidebar.searchField.text = "";
+                query = "";
+                moduleId = "";
+                category = m.category;
+                ownArg = own[1];
+                ownPage = own[0];
+            });
+            return;
+        }
         if (!m.qml) {
             ModuleHost.openExternal(id);
             return;
@@ -58,6 +84,7 @@ QQC2.ApplicationWindow {
             sidebar.searchField.text = "";
             query = "";
             category = m.category;
+            ownPage = "";
             moduleId = id;
         });
     }
@@ -68,7 +95,7 @@ QQC2.ApplicationWindow {
     }
     Shortcut {
         sequences: [StandardKey.Back]
-        enabled: win.moduleId !== ""
+        enabled: win.moduleId !== "" || win.ownPage !== ""
         onActivated: win.openCategory(win.category)
     }
 
@@ -124,6 +151,9 @@ QQC2.ApplicationWindow {
                     loadedKey = key;
                     sourceComponent = undefined;
                     if (win.query !== "") sourceComponent = searchPage;
+                    else if (win.ownPage === "mouse") sourceComponent = mousePage;
+                    else if (win.ownPage === "sound") sourceComponent = soundPage;
+                    else if (win.ownPage === "controller") sourceComponent = controllerPage;
                     else if (win.moduleId !== "") sourceComponent = modulePage;
                     else if (win.category === "appearance") sourceComponent = personalizationPage;
                     else sourceComponent = categoryPage;
@@ -150,6 +180,28 @@ QQC2.ApplicationWindow {
         SearchPage {
             query: win.query
             onModuleClicked: id => win.openModule(id)
+        }
+    }
+    Component {
+        id: mousePage
+        MousePage {
+            kind: win.ownArg
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: soundPage
+        SoundPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: controllerPage
+        ControllerPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
         }
     }
     Component {

@@ -6,6 +6,8 @@
 #include "catalog.h"
 #include "desktop.h"
 #include "modulehost.h"
+#include "gamepads.h"
+#include "pointer.h"
 
 #include <KAboutData>
 #include <KLocalizedQmlContext>
@@ -49,9 +51,13 @@ int main(int argc, char **argv)
     Catalog catalog;
     Desktop desktop;
     ModuleHost host(engine);
+    Gamepads gamepads;
+    Pointer pointer;
     qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Catalog", &catalog);
     qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Desktop", &desktop);
     qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "ModuleHost", &host);
+    qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Pointer", &pointer);
+    qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Gamepads", &gamepads);
     qmlRegisterSingletonType(QUrl(u"qrc:/qml/Style.qml"_s), "ReBreeze.Settings", 1, 0, "Style");
 
     engine->rootContext()->setContextProperty(u"startModule"_s, parser.positionalArguments().value(0));

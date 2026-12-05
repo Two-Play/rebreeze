@@ -91,6 +91,13 @@ QObject *ModuleHost::subPage(int index) const
     return m_current ? m_current->subPage(index) : nullptr;
 }
 
+void ModuleHost::setCurrentIndex(int index)
+{
+    if (m_current) {
+        m_current->setCurrentIndex(index);
+    }
+}
+
 QString ModuleHost::error() const
 {
     return m_error;

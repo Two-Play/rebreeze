@@ -27,6 +27,8 @@ qt_add_executable(rebreeze-settings
     src/catalog.cpp src/catalog.h
     src/modulehost.cpp src/modulehost.h
     src/desktop.cpp src/desktop.h
+    src/pointer.cpp src/pointer.h
+    src/gamepads.cpp src/gamepads.h
 )
 
 qt_add_resources(rebreeze-settings "qml"
@@ -35,10 +37,15 @@ qt_add_resources(rebreeze-settings "qml"
         qml/Main.qml
         qml/Sidebar.qml
         qml/CategoryPage.qml
+        qml/ControllerPage.qml
+        qml/DeviceTile.qml
         qml/ModulePage.qml
+        qml/MousePage.qml
+        qml/PageHeader.qml
         qml/PersonalizationPage.qml
         qml/SearchPage.qml
         qml/SettingCard.qml
+        qml/SoundPage.qml
         qml/Style.qml
 )
 
