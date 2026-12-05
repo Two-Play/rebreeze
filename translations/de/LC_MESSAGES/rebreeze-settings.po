@@ -1652,3 +1652,78 @@ msgstr "Es ist kein Fenster-Skript installiert."
 
 msgid "Install, download and configure scripts in the complete KDE module"
 msgstr "Skripte im vollständigen KDE-Modul installieren, herunterladen und einrichten"
+
+msgid "File types"
+msgstr "Dateitypen"
+
+msgid "Which app opens which file"
+msgstr "Welche App welche Datei öffnet"
+
+msgid "Window rules"
+msgstr "Fensterregeln"
+
+msgid "Special settings for certain windows"
+msgstr "Besondere Einstellungen für bestimmte Fenster"
+
+msgid "Search for a file type or an ending like .pdf"
+msgstr "Nach einem Dateityp oder einer Endung wie .pdf suchen"
+
+msgid "Common file types"
+msgstr "Häufige Dateitypen"
+
+msgid "No file type found."
+msgstr "Kein Dateityp gefunden."
+
+msgid "Order of the apps, file endings and embedding in the complete KDE module"
+msgstr "Reihenfolge der Apps, Dateiendungen und Einbettung im vollständigen KDE-Modul"
+
+msgid "Keep above other windows"
+msgstr "Über anderen Fenstern halten"
+
+msgid "Open maximised"
+msgstr "Maximiert öffnen"
+
+msgid "No title bar and frame"
+msgstr "Ohne Titelleiste und Rahmen"
+
+msgid "Not in the taskbar"
+msgstr "Nicht in der Taskleiste"
+
+msgid "App: %1"
+msgstr "App: %1"
+
+msgid "Title: %1"
+msgstr "Titel: %1"
+
+msgid "All windows"
+msgstr "Alle Fenster"
+
+msgid "Add a rule"
+msgstr "Regel hinzufügen"
+
+msgid "For example: always keep an app on top"
+msgstr "Zum Beispiel: eine App immer im Vordergrund halten"
+
+msgid "Rules"
+msgstr "Regeln"
+
+msgid "There are no window rules yet."
+msgstr "Es gibt noch keine Fensterregeln."
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+msgid "Remove rule"
+msgstr "Regel entfernen"
+
+msgid "Every window property, detecting a window and the complete KDE module"
+msgstr "Alle Fenstereigenschaften, Fenster erkennen und das vollständige KDE-Modul"
+
+msgid "App (part of the window class, e.g. firefox)"
+msgstr "App (Teil der Fensterklasse, z. B. firefox)"
+
+msgid "Name of the rule (optional)"
+msgstr "Name der Regel (optional)"
+
+msgid "What should happen"
+msgstr "Was passieren soll"

@@ -118,7 +118,7 @@ volume with a live level, volume per app), notifications, power (power
 mode, screen off, sleep, power button), night light, multitasking
 (snapping, Alt+Tab, virtual desktops), about (hardware, versions, rename
 the PC), Bluetooth, mouse and touchpad, keyboard (layouts, key repeat),
-game controllers (battery, live test), printers (state, default printer, queue, test page), keyboard shortcuts (search by action or keys, change, reset), window scripts, network (Wi-Fi, connections,
+game controllers (battery, live test), printers (state, default printer, queue, test page), keyboard shortcuts (search by action or keys, change, reset), window scripts, file types (search by name or ending, choose the app), window rules (list, add common ones, remove), network (Wi-Fi, connections,
 airplane mode), personalization, background (wallpapers, fit, lock
 screen), themes (colour scheme, icons, pointer and global theme as previews, Plasma style, application style, window frame), fonts
 (font, text size, smoothing), accessibility (zoom, colour filters,

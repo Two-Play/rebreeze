@@ -423,6 +423,40 @@ QQC2.ApplicationWindow {
         },
         () => { if (win.script) check("script back", page.loaded(win.script) === win.scriptWas); },
 
+        // ---- File types ---------------------------------------------------
+        () => {
+            open("FileTypesPage.qml");
+            check("common file types", page.shown.length > 5 && page.shown.some(m => m.name === "application/pdf"));
+            page.query = ".md";
+            check("search by ending", page.shown.some(m => m.name === "text/markdown"), page.shown.map(m => m.name));
+            page.query = "";
+            const apps = Sys.appsFor("text/markdown");
+            win.mdApp = apps.length > 0 ? apps[0].id : "";
+            if (win.mdApp !== "") Sys.setDefaultApp(["text/markdown"], win.mdApp);
+        },
+        () => {
+            if (win.mdApp !== "")
+                check("file type app saved", String(Sys.read("mimeapps.list", "Default Applications", "text/markdown", "")).indexOf(win.mdApp + ".desktop") === 0);
+        },
+
+        // ---- Window rules (kwinrulesrc of the throw-away config) -----------
+        () => {
+            open("WindowRulesPage.qml");
+            win.rulesBefore = page.ids.length;
+            win.ruleId = page.addRule("Test rule", "rebreeze-test-app", [0, 2]);
+        },
+        () => {
+            check("rule added", page.ids.length === win.rulesBefore + 1 && page.ids.indexOf(win.ruleId) >= 0, page.ids);
+            check("rule effects", page.effects(win.ruleId).length === 2, page.effects(win.ruleId));
+            check("KWin keeps the rule", Sys.readFile(Sys.configPath() + "/kwinrulesrc").indexOf("decorationpolicy=none") >= 0);
+            check("rule card", find(page, "Test rule") !== null);
+            check("rule written", Sys.read("kwinrulesrc", win.ruleId, "aboverule", 0) === 2 && Sys.read("kwinrulesrc", win.ruleId, "wmclass", "") === "rebreeze-test-app");
+            page.removeRule(win.ruleId);
+        },
+        () => {
+            check("rule removed", page.ids.length === win.rulesBefore && Sys.groups("kwinrulesrc").indexOf(win.ruleId) < 0, Sys.groups("kwinrulesrc"));
+        },
+
         // ---- Every own page loads -----------------------------------------
         () => {
             for (const f of ["SoundPage.qml", "ControllerPage.qml", "MousePage.qml", "AboutPage.qml", "AccountPage.qml",
@@ -445,4 +479,7 @@ QQC2.ApplicationWindow {
     property var shortcutBefore: []
     property var script: null
     property bool scriptWas: false
+    property string mdApp: ""
+    property int rulesBefore: 0
+    property string ruleId: ""
 }

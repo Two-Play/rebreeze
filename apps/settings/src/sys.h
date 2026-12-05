@@ -28,6 +28,11 @@ public:
     Q_INVOKABLE void write(const QString &file, const QString &group, const QString &key, const QVariant &value);
     // remove a key (back to the default)
     Q_INVOKABLE void reset(const QString &file, const QString &group, const QString &key);
+    Q_INVOKABLE void removeGroup(const QString &file, const QString &group);
+    // several groups at once in one write: {group: {key: value}}; a group
+    // with the value null is removed. For files a program watches and
+    // rewrites (kwinrulesrc), so it never sees half a change.
+    Q_INVOKABLE void writeAll(const QString &file, const QVariantMap &groups);
     Q_INVOKABLE QStringList groups(const QString &file, const QString &group = {}) const;
 
     // bus: "session" or "system"
@@ -77,6 +82,10 @@ public:
     Q_INVOKABLE QVariantList lookAndFeels() const;
     // application (widget) styles Qt can load
     Q_INVOKABLE QStringList widgetStyles() const;
+    // file types matching a text (name, description or pattern), or the
+    // given names: [{name, comment, patterns, icon}]
+    Q_INVOKABLE QVariantList mimeTypes(const QString &query, int limit) const;
+    Q_INVOKABLE QVariantList mimeTypesNamed(const QStringList &names) const;
     // installed KWin scripts: [{id, name, description, icon, byDefault}]
     Q_INVOKABLE QVariantList kwinScripts() const;
     // global shortcuts from kglobalaccel: [{component, componentName,

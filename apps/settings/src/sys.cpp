@@ -20,6 +20,7 @@
 #include <QDirIterator>
 #include <QMetaMethod>
 #include <QFile>
+#include <QMimeDatabase>
 #include <QKeySequence>
 #include <QDBusObjectPath>
 #include <QDBusMetaType>
@@ -160,6 +161,44 @@ void Sys::reset(const QString &file, const QString &group, const QString &key)
     KConfig config(file, KConfig::SimpleConfig);
     KConfigGroup g = groupOf(config, group);
     g.deleteEntry(key, KConfig::Notify);
+    config.sync();
+    ++m_revision;
+    Q_EMIT changed();
+}
+
+static void writeValue(KConfigGroup &g, const QString &key, const QVariant &value)
+{
+    if (value.typeId() == QMetaType::QVariantList || value.typeId() == QMetaType::QStringList) {
+        g.writeEntry(key, value.toStringList(), KConfig::Notify);
+    } else if (value.typeId() == QMetaType::Double && value.toDouble() == qRound(value.toDouble())) {
+        g.writeEntry(key, qRound(value.toDouble()), KConfig::Notify);
+    } else {
+        g.writeEntry(key, value, KConfig::Notify);
+    }
+}
+
+void Sys::writeAll(const QString &file, const QVariantMap &groups)
+{
+    KConfig config(file, KConfig::SimpleConfig);
+    for (auto it = groups.cbegin(); it != groups.cend(); ++it) {
+        KConfigGroup g = groupOf(config, it.key());
+        if (!it.value().isValid() || it.value().isNull()) {
+            g.deleteGroup(KConfig::Notify);
+            continue;
+        }
+        const QVariantMap values = it.value().toMap();
+        for (auto v = values.cbegin(); v != values.cend(); ++v) writeValue(g, v.key(), v.value());
+    }
+    config.sync();
+    ++m_revision;
+    Q_EMIT changed();
+}
+
+void Sys::removeGroup(const QString &file, const QString &group)
+{
+    KConfig config(file, KConfig::SimpleConfig);
+    KConfigGroup g = groupOf(config, group);
+    g.deleteGroup(KConfig::Notify);
     config.sync();
     ++m_revision;
     Q_EMIT changed();
@@ -356,6 +395,41 @@ QVariantList Sys::kwinScripts() const
                                {u"description"_s, local(u"Description"_s)}, {u"icon"_s, plugin.value(u"Icon"_s).toString()},
                                {u"byDefault"_s, plugin.value(u"EnabledByDefault"_s).toBool()}};
         }
+    }
+    return out;
+}
+
+static QVariantMap mimeInfo(const QMimeType &m)
+{
+    return {{u"name"_s, m.name()}, {u"comment"_s, m.comment()}, {u"patterns"_s, m.globPatterns()},
+            {u"icon"_s, m.iconName()}, {u"genericIcon"_s, m.genericIconName()}};
+}
+
+QVariantList Sys::mimeTypes(const QString &query, int limit) const
+{
+    QVariantList out;
+    const QString q = query.trimmed().toLower();
+    if (q.isEmpty()) return out;
+    QList<QMimeType> all = QMimeDatabase().allMimeTypes();
+    std::sort(all.begin(), all.end(), [](const QMimeType &a, const QMimeType &b) { return a.comment().localeAwareCompare(b.comment()) < 0; });
+    for (const QMimeType &m : std::as_const(all)) {
+        if (m.isDefault()) continue;
+        bool hit = m.name().contains(q) || m.comment().toLower().contains(q);
+        for (const QString &p : m.globPatterns()) hit = hit || p.toLower().contains(q);
+        if (!hit) continue;
+        out << mimeInfo(m);
+        if (out.size() >= limit) break;
+    }
+    return out;
+}
+
+QVariantList Sys::mimeTypesNamed(const QStringList &names) const
+{
+    QVariantList out;
+    const QMimeDatabase db;
+    for (const QString &n : names) {
+        const QMimeType m = db.mimeTypeForName(n);
+        if (m.isValid()) out << mimeInfo(m);
     }
     return out;
 }

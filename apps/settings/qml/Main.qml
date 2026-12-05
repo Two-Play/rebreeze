@@ -359,7 +359,23 @@ QQC2.ApplicationWindow {
             onModuleClicked: id => win.openModule(id, true)
         }
     }
+    Component {
+        id: own_filetypes
+        FileTypesPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_windowrules
+        WindowRulesPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
     readonly property var ownPages: ({
+        "@filetypes": own_filetypes,
+        "@windowrules": own_windowrules,
         "@kwinscripts": own_kwinscripts,
         "@shortcuts": own_shortcuts,
         "@printers": own_printers,

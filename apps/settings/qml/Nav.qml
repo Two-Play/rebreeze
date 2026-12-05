@@ -40,6 +40,8 @@ QtObject {
         "@printers": [i18n("Printers"), i18n("Default printer, queue, test page"), "printer", "kcm_printer_manager"],
         "@shortcuts": [i18n("Keyboard shortcuts"), i18n("Search, change and reset shortcuts"), "input-keyboard", "kcm_keys"],
         "@kwinscripts": [i18n("Window scripts"), i18n("Add-ons for window behaviour"), "code-context", "kcm_kwin_scripts"],
+        "@filetypes": [i18n("File types"), i18n("Which app opens which file"), "document-open", "kcm_filetypes"],
+        "@windowrules": [i18n("Window rules"), i18n("Special settings for certain windows"), "window", "kcm_kwinrules"],
         "@filesearch": [i18n("File search"), i18n("Index files and their contents"), "edit-find", "kcm_baloofile"]
     })
 
@@ -63,8 +65,8 @@ QtObject {
             [i18n("Effects"), "kcm_animations", "kcm_kwin_effects"]
         ]},
         { id: "apps", name: i18n("Apps"), icon: "view-app-grid", entries: [
-            ["", "@defaultapps", "@autostart", "kcm_filetypes", "kcm_app-permissions", "kcm_webshortcuts"],
-            [i18n("Windows"), "kcm_kwinrules", "kcm_kwinxwayland", "kcm_qtquicksettings"]
+            ["", "@defaultapps", "@autostart", "@filetypes", "kcm_app-permissions", "kcm_webshortcuts"],
+            [i18n("Windows"), "@windowrules", "kcm_kwinxwayland", "kcm_qtquicksettings"]
         ]},
         { id: "accounts", name: i18n("Accounts"), icon: "user", entries: [
             ["", "@account", "kcm_kaccounts", "kcm_kwallet5"]

@@ -81,7 +81,7 @@ OwnPage {
         iconName: "document-open"
         title: i18n("Default apps by file type")
         subtitle: i18n("Every file type and the apps that open it")
-        onClicked: page.moduleClicked("kcm_filetypes")
+        onClicked: page.moduleClicked("@filetypes")
     }
     SettingCard {
         iconName: "configure"

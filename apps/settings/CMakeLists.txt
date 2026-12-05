@@ -45,6 +45,7 @@ qt_add_resources(rebreeze-settings "qml"
         qml/DefaultAppsPage.qml
         qml/AutostartPage.qml
         qml/FileSearchPage.qml
+        qml/FileTypesPage.qml
         qml/DateTimePage.qml
         qml/DeviceTile.qml
         qml/DisplayPage.qml
@@ -76,6 +77,7 @@ qt_add_resources(rebreeze-settings "qml"
         qml/SystemPage.qml
         qml/ThemesPage.qml
         qml/WallpaperPage.qml
+        qml/WindowRulesPage.qml
 )
 
 target_link_libraries(rebreeze-settings PRIVATE
