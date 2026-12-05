@@ -44,6 +44,12 @@ ButtonGradient=false
 MenuOpacity=72
 ViewDrawFocusIndicator=true
 MenuItemDrawStrongFocus=true
+ToolBarDrawItemSeparator=false
+ViewDrawTreeBranchLines=false
+ScrollBarAddLineButtons=0
+ScrollBarSubLineButtons=0
+ScrollBarSliderThicknessMouseNotOverPercent=50
+ScrollBarTopBottomMargins=2
 """
 
 

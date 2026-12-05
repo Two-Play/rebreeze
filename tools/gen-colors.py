@@ -10,7 +10,7 @@ from pathlib import Path
 WINDOW = "30,31,34"          # #1E1F22
 WINDOW_ALT = "38,39,43"      # #26272B
 VIEW = "22,22,24"            # #161618  lists, input fields
-VIEW_ALT = "27,27,30"        # #1B1B1E  alternating rows
+VIEW_ALT = "25,25,28"        # #19191C  alternating rows (subtle)
 HEADER = "24,25,27"          # #18191B  title bar/toolbar
 HEADER_INACTIVE = "30,31,34"
 BUTTON = "42,43,47"          # #2A2B2F

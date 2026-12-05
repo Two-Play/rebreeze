@@ -1,0 +1,18 @@
+# Dolphin for ReBreeze: calm header (A) + always visible tabs (C).
+# install.sh writes these keys into ~/.config/dolphinrc; everything else
+# stays as the user set it.
+
+[General]
+AlwaysShowTabBar=true
+
+[MainWindow]
+MenuBar=Disabled
+
+[DetailsMode]
+IconSize=32
+PreviewSize=32
+ExpandableFolders=false
+HighlightEntireRow=true
+
+[PlacesPanel]
+IconSize=22

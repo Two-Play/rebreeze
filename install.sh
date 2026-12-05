@@ -148,7 +148,20 @@ fi
 sed -n '/^\[Style\]/,/^\[/p' klassy/rebreeze.klassyrc | grep '=' | while IFS= read -r line; do
     kwriteconfig6 --file klassy/klassyrc --group Style --key "${line%%=*}" "${line#*=}"
 done
-echo "• Klassy application style: 5 px radius, flat buttons, menu blur"
+echo "• Klassy application style: 5 px radius, flat buttons, menu blur, slim scroll bars"
+
+# --- Dolphin: calm header, tabs always visible, compact rows -----------------
+# Only the keys from dolphin/dolphinrc are set; the old file is kept once.
+if [[ -f "$CONF/dolphinrc" && ! -f "$BACKUP/dolphinrc" ]]; then
+    cp -a "$CONF/dolphinrc" "$BACKUP/dolphinrc"
+fi
+group=""
+while IFS= read -r line; do
+    [[ -z "$line" || "$line" == \#* ]] && continue
+    if [[ "$line" =~ ^\[(.*)\]$ ]]; then group="${BASH_REMATCH[1]}"; continue; fi
+    kwriteconfig6 --file dolphinrc --group "$group" --key "${line%%=*}" "${line#*=}"
+done < dolphin/dolphinrc
+echo "• Dolphin: no menu bar, tabs always visible, compact list (restart Dolphin)"
 
 # --- KWin: buttons on the right like Windows, no window borders, blur on -----
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft "M"
