@@ -16,6 +16,8 @@ Item {
     property string image: ""
     property real blur: 0.7
     property real dim: 0.45
+    // 1 = sharp image (lock view), 0 = blurred (sign-in)
+    property real reveal: 0
 
     readonly property bool hasImage: image !== "" && picture.status === Image.Ready
 
@@ -111,11 +113,25 @@ Item {
         saturation: 0.25
         autoPaddingEnabled: false
     }
+    // Sharp image for the lock view, fades into the blurred one
+    Image {
+        id: sharp
+        anchors.fill: parent
+        source: bg.image !== "" ? "file://" + bg.image : ""
+        sourceSize.width: Math.min(3840, bg.width)
+        fillMode: Image.PreserveAspectCrop
+        smooth: true
+        asynchronous: true
+        visible: bg.hasImage && opacity > 0
+        opacity: status === Image.Ready ? bg.reveal : 0
+        // a little zoom while unlocking, like Windows
+        scale: 1 + 0.03 * (1 - bg.reveal)
+    }
     Rectangle {
         anchors.fill: parent
         visible: bg.hasImage
         color: "#0b0c0e"
-        opacity: bg.dim
+        opacity: bg.dim * (1 - bg.reveal) + 0.12 * bg.reveal
     }
 
     // subtle vignette, keeps the edges calm

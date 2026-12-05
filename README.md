@@ -81,12 +81,15 @@ three extras. Not included: showing and muting audio that is playing.
 
 ## Sign-in screen (optional)
 
-SDDM theme `sddm/rebreeze`: large, bold clock, glass card with the user picture and
-a round password field. The background is the current Plasma wallpaper, heavily
-blurred like macOS/Windows (`--no-wallpaper`: dark background with a slowly moving
-color shimmer in the accent color). The card glides in, shakes on a wrong password,
-and fades to black on success. Bottom left: session and keyboard layout; bottom
-right: sleep/restart/shut down.
+SDDM theme `sddm/rebreeze`, built like the Windows 11 lock screen: first a lock
+view with the sharp wallpaper, a large clock and an optional weather widget. A key
+press or click slides the clock away, blurs the background and brings up the
+sign-in (user picture, name, round password field, no card); typed characters go
+straight into the field. Escape or one minute without input returns to the lock
+view. The sign-in shakes on a wrong password and fades to black on success.
+Bottom left: session and keyboard layout; bottom right: sleep/restart/shut down.
+The background is the current Plasma wallpaper (`--no-wallpaper`: dark background
+with a slowly moving color shimmer in the accent color).
 
 SDDM themes are installed system-wide, so the script asks for sudo once:
 
@@ -95,6 +98,7 @@ SDDM themes are installed system-wide, so the script asks for sudo once:
 ./sddm.sh                       # install, accent as the active color scheme
 ./sddm.sh --wallpaper ~/Bilder/berg.jpg   # different image
 ./sddm.sh --no-wallpaper        # without an image
+./sddm.sh --weather Hamburg     # weather on the lock view (Open-Meteo, no account)
 ./sddm.sh --remove              # back to the previous sign-in screen
 ```
 

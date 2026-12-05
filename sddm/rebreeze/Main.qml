@@ -1,11 +1,13 @@
 /*
     ReBreeze – login screen for SDDM (Qt 6).
 
-    Layout: large, calm clock at the top, below it an acrylic card with user picture,
-    name and password field; bottom left session and keyboard layout, bottom
-    right suspend/restart/shut down.
-    Animations: clock and card slide in on start, the card shakes
-    on a wrong password, on success everything fades to black.
+    Like the Windows 11 lock screen: first a lock view with the sharp
+    wallpaper, a large clock and small widgets (weather). A key press or click
+    slides the clock away, blurs the background and brings up the sign-in:
+    user picture, name and password field (no card); bottom left session and
+    keyboard layout, bottom right suspend/restart/shut down. Escape or one
+    minute without input returns to the lock view.
+    The sign-in shakes on a wrong password, on success everything fades to black.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -92,6 +94,38 @@ Rectangle {
         function onInformationMessage(msg) { root.message = msg; }
     }
 
+    // ---- Lock view / sign-in ----------------------------------------------------
+    // Secondary screens always keep the lock view
+    property bool locked: true
+    property real unlock: locked || !isPrimary ? 0 : 1
+    Behavior on unlock { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } }
+    function wake(text) {
+        if (!isPrimary) return;
+        locked = false;
+        password.forceActiveFocus();
+        if (text) password.text += text;
+        idle.restart();
+    }
+    function sleep() {
+        if (busy) return;
+        password.text = "";
+        message = "";
+        locked = true;
+        lockKeys.forceActiveFocus();
+    }
+    Timer { id: idle; interval: 60000; onTriggered: if (password.text === "") root.sleep(); else restart() }
+    Item {
+        id: lockKeys
+        focus: true
+        Keys.onPressed: event => {
+            if (!root.locked) return;
+            const t = event.text;
+            const printable = t.length === 1 && t.charCodeAt(0) > 32 && t.charCodeAt(0) !== 127;
+            root.wake(printable ? t : "");
+            event.accepted = true;
+        }
+    }
+
     // ---- Time ---------------------------------------------------------------
     property date now: new Date()
     Timer { interval: 1000; running: true; repeat: true; onTriggered: root.now = new Date() }
@@ -104,6 +138,7 @@ Rectangle {
         image: root.cfg("background", "")
         blur: Number(root.cfg("blur", 1.0))
         dim: Number(root.cfg("dim", 0.3))
+        reveal: 1 - root.unlock
     }
 
     // ---- Start and end animation ---------------------------------------------
@@ -146,8 +181,9 @@ Rectangle {
         Column {
             id: clock
             anchors.horizontalCenter: parent.horizontalCenter
-            y: parent.height * 0.13 - 24 * (1 - root.intro)
-            opacity: root.intro
+            y: parent.height * 0.14 - 24 * (1 - root.intro) - parent.height * 0.1 * root.unlock
+            opacity: root.intro * (1 - root.unlock)
+            visible: opacity > 0
             spacing: 2 * root.ui
 
             Text {
@@ -155,30 +191,63 @@ Rectangle {
                 text: Qt.formatTime(root.now, root.cfg("clockFormat", "HH:mm"))
                 color: "#f4f4f5"
                 font.family: root.fontFamily
-                font.pixelSize: 120 * root.ui
-                font.weight: Font.Bold
-                font.letterSpacing: -4
+                font.pixelSize: 136 * root.ui
+                font.weight: Font.DemiBold
+                font.letterSpacing: -3
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: Qt.locale().toString(root.now, root.cfg("dateFormat", "dddd, d. MMMM"))
                 color: "#c8c9ce"
                 font.family: root.fontFamily
-                font.pixelSize: 20 * root.ui
+                font.pixelSize: 22 * root.ui
                 font.weight: Font.Medium
                 font.letterSpacing: 0.3
             }
         }
 
-        // ---- Login card (primary screen only) -------------------------
+        // ---- Lock view: widgets and hint ------------------------------------
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: parent.height * 0.8 + parent.height * 0.06 * root.unlock
+            opacity: root.intro * (1 - root.unlock)
+            visible: opacity > 0
+            spacing: 12 * root.ui
+            Weather {
+                location: root.cfg("weatherLocation", "")
+                fontFamily: root.fontFamily
+                ui: root.ui
+            }
+        }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 34 * root.ui
+            visible: root.isPrimary && opacity > 0
+            text: "Press any key or click to sign in"
+            color: "#c8c9ce"
+            font.family: root.fontFamily
+            font.pixelSize: 13 * root.ui
+            font.letterSpacing: 0.5
+            opacity: root.intro * (1 - root.unlock) * hintPulse.value
+            QtObject { id: hintPulse; property real value: 0.75 }
+            SequentialAnimation {
+                running: root.locked
+                loops: Animation.Infinite
+                NumberAnimation { target: hintPulse; property: "value"; to: 0.35; duration: 1600; easing.type: Easing.InOutSine }
+                NumberAnimation { target: hintPulse; property: "value"; to: 0.75; duration: 1600; easing.type: Easing.InOutSine }
+            }
+        }
+
+        // ---- Sign-in (primary screen only) -------------------------
         Item {
             id: card
-            visible: root.isPrimary
+            visible: root.isPrimary && opacity > 0
             width: 380 * root.ui
             height: cardColumn.implicitHeight + 56 * root.ui
             x: (parent.width - width) / 2 + shakeOffset
-            y: parent.height * 0.5 - height * 0.32 + 40 * (1 - root.intro)
-            opacity: Math.max(0, root.intro * 1.3 - 0.3)
+            y: parent.height * 0.5 - height * 0.5 + 70 * root.ui * (1 - root.unlock)
+            opacity: root.unlock
             property real shakeOffset: 0
 
             SequentialAnimation {
@@ -190,40 +259,6 @@ Rectangle {
                 NumberAnimation { target: card; property: "shakeOffset"; to: 0; duration: 60; easing.type: Easing.OutQuad }
             }
 
-            // Acrylic: blurred background behind the card
-            ShaderEffectSource {
-                id: behind
-                sourceItem: background
-                sourceRect: Qt.rect(card.x, card.y, card.width, card.height)
-                visible: false
-                live: true
-            }
-            Rectangle {
-                id: cardMask
-                anchors.fill: parent
-                radius: 24 * root.ui
-                visible: false
-                layer.enabled: true
-            }
-            MultiEffect {
-                anchors.fill: parent
-                source: behind
-                blurEnabled: true
-                blur: 1.0
-                blurMax: 64
-                saturation: 0.35
-                brightness: 0.04
-                maskEnabled: true
-                maskSource: cardMask
-            }
-            Rectangle {
-                anchors.fill: parent
-                radius: cardMask.radius
-                color: Qt.rgba(0.11, 0.115, 0.13, 0.42)
-                border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.12)
-            }
-
             Column {
                 id: cardColumn
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -233,7 +268,7 @@ Rectangle {
                 Avatar {
                     id: avatar
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 104 * root.ui
+                    width: 120 * root.ui
                     height: width
                     source: root.user.icon
                     name: root.user.realName
@@ -289,11 +324,10 @@ Rectangle {
                         font.pixelSize: 15 * root.ui
                         font.letterSpacing: 2
                         clip: true
-                        focus: root.isPrimary
                         enabled: !root.busy
                         onAccepted: root.login()
-                        onTextEdited: { root.message = ""; typePulse.restart(); }
-                        Keys.onEscapePressed: text = ""
+                        onTextEdited: { root.message = ""; typePulse.restart(); idle.restart(); }
+                        Keys.onEscapePressed: { if (text === "") root.sleep(); else text = ""; }
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -400,7 +434,8 @@ Rectangle {
             visible: root.isPrimary && root.users.length > 1
             anchors.horizontalCenter: parent.horizontalCenter
             y: card.y + card.height + 28 * root.ui
-            opacity: root.intro
+            opacity: root.intro * root.unlock
+            enabled: root.unlock > 0.5
             spacing: 14 * root.ui
             Repeater {
                 model: root.users
@@ -442,7 +477,8 @@ Rectangle {
             anchors.bottom: parent.bottom
             anchors.margins: 28 * root.ui
             spacing: 10
-            opacity: root.intro
+            opacity: root.intro * root.unlock
+            enabled: root.unlock > 0.5
             Picker {
                 icon: "session"
                 entries: root.sessions
@@ -473,7 +509,8 @@ Rectangle {
             anchors.bottom: parent.bottom
             anchors.margins: 24 * root.ui
             spacing: 6
-            opacity: root.intro
+            opacity: root.intro * root.unlock
+            enabled: root.unlock > 0.5
             IconButton {
                 icon: "suspend"; label: "Suspend"; fontFamily: root.fontFamily
                 visible: sddm.canSuspend
@@ -502,14 +539,16 @@ Rectangle {
             font.family: root.fontFamily
             font.pixelSize: 12 * root.ui
             font.letterSpacing: 1
-            opacity: root.intro
+            opacity: root.intro * root.unlock
+            enabled: root.unlock > 0.5
         }
     }
 
-    // Click on empty space: focus the password field again
+    // Click: wake from the lock view, otherwise focus the password field again
     MouseArea {
         anchors.fill: parent
-        z: -1
-        onClicked: password.forceActiveFocus()
+        z: root.locked ? 40 : -1
+        onClicked: root.locked ? root.wake("") : password.forceActiveFocus()
+        onWheel: wheel => { if (root.locked) root.wake(""); }
     }
 }

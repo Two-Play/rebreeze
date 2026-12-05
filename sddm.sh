@@ -7,6 +7,7 @@
 #   ./sddm.sh --wallpaper FILE    other background image (default: current Plasma wallpaper,
 #                                 heavily blurred like macOS/Windows)
 #   ./sddm.sh --no-wallpaper      no image: dark background with color shimmer
+#   ./sddm.sh --weather Hamburg   weather widget on the lock view (city; "" = off)
 #   ./sddm.sh --test              only preview in a window, install nothing
 #   ./sddm.sh --remove            remove and re-activate the previous theme
 set -euo pipefail
@@ -19,15 +20,17 @@ SDDM_CONF=/etc/sddm.conf.d/kde_settings.conf
 ACCENT=""
 WALLPAPER=""
 USE_WALLPAPER=1
+WEATHER=unset
 MODE=install
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --accent) ACCENT="${2:?Accent value missing}"; shift 2 ;;
         --wallpaper) WALLPAPER="${2:?Image value missing}"; shift 2 ;;
         --no-wallpaper) USE_WALLPAPER=0; shift ;;
+        --weather) WEATHER="${2?City missing}"; shift 2 ;;
         --test) MODE=test; shift ;;
         --remove) MODE=remove; shift ;;
-        -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
         *) echo "Unknown option: $1" >&2; exit 1 ;;
     esac
 done
@@ -100,7 +103,11 @@ if [[ -n "$WALLPAPER" ]]; then
     BG="$TARGET/background.$EXT"
     [[ $MODE == test ]] && BG="$STAGE/rebreeze/background.$EXT"
 fi
-printf '[General]\naccent=%s\nbackground=%s\n' "$HEX" "$BG" > "$STAGE/rebreeze/theme.conf.user"
+# Weather city: keep the one from the last installation unless given
+if [[ "$WEATHER" == unset ]]; then
+    WEATHER=$(sed -n 's/^weatherLocation=//p' "$TARGET/theme.conf.user" 2>/dev/null | tail -1)
+fi
+printf '[General]\naccent=%s\nbackground=%s\nweatherLocation=%s\n' "$HEX" "$BG" "$WEATHER" > "$STAGE/rebreeze/theme.conf.user"
 
 if [[ $MODE == test ]]; then
     echo "Preview in a window (close with Alt+F4) – signing in has no effect in test mode."
