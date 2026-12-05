@@ -15,8 +15,8 @@ import ReBreeze.Settings
 CategoryPage {
     id: page
 
-    categoryId: "appearance"
-    skip: ["kcm_wallpaper", "kcm_colors", "kcm_icons", "kcm_cursortheme", "kcm_soundtheme", "kcm_fonts"]
+    areaId: "appearance"
+    skip: ["@wallpaper", "@themes", "@fonts", "kcm_soundtheme"]
 
     function moduleName(id, fallback) {
         return Catalog.module(id).name || fallback;
@@ -98,7 +98,7 @@ CategoryPage {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: page.moduleClicked("kcm_wallpaper")
+                    onClicked: page.moduleClicked("@wallpaper")
                 }
             }
 
@@ -165,32 +165,21 @@ CategoryPage {
         // ---- Quick settings ----------------------------------------------
         SettingCard {
             iconName: "viewimage"
-            title: page.moduleName("kcm_wallpaper", i18n("Wallpaper"))
-            subtitle: i18n("Image, slideshow or colour")
-            onClicked: page.moduleClicked("kcm_wallpaper")
-        }
-        SettingCard {
-            iconName: "fill-color"
-            title: page.moduleName("kcm_colors", i18n("Colours"))
-            subtitle: i18n("All colour schemes, also from other themes")
-            onClicked: page.moduleClicked("kcm_colors")
+            title: i18n("Background")
+            subtitle: i18n("Desktop picture, fit, lock screen")
+            onClicked: page.moduleClicked("@wallpaper")
         }
         SettingCard {
             iconName: "games-config-theme"
-            title: page.moduleName("kcm_icons", i18n("Icons"))
-            subtitle: Desktop.iconTheme
-            onClicked: page.moduleClicked("kcm_icons")
-        }
-        SettingCard {
-            iconName: "input-mouse"
-            title: page.moduleName("kcm_cursortheme", i18n("Cursors"))
-            subtitle: Desktop.cursorTheme
-            onClicked: page.moduleClicked("kcm_cursortheme")
+            title: i18n("Themes")
+            subtitle: i18n("Colours, icons, pointer")
+            onClicked: page.moduleClicked("@themes")
         }
         SettingCard {
             iconName: "font"
-            title: page.moduleName("kcm_fonts", i18n("Fonts"))
-            onClicked: page.moduleClicked("kcm_fonts")
+            title: i18n("Fonts")
+            subtitle: i18n("Font, text size, smoothing")
+            onClicked: page.moduleClicked("@fonts")
         }
         SettingCard {
             iconName: "audio-volume-high"

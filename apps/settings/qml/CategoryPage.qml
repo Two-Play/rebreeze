@@ -1,5 +1,6 @@
 /*
-    All KDE modules of one category as cards, grouped by subcategory.
+    One area of the navigation: its entries (own pages and KDE modules)
+    as cards, grouped into sections. An optional header goes on top.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -12,14 +13,13 @@ import ReBreeze.Settings
 QQC2.ScrollView {
     id: page
 
-    property string categoryId
-    // modules that are already shown elsewhere on the page (own pages)
+    property string areaId
+    // entries already shown in the header
     property var skip: []
-    property bool showTitle: true
     property Component header: null
     signal moduleClicked(string id)
 
-    readonly property var info: Catalog.category(categoryId)
+    readonly property var info: Nav.area(areaId)
     contentWidth: availableWidth
     // fixed implicit size: the page is sized by the window, this breaks the
     // implicitWidth ↔ availableWidth loop of ScrollView
@@ -33,8 +33,7 @@ QQC2.ScrollView {
 
         Item { implicitHeight: Kirigami.Units.gridUnit * 1.2 }
         Kirigami.Heading {
-            visible: page.showTitle
-            text: page.info.name || ""
+            text: page.info.name
             level: 1
             font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.9
             font.weight: Font.DemiBold
@@ -50,12 +49,13 @@ QQC2.ScrollView {
         }
 
         Repeater {
-            model: Catalog.sections(page.categoryId)
+            model: Nav.sections(page.areaId)
             delegate: ColumnLayout {
                 id: section
                 required property var modelData
-                readonly property var modules: modelData.modules.filter(m => page.skip.indexOf(m.id) === -1)
-                visible: modules.length > 0
+                required property int index
+                readonly property var entries: modelData.entries.filter(e => page.skip.indexOf(e.id) === -1)
+                visible: entries.length > 0
                 spacing: 4
                 Layout.fillWidth: true
 
@@ -64,16 +64,15 @@ QQC2.ScrollView {
                     visible: text !== ""
                     font.weight: Font.DemiBold
                     color: Style.text
-                    Layout.topMargin: Kirigami.Units.gridUnit
+                    Layout.topMargin: section.index === 0 && !page.header ? 0 : Kirigami.Units.gridUnit
                     Layout.bottomMargin: Kirigami.Units.smallSpacing
                 }
                 Repeater {
-                    model: section.modules
+                    model: section.entries
                     delegate: SettingCard {
                         required property var modelData
                         iconName: modelData.icon
-                        maskIcon: false
-                        title: modelData.name
+                        title: modelData.title
                         subtitle: modelData.description
                         onClicked: page.moduleClicked(modelData.id)
                     }

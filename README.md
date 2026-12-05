@@ -105,16 +105,31 @@ SDDM themes are installed system-wide, so the script asks for sudo once:
 
 ## Settings app (optional, in progress)
 
-`apps/settings` is an own settings app in the ReBreeze look (C++/QML):
-navigation and search on the left, pages as calm cards on the right. The
-"Appearance" category has its own page (desktop preview, accent colour,
-transparency), and so do mouse and touchpad (speed, precision, primary
-button, scrolling, tapping; changes apply at once through KWin), sound
-(output and input device, volume with a live level, volume per app) and
-game controllers (battery, live test of buttons, sticks and triggers;
-read only); every other KDE settings module is embedded in the same
-frame, with an Apply/Reset bar that only appears for unsaved changes.
-Widget-based modules open in their own window.
+`apps/settings` is an own settings app in the ReBreeze look (C++/QML),
+structured like the Windows 11 settings: System, Bluetooth & devices,
+Network & internet, Personalization, Apps, Accounts, Time & language,
+Desktop & windows, Accessibility, Privacy & security and Update on the
+left, search on top, pages as calm cards on the right.
+
+The important settings have own pages that apply changes at once:
+display (resolution, refresh rate, scale, orientation, HDR, adaptive
+sync; risky changes are undone after 15 s unless kept), sound (devices,
+volume with a live level, volume per app), notifications, power (power
+mode, screen off, sleep, power button), night light, multitasking
+(snapping, Alt+Tab, virtual desktops), about (hardware, versions, rename
+the PC), Bluetooth, mouse and touchpad, keyboard (layouts, key repeat),
+game controllers (battery, live test), printers (state, default printer, queue, test page), network (Wi-Fi, connections,
+airplane mode), personalization, background (wallpapers, fit, lock
+screen), themes (colour scheme, icons, pointer and global theme as previews, Plasma style, application style, window frame), fonts
+(font, text size, smoothing), accessibility (zoom, colour filters,
+sticky/slow/bounce keys, pointer size), lock screen, your account, date & time, default
+apps, autostart and file search. They use the same configuration and
+services as the KDE modules.
+
+Every other KDE settings module is embedded in the same frame, with an
+Apply/Reset bar that only appears for unsaved changes, and each own page
+links to the complete KDE module. Widget-based modules open in their own
+window.
 
 It is built in a toolbox with the same Fedora release (the commands are at
 the top of `settings.sh`) and installed per user:
@@ -124,6 +139,18 @@ the top of `settings.sh`) and installed per user:
 ./settings.sh run         # build and start from the build folder
 ./settings.sh uninstall
 ```
+
+`apps/settings/tests/run.sh` drives the own pages (switches, lists,
+buttons) and checks that each change arrives where KDE keeps it. It runs
+in a throw-away session – a nested KWin with a virtual screen, its own
+D-Bus and a copy of the configuration – so the real desktop is not
+touched. Power mode, network, Bluetooth, time zone and device name talk to
+the real system services: for them it only checks that the pages show
+what the system reports, without changing anything. Setting the
+wallpaper needs a running Plasma shell and is not driven there.
+`REBREEZE_TEST_QML=apps/settings/tests/system.qml apps/settings/tests/run.sh`
+switches the power mode and Bluetooth for real and puts both back right
+away (automatic time is left out: it asks for the administrator password).
 
 ## Uninstalling
 

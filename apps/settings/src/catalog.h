@@ -27,6 +27,8 @@ public:
     Q_INVOKABLE QVariantMap category(const QString &id) const;
     // Full-text search over name, description and keywords
     Q_INVOKABLE QVariantList search(const QString &text) const;
+    // ids of all modules
+    Q_INVOKABLE QStringList allModules() const;
 
 private:
     struct Category {

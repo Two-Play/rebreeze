@@ -17,7 +17,7 @@ Item {
 
     property string moduleId
     readonly property var info: Catalog.module(moduleId)
-    readonly property var category: Catalog.category(info.category || "")
+    readonly property var area: Nav.area(Nav.areaOf(moduleId))
     property QtObject kcm: null
     readonly property bool dirty: kcm !== null && kcm.needsSave
     signal categoryClicked(string id)
@@ -81,14 +81,14 @@ Item {
 
             QQC2.Label {
                 id: crumb
-                text: (page.category.name || "") + "  ›"
+                text: page.area.name + "  ›"
                 color: crumbArea.containsMouse ? Style.accent : Style.subText
                 MouseArea {
                     id: crumbArea
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: page.categoryClicked(page.info.category)
+                    onClicked: page.categoryClicked(page.area.id)
                 }
             }
             RowLayout {

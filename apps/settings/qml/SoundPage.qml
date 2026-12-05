@@ -145,7 +145,7 @@ QQC2.ScrollView {
         spacing: 4
 
         PageHeader {
-            category: Catalog.module("kcm_pulseaudio").category || "hardware"
+            category: "system"
             title: i18n("Sound")
             onCategoryClicked: id => page.categoryClicked(id)
         }

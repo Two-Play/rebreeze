@@ -8,6 +8,7 @@
 #include "modulehost.h"
 #include "gamepads.h"
 #include "pointer.h"
+#include "sys.h"
 
 #include <KAboutData>
 #include <KLocalizedQmlContext>
@@ -53,15 +54,20 @@ int main(int argc, char **argv)
     ModuleHost host(engine);
     Gamepads gamepads;
     Pointer pointer;
+    Sys sys;
     qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Catalog", &catalog);
     qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Desktop", &desktop);
     qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "ModuleHost", &host);
     qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Pointer", &pointer);
     qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Gamepads", &gamepads);
+    qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Sys", &sys);
     qmlRegisterSingletonType(QUrl(u"qrc:/qml/Style.qml"_s), "ReBreeze.Settings", 1, 0, "Style");
+    qmlRegisterSingletonType(QUrl(u"qrc:/qml/Nav.qml"_s), "ReBreeze.Settings", 1, 0, "Nav");
 
     engine->rootContext()->setContextProperty(u"startModule"_s, parser.positionalArguments().value(0));
-    engine->load(QUrl(u"qrc:/qml/Main.qml"_s));
+    // development: a QML file that drives the pages instead of the window
+    const QString test = qEnvironmentVariable("REBREEZE_SETTINGS_TEST");
+    engine->load(test.isEmpty() ? QUrl(u"qrc:/qml/Main.qml"_s) : QUrl::fromLocalFile(test));
     if (engine->rootObjects().isEmpty()) {
         return 1;
     }

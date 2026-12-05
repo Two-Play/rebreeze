@@ -226,3 +226,12 @@ QVariantList Catalog::search(const QString &text) const
     }
     return byName + byOther;
 }
+
+QStringList Catalog::allModules() const
+{
+    QStringList out;
+    for (const Module &m : m_modules) {
+        out << m.id;
+    }
+    return out;
+}

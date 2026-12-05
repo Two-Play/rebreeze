@@ -167,7 +167,7 @@ QQC2.ScrollView {
         spacing: 4
 
         PageHeader {
-            category: Catalog.module("kcm_gamecontroller").category || "input-devices"
+            category: "devices"
             title: i18n("Game controllers")
             onCategoryClicked: id => page.categoryClicked(id)
         }

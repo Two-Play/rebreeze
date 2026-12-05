@@ -14,6 +14,7 @@ ColumnLayout {
 
     property string category
     property string title
+    property bool crumb: true
     signal categoryClicked(string id)
 
     spacing: 2
@@ -22,7 +23,8 @@ ColumnLayout {
 
     Item { implicitHeight: Kirigami.Units.gridUnit * 1.2 - parent.spacing }
     QQC2.Label {
-        text: (Catalog.category(header.category).name || "") + "  ›"
+        visible: header.crumb
+        text: Nav.area(header.category).name + "  ›"
         color: crumbArea.containsMouse ? Style.accent : Style.subText
         MouseArea {
             id: crumbArea

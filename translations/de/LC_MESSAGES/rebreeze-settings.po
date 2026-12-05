@@ -309,3 +309,1291 @@ msgstr "%1 % · lädt"
 msgctxt "volume percentage"
 msgid "%1 %"
 msgstr "%1 %"
+
+msgid "About"
+msgstr "Info"
+
+msgid "Processor"
+msgstr "Prozessor"
+
+msgid "Memory"
+msgstr "Arbeitsspeicher"
+
+msgid "Graphics"
+msgstr "Grafik"
+
+msgid "Manufacturer"
+msgstr "Hersteller"
+
+msgid "Operating system"
+msgstr "Betriebssystem"
+
+msgid "KDE Plasma"
+msgstr "KDE Plasma"
+
+msgid "KDE Frameworks"
+msgstr "KDE Frameworks"
+
+msgid "Qt"
+msgstr "Qt"
+
+msgid "Kernel"
+msgstr "Kernel"
+
+msgid "Graphics platform"
+msgstr "Grafikplattform"
+
+msgid "Rename this PC"
+msgstr "Diesen PC umbenennen"
+
+msgid "Device specifications"
+msgstr "Gerätespezifikationen"
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Copied"
+msgstr "Kopiert"
+
+msgid "Software"
+msgstr "Software"
+
+msgid "Detailed system information"
+msgstr "Ausführliche Systeminformationen"
+
+msgid "Info Center: devices, memory, graphics, network"
+msgstr "Infozentrum: Geräte, Speicher, Grafik, Netzwerk"
+
+msgid "Letters, digits and hyphens work everywhere. A password may be asked for."
+msgstr "Buchstaben, Ziffern und Bindestriche funktionieren überall. Eventuell wird ein Passwort abgefragt."
+
+msgid "Your account"
+msgstr "Dein Konto"
+
+msgid "Administrator"
+msgstr "Administrator"
+
+msgid "Standard user"
+msgstr "Standardbenutzer"
+
+msgid "Account settings"
+msgstr "Kontoeinstellungen"
+
+msgid "Name, picture and password"
+msgstr "Name, Bild und Passwort"
+
+msgid "Also other users of this PC"
+msgstr "Auch weitere Benutzer dieses PCs"
+
+msgid "Lock screen"
+msgstr "Sperrbildschirm"
+
+msgid "When the screen locks"
+msgstr "Wann der Bildschirm gesperrt wird"
+
+msgid "Audio"
+msgstr "Audio"
+
+msgid "Keyboard"
+msgstr "Tastatur"
+
+msgid "Game controller"
+msgstr "Gamecontroller"
+
+msgid "Phone"
+msgstr "Telefon"
+
+msgid "Computer"
+msgstr "Computer"
+
+msgid "No Bluetooth adapter found"
+msgstr "Kein Bluetooth-Adapter gefunden"
+
+msgid "Discoverable as “%1”"
+msgstr "Sichtbar als „%1“"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "Add device"
+msgstr "Gerät hinzufügen"
+
+msgid "Headphones, mice, keyboards, controllers and more"
+msgstr "Kopfhörer, Mäuse, Tastaturen, Controller und mehr"
+
+msgid "Devices"
+msgstr "Geräte"
+
+msgid "No device is paired yet."
+msgstr "Noch kein Gerät gekoppelt."
+
+msgid "Disconnecting…"
+msgstr "Wird getrennt …"
+
+msgid "Connecting…"
+msgstr "Wird verbunden …"
+
+msgid "Disconnect"
+msgstr "Trennen"
+
+msgid "Connect"
+msgstr "Verbinden"
+
+msgid "Remove device"
+msgstr "Gerät entfernen"
+
+msgid "Device details, file transfer and the complete KDE module"
+msgstr "Gerätedetails, Dateiübertragung und das vollständige KDE-Modul"
+
+msgid "Remove device?"
+msgstr "Gerät entfernen?"
+
+msgid "“%1” has to be paired again to use it."
+msgstr "„%1“ muss danach neu gekoppelt werden."
+
+msgid "Date & time"
+msgstr "Datum & Uhrzeit"
+
+msgid "Time"
+msgstr "Uhrzeit"
+
+msgid "Set the time automatically"
+msgstr "Uhrzeit automatisch einstellen"
+
+msgid "Synchronised with a time server"
+msgstr "Mit einem Zeitserver abgeglichen"
+
+msgid "Waiting for the time server"
+msgstr "Warte auf den Zeitserver"
+
+msgid "Time zone"
+msgstr "Zeitzone"
+
+msgid "Formats"
+msgstr "Formate"
+
+msgid "Language and formats"
+msgstr "Sprache und Formate"
+
+msgid "Language, date and number formats, 24-hour clock"
+msgstr "Sprache, Datums- und Zahlenformate, 24-Stunden-Format"
+
+msgid "Set date and time by hand and the complete KDE module"
+msgstr "Datum und Uhrzeit von Hand einstellen und das vollständige KDE-Modul"
+
+msgid "Display"
+msgstr "Bildschirm"
+
+msgid "Landscape"
+msgstr "Querformat"
+
+msgid "Portrait"
+msgstr "Hochformat"
+
+msgid "Portrait (flipped)"
+msgstr "Hochformat (gedreht)"
+
+msgid "Landscape (flipped)"
+msgstr "Querformat (gedreht)"
+
+msgid "Keep these display settings? Reverting in %1 second."
+msgid_plural "Keep these display settings? Reverting in %1 seconds."
+msgstr[0] "Diese Bildschirmeinstellungen beibehalten? Zurücksetzen in %1 Sekunde."
+msgstr[1] "Diese Bildschirmeinstellungen beibehalten? Zurücksetzen in %1 Sekunden."
+
+msgid "Keep changes"
+msgstr "Beibehalten"
+
+msgid "Revert"
+msgstr "Zurücksetzen"
+
+msgid "No screen information available."
+msgstr "Keine Bildschirminformationen verfügbar."
+
+msgid "Main"
+msgstr "Hauptbildschirm"
+
+msgctxt "connector · resolution"
+msgid "%1 · %2 × %3"
+msgstr "%1 · %2 × %3"
+
+msgctxt "connector · off"
+msgid "%1 · off"
+msgstr "%1 · aus"
+
+msgid "Use this screen"
+msgstr "Diesen Bildschirm verwenden"
+
+msgid "Turned off, it shows nothing"
+msgstr "Ausgeschaltet zeigt er nichts an"
+
+msgid "Main screen"
+msgstr "Hauptbildschirm"
+
+msgid "Panels and new windows prefer it"
+msgstr "Leisten und neue Fenster erscheinen bevorzugt hier"
+
+msgid "This is the main screen"
+msgstr "Ist der Hauptbildschirm"
+
+msgid "Make main screen"
+msgstr "Zum Hauptbildschirm machen"
+
+msgid "Scale and layout"
+msgstr "Skalierung und Layout"
+
+msgid "Scale"
+msgstr "Skalierung"
+
+msgid "Size of text, apps and other items"
+msgstr "Größe von Text, Apps und anderen Elementen"
+
+msgctxt "scale percent"
+msgid "%1 %"
+msgstr "%1 %"
+
+msgid "(recommended)"
+msgstr "(empfohlen)"
+
+msgid "Display resolution"
+msgstr "Bildschirmauflösung"
+
+msgid "Adjust the resolution to fit the screen"
+msgstr "Auflösung an den Bildschirm anpassen"
+
+msgid "Refresh rate"
+msgstr "Bildwiederholrate"
+
+msgid "A higher rate makes movement smoother"
+msgstr "Eine höhere Rate macht Bewegungen flüssiger"
+
+msgctxt "refresh rate"
+msgid "%1 Hz"
+msgstr "%1 Hz"
+
+msgid "Display orientation"
+msgstr "Bildschirmausrichtung"
+
+msgid "Colour and motion"
+msgstr "Farbe und Bewegung"
+
+msgid "Use HDR"
+msgstr "HDR verwenden"
+
+msgid "Brighter, more vivid pictures in HDR videos and games"
+msgstr "Hellere, lebendigere Bilder in HDR-Videos und -Spielen"
+
+msgid "Adaptive sync"
+msgstr "Adaptive Synchronisierung"
+
+msgid "Prevents tearing in games (VRR, FreeSync, G-Sync)"
+msgstr "Verhindert Bildreißen in Spielen (VRR, FreeSync, G-Sync)"
+
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "Always"
+msgstr "Immer"
+
+msgid "Never"
+msgstr "Nie"
+
+msgid "Night light"
+msgstr "Nachtlicht"
+
+msgid "Warmer colours in the evening"
+msgstr "Wärmere Farben am Abend"
+
+msgid "Arrangement, overscan, colour profiles and the complete KDE module"
+msgstr "Anordnung, Overscan, Farbprofile und das vollständige KDE-Modul"
+
+msgid "Layouts"
+msgstr "Layouts"
+
+msgid "In use"
+msgstr "Aktiv"
+
+msgid "Use"
+msgstr "Verwenden"
+
+msgid "Remove layout"
+msgstr "Layout entfernen"
+
+msgid "Add a layout"
+msgstr "Layout hinzufügen"
+
+msgid "Add"
+msgstr "Hinzufügen"
+
+msgid "Switch between layouts with Meta+Alt+K or from the taskbar."
+msgstr "Zwischen Layouts wechselst du mit Meta+Alt+K oder über die Taskleiste."
+
+msgid "Typing"
+msgstr "Eingabe"
+
+msgid "Repeat a held key"
+msgstr "Gedrückte Taste wiederholen"
+
+msgid "Delay before repeating"
+msgstr "Verzögerung bis zur Wiederholung"
+
+msgid "%1 ms"
+msgstr "%1 ms"
+
+msgid "Repeat rate"
+msgstr "Wiederholrate"
+
+msgid "%1 per second"
+msgstr "%1 pro Sekunde"
+
+msgid "Try it here"
+msgstr "Hier ausprobieren"
+
+msgid "Num Lock at login"
+msgstr "Num-Taste bei der Anmeldung"
+
+msgid "On"
+msgstr "Ein"
+
+msgid "Leave unchanged"
+msgstr "Unverändert lassen"
+
+msgid "Keyboard shortcuts"
+msgstr "Tastenkombinationen"
+
+msgid "Shortcuts of the system and the apps"
+msgstr "Kurzbefehle des Systems und der Apps"
+
+msgid "Keyboard model, variants, special keys and the complete KDE module"
+msgstr "Tastaturmodell, Varianten, Sondertasten und das vollständige KDE-Modul"
+
+msgid "Change picture"
+msgstr "Bild ändern"
+
+msgid "Lock automatically"
+msgstr "Automatisch sperren"
+
+msgid "When the PC has not been used for a while"
+msgstr "Wenn der PC eine Weile nicht benutzt wurde"
+
+msgid "Lock after"
+msgstr "Sperren nach"
+
+msgid "%1 minute"
+msgid_plural "%1 minutes"
+msgstr[0] "%1 Minute"
+msgstr[1] "%1 Minuten"
+
+msgid "Lock after waking from sleep"
+msgstr "Nach dem Aufwachen sperren"
+
+msgid "Ask for the password"
+msgstr "Passwort verlangen"
+
+msgid "Moving the mouse right after locking unlocks without a password"
+msgstr "Wer direkt nach dem Sperren die Maus bewegt, entsperrt ohne Passwort"
+
+msgid "Immediately"
+msgstr "Sofort"
+
+msgid "After %1 second"
+msgid_plural "After %1 seconds"
+msgstr[0] "Nach %1 Sekunde"
+msgstr[1] "Nach %1 Sekunden"
+
+msgid "After %1 minute"
+msgid_plural "After %1 minutes"
+msgstr[0] "Nach %1 Minute"
+msgstr[1] "Nach %1 Minuten"
+
+msgid "Power"
+msgstr "Energie"
+
+msgid "When the screen turns off and the PC sleeps"
+msgstr "Wann der Bildschirm ausgeht und der PC schläft"
+
+msgid "Picture, media controls and the complete KDE module"
+msgstr "Bild, Mediensteuerung und das vollständige KDE-Modul"
+
+msgid "Multitasking"
+msgstr "Multitasking"
+
+msgid "Windows"
+msgstr "Fenster"
+
+msgid "Snap windows"
+msgstr "Fenster andocken"
+
+msgid "Drag a window to the left or right edge to fill half the screen"
+msgstr "Fenster an den linken oder rechten Rand ziehen, um eine Bildschirmhälfte zu füllen"
+
+msgid "Maximize by dragging to the top"
+msgstr "Durch Ziehen nach oben maximieren"
+
+msgid "Drag a window to the top edge to fill the screen"
+msgstr "Fenster an den oberen Rand ziehen, um den Bildschirm zu füllen"
+
+msgid "Task switcher (Alt+Tab)"
+msgstr "Fensterwechsel (Alt+Tab)"
+
+msgid "How open windows are shown"
+msgstr "Wie offene Fenster angezeigt werden"
+
+msgid "Breeze (list with previews)"
+msgstr "Breeze (Liste mit Vorschau)"
+
+msgid "Thumbnail grid"
+msgstr "Vorschaugitter"
+
+msgid "Large icons"
+msgstr "Große Symbole"
+
+msgid "Compact list"
+msgstr "Kompakte Liste"
+
+msgid "Sidebar"
+msgstr "Seitenleiste"
+
+msgid "Cover switch"
+msgstr "Cover-Wechsel"
+
+msgid "Flip switch"
+msgstr "Blättern"
+
+msgid "Alt+Tab shows windows of all desktops"
+msgstr "Alt+Tab zeigt Fenster aller Arbeitsflächen"
+
+msgid "Desktops"
+msgstr "Arbeitsflächen"
+
+msgid "Current desktop"
+msgstr "Aktuelle Arbeitsfläche"
+
+msgid "Rename"
+msgstr "Umbenennen"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "Add a desktop"
+msgstr "Arbeitsfläche hinzufügen"
+
+msgid "Desktop %1"
+msgstr "Arbeitsfläche %1"
+
+msgid "Rows"
+msgstr "Zeilen"
+
+msgid "Wrap around when switching"
+msgstr "Beim Wechseln umlaufen"
+
+msgid "From the last desktop go on to the first"
+msgstr "Von der letzten Arbeitsfläche geht es zur ersten weiter"
+
+msgid "Screen edges"
+msgstr "Bildschirmränder"
+
+msgid "Actions when the pointer reaches a corner"
+msgstr "Aktionen, wenn der Zeiger eine Ecke erreicht"
+
+msgid "Window behaviour"
+msgstr "Fensterverhalten"
+
+msgid "Focus, title bar actions, moving windows"
+msgstr "Fokus, Titelleisten-Aktionen, Fenster verschieben"
+
+msgid "The complete KDE modules for desktops and the task switcher"
+msgstr "Die vollständigen KDE-Module für Arbeitsflächen und Fensterwechsel"
+
+msgid "Rename desktop"
+msgstr "Arbeitsfläche umbenennen"
+
+msgid "Resolution, scale, refresh rate, HDR"
+msgstr "Auflösung, Skalierung, Bildwiederholrate, HDR"
+
+msgid "Volume, output, input, apps"
+msgstr "Lautstärke, Ausgabe, Eingabe, Apps"
+
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+msgid "Do not disturb, pop-ups, apps"
+msgstr "Nicht stören, Pop-ups, Apps"
+
+msgid "Screen off, sleep, power mode"
+msgstr "Bildschirm aus, Energiesparen, Energiemodus"
+
+msgid "Virtual desktops, snapping, task switcher"
+msgstr "Arbeitsflächen, Andocken, Fensterwechsel"
+
+msgid "Device name, hardware, versions"
+msgstr "Gerätename, Hardware, Versionen"
+
+msgid "Pair and connect devices"
+msgstr "Geräte koppeln und verbinden"
+
+msgid "Pointer speed, buttons, scrolling"
+msgstr "Zeigergeschwindigkeit, Tasten, Scrollen"
+
+msgid "Layouts, key repeat, Num Lock"
+msgstr "Layouts, Tastenwiederholung, Num-Taste"
+
+msgid "Battery and live test"
+msgstr "Akku und Live-Test"
+
+msgid "Network"
+msgstr "Netzwerk"
+
+msgid "Wi-Fi, Ethernet, VPN"
+msgstr "WLAN, Ethernet, VPN"
+
+msgid "Name, picture, password"
+msgstr "Name, Bild, Passwort"
+
+msgid "Time zone, automatic time"
+msgstr "Zeitzone, automatische Uhrzeit"
+
+msgid "System"
+msgstr "System"
+
+msgid "Bluetooth & devices"
+msgstr "Bluetooth & Geräte"
+
+msgid "More devices"
+msgstr "Weitere Geräte"
+
+msgid "Drives and media"
+msgstr "Laufwerke und Medien"
+
+msgid "Network & internet"
+msgstr "Netzwerk & Internet"
+
+msgid "Personalization"
+msgstr "Personalisierung"
+
+msgid "Look"
+msgstr "Aussehen"
+
+msgid "Symbols and text"
+msgstr "Symbole und Text"
+
+msgid "Start and lock"
+msgstr "Start und Sperre"
+
+msgid "Effects"
+msgstr "Effekte"
+
+msgid "Accounts"
+msgstr "Konten"
+
+msgid "Time & language"
+msgstr "Zeit & Sprache"
+
+msgid "Desktop & windows"
+msgstr "Arbeitsfläche & Fenster"
+
+msgid "Accessibility"
+msgstr "Barrierefreiheit"
+
+msgid "Privacy & security"
+msgstr "Datenschutz & Sicherheit"
+
+msgid "Update"
+msgstr "Aktualisierung"
+
+msgid "Other modules"
+msgstr "Weitere Module"
+
+msgid "Saved"
+msgstr "Gespeichert"
+
+msgid "Secured"
+msgstr "Gesichert"
+
+msgid "Open"
+msgstr "Offen"
+
+msgctxt "signal strength"
+msgid "%1 %"
+msgstr "%1 %"
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "Forget"
+msgstr "Vergessen"
+
+msgid "Wi-Fi"
+msgstr "WLAN"
+
+msgid "Turned off by a hardware switch"
+msgstr "Durch einen Hardwareschalter ausgeschaltet"
+
+msgid "Airplane mode"
+msgstr "Flugmodus"
+
+msgid "Turns off all wireless connections"
+msgstr "Schaltet alle Funkverbindungen aus"
+
+msgid "Not connected to a network."
+msgstr "Mit keinem Netzwerk verbunden."
+
+msgid "Available"
+msgstr "Verfügbar"
+
+msgid "Proxy"
+msgstr "Proxy"
+
+msgid "For networks that need a proxy server"
+msgstr "Für Netzwerke, die einen Proxyserver brauchen"
+
+msgid "IP addresses, DNS, VPN, hotspot and the complete KDE module"
+msgstr "IP-Adressen, DNS, VPN, Hotspot und das vollständige KDE-Modul"
+
+msgid "On now · %1 K"
+msgstr "Jetzt an · %1 K"
+
+msgid "On · waits for the schedule"
+msgstr "An · wartet auf den Zeitplan"
+
+msgid "Strength"
+msgstr "Stärke"
+
+msgid "Colour temperature at night"
+msgstr "Farbtemperatur in der Nacht"
+
+msgid "%1 K · the lower, the warmer"
+msgstr "%1 K · je niedriger, desto wärmer"
+
+msgid "Warm"
+msgstr "Warm"
+
+msgid "Cool"
+msgstr "Kühl"
+
+msgid "Schedule"
+msgstr "Zeitplan"
+
+msgid "When"
+msgstr "Wann"
+
+msgid "Sunset to sunrise"
+msgstr "Sonnenuntergang bis Sonnenaufgang"
+
+msgid "Set hours"
+msgstr "Feste Uhrzeiten"
+
+msgid "Turn on"
+msgstr "Einschalten"
+
+msgid "Turn off"
+msgstr "Ausschalten"
+
+msgid "The times follow your location (if location services are allowed), otherwise a fixed sunset and sunrise."
+msgstr "Die Zeiten folgen deinem Standort (wenn Standortdienste erlaubt sind), sonst festen Zeiten für Sonnenuntergang und -aufgang."
+
+msgid "Day temperature, transition, location and the complete KDE module"
+msgstr "Tagestemperatur, Übergang, Standort und das vollständige KDE-Modul"
+
+msgid "Show pop-ups from apps and the system"
+msgstr "Pop-ups von Apps und vom System anzeigen"
+
+msgid "Do not disturb"
+msgstr "Nicht stören"
+
+msgid "On: only urgent notifications show"
+msgstr "An: Nur dringende Benachrichtigungen erscheinen"
+
+msgid "Turn it on automatically for full-screen apps"
+msgstr "Bei Apps im Vollbild automatisch einschalten"
+
+msgid "For example games and videos"
+msgstr "Zum Beispiel Spiele und Videos"
+
+msgid "Turn it on automatically while sharing the screen"
+msgstr "Beim Teilen des Bildschirms automatisch einschalten"
+
+msgid "Mirrored screens and screen sharing"
+msgstr "Gespiegelte Bildschirme und Bildschirmfreigabe"
+
+msgid "Show urgent notifications anyway"
+msgstr "Dringende Benachrichtigungen trotzdem anzeigen"
+
+msgid "Pop-ups"
+msgstr "Pop-ups"
+
+msgid "Position"
+msgstr "Position"
+
+msgid "Near the clock"
+msgstr "Neben der Uhr"
+
+msgid "Top left"
+msgstr "Oben links"
+
+msgid "Top centre"
+msgstr "Oben Mitte"
+
+msgid "Top right"
+msgstr "Oben rechts"
+
+msgid "Bottom left"
+msgstr "Unten links"
+
+msgid "Bottom centre"
+msgstr "Unten Mitte"
+
+msgid "Bottom right"
+msgstr "Unten rechts"
+
+msgid "Hide pop-ups after"
+msgstr "Pop-ups ausblenden nach"
+
+msgid "%1 second"
+msgid_plural "%1 seconds"
+msgstr[0] "%1 Sekunde"
+msgstr[1] "%1 Sekunden"
+
+msgid "Show less important notifications"
+msgstr "Weniger wichtige Benachrichtigungen anzeigen"
+
+msgid "For example a finished download"
+msgstr "Zum Beispiel ein abgeschlossener Download"
+
+msgid "Show progress of file transfers"
+msgstr "Fortschritt von Dateiübertragungen anzeigen"
+
+msgid "Show badges on the taskbar"
+msgstr "Zähler in der Taskleiste anzeigen"
+
+msgid "Number of unread messages on app icons"
+msgstr "Anzahl ungelesener Nachrichten auf App-Symbolen"
+
+msgid "Notifications from apps"
+msgstr "Benachrichtigungen von Apps"
+
+msgid "Pop-ups on"
+msgstr "Pop-ups an"
+
+msgid "Only in the history"
+msgstr "Nur im Verlauf"
+
+msgid "Sounds and events per app and the complete KDE module"
+msgstr "Töne und Ereignisse je App und das vollständige KDE-Modul"
+
+msgid "%1 hour"
+msgid_plural "%1 hours"
+msgstr[0] "%1 Stunde"
+msgstr[1] "%1 Stunden"
+
+msgid "Power mode"
+msgstr "Energiemodus"
+
+msgid "Power saver"
+msgstr "Energiesparen"
+
+msgid "Quieter and cooler"
+msgstr "Leiser und kühler"
+
+msgid "Balanced"
+msgstr "Ausbalanciert"
+
+msgid "For everyday use"
+msgstr "Für den Alltag"
+
+msgid "Performance"
+msgstr "Leistung"
+
+msgid "Full speed, more noise"
+msgstr "Volle Leistung, mehr Lüfter"
+
+msgid "Screen and sleep"
+msgstr "Bildschirm und Energiesparen"
+
+msgid "Plugged in"
+msgstr "Am Netz"
+
+msgid "Low battery"
+msgstr "Akku fast leer"
+
+msgid "Dim the screen after"
+msgstr "Bildschirm abdunkeln nach"
+
+msgid "Turn off the screen after"
+msgstr "Bildschirm ausschalten nach"
+
+msgid "Put the PC to sleep after"
+msgstr "PC in den Energiesparmodus nach"
+
+msgid "Power button"
+msgstr "Ein-/Aus-Taste"
+
+msgid "When I press the power button"
+msgstr "Beim Drücken der Ein-/Aus-Taste"
+
+msgid "Do nothing"
+msgstr "Nichts tun"
+
+msgid "Sleep"
+msgstr "Energiesparmodus"
+
+msgid "Hibernate"
+msgstr "Ruhezustand"
+
+msgid "Shut down"
+msgstr "Herunterfahren"
+
+msgid "Show the logout screen"
+msgstr "Abmeldebildschirm anzeigen"
+
+msgid "Lock the screen"
+msgstr "Bildschirm sperren"
+
+msgid "Turn off the screen"
+msgstr "Bildschirm ausschalten"
+
+msgid "Brightness, lid, battery thresholds and the complete KDE module"
+msgstr "Helligkeit, Deckel, Ladegrenzen und das vollständige KDE-Modul"
+
+msgid "Autostart"
+msgstr "Autostart"
+
+msgid "Apps that start when you log in. Fewer apps make the start faster."
+msgstr "Apps, die bei der Anmeldung starten. Weniger Apps machen den Start schneller."
+
+msgid "No app starts automatically."
+msgstr "Keine App startet automatisch."
+
+msgid "Starts at login"
+msgstr "Startet bei der Anmeldung"
+
+msgid "Add apps and scripts, system services and the complete KDE module"
+msgstr "Apps und Skripte hinzufügen, Systemdienste und das vollständige KDE-Modul"
+
+msgid "Default apps"
+msgstr "Standard-Apps"
+
+msgid "Web browser"
+msgstr "Webbrowser"
+
+msgid "Email"
+msgstr "E-Mail"
+
+msgid "File manager"
+msgstr "Dateiverwaltung"
+
+msgid "Pictures"
+msgstr "Bilder"
+
+msgid "Music"
+msgstr "Musik"
+
+msgid "Videos"
+msgstr "Videos"
+
+msgid "PDF documents"
+msgstr "PDF-Dokumente"
+
+msgid "Text files"
+msgstr "Textdateien"
+
+msgid "No app installed"
+msgstr "Keine App installiert"
+
+msgid "Choose an app"
+msgstr "App auswählen"
+
+msgid "Terminal"
+msgstr "Terminal"
+
+msgid "Default apps by file type"
+msgstr "Standard-Apps nach Dateityp"
+
+msgid "Every file type and the apps that open it"
+msgstr "Alle Dateitypen und die Apps, die sie öffnen"
+
+msgid "Maps, dialler and the complete KDE module"
+msgstr "Karten, Telefon und das vollständige KDE-Modul"
+
+msgid "File search"
+msgstr "Dateisuche"
+
+msgid "Index files"
+msgstr "Dateien indizieren"
+
+msgid "Finds files by name from the start menu and in Dolphin"
+msgstr "Findet Dateien nach Namen im Startmenü und in Dolphin"
+
+msgid "Search file contents too"
+msgstr "Auch Dateiinhalte durchsuchen"
+
+msgid "Needs more disk space and time"
+msgstr "Braucht mehr Speicherplatz und Zeit"
+
+msgid "Folders to leave out, hidden files and the complete KDE module"
+msgstr "Ausgenommene Ordner, versteckte Dateien und das vollständige KDE-Modul"
+
+msgid "Themes"
+msgstr "Designs"
+
+msgid "Colours, icons, pointer"
+msgstr "Farben, Symbole, Mauszeiger"
+
+msgid "Browser, mail, files, media, terminal"
+msgstr "Browser, E-Mail, Dateien, Medien, Terminal"
+
+msgid "Apps that start at login"
+msgstr "Apps, die bei der Anmeldung starten"
+
+msgid "Index files and their contents"
+msgstr "Dateien und ihre Inhalte indizieren"
+
+msgid "Edit colour schemes"
+msgstr "Farbschemata bearbeiten"
+
+msgid "Change single colours, import and download schemes"
+msgstr "Einzelne Farben ändern, Schemata importieren und herunterladen"
+
+msgid "More icon settings"
+msgstr "Weitere Symboleinstellungen"
+
+msgid "Icon sizes, install and download themes"
+msgstr "Symbolgrößen, Designs installieren und herunterladen"
+
+msgid "More pointer settings"
+msgstr "Weitere Zeigereinstellungen"
+
+msgid "Pointer size, launch feedback, download themes"
+msgstr "Zeigergröße, Startrückmeldung, Designs herunterladen"
+
+msgid "Vision"
+msgstr "Sehen"
+
+msgid "Text size"
+msgstr "Textgröße"
+
+msgid "Make text bigger everywhere"
+msgstr "Text überall vergrößern"
+
+msgid "Pointer size"
+msgstr "Zeigergröße"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Large"
+msgstr "Groß"
+
+msgid "Larger"
+msgstr "Größer"
+
+msgid "Huge"
+msgstr "Riesig"
+
+msgid "Shake to find the pointer"
+msgstr "Zeiger durch Schütteln finden"
+
+msgid "The pointer grows for a moment when you shake the mouse"
+msgstr "Der Zeiger wird kurz größer, wenn Sie die Maus schütteln"
+
+msgid "Zoom"
+msgstr "Bildschirmlupe"
+
+msgid "Meta + = and Meta + − enlarge the screen around the pointer"
+msgstr "Meta + = und Meta + − vergrößern den Bildschirm um den Zeiger"
+
+msgid "Invert colours"
+msgstr "Farben umkehren"
+
+msgid "Meta + Ctrl + I inverts the screen, Meta + Ctrl + U one window"
+msgstr "Meta + Strg + I kehrt den Bildschirm um, Meta + Strg + U ein Fenster"
+
+msgid "Colour filters"
+msgstr "Farbfilter"
+
+msgid "Tell colours apart more easily"
+msgstr "Farben leichter unterscheiden"
+
+msgid "Filter"
+msgstr "Filter"
+
+msgid "Red-weak (protanopia)"
+msgstr "Rotschwäche (Protanopie)"
+
+msgid "Green-weak (deuteranopia)"
+msgstr "Grünschwäche (Deuteranopie)"
+
+msgid "Blue-yellow (tritanopia)"
+msgstr "Blau-Gelb-Schwäche (Tritanopie)"
+
+msgid "Animations"
+msgstr "Animationen"
+
+msgid "Windows and menus move smoothly"
+msgstr "Fenster und Menüs bewegen sich weich"
+
+msgid "Hearing"
+msgstr "Hören"
+
+msgid "Flash the screen for alerts"
+msgstr "Bildschirm bei Hinweisen aufblitzen lassen"
+
+msgid "A visible signal instead of only the system bell"
+msgstr "Ein sichtbares Signal statt nur des Systemtons"
+
+msgid "Keyboard and mouse"
+msgstr "Tastatur und Maus"
+
+msgid "Sticky keys"
+msgstr "Einrastfunktion"
+
+msgid "Press shortcuts one key after the other"
+msgstr "Tastenkürzel Taste für Taste drücken"
+
+msgid "Slow keys"
+msgstr "Anschlagverzögerung"
+
+msgid "A key counts only when it is held for a moment"
+msgstr "Eine Taste zählt erst, wenn sie kurz gehalten wird"
+
+msgid "Bounce keys"
+msgstr "Prellfunktion"
+
+msgid "Ignore a key pressed again right away"
+msgstr "Sofort wiederholte Tastendrücke ignorieren"
+
+msgid "Mouse keys"
+msgstr "Maustasten"
+
+msgid "Move the pointer with the number pad"
+msgstr "Den Zeiger mit dem Ziffernblock bewegen"
+
+msgid "On-screen keyboard"
+msgstr "Bildschirmtastatur"
+
+msgid "Type with the mouse or by touch"
+msgstr "Mit der Maus oder per Berührung tippen"
+
+msgid "Timings, sounds, activation gestures and the complete KDE module"
+msgstr "Zeiten, Töne, Aktivierungsgesten und das vollständige KDE-Modul"
+
+msgid "The quick brown fox jumps over the lazy dog"
+msgstr "Zwölf Boxkämpfer jagen Viktor quer über den großen Sylter Deich"
+
+msgid "Sphinx of black quartz, judge my vow. 0123456789"
+msgstr "Falsches Üben von Xylophonmusik quält jeden größeren Zwerg. 0123456789"
+
+msgid "Font"
+msgstr "Schriftart"
+
+msgid "Used for windows, menus and the panel"
+msgstr "Für Fenster, Menüs und die Kontrollleiste"
+
+msgid "Fixed-width font"
+msgstr "Schrift mit fester Breite"
+
+msgid "Used for terminals and code"
+msgstr "Für Terminals und Code"
+
+msgid "%1 pt · all fonts grow or shrink together"
+msgstr "%1 pt · alle Schriften wachsen oder schrumpfen gemeinsam"
+
+msgid "Rendering"
+msgstr "Darstellung"
+
+msgid "Smooth edges of letters"
+msgstr "Kanten der Buchstaben glätten"
+
+msgid "Anti-aliasing"
+msgstr "Kantenglättung"
+
+msgid "Sub-pixel rendering"
+msgstr "Subpixel-Darstellung"
+
+msgid "Sharper letters on most flat screens"
+msgstr "Schärfere Buchstaben auf den meisten Flachbildschirmen"
+
+msgid "Vertical RGB"
+msgstr "Vertikal RGB"
+
+msgid "Vertical BGR"
+msgstr "Vertikal BGR"
+
+msgid "Hinting"
+msgstr "Hinting"
+
+msgid "Aligns letters to the pixel grid"
+msgstr "Richtet Buchstaben am Pixelraster aus"
+
+msgid "None"
+msgstr "Keins"
+
+msgid "Slight"
+msgstr "Leicht"
+
+msgid "Medium"
+msgstr "Mittel"
+
+msgid "Full"
+msgstr "Voll"
+
+msgid "Install fonts"
+msgstr "Schriftarten installieren"
+
+msgid "Add, remove and preview fonts"
+msgstr "Schriftarten hinzufügen, entfernen und ansehen"
+
+msgid "Single fonts for menus, toolbars and titles, font DPI and the complete KDE module"
+msgstr "Einzelne Schriften für Menüs, Werkzeugleisten und Titel, Schrift-DPI und das vollständige KDE-Modul"
+
+msgid "Background"
+msgstr "Hintergrund"
+
+msgid "Desktop picture, fit, lock screen"
+msgstr "Hintergrundbild, Anpassung, Sperrbildschirm"
+
+msgid "Font, text size, smoothing"
+msgstr "Schriftart, Textgröße, Glättung"
+
+msgid "Zoom, colour filters, keyboard aids"
+msgstr "Lupe, Farbfilter, Tastaturhilfen"
+
+msgid "Choose a picture"
+msgstr "Bild auswählen"
+
+msgid "Any picture on this PC"
+msgstr "Ein beliebiges Bild auf diesem PC"
+
+msgid "Browse…"
+msgstr "Durchsuchen …"
+
+msgid "Pictures (*.jpg *.jpeg *.png *.webp *.avif *.svg)"
+msgstr "Bilder (*.jpg *.jpeg *.png *.webp *.avif *.svg)"
+
+msgid "Choose a fit"
+msgstr "Anpassung auswählen"
+
+msgid "How the picture fills the screen"
+msgstr "Wie das Bild den Bildschirm füllt"
+
+msgid "Fill"
+msgstr "Füllen"
+
+msgid "Fit"
+msgstr "Einpassen"
+
+msgid "Stretch"
+msgstr "Strecken"
+
+msgid "Tile"
+msgstr "Kacheln"
+
+msgid "Centre"
+msgstr "Zentrieren"
+
+msgid "Show it on the lock screen too"
+msgstr "Auch auf dem Sperrbildschirm zeigen"
+
+msgid "The picture behind the clock when the screen is locked"
+msgstr "Das Bild hinter der Uhr, wenn der Bildschirm gesperrt ist"
+
+msgid "Slide show, colour, picture of the day and the complete KDE module"
+msgstr "Diashow, Farbe, Bild des Tages und das vollständige KDE-Modul"
+
+msgid "Panel and pop-ups"
+msgstr "Kontrollleiste und Pop-ups"
+
+msgid "Plasma style"
+msgstr "Plasma-Stil"
+
+msgid "Look of the panel, the start menu and pop-ups"
+msgstr "Aussehen der Kontrollleiste, des Startmenüs und der Pop-ups"
+
+msgid "Global theme"
+msgstr "Globales Design"
+
+msgid "A global theme changes colours, icons, pointer, window style and the start screen in one go. Panels and widgets stay as they are."
+msgstr "Ein globales Design ändert Farben, Symbole, Zeiger, Fensterstil und Startbildschirm auf einmal. Kontrollleisten und Widgets bleiben, wie sie sind."
+
+msgid "Use “%1”?"
+msgstr "„%1“ verwenden?"
+
+msgid "Colours, icons, pointer and window style are replaced by the ones of this theme. Panels and widgets stay."
+msgstr "Farben, Symbole, Zeiger und Fensterstil werden durch die dieses Designs ersetzt. Kontrollleisten und Widgets bleiben."
+
+msgid "Colours, icons, pointer, global theme"
+msgstr "Farben, Symbole, Zeiger, globales Design"
+
+msgid "More global theme settings"
+msgstr "Weitere Einstellungen zum globalen Design"
+
+msgid "Also replace the panel layout, download themes"
+msgstr "Auch das Leistenlayout ersetzen, Designs herunterladen"
+
+msgid "Application style"
+msgstr "Anwendungsstil"
+
+msgid "Buttons, lists and menus inside the apps"
+msgstr "Knöpfe, Listen und Menüs in den Apps"
+
+msgid "Window frame"
+msgstr "Fensterrahmen"
+
+msgid "Title bar and the buttons to close, maximise and minimise"
+msgstr "Titelleiste und die Knöpfe zum Schließen, Maximieren und Minimieren"
+
+msgid "More application style settings"
+msgstr "Weitere Einstellungen zum Anwendungsstil"
+
+msgid "Toolbar icons, GTK apps and the options of the style"
+msgstr "Werkzeugleistensymbole, GTK-Apps und die Optionen des Stils"
+
+msgid "More window frame settings"
+msgstr "Weitere Einstellungen zum Fensterrahmen"
+
+msgid "Button order, frame size and the options of the frame"
+msgstr "Knopfreihenfolge, Rahmengröße und die Optionen des Rahmens"
+
+msgid "Printers"
+msgstr "Drucker"
+
+msgid "Default printer, queue, test page"
+msgstr "Standarddrucker, Warteschlange, Testseite"
+
+msgid "Printing"
+msgstr "Druckt"
+
+msgid "Ready"
+msgstr "Bereit"
+
+msgid "1 document waiting"
+msgid_plural "%1 documents waiting"
+msgstr[0] "1 Dokument wartet"
+msgstr[1] "%1 Dokumente warten"
+
+msgid "Default"
+msgstr "Standard"
+
+msgid "Add a printer or scanner"
+msgstr "Drucker oder Scanner hinzufügen"
+
+msgid "Network printers usually show up by themselves"
+msgstr "Netzwerkdrucker erscheinen meist von selbst"
+
+msgid "No printer is set up."
+msgstr "Es ist kein Drucker eingerichtet."
+
+msgid "Make default"
+msgstr "Als Standard"
+
+msgid "Open print queue"
+msgstr "Druckwarteschlange öffnen"
+
+msgid "Print a test page"
+msgstr "Testseite drucken"
+
+msgid "Printer settings"
+msgstr "Druckereinstellungen"
+
+msgid "Remove printers, share them, print server and the complete KDE module"
+msgstr "Drucker entfernen und freigeben, Druckserver und das vollständige KDE-Modul"

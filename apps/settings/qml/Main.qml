@@ -18,28 +18,19 @@ QQC2.ApplicationWindow {
     minimumWidth: Kirigami.Units.gridUnit * 40
     minimumHeight: Kirigami.Units.gridUnit * 25
     visible: true
-    title: moduleId !== "" ? (Catalog.module(moduleId).name + " – " + i18n("Settings")) : i18n("Settings")
+    title: page !== "" && Nav.entry(page) ? (Nav.entry(page).title + " – " + i18n("Settings")) : i18n("Settings")
     color: Style.window
 
-    property string category: "appearance"
-    property string moduleId: ""
+    property string area: "system"
+    // "" = the area's overview, "@name" = own page, otherwise a KDE module
+    property string page: ""
+    property string arg: ""
     property string query: ""
-    // own page that replaces KDE modules ("" = none)
-    property string ownPage: ""
-    property string ownArg: ""
-    // KDE modules with an own page: module → [page, argument]
-    readonly property var ownPages: ({
-        "kcm_mouse": ["mouse", "mouse"],
-        "kcm_touchpad": ["mouse", "touchpad"],
-        "kcm_pulseaudio": ["sound", ""],
-        "kcm_gamecontroller": ["controller", ""]
-    })
+    readonly property string moduleId: page !== "" && !Nav.isOwn(page) ? page : ""
     // navigation that waits for the "unsaved changes" question
     property var pending: null
 
-    readonly property string pageKey: query !== "" ? "search"
-        : ownPage !== "" ? "own:" + ownPage + ":" + ownArg
-        : moduleId !== "" ? "module:" + moduleId : "category:" + category
+    readonly property string pageKey: query !== "" ? "search" : area + "|" + page + "|" + arg
 
     function navigate(fn) {
         const item = pageLoader.item;
@@ -50,43 +41,39 @@ QQC2.ApplicationWindow {
         }
         fn();
     }
-    function openCategory(id) {
+    function show(areaId, pageId, argument) {
         navigate(() => {
             sidebar.searchField.text = "";
             query = "";
-            moduleId = "";
-            ownPage = "";
-            category = id;
-            Desktop.refresh();
+            area = areaId;
+            arg = argument || "";
+            page = pageId;
+            if (pageId === "") Desktop.refresh();
         });
     }
-    // full: always the KDE module, even if there is an own page
+    function openCategory(id) {
+        show(id, Nav.landing[id] || "", "");
+    }
+    // an own page ("@sound") or a KDE module; full: always the KDE module,
+    // even if an own page replaces it
     function openModule(id, full) {
+        if (Nav.isOwn(id)) {
+            if (!Nav.own[id]) return;
+            show(Nav.areaOf(id), id, id === "@mouse" ? "mouse" : "");
+            return;
+        }
         const m = Catalog.module(id);
         if (!m.id) return;
-        const own = full ? undefined : ownPages[id];
+        const own = full ? undefined : Nav.replaced[id];
         if (own) {
-            navigate(() => {
-                sidebar.searchField.text = "";
-                query = "";
-                moduleId = "";
-                category = m.category;
-                ownArg = own[1];
-                ownPage = own[0];
-            });
+            show(Nav.areaOf(own), own, id === "kcm_touchpad" ? "touchpad" : id === "kcm_mouse" ? "mouse" : "");
             return;
         }
         if (!m.qml) {
             ModuleHost.openExternal(id);
             return;
         }
-        navigate(() => {
-            sidebar.searchField.text = "";
-            query = "";
-            category = m.category;
-            ownPage = "";
-            moduleId = id;
-        });
+        show(Nav.areaOf(id), id, "");
     }
 
     Shortcut {
@@ -95,15 +82,16 @@ QQC2.ApplicationWindow {
     }
     Shortcut {
         sequences: [StandardKey.Back]
-        enabled: win.moduleId !== "" || win.ownPage !== ""
-        onActivated: win.openCategory(win.category)
+        enabled: win.page !== ""
+        onActivated: win.openCategory(win.area)
     }
 
     Component.onCompleted: {
-        // a module (kcm_mouse) or a category (network) can be given at start
+        // a module (kcm_mouse), an own page (@sound) or an area (network)
+        // can be given at start
         if (startModule === "") return;
-        if (Catalog.module(startModule).id) openModule(startModule);
-        else if (Catalog.category(startModule).id) openCategory(startModule);
+        if (Nav.isOwn(startModule) || Catalog.module(startModule).id) openModule(startModule);
+        else if (Nav.areas.some(a => a.id === startModule)) openCategory(startModule);
     }
 
     RowLayout {
@@ -112,7 +100,7 @@ QQC2.ApplicationWindow {
 
         Sidebar {
             id: sidebar
-            current: win.query === "" ? win.category : ""
+            current: win.query === "" ? win.area : ""
             Layout.preferredWidth: Kirigami.Units.gridUnit * 15
             Layout.maximumWidth: Kirigami.Units.gridUnit * 15
             Layout.fillWidth: false
@@ -151,11 +139,10 @@ QQC2.ApplicationWindow {
                     loadedKey = key;
                     sourceComponent = undefined;
                     if (win.query !== "") sourceComponent = searchPage;
-                    else if (win.ownPage === "mouse") sourceComponent = mousePage;
-                    else if (win.ownPage === "sound") sourceComponent = soundPage;
-                    else if (win.ownPage === "controller") sourceComponent = controllerPage;
-                    else if (win.moduleId !== "") sourceComponent = modulePage;
-                    else if (win.category === "appearance") sourceComponent = personalizationPage;
+                    else if (Nav.isOwn(win.page)) sourceComponent = ownPages[win.page] || null;
+                    else if (win.page !== "") sourceComponent = modulePage;
+                    else if (win.area === "appearance") sourceComponent = personalizationPage;
+                    else if (win.area === "system") sourceComponent = systemPage;
                     else sourceComponent = categoryPage;
                 }
             }
@@ -165,7 +152,13 @@ QQC2.ApplicationWindow {
     Component {
         id: categoryPage
         CategoryPage {
-            categoryId: win.category
+            areaId: win.area
+            onModuleClicked: id => win.openModule(id)
+        }
+    }
+    Component {
+        id: systemPage
+        SystemPage {
             onModuleClicked: id => win.openModule(id)
         }
     }
@@ -183,34 +176,200 @@ QQC2.ApplicationWindow {
         }
     }
     Component {
-        id: mousePage
-        MousePage {
-            kind: win.ownArg
-            onCategoryClicked: id => win.openCategory(id)
-            onModuleClicked: id => win.openModule(id, true)
-        }
-    }
-    Component {
-        id: soundPage
-        SoundPage {
-            onCategoryClicked: id => win.openCategory(id)
-            onModuleClicked: id => win.openModule(id, true)
-        }
-    }
-    Component {
-        id: controllerPage
-        ControllerPage {
-            onCategoryClicked: id => win.openCategory(id)
-            onModuleClicked: id => win.openModule(id, true)
-        }
-    }
-    Component {
         id: modulePage
         ModulePage {
             moduleId: win.moduleId
             onCategoryClicked: id => win.openCategory(id)
         }
     }
+    // own pages; their "All settings" links open the full KDE module
+    Component {
+        id: own_mouse
+        MousePage {
+            kind: win.arg
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_sound
+        SoundPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_controller
+        ControllerPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_display
+        DisplayPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_notifications
+        NotificationsPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_power
+        PowerPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_nightlight
+        NightLightPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_multitasking
+        MultitaskingPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_about
+        AboutPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_bluetooth
+        BluetoothPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_keyboard
+        KeyboardPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_network
+        NetworkPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_lockscreen
+        LockScreenPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_account
+        AccountPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_datetime
+        DateTimePage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_defaultapps
+        DefaultAppsPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_autostart
+        AutostartPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_filesearch
+        FileSearchPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_themes
+        ThemesPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_wallpaper
+        WallpaperPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_fonts
+        FontsPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_accessibility
+        AccessibilityPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    Component {
+        id: own_printers
+        PrintersPage {
+            onCategoryClicked: id => win.openCategory(id)
+            onModuleClicked: id => win.openModule(id, true)
+        }
+    }
+    readonly property var ownPages: ({
+        "@printers": own_printers,
+        "@wallpaper": own_wallpaper,
+        "@fonts": own_fonts,
+        "@accessibility": own_accessibility,
+        "@themes": own_themes,
+        "@defaultapps": own_defaultapps,
+        "@autostart": own_autostart,
+        "@filesearch": own_filesearch,
+        "@mouse": own_mouse,
+        "@sound": own_sound,
+        "@controller": own_controller,
+        "@display": own_display,
+        "@notifications": own_notifications,
+        "@power": own_power,
+        "@nightlight": own_nightlight,
+        "@multitasking": own_multitasking,
+        "@about": own_about,
+        "@bluetooth": own_bluetooth,
+        "@keyboard": own_keyboard,
+        "@network": own_network,
+        "@lockscreen": own_lockscreen,
+        "@account": own_account,
+        "@datetime": own_datetime
+    })
 
     // ---- Leaving a page with unsaved changes ----------------------------
     QQC2.Dialog {
@@ -231,7 +390,7 @@ QQC2.ApplicationWindow {
             }
             QQC2.Button {
                 text: i18n("Discard")
-                icon.name: "edit-delete-remove"
+                icon.name: "edit-delete"
                 QQC2.DialogButtonBox.buttonRole: QQC2.DialogButtonBox.DestructiveRole
                 onClicked: unsaved.finish(false)
             }

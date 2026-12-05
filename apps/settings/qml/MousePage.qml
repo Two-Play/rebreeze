@@ -42,7 +42,7 @@ QQC2.ScrollView {
         spacing: 4
 
         PageHeader {
-            category: "input-devices"
+            category: "devices"
             title: i18n("Mouse & touchpad")
             onCategoryClicked: id => page.categoryClicked(id)
         }

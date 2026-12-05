@@ -14,7 +14,29 @@ QQC2.ScrollView {
 
     property string query
     signal moduleClicked(string id)
-    readonly property var results: Catalog.search(query)
+    // own pages first (by title or description), then the KDE modules;
+    // a module that has an own page shows as that page
+    readonly property var results: {
+        const words = query.toLowerCase().split(/\s+/).filter(w => w !== "");
+        if (words.length === 0) return [];
+        const seen = {};
+        const out = [];
+        for (const id in Nav.own) {
+            const e = Nav.entry(id);
+            const text = (e.title + " " + e.description).toLowerCase();
+            if (words.every(w => text.indexOf(w) >= 0)) {
+                seen[id] = true;
+                out.push(e);
+            }
+        }
+        for (const m of Catalog.search(query)) {
+            const id = Nav.replaced[m.id] || m.id;
+            if (seen[id]) continue;
+            seen[id] = true;
+            out.push(Nav.entry(id));
+        }
+        return out.filter(e => e !== null);
+    }
     contentWidth: availableWidth
     // fixed implicit size: the page is sized by the window, this breaks the
     // implicitWidth ↔ availableWidth loop of ScrollView
@@ -46,9 +68,8 @@ QQC2.ScrollView {
             delegate: SettingCard {
                 required property var modelData
                 iconName: modelData.icon
-                maskIcon: false
-                title: modelData.name
-                subtitle: (Catalog.category(modelData.category).name || "") + (modelData.description ? " · " + modelData.description : "")
+                title: modelData.title
+                subtitle: Nav.area(Nav.areaOf(modelData.id)).name + (modelData.description ? " · " + modelData.description : "")
                 onClicked: page.moduleClicked(modelData.id)
             }
         }

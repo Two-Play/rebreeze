@@ -64,7 +64,7 @@ ColumnLayout {
     }
 
     Repeater {
-        model: Catalog.categories()
+        model: Nav.areas
         delegate: QQC2.AbstractButton {
             id: nav
             required property var modelData
@@ -102,7 +102,7 @@ ColumnLayout {
             contentItem: RowLayout {
                 spacing: Kirigami.Units.largeSpacing
                 Kirigami.Icon {
-                    source: Style.navIcon(nav.modelData.id)
+                    source: nav.modelData.icon
                     isMask: true
                     color: nav.selected ? Style.accent : Style.text
                     Layout.leftMargin: Kirigami.Units.largeSpacing
