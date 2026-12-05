@@ -385,6 +385,44 @@ QQC2.ApplicationWindow {
             for (const name of active) check("connection card " + name, find(page, name) !== null);
         },
 
+        // ---- Keyboard shortcuts (own kglobalaccel on the private bus) -----
+        () => {
+            open("ShortcutsPage.qml");
+            check("shortcuts listed", page.all.length > 0 && page.components.length > 0, page.all.length);
+            win.shortcut = page.all.find(s => s.keys.length > 0) || null;
+            if (win.shortcut) win.shortcutBefore = win.shortcut.keys.slice();
+            if (win.shortcut) page.set(win.shortcut, ["Meta+Alt+Shift+F12"]);
+        },
+        () => {
+            if (!win.shortcut) return;
+            const now = page.all.find(s => s.component === win.shortcut.component && s.action === win.shortcut.action);
+            check("shortcut changed", now && now.keys[0] === "Meta+Alt+Shift+F12", now);
+            page.query = "Meta+Alt+Shift+F12";
+            check("search finds it by keys", page.shown.length === 1 && page.shown[0].action === win.shortcut.action, page.shown.length);
+            page.query = "";
+            page.set(win.shortcut, win.shortcutBefore);
+        },
+        () => {
+            if (!win.shortcut) return;
+            const now = page.all.find(s => s.component === win.shortcut.component && s.action === win.shortcut.action);
+            check("shortcut back", now && now.keys.join() === win.shortcutBefore.join(), now);
+            check("shortcuts kept in kglobalshortcutsrc", Sys.exists(Sys.configPath() + "/kglobalshortcutsrc"));
+        },
+
+        // ---- Window scripts (nested KWin) ---------------------------------
+        () => {
+            open("KWinScriptsPage.qml");
+            check("window scripts listed", page.scripts.length > 0);
+            win.script = page.scripts.find(s => s.id === "minimizeall") || page.scripts[0] || null;
+            if (win.script) { win.scriptWas = page.isOn(win.script); page.setOn(win.script, !win.scriptWas); }
+        },
+        () => {
+            if (!win.script) return;
+            check("script switched", page.isOn(win.script) === !win.scriptWas && page.loaded(win.script) === !win.scriptWas, [page.isOn(win.script), page.loaded(win.script)]);
+            page.setOn(win.script, win.scriptWas);
+        },
+        () => { if (win.script) check("script back", page.loaded(win.script) === win.scriptWas); },
+
         // ---- Every own page loads -----------------------------------------
         () => {
             for (const f of ["SoundPage.qml", "ControllerPage.qml", "MousePage.qml", "AboutPage.qml", "AccountPage.qml",
@@ -403,4 +441,8 @@ QQC2.ApplicationWindow {
     property bool zoomWas: false
     property real sizeBefore: 10
     property string familyTarget: ""
+    property var shortcut: null
+    property var shortcutBefore: []
+    property var script: null
+    property bool scriptWas: false
 }

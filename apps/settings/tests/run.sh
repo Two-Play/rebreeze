@@ -15,14 +15,14 @@ trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/config" "$TMP/cache" "$TMP/state" "$TMP/runtime"
 chmod 700 "$TMP/runtime"
 # a copy of the files the pages read, so they start from realistic values
-for f in kwinrc plasmanotifyrc kcminputrc kxkbrc kscreenlockerrc powerdevilrc kdeglobals mimeapps.list; do
+for f in kwinrc plasmanotifyrc kcminputrc kxkbrc kscreenlockerrc powerdevilrc kdeglobals mimeapps.list kglobalshortcutsrc; do
     [ -f "$HOME/.config/$f" ] && cp "$HOME/.config/$f" "$TMP/config/"
 done
 
 dbus-run-session -- bash -c '
     export XDG_CONFIG_HOME="$1/config" XDG_CACHE_HOME="$1/cache" XDG_STATE_HOME="$1/state"
     export XDG_CURRENT_DESKTOP=KDE
-    kwin_wayland --virtual --width 1280 --height 800 --socket rbtest-pages --no-lockscreen --no-global-shortcuts >"$1/kwin.log" 2>&1 &
+    kwin_wayland --virtual --width 1280 --height 800 --socket rbtest-pages --no-lockscreen >"$1/kwin.log" 2>&1 &
     K=$!
     sleep 3
     LANGUAGE=en QT_FORCE_STDERR_LOGGING=1 WAYLAND_DISPLAY=rbtest-pages QT_QPA_PLATFORM=wayland \

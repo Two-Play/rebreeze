@@ -38,6 +38,8 @@ QtObject {
         "@fonts": [i18n("Fonts"), i18n("Font, text size, smoothing"), "font", "kcm_fonts"],
         "@accessibility": [i18n("Accessibility"), i18n("Zoom, colour filters, keyboard aids"), "preferences-desktop-accessibility-symbolic", "kcm_access"],
         "@printers": [i18n("Printers"), i18n("Default printer, queue, test page"), "printer", "kcm_printer_manager"],
+        "@shortcuts": [i18n("Keyboard shortcuts"), i18n("Search, change and reset shortcuts"), "input-keyboard", "kcm_keys"],
+        "@kwinscripts": [i18n("Window scripts"), i18n("Add-ons for window behaviour"), "code-context", "kcm_kwin_scripts"],
         "@filesearch": [i18n("File search"), i18n("Index files and their contents"), "edit-find", "kcm_baloofile"]
     })
 
@@ -72,7 +74,7 @@ QtObject {
         ]},
         { id: "workspace", name: i18n("Desktop & windows"), icon: "user-desktop", entries: [
             ["", "kcm_workspace", "kcm_kwinoptions", "kcm_kwintabbox", "kcm_kwinscreenedges", "kcm_kwintouchscreen"],
-            [i18n("More"), "kcm_keys", "kcm_activities", "kcm_plasmasearch", "kcm_kwin_scripts"]
+            [i18n("More"), "@shortcuts", "kcm_activities", "kcm_plasmasearch", "@kwinscripts"]
         ]},
         { id: "accessibility", name: i18n("Accessibility"), icon: "preferences-desktop-accessibility-symbolic", entries: [
             ["", "@accessibility", "kcm_virtualkeyboard", "kcm_plasmakeyboard"]

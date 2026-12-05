@@ -1597,3 +1597,58 @@ msgstr "Druckereinstellungen"
 
 msgid "Remove printers, share them, print server and the complete KDE module"
 msgstr "Drucker entfernen und freigeben, Druckserver und das vollständige KDE-Modul"
+
+msgid "Search, change and reset shortcuts"
+msgstr "Tastenkürzel suchen, ändern und zurücksetzen"
+
+msgid "Search for an action or keys"
+msgstr "Nach einer Aktion oder Tasten suchen"
+
+msgid "Apps and system parts"
+msgstr "Apps und Systembestandteile"
+
+msgid "1 shortcut"
+msgid_plural "%1 shortcuts"
+msgstr[0] "1 Tastenkürzel"
+msgstr[1] "%1 Tastenkürzel"
+
+msgid "1 changed"
+msgid_plural "%1 changed"
+msgstr[0] "1 geändert"
+msgstr[1] "%1 geändert"
+
+msgid "Back to all apps"
+msgstr "Zurück zu allen Apps"
+
+msgid "No shortcut found."
+msgstr "Kein Tastenkürzel gefunden."
+
+msgid "Default: %1"
+msgstr "Standard: %1"
+
+msgid "Default: none"
+msgstr "Standard: keins"
+
+msgid "Back to default"
+msgstr "Auf Standard zurücksetzen"
+
+msgid "Shortcuts of single apps, several keys per action, import and export"
+msgstr "Kürzel einzelner Apps, mehrere Tasten pro Aktion, Import und Export"
+
+msgid "Also: %1"
+msgstr "Außerdem: %1"
+
+msgid "Window scripts"
+msgstr "Fenster-Skripte"
+
+msgid "Add-ons for window behaviour"
+msgstr "Erweiterungen für das Fensterverhalten"
+
+msgid "Small add-ons that change how windows behave."
+msgstr "Kleine Erweiterungen, die das Verhalten von Fenstern ändern."
+
+msgid "No window script is installed."
+msgstr "Es ist kein Fenster-Skript installiert."
+
+msgid "Install, download and configure scripts in the complete KDE module"
+msgstr "Skripte im vollständigen KDE-Modul installieren, herunterladen und einrichten"

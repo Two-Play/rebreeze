@@ -174,7 +174,7 @@ OwnPage {
         iconName: "input-keyboard"
         title: i18n("Keyboard shortcuts")
         subtitle: i18n("Shortcuts of the system and the apps")
-        onClicked: page.moduleClicked("kcm_keys")
+        onClicked: page.moduleClicked("@shortcuts")
     }
     SettingCard {
         iconName: "configure"

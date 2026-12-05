@@ -50,6 +50,7 @@ qt_add_resources(rebreeze-settings "qml"
         qml/DisplayPage.qml
         qml/FontsPage.qml
         qml/KeyboardPage.qml
+        qml/KWinScriptsPage.qml
         qml/LockScreenPage.qml
         qml/Main.qml
         qml/ModulePage.qml
@@ -67,6 +68,7 @@ qt_add_resources(rebreeze-settings "qml"
         qml/SearchPage.qml
         qml/SectionLabel.qml
         qml/SettingCard.qml
+        qml/ShortcutsPage.qml
         qml/Sidebar.qml
         qml/SoundPage.qml
         qml/Style.qml

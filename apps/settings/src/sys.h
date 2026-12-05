@@ -77,6 +77,17 @@ public:
     Q_INVOKABLE QVariantList lookAndFeels() const;
     // application (widget) styles Qt can load
     Q_INVOKABLE QStringList widgetStyles() const;
+    // installed KWin scripts: [{id, name, description, icon, byDefault}]
+    Q_INVOKABLE QVariantList kwinScripts() const;
+    // global shortcuts from kglobalaccel: [{component, componentName,
+    // action, name, keys, defaults}] (keys as portable text)
+    Q_INVOKABLE QVariantList shortcuts() const;
+    // set the keys of a global shortcut (portable text, "" = none)
+    Q_INVOKABLE bool setShortcut(const QString &component, const QString &action, const QStringList &keys);
+    // a key sequence as text, for showing it
+    Q_INVOKABLE QString keyText(const QVariant &sequence) const;
+    // a key sequence from QML as portable text ("Meta+E")
+    Q_INVOKABLE QString keyPortable(const QVariant &sequence) const;
     // font families, only fixed-width ones if fixed
     Q_INVOKABLE QStringList fontFamilies(bool fixed) const;
     // file of an icon in a given theme ("" if the theme has none)

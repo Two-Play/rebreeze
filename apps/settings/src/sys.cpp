@@ -20,6 +20,9 @@
 #include <QDirIterator>
 #include <QMetaMethod>
 #include <QFile>
+#include <QKeySequence>
+#include <QDBusObjectPath>
+#include <QDBusMetaType>
 #include <QStyleFactory>
 #include <QFontDatabase>
 #include <QLocale>
@@ -262,6 +265,97 @@ QStringList Sys::fontFamilies(bool fixed) const
         if (QFontDatabase::isPrivateFamily(f)) continue;
         if (fixed && !QFontDatabase::isFixedPitch(f)) continue;
         out << f;
+    }
+    return out;
+}
+
+static QStringList keyNames(const QList<int> &keys)
+{
+    QStringList out;
+    for (int k : keys) {
+        if (k != 0) out << QKeySequence(k).toString(QKeySequence::PortableText);
+    }
+    return out;
+}
+
+QVariantList Sys::shortcuts() const
+{
+    QVariantList out;
+    QDBusInterface accel(u"org.kde.kglobalaccel"_s, u"/kglobalaccel"_s, u"org.kde.KGlobalAccel"_s);
+    const QDBusMessage comps = accel.call(u"allComponents"_s);
+    if (comps.type() != QDBusMessage::ReplyMessage || comps.arguments().isEmpty()) return out;
+    const QList<QDBusObjectPath> paths = qdbus_cast<QList<QDBusObjectPath>>(comps.arguments().first());
+    for (const QDBusObjectPath &path : paths) {
+        QDBusMessage call = QDBusMessage::createMethodCall(u"org.kde.kglobalaccel"_s, path.path(), u"org.kde.kglobalaccel.Component"_s, u"allShortcutInfos"_s);
+        const QDBusMessage reply = QDBusConnection::sessionBus().call(call);
+        if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().isEmpty()) continue;
+        const QDBusArgument arg = reply.arguments().first().value<QDBusArgument>();
+        arg.beginArray();
+        while (!arg.atEnd()) {
+            QString contextUnique, contextName, component, componentName, action, name;
+            QList<int> keys, defaults;
+            arg.beginStructure();
+            // order of KGlobalShortcutInfo on the bus
+            arg >> action >> name >> component >> componentName >> contextUnique >> contextName;
+            arg >> keys >> defaults;
+            arg.endStructure();
+            if (contextUnique != u"default"_s) continue;
+            out << QVariantMap{{u"component"_s, component}, {u"componentName"_s, componentName.isEmpty() ? component : componentName},
+                               {u"action"_s, action}, {u"name"_s, name.isEmpty() ? action : name},
+                               {u"keys"_s, keyNames(keys)}, {u"defaults"_s, keyNames(defaults)}};
+        }
+        arg.endArray();
+    }
+    return out;
+}
+
+bool Sys::setShortcut(const QString &component, const QString &action, const QStringList &keys)
+{
+    QList<int> ints;
+    for (const QString &k : keys) {
+        const QKeySequence seq = QKeySequence::fromString(k, QKeySequence::PortableText);
+        if (!seq.isEmpty()) ints << seq[0].toCombined();
+    }
+    QDBusInterface accel(u"org.kde.kglobalaccel"_s, u"/kglobalaccel"_s, u"org.kde.KGlobalAccel"_s);
+    // actionId: component unique, action unique, component friendly, action friendly
+    const QStringList id = {component, action, QString(), QString()};
+    const QDBusMessage reply = accel.call(u"setForeignShortcut"_s, id, QVariant::fromValue(ints));
+    return reply.type() == QDBusMessage::ReplyMessage;
+}
+
+QString Sys::keyText(const QVariant &sequence) const
+{
+    const QKeySequence seq = sequence.canConvert<QKeySequence>() ? sequence.value<QKeySequence>()
+                                                                 : QKeySequence::fromString(sequence.toString(), QKeySequence::PortableText);
+    return seq.toString(QKeySequence::NativeText);
+}
+
+QString Sys::keyPortable(const QVariant &sequence) const
+{
+    const QKeySequence seq = sequence.canConvert<QKeySequence>() ? sequence.value<QKeySequence>()
+                                                                 : QKeySequence::fromString(sequence.toString(), QKeySequence::PortableText);
+    return seq.toString(QKeySequence::PortableText);
+}
+
+QVariantList Sys::kwinScripts() const
+{
+    QVariantList out;
+    QSet<QString> seen;
+    const QString lang = QLocale().name().section(u'_', 0, 0);
+    for (const QString &base : QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, u"kwin/scripts"_s, QStandardPaths::LocateDirectory)) {
+        for (const QFileInfo &fi : QDir(base).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
+            QFile meta(fi.absoluteFilePath() + u"/metadata.json"_s);
+            if (seen.contains(fi.fileName()) || !meta.open(QIODevice::ReadOnly)) continue;
+            const QJsonObject plugin = QJsonDocument::fromJson(meta.readAll()).object().value(u"KPlugin"_s).toObject();
+            const QString id = plugin.value(u"Id"_s).toString(fi.fileName());
+            seen.insert(fi.fileName());
+            auto local = [&](const QString &key) {
+                return plugin.value(key + u'[' + lang + u']').toString(plugin.value(key).toString());
+            };
+            out << QVariantMap{{u"id"_s, id}, {u"name"_s, local(u"Name"_s).isEmpty() ? id : local(u"Name"_s)},
+                               {u"description"_s, local(u"Description"_s)}, {u"icon"_s, plugin.value(u"Icon"_s).toString()},
+                               {u"byDefault"_s, plugin.value(u"EnabledByDefault"_s).toBool()}};
+        }
     }
     return out;
 }
