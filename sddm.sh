@@ -10,6 +10,8 @@
 #   ./sddm.sh --weather Hamburg   weather widget on the lock view (city; "" = off)
 #   ./sddm.sh --test              only preview in a window, install nothing
 #   ./sddm.sh --remove            remove and re-activate the previous theme
+#   ./sddm.sh --screens           only hand the screen layout over to SDDM (also done
+#                                 on install): main screen, positions, screens turned off
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
@@ -30,7 +32,8 @@ while [[ $# -gt 0 ]]; do
         --weather) WEATHER="${2?City missing}"; shift 2 ;;
         --test) MODE=test; shift ;;
         --remove) MODE=remove; shift ;;
-        -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+        --screens) MODE=screens; shift ;;
+        -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
         *) echo "Unknown option: $1" >&2; exit 1 ;;
     esac
 done
@@ -50,6 +53,29 @@ set_theme() {
         printf '[Theme]\nCurrent=%s\n' "$1" | sudo tee /etc/sddm.conf.d/rebreeze.conf >/dev/null
     fi
 }
+
+# SDDM runs its own KWin as the user "sddm", which knows nothing of the
+# screen layout set in Plasma: it turns on every screen and may show the
+# sign-in on the wrong one. Like "Apply Plasma settings" in the KDE module,
+# hand over KWin's output configuration (main screen, positions, scale).
+sync_screens() {
+    local src="${XDG_CONFIG_HOME:-$HOME/.config}/kwinoutputconfig.json"
+    local home
+    home=$(getent passwd sddm | cut -d: -f6)
+    if [[ ! -f "$src" || -z "$home" ]]; then
+        echo "• Screen layout not handed over (no $src or no user sddm)"
+        return
+    fi
+    sudo install -d -m 755 -o sddm -g sddm "$home/.config"
+    sudo install -m 644 -o sddm -g sddm "$src" "$home/.config/kwinoutputconfig.json"
+    command -v restorecon >/dev/null && sudo restorecon -R "$home/.config" || true
+    echo "• Screen layout handed over to SDDM – sign-in on the main screen from the next log-out"
+}
+
+if [[ $MODE == screens ]]; then
+    sync_screens
+    exit 0
+fi
 
 if [[ $MODE == remove ]]; then
     PREV=$(cat "$TARGET/.previous" 2>/dev/null || echo breeze)
@@ -122,4 +148,5 @@ sudo cp -r "$STAGE/rebreeze" "$TARGET"
 [[ -n "$PREV" && "$PREV" != rebreeze ]] && echo "$PREV" | sudo tee "$TARGET/.previous" >/dev/null
 sudo chmod -R a+rX "$TARGET"
 set_theme rebreeze
+sync_screens
 echo "• ReBreeze sign-in screen active (accent $ACCENT) – visible at the next log-out"
