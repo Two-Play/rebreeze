@@ -8,6 +8,7 @@
 */
 import QtQuick
 import ReBreeze.Files
+import ReBreeze.Ui.Native
 
 Item {
     id: test
@@ -16,6 +17,7 @@ Item {
     property int passed: 0
     property int step: 0
     property int waited: 0
+    property int before: 0
 
     function check(name, ok, detail) {
         if (ok) { passed++; console.warn("PASS", name); }
@@ -323,7 +325,53 @@ Item {
                 else {
                     check("recursive search", m.isSearch && m.count === 3, names() + " loading: " + m.loading);
                     test.shot("search");
+                    test.waited = 0;
                 }
+                if (test.step === 25) {
+                    // archives: two notes packed into a zip
+                    t.navigate(testDir);
+                    Archives.compress([testDir + "/notiz 1.txt", testDir + "/notiz 2.txt"], "zip");
+                }
+                break;
+            case 25:
+                if (m.indexOfName("Testordner.zip") < 0 && test.waited++ < 10) { test.step--; break; }
+                test.waited = 0;
+                check("zip made", m.indexOfName("Testordner.zip") >= 0, names());
+                m.select(m.indexOfName("Testordner.zip"));
+                t.view.contextMenu.openFor(m.indexOfName("Testordner.zip"), Qt.point(100, 100));
+                check("archive menu", t.view.contextMenu.qmenu.lastIds.indexOf("extractHere") >= 0
+                      && t.view.contextMenu.qmenu.lastIds.indexOf("extractTo") >= 0, t.view.contextMenu.qmenu.lastIds);
+                t.view.contextMenu.closeAll();
+                // opened like a folder
+                t.view.activateSelection();
+                break;
+            case 26:
+                if ((m.loading || m.count === 0) && test.waited++ < 10) { test.step--; break; }
+                test.waited = 0;
+                check("zip opens as a folder", t.url.startsWith("zip:") && m.count === 2, t.url + " " + names());
+                check("up from the zip", Files.parentUrl(t.url).toString().replace(/\/$/, "") === testDir.toString(), Files.parentUrl(t.url));
+                test.shot("archive");
+                t.extractAll();
+                break;
+            case 27:
+                if (m.indexOfName("Testordner") < 0 && test.waited++ < 10) { test.step--; break; }
+                test.waited = 0;
+                check("extracted into a folder", t.url.replace(/\/$/, "") === testDir.toString() && m.indexOfName("Testordner") >= 0, t.url + " " + names());
+                test.shot("extracted");
+                // one file in a tar.gz comes out as it is, next to the old one
+                Archives.compress([testDir + "/seite.html"], "tar.gz");
+                break;
+            case 28:
+                if (m.indexOfName("seite.tar.gz") < 0 && test.waited++ < 10) { test.step--; break; }
+                test.waited = 0;
+                check("tar.gz made", m.indexOfName("seite.tar.gz") >= 0, names());
+                test.before = m.count;
+                Archives.extract([testDir + "/seite.tar.gz"], testDir, false);
+                break;
+            case 29:
+                if (m.count === test.before && test.waited++ < 10) { test.step--; break; }
+                test.waited = 0;
+                check("extracted here", m.count === test.before + 1 && names().filter(n => n.startsWith("seite") && n.endsWith(".html")).length === 2, names());
                 break;
             default:
                 console.warn("RESULT", test.passed, "passed,", test.failed, "failed");

@@ -12,20 +12,20 @@ import ReBreeze.Files
 import ReBreeze.Ui
 
 QtObject {
-    // see-through surfaces over the blurred desktop
-    readonly property bool glass: Files.transparency
-    // what the compositor is asked for
-    readonly property bool blur: glass && Files.blur
-    function glassy(c, alpha) { return glass ? Qt.rgba(c.r, c.g, c.b, alpha) : c; }
+    // see-through surfaces over the blurred desktop: the shared tokens of
+    // ReBreeze.Ui (the same in every app)
+    readonly property bool glass: Style.glass
+    readonly property bool blur: Style.blur
+    function glassy(c, alpha) { return Style.glassy(c, alpha); }
     // the window behind everything: tabs, side bar
     // (clearly more see-through than the band, so the active tab stands out)
-    readonly property color window: glassy(Style.window, Style.dark ? 0.5 : 0.58)
+    readonly property color window: Style.windowBackground
     // the band above the files: active tab, address bar, command bar
+    readonly property color raised: Style.raised
     // the same, never see-through (dialogs)
-    readonly property color raisedSolid: Style.dark ? Qt.tint(Style.window, Qt.rgba(1, 1, 1, 0.045)) : Qt.tint(Style.window, Qt.rgba(1, 1, 1, 0.55))
-    readonly property color raised: glassy(Style.dark ? Qt.tint(Style.window, Qt.rgba(1, 1, 1, glass ? 0.07 : 0.045)) : Qt.tint(Style.window, Qt.rgba(1, 1, 1, 0.55)), 0.82)
+    readonly property color raisedSolid: Style.raisedSolid
     // where the files are, nearly solid so they stay easy to read
-    readonly property color content: glassy(Style.content, 0.82)
+    readonly property color content: Style.surfaceBackground
     // fields inside the band (address bar, search)
     readonly property color field: Style.field
     readonly property color fieldBorder: Style.fieldBorder

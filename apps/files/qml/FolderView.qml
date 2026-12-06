@@ -66,13 +66,14 @@ Item {
         renameTimer.stop();
         const rows = model.selectedRows();
         if (!rows.length) return;
-        const urls = [], dirs = [];
+        const urls = [], dirs = [], mimes = [];
         for (const r of rows) {
             const it = model.get(r);
             urls.push(it.targetUrl);
             dirs.push(it.isDir);
+            mimes.push(it.mimeType);
         }
-        tab.activate(urls, dirs);
+        tab.activate(urls, dirs, mimes);
     }
     function startRename() {
         if (model.isTrash || model.isSearch) return;

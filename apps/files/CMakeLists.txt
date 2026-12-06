@@ -33,7 +33,8 @@ qt_add_executable(rebreeze-files
     src/thumbnails.cpp src/thumbnails.h
     src/properties.cpp src/properties.h
     src/details.cpp src/details.h
-    src/nativemenu.cpp src/nativemenu.h
+    src/filemenuentries.cpp src/filemenuentries.h
+    src/archives.cpp src/archives.h
 )
 if(KF6FileMetaData_FOUND)
     target_compile_definitions(rebreeze-files PRIVATE HAVE_FILEMETADATA=1)

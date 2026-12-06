@@ -10,6 +10,8 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.Files
+// the shared see-through setting
+import ReBreeze.Ui.Native
 
 RowLayout {
     id: bar
@@ -19,6 +21,10 @@ RowLayout {
     readonly property bool inFolder: !tab.isHome
     readonly property bool hasSelection: inFolder && folder.selectionCount > 0
     readonly property bool canChange: hasSelection && !folder.isTrash
+    // archives chosen (zip, 7z, tar, …), or the view is inside one
+    readonly property bool archivesChosen: hasSelection && !folder.isTrash && folder.selectionCount > 0
+                                           && folder.selectedMimeTypes().every(m => Archives.isArchive(m))
+    readonly property bool insideArchive: tab.archive !== ""
 
     spacing: Kirigami.Units.smallSpacing
 
@@ -64,9 +70,9 @@ RowLayout {
             toggle("extensions", i18n("File name extensions"), "", Files.showExtensions),
             toggle("checkboxes", i18n("Item check boxes"), "", Files.checkboxes),
             sep(),
-            toggle("transparency", i18n("Transparency"), "transform-browse", Files.transparency),
+            toggle("transparency", i18n("Transparency"), "transform-browse", Glass.transparency),
             // only see-through parts can show the blur
-            toggle("blur", i18n("Blur behind"), "blurfx", Files.blur, { enabled: Files.transparency }),
+            toggle("blur", i18n("Blur behind"), "blurfx", Glass.blur, { enabled: Glass.transparency && Glass.available }),
             toggle("titleBar", i18n("Tabs in the title bar"), "window", Files.ownTitleBar)];
     }
     function moreEntries() {
@@ -103,8 +109,8 @@ RowLayout {
         case "hidden": return Files.showHidden = !Files.showHidden;
         case "extensions": return Files.showExtensions = !Files.showExtensions;
         case "checkboxes": return Files.checkboxes = !Files.checkboxes;
-        case "transparency": return Files.transparency = !Files.transparency;
-        case "blur": return Files.blur = !Files.blur;
+        case "transparency": return Glass.transparency = !Glass.transparency;
+        case "blur": return Glass.blur = !Glass.blur;
         // the window is made anew with the other frame
         case "titleBar": return Qt.callLater(() => Files.ownTitleBar = !Files.ownTitleBar);
         case "undo": return Files.undo();
@@ -196,6 +202,15 @@ RowLayout {
     }
 
     Item { Layout.fillWidth: true }
+
+    // ---- archives ---------------------------------------------------------------
+    BarButton {
+        visible: bar.archivesChosen || bar.insideArchive
+        icon.name: "archive-extract"
+        text: i18n("Extract all")
+        showText: true
+        onClicked: bar.insideArchive ? bar.tab.extractAll() : Archives.extract(bar.folder.selectedUrls(), bar.folder.url, true)
+    }
 
     // ---- trash ----------------------------------------------------------------
     BarButton {

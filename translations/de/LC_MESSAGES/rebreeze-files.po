@@ -645,3 +645,52 @@ msgstr "Öffnen mit"
 
 msgid "Hidden files"
 msgstr "Ausgeblendete Dateien"
+
+msgid "Extract here"
+msgstr "Hier entpacken"
+
+msgid "Extract to \"%1\""
+msgstr "Entpacken nach „%1“"
+
+msgid "Compress to"
+msgstr "Komprimieren zu"
+
+msgid "ZIP file"
+msgstr "ZIP-Datei"
+
+msgid "7z file"
+msgstr "7z-Datei"
+
+msgid "TAR.GZ file"
+msgstr "TAR.GZ-Datei"
+
+msgid "TAR.XZ file"
+msgstr "TAR.XZ-Datei"
+
+msgid "Extract all"
+msgstr "Alle extrahieren"
+
+msgid "Archive"
+msgstr "Archiv"
+
+msgctxt "@title job"
+msgid "Compressing"
+msgstr "Komprimieren"
+
+msgctxt "@title job"
+msgid "Extracting"
+msgstr "Entpacken"
+
+msgctxt "The destination of a file operation"
+msgid "Destination"
+msgstr "Ziel"
+
+msgid ""
+"Could not create the archive:\n"
+"%1"
+msgstr ""
+"Das Archiv konnte nicht erstellt werden:\n"
+"%1"
+
+msgid "Could not start %1."
+msgstr "%1 konnte nicht gestartet werden."

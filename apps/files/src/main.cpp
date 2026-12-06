@@ -8,8 +8,9 @@
 #include "files.h"
 #include "foldermodel.h"
 #include "places.h"
+#include "archives.h"
 #include "details.h"
-#include "nativemenu.h"
+#include "filemenuentries.h"
 #include "properties.h"
 #include "thumbnails.h"
 
@@ -80,27 +81,28 @@ int main(int argc, char **argv)
     }
 
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
-        QQuickStyle::setStyle(u"org.kde.desktop"_s);
+        // ReBreeze.Style: KDE's desktop style with soft hover fills and native lists
+        QQuickStyle::setStyle(u"ReBreeze.Style"_s);
     }
 
     // created here, so it lives in the main thread (the provider runs in others)
     Thumbnailer::self();
 
-    // see-through windows (blur) need an alpha channel, with KWin's frame too
-    QQuickWindow::setDefaultAlphaBuffer(true);
     QQmlApplicationEngine engine;
     KLocalization::setupLocalizedContext(&engine);
     engine.addImageProvider(u"thumb"_s, new ThumbProvider);
 
     Files files;
     Places places;
+    Archives archives(&files);
     TestTools testTools;
     qmlRegisterSingletonInstance("ReBreeze.Files", 1, 0, "Files", &files);
     qmlRegisterSingletonInstance("ReBreeze.Files", 1, 0, "Places", &places);
+    qmlRegisterSingletonInstance("ReBreeze.Files", 1, 0, "Archives", &archives);
     qmlRegisterType<FolderModel>("ReBreeze.Files", 1, 0, "FolderModel");
     qmlRegisterType<FileProperties>("ReBreeze.Files", 1, 0, "FileProperties");
     qmlRegisterType<FileDetails>("ReBreeze.Files", 1, 0, "FileDetails");
-    qmlRegisterType<NativeMenu>("ReBreeze.Files", 1, 0, "NativeMenu");
+    registerFileMenuEntries();
     qmlRegisterSingletonType(QUrl(u"qrc:/qml/Look.qml"_s), "ReBreeze.Files", 1, 0, "Look");
 
     const QString test = qEnvironmentVariable("REBREEZE_FILES_TEST");

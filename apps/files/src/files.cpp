@@ -2,6 +2,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "files.h"
+#include "archives.h"
 
 #include <KApplicationTrader>
 #include <KFileUtils>
@@ -117,42 +118,8 @@ void Files::setGroupKey(const QString &k)
 SETTING(int, iconSize, setIconSize, "IconSize", 96)
 SETTING(bool, showHidden, setShowHidden, "ShowHidden", false)
 SETTING(bool, showDetailsPane, setShowDetailsPane, "ShowDetailsPane", false)
-SETTING(bool, transparency, setTransparency, "Transparency", true)
-SETTING(bool, blur, setBlur, "Blur", true)
 SETTING(bool, ownTitleBar, setOwnTitleBar, "OwnTitleBar", false)
 
-bool Files::blurAvailable() const
-{
-    return KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
-}
-
-void Files::blurBehind(QWindow *window, bool on)
-{
-    if (!window) return;
-    // remembered on the window: when it gets a new surface (shown again,
-    // other frame) the compositor has to be asked again
-    window->setProperty("rebreezeBlur", on);
-    if (!window->property("rebreezeBlurWatched").toBool()) {
-        window->setProperty("rebreezeBlurWatched", true);
-        window->installEventFilter(this);
-    }
-    KWindowEffects::enableBlurBehind(window, on);
-}
-
-bool Files::eventFilter(QObject *watched, QEvent *event)
-{
-    if (event->type() == QEvent::PlatformSurface || event->type() == QEvent::Show) {
-        auto *window = qobject_cast<QWindow *>(watched);
-        if (window && (event->type() != QEvent::PlatformSurface
-                       || static_cast<QPlatformSurfaceEvent *>(event)->surfaceEventType() == QPlatformSurfaceEvent::SurfaceCreated)) {
-            QPointer<QWindow> w(window);
-            QTimer::singleShot(0, this, [w] {
-                if (w && w->isVisible()) KWindowEffects::enableBlurBehind(w, w->property("rebreezeBlur").toBool());
-            });
-        }
-    }
-    return QObject::eventFilter(watched, event);
-}
 SETTING(bool, showExtensions, setShowExtensions, "ShowExtensions", true)
 SETTING(bool, checkboxes, setCheckboxes, "Checkboxes", false)
 SETTING(bool, descending, setDescending, "Descending", false)
@@ -506,6 +473,13 @@ QUrl Files::parentUrl(const QUrl &url) const
 {
     if (url.scheme() == u"filenamesearch"_s) {
         return QUrl(QUrlQuery(url).queryItemValue(u"url"_s, QUrl::FullyDecoded));
+    }
+    // the top of an archive: up is the folder the archive file is in
+    const QUrl archive = Archives::fileOf(url);
+    if (!archive.isEmpty()) {
+        QString inside = url.path();
+        while (inside.endsWith(u'/')) inside.chop(1);
+        if (inside == archive.path()) return KIO::upUrl(archive);
     }
     const QUrl up = KIO::upUrl(url);
     return up.adjusted(QUrl::StripTrailingSlash) == url.adjusted(QUrl::StripTrailingSlash) ? QUrl() : up;

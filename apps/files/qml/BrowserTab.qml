@@ -57,6 +57,16 @@ Item {
         }
     }
     function reload() { folder.reload(); }
+    // the archive this folder is in, or ""
+    readonly property string archive: isHome ? "" : Archives.archiveFile(url).toString()
+    // inside an archive: all of it next to the archive file, then show it there
+    function extractAll() {
+        const file = archive;
+        if (file === "") return;
+        const where = Files.parentUrl(file);
+        navigate(where);
+        Archives.extract([file], where, true);
+    }
     function editAddress() { address.edit(); }
     function focusSearch() { search.forceActiveFocus(); search.selectAll(); }
     function newFolder() {
@@ -77,10 +87,18 @@ Item {
     }
     function openMoreMenu() { commands.openMore(); }
     // open what was activated: folders here, files with their app
-    function activate(urls, isDirs) {
+    function activate(urls, isDirs, mimes) {
         if (urls.length === 1 && isDirs[0]) {
             navigate(urls[0]);
             return;
+        }
+        // a zip, 7z or tar opens as a folder, like in the Explorer
+        if (urls.length === 1 && mimes && Archives.canBrowse(mimes[0])) {
+            const inside = Archives.browseUrl(urls[0], mimes[0]);
+            if (inside.toString() !== "") {
+                navigate(inside);
+                return;
+            }
         }
         const files = [];
         for (let i = 0; i < urls.length; ++i) {

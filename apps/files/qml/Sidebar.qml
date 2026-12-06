@@ -11,6 +11,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.Files
+import ReBreeze.Ui.Native
 import ReBreeze.Ui
 
 Item {

@@ -34,10 +34,6 @@ class Files : public QObject
     Q_PROPERTY(int iconSize READ iconSize WRITE setIconSize NOTIFY settingsChanged)      // in the icon view
     Q_PROPERTY(bool showHidden READ showHidden WRITE setShowHidden NOTIFY settingsChanged)
     Q_PROPERTY(bool showDetailsPane READ showDetailsPane WRITE setShowDetailsPane NOTIFY settingsChanged)
-    // see-through window, and the compositor blurring what is behind it
-    Q_PROPERTY(bool transparency READ transparency WRITE setTransparency NOTIFY settingsChanged)
-    Q_PROPERTY(bool blur READ blur WRITE setBlur NOTIFY settingsChanged)
-    Q_PROPERTY(bool blurAvailable READ blurAvailable CONSTANT)
     // the app draws its own title bar with the tabs in it (client side)
     // instead of KWin's (server side)
     Q_PROPERTY(bool ownTitleBar READ ownTitleBar WRITE setOwnTitleBar NOTIFY settingsChanged)
@@ -66,11 +62,6 @@ public:
     void setShowHidden(bool s);
     bool showDetailsPane() const;
     void setShowDetailsPane(bool s);
-    bool transparency() const;
-    void setTransparency(bool s);
-    bool blur() const;
-    void setBlur(bool s);
-    bool blurAvailable() const;
     bool ownTitleBar() const;
     void setOwnTitleBar(bool s);
     bool showExtensions() const;
@@ -93,8 +84,6 @@ public:
     // apps that can open all of these types: [{id, name, iconName}], the default first
     Q_INVOKABLE QVariantList appsFor(const QStringList &mimeTypes) const;
     Q_INVOKABLE void openTerminal(const QUrl &folder);
-    // asks the compositor to blur what is behind the window
-    Q_INVOKABLE void blurBehind(QWindow *window, bool on);
     // our own properties window (Main.qml opens it)
     Q_INVOKABLE void properties(const QList<QUrl> &urls);
     // KDE's dialog, for what ours does not show (checksums, sharing …)
@@ -142,9 +131,6 @@ Q_SIGNALS:
     // after a paste or drop: the views select what arrived
     void arrived(const QUrl &folder, const QList<QUrl> &urls);
     void propertiesRequested(const QList<QUrl> &urls);
-
-protected:
-    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     KConfigGroup m_config;

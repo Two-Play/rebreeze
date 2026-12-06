@@ -10,6 +10,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.Files
+import ReBreeze.Ui
 
 QQC2.ApplicationWindow {
     id: win
@@ -27,12 +28,9 @@ QQC2.ApplicationWindow {
         else showMaximized();
     }
     color: Look.window
-    // the compositor blurs what is behind the see-through parts
-    onVisibleChanged: if (visible) Files.blurBehind(win, Look.blur)
-    Connections {
-        target: Look
-        function onBlurChanged() { Files.blurBehind(win, Look.blur); }
-    }
+    // the compositor blurs what is behind the see-through parts (the shared
+    // glass setting of ReBreeze.Ui)
+    WindowGlass { window: win }
     title: tab ? i18nc("window title: folder – app", "%1 – Files", tab.title) : i18n("Files")
 
     property int currentIndex: 0
@@ -89,7 +87,6 @@ QQC2.ApplicationWindow {
         }
     }
     Component.onCompleted: {
-        Files.blurBehind(win, Look.blur);
         const urls = startUrls.length ? startUrls : ["rebreeze:home"];
         for (const u of urls) tabModel.append({ startUrl: u });
     }

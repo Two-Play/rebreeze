@@ -8,6 +8,7 @@
 */
 import QtQuick
 import ReBreeze.Files
+import ReBreeze.Ui.Native
 
 Item {
     id: menus
@@ -29,6 +30,10 @@ Item {
         qmenu.close();
     }
     readonly property bool local: folder.url.toString().startsWith("file:")
+    // all chosen items are archives (zip, 7z, tar, …)
+    property bool archives: false
+    // Ark's own entries; the app packs and unpacks itself
+    readonly property var packing: ["compressfileitemaction", "extractfileitemaction"]
 
     // where the menu appears, in the view's coordinates (Wayland does not
     // tell the app where the pointer is, so it must be given)
@@ -38,12 +43,15 @@ Item {
         if (row >= 0) {
             urls = folder.selectedUrls();
             item = folder.get(row);
-            apps = dir || trash ? [] : Files.appsFor(folder.selectedMimeTypes());
+            const mimes = folder.selectedMimeTypes();
+            apps = dir || trash ? [] : Files.appsFor(mimes);
+            archives = mimes.length > 0 && mimes.every(m => Archives.isArchive(m));
             qmenu.popup(view, at.x, at.y, itemEntries());
         } else {
             urls = [];
             item = {};
             apps = [];
+            archives = false;
             qmenu.popup(view, at.x, at.y, freeEntries());
         }
     }
@@ -79,6 +87,18 @@ Item {
             e.push({ text: i18n("Open with"), icon: "system-run", items: items });
         }
         if (trash) e.push({ id: "restore", text: i18n("Restore"), icon: "edit-undo" });
+        // archives: unpack them, or pack the selection
+        if (!trash && archives) {
+            e.push(sep());
+            e.push({ id: "extractHere", text: i18n("Extract here"), icon: "archive-extract" });
+            if (single) e.push({ id: "extractTo", text: i18n("Extract to \"%1\"", Archives.baseName(item.name) + "/"), icon: "archive-extract" });
+        }
+        if (!trash && local && !folder.isSearch && Archives.formats.length) {
+            if (!archives) e.push(sep());
+            e.push({ text: i18n("Compress to"), icon: "archive-insert",
+                     items: Archives.formats.map(f => ({ id: "compress:" + f.format, text: f.text,
+                                                         icon: f.format === "zip" ? "application-zip" : "package-x-generic" })) });
+        }
         e.push(sep());
         if (dir && !trash) {
             e.push({ id: "pasteInto", text: i18n("Paste into folder"), icon: "edit-paste", enabled: Files.canPaste });
@@ -88,7 +108,7 @@ Item {
         if (dir && local) e.push({ id: "terminal", text: i18n("Open in terminal"), icon: "utilities-terminal" });
         if (!trash) e.push({ id: "selectAll", text: i18n("Select all"), icon: "edit-select-all", shortcut: "Ctrl+A" });
         // what other apps offer for these files: compress, send, …
-        if (!trash) e.push({ fileActions: urls });
+        if (!trash) e.push({ fileActions: urls, exclude: packing });
         e.push(sep());
         e.push({ id: "properties", text: i18n("Properties"), icon: "document-properties", shortcut: "Alt+Enter" });
         return e;
@@ -124,7 +144,7 @@ Item {
             sep(),
         ].concat(local ? [{ id: "terminalHere", text: i18n("Open in terminal"), icon: "utilities-terminal" }] : []).concat([
             { id: "selectAll", text: i18n("Select all"), icon: "edit-select-all", enabled: folder.count > 0, shortcut: "Ctrl+A" },
-            { fileActions: [folder.url] },
+            { fileActions: [folder.url], exclude: packing },
             sep(),
             { id: "folderProperties", text: i18n("Properties"), icon: "document-properties" }]);
     }
@@ -141,6 +161,7 @@ Item {
         }
         if (id.startsWith("sort:")) return Files.sortKey = id.substring(5);
         if (id.startsWith("group:")) return Files.groupKey = id.substring(6);
+        if (id.startsWith("compress:")) return folder.expectNew(Archives.compress(urls, id.substring(9)), false);
         switch (id) {
         case "cut": return Files.cut(urls);
         case "copy": return Files.copy(urls);
@@ -151,6 +172,8 @@ Item {
         case "newWindow": return Files.newWindow(urls[0]);
         case "openWithDialog": return Files.openWithDialog(urls);
         case "restore": return Files.restore(urls);
+        case "extractHere": return Archives.extract(urls, folder.url, false);
+        case "extractTo": return Archives.extract(urls, folder.url, true);
         case "pasteInto": return Files.paste(urls[0]);
         case "pin": return Places.addPlace(urls[0], item.name);
         case "copyPath": return Files.copyPath(urls);
