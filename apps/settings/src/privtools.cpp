@@ -17,6 +17,11 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QDateTime>
+#include <QFile>
 #include <QPointer>
 #include <QProcess>
 #include <QRegularExpression>
@@ -27,6 +32,7 @@
 #include <QTimer>
 #include <QCoreApplication>
 
+#include <algorithm>
 #include <memory>
 
 #include <unistd.h>
@@ -195,13 +201,60 @@ QStringList PrivTools::historyApps() const
 
 // ---- Feedback -----------------------------------------------------------
 
+namespace
+{
+// the telemetry modes of KUserFeedback, as the feedback level counts them
+const QHash<QString, int> &feedbackModes()
+{
+    static const QHash<QString, int> modes{{u"BasicSystemInformation"_s, 0x10},
+                                           {u"BasicUsageStatistics"_s, 0x20},
+                                           {u"DetailedSystemInformation"_s, 0x30},
+                                           {u"DetailedUsageStatistics"_s, 0x40}};
+    return modes;
+}
+
+// a value of a report as one readable line ("renderer: …, version: 3.2")
+QString feedbackValue(const QJsonValue &v)
+{
+    if (v.isObject()) {
+        const QJsonObject o = v.toObject();
+        if (o.size() == 1 && o.contains(u"value"_s)) {
+            return feedbackValue(o.value(u"value"_s));
+        }
+        QStringList parts;
+        for (auto it = o.begin(); it != o.end(); ++it) {
+            parts << it.key() + u": "_s + feedbackValue(it.value());
+        }
+        return parts.join(u", "_s);
+    }
+    if (v.isArray()) {
+        QStringList parts;
+        for (const QJsonValue &item : v.toArray()) {
+            parts << feedbackValue(item);
+        }
+        return parts.join(u"; "_s);
+    }
+    if (v.isDouble()) {
+        const double d = v.toDouble();
+        return d == qint64(d) ? QString::number(qint64(d)) : QString::number(d);
+    }
+    if (v.isBool()) {
+        return v.toBool() ? u"true"_s : u"false"_s;
+    }
+    return v.toString();
+}
+}
+
 void PrivTools::loadFeedbackSources()
 {
+    loadFeedbackAudits();
     if (m_sourcesLoading) {
+        Q_EMIT feedbackChanged();
         return;
     }
     m_sourcesLoading = true;
     m_sources.clear();
+    Q_EMIT feedbackChanged();
     // the programs the KDE module asks; each one describes what it would send
     const QStringList programs{u"plasmashell"_s, u"plasma-discover"_s};
     auto pending = std::make_shared<int>(0);
@@ -213,10 +266,7 @@ void PrivTools::loadFeedbackSources()
         auto *p = new QProcess(this);
         connect(p, &QProcess::finished, this, [this, p, program, pending]() {
             const QStringList lines = QString::fromUtf8(p->readAllStandardOutput()).split(u'\n');
-            static const QHash<QString, int> modes{{u"BasicSystemInformation"_s, 0x10},
-                                                   {u"BasicUsageStatistics"_s, 0x20},
-                                                   {u"DetailedSystemInformation"_s, 0x30},
-                                                   {u"DetailedUsageStatistics"_s, 0x40}};
+            const auto &modes = feedbackModes();
             for (const QString &line : lines) {
                 const int colon = line.indexOf(u':');
                 if (colon <= 0 || !modes.contains(line.left(colon))) {
@@ -249,14 +299,53 @@ void PrivTools::loadFeedbackSources()
     }
 }
 
-QVariantList PrivTools::feedbackAudits() const
+void PrivTools::loadFeedbackAudits()
 {
-    QVariantList list;
-    const QDir dir(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/kuserfeedback/audit"_s);
-    for (const QString &program : dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        list << QVariantMap{{u"program"_s, program}, {u"path"_s, dir.filePath(program)}};
+    m_audits.clear();
+    // KUserFeedback keeps every report it sent in the data folder of the
+    // program (~/.local/share/plasmashell/kuserfeedback/audit, Discover
+    // under "discover"); older versions used one shared folder
+    const QString data = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
+    const QList<std::pair<QString, QStringList>> programs{
+        {u"plasmashell"_s, {u"plasmashell"_s, u"kuserfeedback/audit/plasmashell"_s}},
+        {u"plasma-discover"_s, {u"discover"_s, u"plasma-discover"_s, u"kuserfeedback/audit/plasma-discover"_s}}};
+    for (const auto &[program, folders] : programs) {
+        for (const QString &folder : folders) {
+            const QString path = data + u'/' + folder + (folder.startsWith(u"kuserfeedback/"_s) ? QString() : u"/kuserfeedback/audit"_s);
+            const QDir dir(path);
+            const QFileInfoList logs = dir.entryInfoList({u"*.log"_s}, QDir::Files, QDir::Name);
+            if (logs.isEmpty()) {
+                continue;
+            }
+            const QFileInfo newest = logs.last();
+            QVariantList report;
+            QFile file(newest.filePath());
+            if (file.open(QIODevice::ReadOnly)) {
+                const QJsonObject o = QJsonDocument::fromJson(file.readAll()).object();
+                for (auto it = o.begin(); it != o.end(); ++it) {
+                    const QJsonObject source = it.value().toObject();
+                    report << QVariantMap{{u"id"_s, it.key()},
+                                          {u"description"_s, source.value(u"description"_s).toString()},
+                                          {u"mode"_s, feedbackModes().value(source.value(u"telemetryMode"_s).toString(), 0)},
+                                          {u"value"_s, feedbackValue(source.value(u"data"_s))}};
+                }
+                std::stable_sort(report.begin(), report.end(), [](const QVariant &a, const QVariant &b) {
+                    return a.toMap().value(u"mode"_s).toInt() < b.toMap().value(u"mode"_s).toInt();
+                });
+            }
+            // the time in the file name, as KUserFeedback writes it
+            QDateTime when = QDateTime::fromString(newest.completeBaseName(), u"yyyyMMdd-hhmmss"_s);
+            if (!when.isValid()) {
+                when = newest.lastModified();
+            }
+            m_audits << QVariantMap{{u"program"_s, program},
+                                    {u"path"_s, path},
+                                    {u"count"_s, logs.size()},
+                                    {u"latest"_s, when.toMSecsSinceEpoch()},
+                                    {u"report"_s, report}};
+            break;
+        }
     }
-    return list;
 }
 
 // ---- Push notifications -------------------------------------------------

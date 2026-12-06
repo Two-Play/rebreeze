@@ -19,8 +19,13 @@ class PrivTools : public QObject
     Q_PROPERTY(int revision READ revision NOTIFY changed)
     // [{program, mode, description}], filled in the background
     Q_PROPERTY(QVariantList feedbackSources READ feedbackSources NOTIFY feedbackChanged)
-    // [{program, path}]: folders with the data a program sent
+    // [{program, path, count, latest, report}]: what each program really
+    // sent (KUserFeedback audit log); latest: time of the newest report
+    // (ms since the epoch), report: its sources as [{id, description,
+    // mode, value}], value as one readable line
     Q_PROPERTY(QVariantList feedbackAudits READ feedbackAudits NOTIFY feedbackChanged)
+    // the programs are still being asked what they send
+    Q_PROPERTY(bool feedbackLoading READ feedbackLoading NOTIFY feedbackChanged)
     // trash folders: [{path, name, icon, size, total, mount}]; size -1 while counting
     Q_PROPERTY(QVariantList trashes READ trashes NOTIFY trashChanged)
 public:
@@ -51,7 +56,9 @@ public:
 
     // ---- Feedback ---------------------------------------------------
     QVariantList feedbackSources() const { return m_sources; }
-    QVariantList feedbackAudits() const;
+    QVariantList feedbackAudits() const { return m_audits; }
+    bool feedbackLoading() const { return m_sourcesLoading; }
+    // asks the programs again and re-reads the audit logs
     Q_INVOKABLE void loadFeedbackSources();
 
     // ---- Push notifications -----------------------------------------
@@ -86,6 +93,8 @@ private:
 
     int m_revision = 0;
     QVariantList m_sources;
+    QVariantList m_audits;
+    void loadFeedbackAudits();
     bool m_sourcesLoading = false;
     QVariantList m_trashes;
 };
