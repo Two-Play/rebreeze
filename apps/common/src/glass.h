@@ -36,6 +36,9 @@ class Glass : public QObject
     Q_PROPERTY(bool transparency READ transparency WRITE setTransparency NOTIFY changed)
     // the desktop behind them blurred (only with transparency)
     Q_PROPERTY(bool blur READ blur WRITE setBlur NOTIFY changed)
+    // the one switch of the settings app: see-through with blur, or solid
+    // (writes both settings above, every ReBreeze app follows at once)
+    Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY changed)
     // KWin can blur (the effect is on)
     Q_PROPERTY(bool available READ available CONSTANT)
     // this app takes part (it has a WindowGlass) and the setting is on
@@ -49,6 +52,8 @@ public:
     void setTransparency(bool on);
     bool blur() const;
     void setBlur(bool on);
+    bool enabled() const { return transparency() && blur(); }
+    void setEnabled(bool on);
     bool available() const;
     bool active() const { return m_used && transparency(); }
     bool blurActive() const { return active() && blur(); }

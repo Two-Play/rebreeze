@@ -20,7 +20,10 @@ QQC2.ApplicationWindow {
     minimumHeight: Kirigami.Units.gridUnit * 25
     visible: true
     title: page !== "" && Nav.entry(page) ? (Nav.entry(page).title + " – " + i18n("Settings")) : i18n("Settings")
-    color: Style.window
+    // see-through with the desktop blurred behind, when the shared glass
+    // setting is on (ReBreeze.Ui)
+    color: Style.windowBackground
+    WindowGlass { window: win }
 
     property string area: "system"
     // "" = the area's overview, "@name" = own page

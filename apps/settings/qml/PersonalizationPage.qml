@@ -12,6 +12,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.Settings
 import ReBreeze.Ui
+import ReBreeze.Ui.Native
 
 CategoryPage {
     id: page
@@ -117,8 +118,8 @@ CategoryPage {
                     Layout.bottomMargin: Kirigami.Units.largeSpacing
                     QQC2.ButtonGroup { id: modeGroup }
                     Repeater {
-                        model: [{ text: i18n("Dark"), icon: "weather-clear-night", light: false },
-                                { text: i18n("Light"), icon: "weather-clear", light: true }]
+                        model: [{ text: i18nc("colour mode", "Dark"), icon: "weather-clear-night", light: false },
+                                { text: i18nc("colour mode", "Light"), icon: "weather-clear", light: true }]
                         delegate: QQC2.Button {
                             required property var modelData
                             text: modelData.text
@@ -222,6 +223,18 @@ CategoryPage {
                 onToggled: Desktop.blur = checked
                 Accessible.name: i18n("Transparency effects")
             }
+        }
+
+        // the one switch for the glass look of all ReBreeze apps; they
+        // follow at once (rebreezerc, read live by every app)
+        SwitchCard {
+            objectName: "appsGlass"
+            iconName: "window"
+            title: i18n("Blur in ReBreeze apps")
+            subtitle: Glass.available ? i18n("Settings, Files, Store and Task manager see-through with the desktop blurred behind")
+                                      : i18n("Needs the blur effect of the desktop (Transparency effects above)")
+            isOn: Glass.enabled
+            onSwitched: on => Glass.enabled = on
         }
 
         QQC2.Label {

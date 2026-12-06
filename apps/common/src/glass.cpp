@@ -77,6 +77,16 @@ void Glass::setBlur(bool on)
     Q_EMIT changed();
 }
 
+void Glass::setEnabled(bool on)
+{
+    if (on == enabled()) return;
+    KConfigGroup group = m_config->group(QLatin1String(kGroup));
+    group.writeEntry("Transparency", on, KConfig::Notify);
+    group.writeEntry("Blur", on, KConfig::Notify);
+    m_config->sync();
+    Q_EMIT changed();
+}
+
 bool Glass::available() const
 {
     return KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);

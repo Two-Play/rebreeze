@@ -10,7 +10,6 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.Files
-// the shared see-through setting
 import ReBreeze.Ui
 import ReBreeze.Ui.Native
 
@@ -71,9 +70,6 @@ RowLayout {
             toggle("extensions", i18n("File name extensions"), "", Files.showExtensions),
             toggle("checkboxes", i18n("Item check boxes"), "", Files.checkboxes),
             sep(),
-            toggle("transparency", i18n("Transparency"), "transform-browse", Glass.transparency),
-            // only see-through parts can show the blur
-            toggle("blur", i18n("Blur behind"), "blurfx", Glass.blur, { enabled: Glass.transparency && Glass.available }),
             toggle("titleBar", i18n("Tabs in the title bar"), "window", Files.ownTitleBar)];
     }
     function moreEntries() {
@@ -110,8 +106,6 @@ RowLayout {
         case "hidden": return Files.showHidden = !Files.showHidden;
         case "extensions": return Files.showExtensions = !Files.showExtensions;
         case "checkboxes": return Files.checkboxes = !Files.checkboxes;
-        case "transparency": return Glass.transparency = !Glass.transparency;
-        case "blur": return Glass.blur = !Glass.blur;
         // the window is made anew with the other frame
         case "titleBar": return Qt.callLater(() => Files.ownTitleBar = !Files.ownTitleBar);
         case "undo": return Files.undo();

@@ -23,7 +23,10 @@ QQC2.ApplicationWindow {
     minimumHeight: Kirigami.Units.gridUnit * 24
     visible: true
     title: i18n("Task Manager")
-    color: Style.window
+    // see-through with the desktop blurred behind, when the shared glass
+    // setting is on (ReBreeze.Ui)
+    color: Style.windowBackground
+    WindowGlass { window: win }
 
     // "processes", "performance", "settings"
     property string page: "processes"
