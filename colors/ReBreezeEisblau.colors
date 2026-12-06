@@ -79,15 +79,15 @@ ForegroundVisited=195,166,255
 
 [Colors:Selection]
 BackgroundAlternate=48,66,104
-BackgroundNormal=70,85,116
+BackgroundNormal=43,108,255
 DecorationFocus=143,180,255
 DecorationHover=143,180,255
-ForegroundActive=237,237,239
-ForegroundInactive=205,206,210
+ForegroundActive=255,255,255
+ForegroundInactive=226,231,242
 ForegroundLink=143,180,255
 ForegroundNegative=255,107,107
 ForegroundNeutral=240,180,90
-ForegroundNormal=237,237,239
+ForegroundNormal=255,255,255
 ForegroundPositive=95,211,141
 ForegroundVisited=195,166,255
 
@@ -135,7 +135,7 @@ ForegroundVisited=195,166,255
 
 [General]
 ColorScheme=ReBreezeEisblau
-Name=ReBreeze (Ice blue)
+Name=ReBreeze (Eisblau)
 shadeSortColumn=true
 
 [KDE]

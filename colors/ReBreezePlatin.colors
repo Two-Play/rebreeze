@@ -79,15 +79,15 @@ ForegroundVisited=195,166,255
 
 [Colors:Selection]
 BackgroundAlternate=92,92,98
-BackgroundNormal=104,104,107
+BackgroundNormal=218,218,224
 DecorationFocus=228,228,231
 DecorationHover=228,228,231
-ForegroundActive=237,237,239
-ForegroundInactive=205,206,210
+ForegroundActive=27,27,29
+ForegroundInactive=62,62,66
 ForegroundLink=143,180,255
 ForegroundNegative=255,107,107
 ForegroundNeutral=240,180,90
-ForegroundNormal=237,237,239
+ForegroundNormal=27,27,29
 ForegroundPositive=95,211,141
 ForegroundVisited=195,166,255
 
@@ -135,7 +135,7 @@ ForegroundVisited=195,166,255
 
 [General]
 ColorScheme=ReBreezePlatin
-Name=ReBreeze (Platinum)
+Name=ReBreeze (Platin)
 shadeSortColumn=true
 
 [KDE]

@@ -27,25 +27,21 @@ NEGATIVE = "255,107,107"     # #FF6B6B
 NEUTRAL = "240,180,90"       # #F0B45A
 POSITIVE = "95,211,141"      # #5FD38D
 
-# Selection: tinted, muted accent area with light text (like Windows 11)
-# instead of the full accent color. This keeps folder icons (in accent color)
-# visible on the selection, and the selection does not fade out.
-SELECTION_MIX = 0.40   # accent share, rest list background
-ON_SELECTION = FG
-ON_SELECTION_INACTIVE = "205,206,210"
+# Selection: a vivid, saturated version of the accent (like Windows 11 and
+# macOS), not the muted accent mixed into the background. The text on it is
+# white on dark selections and dark on bright ones (amber, platinum). The
+# selection is darker and more saturated than the accent itself, so folder
+# icons in the accent colour stay visible on it.
+ON_LIGHT = ("27,27,29", "62,62,66")        # text, inactive text
+ON_DARK = ("255,255,255", "226,231,242")
 
-
-def mix(a, b, t):
-    a = [int(x) for x in a.split(",")]
-    b = [int(x) for x in b.split(",")]
-    return ",".join(str(round(x * t + y * (1 - t))) for x, y in zip(a, b))
 
 ACCENTS = {
-    # Name: (accent, muted accent for BackgroundAlternate)
-    "Platin":    ("228,228,231", "92,92,98"),
-    "Petrol":    ("94,196,182",  "36,84,78"),
-    "Bernstein": ("240,180,90",  "102,74,34"),
-    "Eisblau":   ("143,180,255", "48,66,104"),
+    # Name: (accent, muted accent for BackgroundAlternate, selection, text on it)
+    "Platin":    ("228,228,231", "92,92,98",   "218,218,224", ON_LIGHT),
+    "Petrol":    ("94,196,182",  "36,84,78",   "0,133,120",   ON_DARK),
+    "Bernstein": ("240,180,90",  "102,74,34",  "245,165,35",  ON_LIGHT),
+    "Eisblau":   ("143,180,255", "48,66,104",  "43,108,255",  ON_DARK),
 }
 
 
@@ -68,7 +64,7 @@ ForegroundVisited={visited}
 """
 
 
-def scheme(accent_name, accent, accent_dim):
+def scheme(accent_name, accent, accent_dim, selection, on_selection):
     scheme_id = f"ReBreeze{accent_name}"
     parts = [
         "# ReBreeze – modern, neutral dark theme based on Breeze/Klassy",
@@ -98,9 +94,9 @@ IntensityEffect=0
         group("Colors:Complementary", COMPLEMENTARY, accent_dim, accent),
         group("Colors:Header", HEADER, WINDOW, accent),
         group("Colors:Header][Inactive", HEADER_INACTIVE, HEADER, accent),
-        group("Colors:Selection", mix(accent, VIEW, SELECTION_MIX), accent_dim, accent,
-              fg=ON_SELECTION, fg_inactive=ON_SELECTION_INACTIVE,
-              active=ON_SELECTION),
+        group("Colors:Selection", selection, accent_dim, accent,
+              fg=on_selection[0], fg_inactive=on_selection[1],
+              active=on_selection[0]),
         group("Colors:Tooltip", TOOLTIP, WINDOW, accent),
         group("Colors:View", VIEW, VIEW_ALT, accent),
         group("Colors:Window", WINDOW, WINDOW_ALT, accent),
@@ -127,8 +123,8 @@ inactiveForeground={FG_INACTIVE}
 def main():
     out = Path(__file__).resolve().parent.parent / "colors"
     out.mkdir(exist_ok=True)
-    for name, (accent, dim) in ACCENTS.items():
-        scheme_id, text = scheme(name, accent, dim)
+    for name, values in ACCENTS.items():
+        scheme_id, text = scheme(name, *values)
         (out / f"{scheme_id}.colors").write_text(text)
         print(f"colors/{scheme_id}.colors")
 
