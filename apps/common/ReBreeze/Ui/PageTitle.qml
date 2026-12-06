@@ -8,7 +8,6 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
-import ReBreeze.TaskManager
 
 RowLayout {
     id: header
@@ -28,7 +27,7 @@ RowLayout {
         Kirigami.Heading {
             text: header.title
             level: 1
-            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.9
+            font.pointSize: Style.titleSize
             font.weight: Font.DemiBold
             elide: Text.ElideRight
             Layout.fillWidth: true

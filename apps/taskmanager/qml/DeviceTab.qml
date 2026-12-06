@@ -10,6 +10,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.TaskManager
+import ReBreeze.Ui
 
 QQC2.AbstractButton {
     id: tab

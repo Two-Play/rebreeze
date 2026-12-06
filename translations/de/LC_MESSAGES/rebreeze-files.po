@@ -1,0 +1,647 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rebreeze-files\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "The name cannot be empty."
+msgstr "Der Name darf nicht leer sein."
+
+msgid "The name cannot contain “/”."
+msgstr "Der Name darf kein „/“ enthalten."
+
+msgid "“%1” cannot be used as a name."
+msgstr "„%1“ kann nicht als Name verwendet werden."
+
+msgid "There is already an item called “%1” here."
+msgstr "Hier gibt es bereits ein Element namens „%1“."
+
+msgid "New folder"
+msgstr "Neuer Ordner"
+
+msgid "New text document.txt"
+msgstr "Neues Textdokument.txt"
+
+msgid "Trash"
+msgstr "Papierkorb"
+
+msgid "Search results for “%1”"
+msgstr "Suchergebnisse für „%1“"
+
+msgid "Recent files"
+msgstr "Zuletzt verwendet"
+
+msgid "Network"
+msgstr "Netzwerk"
+
+msgid "Home"
+msgstr "Start"
+
+msgid "Root"
+msgstr "Stammordner"
+
+msgid "Files"
+msgstr "Dateien"
+
+msgid "A file manager in the ReBreeze style"
+msgstr "Ein Dateimanager im ReBreeze-Stil"
+
+msgid "Folders to open, each in its own tab"
+msgstr "Zu öffnende Ordner, jeder in einem eigenen Tab"
+
+msgctxt "free space"
+msgid "%1 free of %2"
+msgstr "%1 frei von %2"
+
+msgid "Subfolders of %1"
+msgstr "Unterordner von %1"
+
+msgid "Address"
+msgstr "Adresse"
+
+msgid "No subfolders"
+msgstr "Keine Unterordner"
+
+msgctxt "tooltip: action (shortcut)"
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Forward"
+msgstr "Vor"
+
+msgid "Up"
+msgstr "Nach oben"
+
+msgid "Refresh"
+msgstr "Aktualisieren"
+
+msgid "Search Home"
+msgstr "Start durchsuchen"
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "Search %1"
+msgstr "%1 durchsuchen"
+
+msgid "New"
+msgstr "Neu"
+
+msgid "Folder"
+msgstr "Ordner"
+
+msgid "Text document"
+msgstr "Textdokument"
+
+msgid "Cut"
+msgstr "Ausschneiden"
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Paste"
+msgstr "Einfügen"
+
+msgid "Rename"
+msgstr "Umbenennen"
+
+msgid "Delete permanently"
+msgstr "Endgültig löschen"
+
+msgid "Move to trash"
+msgstr "In den Papierkorb"
+
+msgctxt "keyboard key"
+msgid "Del"
+msgstr "Entf"
+
+msgid "Sort"
+msgstr "Sortieren"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Date modified"
+msgstr "Änderungsdatum"
+
+msgid "Type"
+msgstr "Typ"
+
+msgid "Size"
+msgstr "Größe"
+
+msgid "Ascending"
+msgstr "Aufsteigend"
+
+msgid "Descending"
+msgstr "Absteigend"
+
+msgid "View"
+msgstr "Anzeigen"
+
+msgid "Extra large icons"
+msgstr "Extra große Symbole"
+
+msgid "Large icons"
+msgstr "Große Symbole"
+
+msgid "Medium icons"
+msgstr "Mittelgroße Symbole"
+
+msgid "Small icons"
+msgstr "Kleine Symbole"
+
+msgid "Tiles"
+msgstr "Kacheln"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "Details pane"
+msgstr "Detailbereich"
+
+msgid "Hidden items"
+msgstr "Ausgeblendete Elemente"
+
+msgid "File name extensions"
+msgstr "Dateinamenerweiterungen"
+
+msgid "Item check boxes"
+msgstr "Kontrollkästchen für Elemente"
+
+msgid "See more"
+msgstr "Mehr anzeigen"
+
+msgid "Undo: %1"
+msgstr "Rückgängig: %1"
+
+msgid "Undo"
+msgstr "Rückgängig"
+
+msgid "Select all"
+msgstr "Alles auswählen"
+
+msgid "Select none"
+msgstr "Nichts auswählen"
+
+msgid "Invert selection"
+msgstr "Auswahl umkehren"
+
+msgid "Pin to Quick access"
+msgstr "An Schnellzugriff anheften"
+
+msgid "Open in terminal"
+msgstr "Im Terminal öffnen"
+
+msgid "New window"
+msgstr "Neues Fenster"
+
+msgid "Properties"
+msgstr "Eigenschaften"
+
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+msgid "Restore all"
+msgstr "Alle wiederherstellen"
+
+msgid "Empty trash"
+msgstr "Papierkorb leeren"
+
+msgid "%1 item selected"
+msgid_plural "%1 items selected"
+msgstr[0] "%1 Element ausgewählt"
+msgstr[1] "%1 Elemente ausgewählt"
+
+msgid "%1 item"
+msgid_plural "%1 items"
+msgstr[0] "%1 Element"
+msgstr[1] "%1 Elemente"
+
+msgid "Date created"
+msgstr "Erstelldatum"
+
+msgid "Last opened"
+msgstr "Zuletzt geöffnet"
+
+msgid "Location"
+msgstr "Ort"
+
+msgid "Owner"
+msgstr "Besitzer"
+
+msgid "Permissions"
+msgstr "Berechtigungen"
+
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "Open in new tab"
+msgstr "In neuem Tab öffnen"
+
+msgid "Open in new window"
+msgstr "In neuem Fenster öffnen"
+
+msgid "Open with…"
+msgstr "Öffnen mit …"
+
+msgid "Paste into folder"
+msgstr "In Ordner einfügen"
+
+msgid "Copy path"
+msgstr "Pfad kopieren"
+
+msgid "Choose another app…"
+msgstr "Andere App auswählen …"
+
+msgid "Sort by"
+msgstr "Sortieren nach"
+
+msgid "No items match your search."
+msgstr "Keine Elemente entsprechen der Suche."
+
+msgid "No results."
+msgstr "Keine Ergebnisse."
+
+msgid "This folder is empty."
+msgstr "Dieser Ordner ist leer."
+
+msgid "Try again"
+msgstr "Erneut versuchen"
+
+msgid "Select %1"
+msgstr "%1 auswählen"
+
+msgid "New name"
+msgstr "Neuer Name"
+
+msgid "Quick access"
+msgstr "Schnellzugriff"
+
+msgid "Drives"
+msgstr "Laufwerke"
+
+msgid "Not mounted – click to open"
+msgstr "Nicht eingebunden – zum Öffnen klicken"
+
+msgid "Recent"
+msgstr "Zuletzt verwendet"
+
+msgid "Open file location"
+msgstr "Dateipfad öffnen"
+
+msgctxt "window title: folder – app"
+msgid "%1 – Files"
+msgstr "%1 – Dateien"
+
+msgid "Eject"
+msgstr "Auswerfen"
+
+msgid "Unpin from Quick access"
+msgstr "Von Schnellzugriff lösen"
+
+msgid "%1 item selected  %2"
+msgid_plural "%1 items selected  %2"
+msgstr[0] "%1 Element ausgewählt  %2"
+msgstr[1] "%1 Elemente ausgewählt  %2"
+
+msgid "Close tab"
+msgstr "Tab schließen"
+
+msgid "Close tab (Ctrl+W)"
+msgstr "Tab schließen (Strg+W)"
+
+msgid "New tab"
+msgstr "Neuer Tab"
+
+msgid "New tab (Ctrl+T)"
+msgstr "Neuer Tab (Strg+T)"
+
+msgctxt "the user's home folder"
+msgid "Home"
+msgstr "Persönlicher Ordner"
+
+msgid "Allow running as a program"
+msgstr "Als Programm ausführen erlauben"
+
+msgid "Apply"
+msgstr "Anwenden"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Can view and change content"
+msgstr "Inhalt anzeigen und ändern"
+
+msgid "Can view content"
+msgstr "Inhalt nur anzeigen"
+
+msgctxt "date, time"
+msgid "%1, %2"
+msgstr "%1, %2"
+
+msgctxt "files, folders"
+msgid "%1, %2"
+msgstr "%1, %2"
+
+msgctxt "free space on drive"
+msgid "%1 free of %2 on %3"
+msgstr "%1 frei von %2 auf %3"
+
+msgid "Contains"
+msgstr "Enthält"
+
+msgid "Created"
+msgstr "Erstellt"
+
+msgctxt "size (exact bytes)"
+msgid "%1 (%2 bytes)"
+msgstr "%1 (%2 Byte)"
+
+msgid "Drive"
+msgstr "Laufwerk"
+
+msgid "Everyone else"
+msgstr "Alle anderen"
+
+msgid "For scripts and programs; documents do not need this."
+msgstr "Für Skripte und Programme; Dokumente brauchen das nicht."
+
+msgid "General"
+msgstr "Allgemein"
+
+msgid "Group"
+msgstr "Gruppe"
+
+msgid "In detail"
+msgstr "Im Detail"
+
+
+msgid "Locked – click to unlock"
+msgstr "Gesperrt – zum Entsperren klicken"
+
+msgid "Not mounted"
+msgstr "Nicht eingebunden"
+
+msgid "Modified"
+msgstr "Geändert"
+
+msgid "More…"
+msgstr "Mehr …"
+
+msgid "No access"
+msgstr "Kein Zugriff"
+
+msgid "No app chosen"
+msgstr "Keine App gewählt"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "On disk"
+msgstr "Auf dem Datenträger"
+
+msgid "Only the owner can change the permissions here."
+msgstr "Nur der Besitzer kann die Berechtigungen hier ändern."
+
+msgid "Opened"
+msgstr "Geöffnet"
+
+msgid "Opens with"
+msgstr "Öffnen mit"
+
+msgid "Points to"
+msgstr "Verweist auf"
+
+msgid "Properties of %1"
+msgstr "Eigenschaften von %1"
+
+msgid "Read and write"
+msgstr "Lesen und schreiben"
+
+msgid "Read only"
+msgstr "Nur lesen"
+
+msgid "System drive"
+msgstr "Systemlaufwerk"
+
+msgid "Varies"
+msgstr "Unterschiedlich"
+
+msgid "Various folders"
+msgstr "Verschiedene Ordner"
+
+msgid "Various types"
+msgstr "Verschiedene Typen"
+
+msgid "%1 file"
+msgid_plural "%1 files"
+msgstr[0] "%1 Datei"
+msgstr[1] "%1 Dateien"
+
+msgid "%1 folder"
+msgid_plural "%1 folders"
+msgstr[0] "%1 Ordner"
+msgstr[1] "%1 Ordner"
+
+msgctxt "details group"
+msgid "File"
+msgstr "Datei"
+
+msgctxt "details group"
+msgid "Image"
+msgstr "Bild"
+
+msgctxt "details group"
+msgid "Content"
+msgstr "Inhalt"
+
+msgid "Full path"
+msgstr "Vollständiger Pfad"
+
+msgctxt "mime comment (mime name)"
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
+
+msgctxt "user name (numeric id)"
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
+
+msgctxt "group name (numeric id)"
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
+
+msgid "Size in bytes"
+msgstr "Größe in Bytes"
+
+msgid "Owner (ID)"
+msgstr "Eigentümer (ID)"
+
+msgid "Group (ID)"
+msgstr "Gruppe (ID)"
+
+msgid "Inode"
+msgstr "Inode"
+
+msgid "Hard links"
+msgstr "Hardlinks"
+
+msgid "Blocks"
+msgstr "Blöcke"
+
+msgid "Status changed"
+msgstr "Status geändert"
+
+msgid "Dimensions"
+msgstr "Abmessungen"
+
+msgctxt "width × height pixels"
+msgid "%1 × %2 pixels"
+msgstr "%1 × %2 Pixel"
+
+msgid "Format"
+msgstr "Format"
+
+msgid "Checksum"
+msgstr "Prüfsumme"
+
+msgid "Compare"
+msgstr "Vergleichen"
+
+msgid "Paste the checksum given by the download page. The matching method is recognized and computed."
+msgstr "Füge die Prüfsumme von der Download-Seite ein. Das passende Verfahren wird erkannt und berechnet."
+
+msgid "Paste a checksum"
+msgstr "Prüfsumme einfügen"
+
+msgid "Not a known checksum (MD5, SHA-1, SHA-256 or SHA-512)."
+msgstr "Keine bekannte Prüfsumme (MD5, SHA-1, SHA-256 oder SHA-512)."
+
+msgid "Computing %1…"
+msgstr "%1 wird berechnet …"
+
+msgid "The checksums match (%1). The file is intact."
+msgstr "Die Prüfsummen stimmen überein (%1). Die Datei ist unverändert."
+
+msgid "The checksums do not match (%1). The file differs or is damaged."
+msgstr "Die Prüfsummen stimmen nicht überein (%1). Die Datei ist anders oder beschädigt."
+
+msgid "Checksums"
+msgstr "Prüfsummen"
+
+msgid "Compute"
+msgstr "Berechnen"
+
+msgid "Stop"
+msgstr "Abbrechen"
+
+msgid "KDE's properties dialog: sharing and more"
+msgstr "KDEs Eigenschaften-Dialog: Freigabe und mehr"
+
+msgid "Transparency"
+msgstr "Transparenz"
+
+msgid "Tabs in the title bar"
+msgstr "Tabs in der Titelleiste"
+
+msgid "Minimize"
+msgstr "Minimieren"
+
+msgid "Maximize"
+msgstr "Maximieren"
+
+msgid "Close window"
+msgstr "Fenster schließen"
+
+msgid "Blur behind"
+msgstr "Hintergrund weichzeichnen"
+
+msgid "Group by"
+msgstr "Gruppieren nach"
+
+msgid "(None)"
+msgstr "(Keine)"
+
+msgctxt "size group"
+msgid "Folders"
+msgstr "Ordner"
+
+msgctxt "size group"
+msgid "Empty (0 KB)"
+msgstr "Leer (0 KB)"
+
+msgctxt "size group"
+msgid "Tiny (0 – 16 KB)"
+msgstr "Winzig (0 – 16 KB)"
+
+msgctxt "size group"
+msgid "Small (16 KB – 1 MB)"
+msgstr "Klein (16 KB – 1 MB)"
+
+msgctxt "size group"
+msgid "Medium (1 – 128 MB)"
+msgstr "Mittel (1 – 128 MB)"
+
+msgctxt "size group"
+msgid "Large (128 MB – 1 GB)"
+msgstr "Groß (128 MB – 1 GB)"
+
+msgctxt "size group"
+msgid "Huge (1 – 4 GB)"
+msgstr "Riesig (1 – 4 GB)"
+
+msgctxt "size group"
+msgid "Gigantic (> 4 GB)"
+msgstr "Gigantisch (> 4 GB)"
+
+msgctxt "date group"
+msgid "Unknown"
+msgstr "Unbekannt"
+
+msgctxt "date group"
+msgid "In the future"
+msgstr "In der Zukunft"
+
+msgctxt "date group"
+msgid "Today"
+msgstr "Heute"
+
+msgctxt "date group"
+msgid "Yesterday"
+msgstr "Gestern"
+
+msgctxt "date group"
+msgid "Earlier this week"
+msgstr "Früher in dieser Woche"
+
+msgctxt "date group"
+msgid "Last week"
+msgstr "Letzte Woche"
+
+msgctxt "date group"
+msgid "Earlier this month"
+msgstr "Früher in diesem Monat"
+
+msgctxt "date group"
+msgid "Last month"
+msgstr "Letzter Monat"
+
+msgctxt "date group"
+msgid "Earlier this year"
+msgstr "Früher in diesem Jahr"
+
+msgctxt "date group"
+msgid "A long time ago"
+msgstr "Vor langer Zeit"
+
+msgid "Open with"
+msgstr "Öffnen mit"
+
+msgid "Hidden files"
+msgstr "Ausgeblendete Dateien"

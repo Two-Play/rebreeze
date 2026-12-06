@@ -8,6 +8,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.Settings
+import ReBreeze.Ui
 
 QQC2.ScrollView {
     id: page
@@ -52,7 +53,7 @@ QQC2.ScrollView {
         Kirigami.Heading {
             text: i18n("Results for “%1”", page.query)
             level: 1
-            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.9
+            font.pointSize: Style.titleSize
             font.weight: Font.DemiBold
             elide: Text.ElideRight
             Layout.fillWidth: true

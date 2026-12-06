@@ -244,6 +244,52 @@ window in a throw-away session and checks the process list (sorting,
 groups, search).
 
 ## Uninstalling
+## Files (optional, in progress)
+
+`apps/files` is a file manager in the look of the settings app, laid out
+like the Windows 11 Explorer. It is built on KIO, Dolphin's own file
+layer, so everything Dolphin can open works here too: the trash, network
+places (sftp, smb …), devices that are mounted on click, the search through
+all subfolders and the recently used files. Copying, moving and deleting
+show their progress in the notifications and on the taskbar, conflicts get
+KDE's usual dialogs, and the Ctrl+Z undo is shared with Dolphin.
+
+- **Tabs** on top (Ctrl+T, Ctrl+W, middle click closes), the active tab
+  grows out of the raised band below like in the Explorer.
+- **Address bar** with the path as clickable parts, starting at the place
+  it lies in (Home, Documents, a drive); the arrow after a part lists its
+  subfolders. A click on the free space (or Ctrl+L) lets you type a path.
+- **Search**: typing filters the folder, Enter searches all subfolders.
+- **Command bar**: New (folder, text document – named in place right
+  away), cut, copy, paste, rename, delete, sorting, view, and "…" for
+  undo, selection, pin to Quick access, terminal and properties.
+- **Three views**: details (sortable, resizable columns), tiles and icons
+  in four sizes with previews of pictures, videos and documents (the same
+  thumbnailers and cache as Dolphin). Ctrl+1/2/3, Ctrl+plus/minus.
+- **Selection** like the Explorer: click, Ctrl+click, Shift+click, a
+  rectangle on the free space, arrow keys, typing the first letters of a
+  name; optional check boxes. F2 or a slow second click renames in place.
+- **Drag and drop** between folders, places, the address bar and other
+  apps (Ctrl copies, Shift moves, otherwise moved on the same drive and
+  copied to another one).
+- **Start page** with Quick access, the drives with how full they are and
+  the recently used files; on the left KDE's places, grouped into Quick
+  access, drives and network, with eject buttons.
+- **Details pane** (Alt+P) with a large preview and the facts of a file.
+- Hidden items (Ctrl+H), file name extensions, single or double click as
+  set in KDE.
+
+```
+./files.sh install     # build in the toolbox and install to ~/.local
+./files.sh run         # build and start from the build folder
+./files.sh uninstall
+```
+
+`apps/files/tests/run.sh [binary] [folder for screenshots]` opens the
+window in a throw-away session on a test folder and checks the list
+(sorting, hidden files, filter, selection, keyboard, new folder and
+renaming, copy and undo, views, tabs, search).
+
 
 ```bash
 ./uninstall.sh

@@ -31,19 +31,9 @@ qt_add_executable(rebreeze-taskmanager
     src/hardware.cpp src/hardware.h
 )
 
-# building blocks shared with the settings app, so both look the same
-set(SHARED Style.qml SettingCard.qml SwitchCard.qml SectionLabel.qml ComboCard.qml)
-set(SHARED_FILES)
-foreach(f ${SHARED})
-    set(src ${CMAKE_CURRENT_SOURCE_DIR}/../settings/qml/${f})
-    set_source_files_properties(${src} PROPERTIES QT_RESOURCE_ALIAS qml/${f})
-    list(APPEND SHARED_FILES ${src})
-endforeach()
-
 qt_add_resources(rebreeze-taskmanager "qml"
     PREFIX "/"
     FILES
-        ${SHARED_FILES}
         qml/Main.qml
         qml/Sidebar.qml
         qml/ProcessesPage.qml
@@ -54,8 +44,11 @@ qt_add_resources(rebreeze-taskmanager "qml"
         qml/DeviceTab.qml
         qml/Fact.qml
         qml/MemoryBanner.qml
-        qml/PageTitle.qml
 )
+
+# ReBreeze.Ui: the building blocks shared by all ReBreeze apps
+include(${CMAKE_CURRENT_SOURCE_DIR}/../common/rebreeze-ui.cmake)
+rebreeze_add_ui(rebreeze-taskmanager)
 
 target_link_libraries(rebreeze-taskmanager PRIVATE
     Qt6::Core Qt6::Gui Qt6::Widgets Qt6::DBus Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2

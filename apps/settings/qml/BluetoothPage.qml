@@ -12,6 +12,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.kitemmodels as KItemModels
 import org.kde.bluezqt as BluezQt
 import ReBreeze.Settings
+import ReBreeze.Ui
 
 OwnPage {
     id: page

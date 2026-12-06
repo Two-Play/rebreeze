@@ -10,6 +10,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.Settings
+import ReBreeze.Ui
 
 OwnPage {
     id: page
@@ -68,51 +69,13 @@ OwnPage {
         Layout.fillWidth: true
     }
     // a preview tile: content on top, name below, accent border if current
-    component Tile: QQC2.AbstractButton {
-        id: tile
-        property string name
-        property bool current
-        default property alias preview: previewHost.data
-        hoverEnabled: true
-        activeFocusOnTab: true
-        Layout.fillWidth: true
-        Layout.preferredWidth: 1
-        implicitHeight: Kirigami.Units.gridUnit * 6.2
-        Accessible.name: name
-        background: Rectangle {
-            radius: Style.radius
-            color: tile.hovered && !tile.current ? Style.cardHover : Style.card
-            border.width: tile.current || tile.visualFocus ? 2 : 1
-            border.color: tile.current || tile.visualFocus ? Style.accent : Style.cardBorder
-        }
-        contentItem: ColumnLayout {
-            spacing: Kirigami.Units.smallSpacing
-            Item {
-                id: previewHost
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.margins: Kirigami.Units.smallSpacing * 2
-                Layout.bottomMargin: 0
-            }
-            QQC2.Label {
-                text: tile.name
-                elide: Text.ElideRight
-                horizontalAlignment: Text.AlignHCenter
-                color: tile.current ? Style.accent : Style.text
-                Layout.fillWidth: true
-                Layout.bottomMargin: Kirigami.Units.smallSpacing * 2
-                Layout.leftMargin: Kirigami.Units.smallSpacing
-                Layout.rightMargin: Kirigami.Units.smallSpacing
-            }
-        }
-    }
 
     // ---- Colours -------------------------------------------------------
     SectionLabel { first: true; text: i18n("Colours") }
     Grid {
         Repeater {
             model: page.schemes
-            delegate: Tile {
+            delegate: PreviewTile {
                 required property var modelData
                 name: modelData.name
                 current: modelData.id === page.currentScheme
@@ -144,7 +107,7 @@ OwnPage {
     Grid {
         Repeater {
             model: page.icons
-            delegate: Tile {
+            delegate: PreviewTile {
                 id: iconTile
                 required property var modelData
                 name: modelData.name
@@ -175,7 +138,7 @@ OwnPage {
     Grid {
         Repeater {
             model: page.cursors
-            delegate: Tile {
+            delegate: PreviewTile {
                 required property var modelData
                 implicitHeight: Kirigami.Units.gridUnit * 4.5
                 name: modelData.name
@@ -245,7 +208,7 @@ OwnPage {
     Grid {
         Repeater {
             model: page.globals
-            delegate: Tile {
+            delegate: PreviewTile {
                 required property var modelData
                 implicitHeight: Kirigami.Units.gridUnit * 8
                 name: modelData.name

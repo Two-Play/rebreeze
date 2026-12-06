@@ -9,6 +9,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.Settings
+import ReBreeze.Ui
 
 OwnPage {
     id: page
@@ -88,34 +89,19 @@ OwnPage {
         }
     }
 
-    component InfoTable: Rectangle {
+    component InfoTable: Card {
         id: table
         property var rows: []
-        Layout.fillWidth: true
-        implicitHeight: grid.implicitHeight + Kirigami.Units.gridUnit * 1.2
-        radius: Style.radius
-        color: Style.card
-        border.width: 1
-        border.color: Style.cardBorder
-        GridLayout {
-            id: grid
-            anchors.fill: parent
-            anchors.margins: Kirigami.Units.gridUnit * 0.6
-            anchors.leftMargin: Kirigami.Units.gridUnit
-            columns: 2
-            columnSpacing: Kirigami.Units.gridUnit * 2
-            rowSpacing: Kirigami.Units.smallSpacing * 2
-            Repeater {
-                model: table.rows.length * 2
-                delegate: QQC2.Label {
-                    required property int index
-                    readonly property var row: table.rows[Math.floor(index / 2)]
-                    text: index % 2 === 0 ? row[0] : row[1]
-                    color: index % 2 === 0 ? Style.subText : Style.text
-                    wrapMode: Text.Wrap
-                    Layout.preferredWidth: index % 2 === 0 ? Kirigami.Units.gridUnit * 9 : -1
-                    Layout.fillWidth: index % 2 === 1
-                }
+        visible: rows.length > 0
+        verticalPadding: Kirigami.Units.gridUnit * 0.6
+        spacing: Kirigami.Units.smallSpacing * 2
+        Repeater {
+            model: table.rows
+            delegate: InfoRow {
+                required property var modelData
+                label: modelData[0]
+                value: modelData[1]
+                labelWidth: Kirigami.Units.gridUnit * 9
             }
         }
     }

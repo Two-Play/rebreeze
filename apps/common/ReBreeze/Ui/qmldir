@@ -1,0 +1,20 @@
+module ReBreeze.Ui
+singleton Style 1.0 Style.qml
+SettingCard 1.0 SettingCard.qml
+SwitchCard 1.0 SwitchCard.qml
+ComboCard 1.0 ComboCard.qml
+ExpanderCard 1.0 ExpanderCard.qml
+SectionLabel 1.0 SectionLabel.qml
+WheelGuard 1.0 WheelGuard.qml
+PageTitle 1.0 PageTitle.qml
+NavHighlight 1.0 NavHighlight.qml
+NavItem 1.0 NavItem.qml
+SidebarHeader 1.0 SidebarHeader.qml
+SearchField 1.0 SearchField.qml
+ContentSurface 1.0 ContentSurface.qml
+Card 1.0 Card.qml
+CardBackground 1.0 CardBackground.qml
+UsageBar 1.0 UsageBar.qml
+InfoRow 1.0 InfoRow.qml
+Tile 1.0 Tile.qml
+PreviewTile 1.0 PreviewTile.qml

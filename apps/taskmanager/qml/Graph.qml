@@ -12,6 +12,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import ReBreeze.TaskManager
+import ReBreeze.Ui
 
 Rectangle {
     id: graph
@@ -26,7 +27,7 @@ Rectangle {
     property real minimumTop: 1
     // dashed line at this value, < 0: none
     property real limit: -1
-    property color limitColor: Kirigami.Theme.negativeTextColor
+    property color limitColor: Style.negative
     // small graphs in the tabs: no grid, no frame, no labels
     property bool mini: false
     // text for the top value of an auto-scaled graph, e.g. a rate
@@ -66,7 +67,7 @@ Rectangle {
             width: graph.width
             height: 1
             y: Math.round(graph.height * (index + 1) / 4)
-            color: Qt.rgba(Style.text.r, Style.text.g, Style.text.b, 0.06)
+            color: Style.alpha(Style.text, 0.06)
         }
     }
 

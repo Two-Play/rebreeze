@@ -13,6 +13,7 @@ import QtQuick.Effects
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.Settings
+import ReBreeze.Ui
 
 OwnPage {
     id: page

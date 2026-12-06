@@ -1,0 +1,325 @@
+/*
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+#include "nativemenu.h"
+
+#include <KFileItem>
+#include <KFileItemActions>
+#include <KFileItemListProperties>
+#include <KWindowEffects>
+
+#include <QActionGroup>
+#include <QApplication>
+#include <QEvent>
+#include <QHBoxLayout>
+#include <QHash>
+#include <QIcon>
+#include <QMenu>
+#include <QPainterPath>
+#include <QPalette>
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QPainter>
+#include <QPixmap>
+#include <QStandardPaths>
+#include <QQuickItem>
+#include <QQuickWindow>
+#include <QTimer>
+#include <QToolButton>
+#include <QWidgetAction>
+#include <QWindow>
+
+using namespace Qt::StringLiterals;
+
+NativeMenu::NativeMenu(QObject *parent)
+    : QObject(parent)
+{
+}
+
+NativeMenu::~NativeMenu()
+{
+    if (m_menu) m_menu->deleteLater();
+}
+
+bool NativeMenu::saveImage(const QString &path, int submenu)
+{
+    QMenu *menu = m_menu;
+    if (menu && submenu >= 0) {
+        int n = 0;
+        QMenu *found = nullptr;
+        for (QAction *a : menu->actions()) {
+            if (a->menu() && n++ == submenu) {
+                found = a->menu();
+                break;
+            }
+        }
+        menu = found;
+    }
+    if (!menu) return false;
+    menu->ensurePolished();
+    menu->adjustSize();
+    return menu->grab().save(path);
+}
+
+bool NativeMenu::opened() const
+{
+    return m_menu && m_menu->isVisible();
+}
+
+void NativeMenu::close()
+{
+    if (m_menu) m_menu->close();
+}
+
+static QString rgba(QColor c, qreal alpha)
+{
+    return u"rgba(%1, %2, %3, %4)"_s.arg(c.red()).arg(c.green()).arg(c.blue()).arg(qRound(alpha * 255));
+}
+
+// the marks of check boxes and radio buttons, in the accent colour when
+// on; the style sheet takes them only as files
+enum class Mark { CheckOff, CheckOn, RadioOff, RadioOn };
+
+static QString markImage(Mark mark, const QColor &fg, const QColor &accent, const QColor &onAccent)
+{
+    static const char *names[] = {"check-off", "check-on", "radio-off", "radio-on"};
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+    const QString name = dir + u"/menu-%1-%2-%3"_s.arg(QLatin1String(names[int(mark)]), fg.name().mid(1), accent.name().mid(1));
+    if (!QFile::exists(name + u".png"_s)) {
+        QDir().mkpath(dir);
+        for (int scale : {1, 2}) {
+            QPixmap pixmap(16 * scale, 16 * scale);
+            pixmap.fill(Qt::transparent);
+            QPainter painter(&pixmap);
+            painter.setRenderHint(QPainter::Antialiasing);
+            painter.scale(scale, scale);
+            QColor outline = fg;
+            outline.setAlphaF(0.55);
+            const QRectF box(1.5, 1.5, 13, 13);
+            switch (mark) {
+            case Mark::CheckOff:
+                painter.setPen(QPen(outline, 1));
+                painter.drawRoundedRect(box, 3, 3);
+                break;
+            case Mark::CheckOn: {
+                painter.setPen(Qt::NoPen);
+                painter.setBrush(accent);
+                painter.drawRoundedRect(box.adjusted(-0.5, -0.5, 0.5, 0.5), 3, 3);
+                QPen pen(onAccent, 1.6);
+                pen.setCapStyle(Qt::RoundCap);
+                pen.setJoinStyle(Qt::RoundJoin);
+                painter.setPen(pen);
+                painter.setBrush(Qt::NoBrush);
+                painter.drawPolyline(QPolygonF({QPointF(4.5, 8.2), QPointF(7, 10.6), QPointF(11.6, 5.6)}));
+                break;
+            }
+            case Mark::RadioOff:
+                painter.setPen(QPen(outline, 1));
+                painter.drawEllipse(QPointF(8, 8), 6.5, 6.5);
+                break;
+            case Mark::RadioOn:
+                painter.setPen(Qt::NoPen);
+                painter.setBrush(accent);
+                painter.drawEllipse(QPointF(8, 8), 7, 7);
+                painter.setBrush(onAccent);
+                painter.drawEllipse(QPointF(8, 8), 3, 3);
+                break;
+            }
+            painter.end();
+            pixmap.save(name + (scale == 2 ? u"@2x.png"_s : u".png"_s));
+        }
+    }
+    return name + u".png"_s;
+}
+
+// light and roomy, like the Windows 11 menus: round corners, more air,
+// a soft hover instead of the strong highlight bar
+void NativeMenu::style(QMenu *menu)
+{
+    const QPalette p = QApplication::palette();
+    const QColor bg = p.color(QPalette::Window);
+    const QColor fg = p.color(QPalette::WindowText);
+    const QColor accent = p.color(QPalette::Highlight);
+    const QColor onAccent = p.color(QPalette::HighlightedText);
+    menu->setAttribute(Qt::WA_TranslucentBackground);
+    menu->setWindowFlag(Qt::FramelessWindowHint);
+    menu->setStyleSheet(uR"(
+        QMenu { background: %1; border: 1px solid %2; border-radius: 8px; padding: 4px; }
+        QMenu::item { padding: 7px 28px 7px 12px; margin: 1px 0; border-radius: 5px; background: transparent; }
+        QMenu::item:selected { background: %3; color: %4; }
+        QMenu::item:disabled { color: %5; }
+        QMenu::icon { padding-left: 8px; }
+        QMenu::separator { height: 1px; background: %2; margin: 4px 8px; }
+        QMenu::right-arrow { padding-right: 6px; }
+        QMenu::indicator { width: 16px; height: 16px; padding-left: 8px; }
+        QMenu::indicator:non-exclusive:unchecked { image: url(%6); }
+        QMenu::indicator:non-exclusive:checked { image: url(%7); }
+        QMenu::indicator:exclusive:unchecked { image: url(%8); }
+        QMenu::indicator:exclusive:checked { image: url(%9); }
+        QToolButton { border: none; border-radius: 5px; padding: 6px; background: transparent; }
+        QToolButton:hover { background: %3; }
+        QToolButton:disabled { background: transparent; }
+    )"_s.arg(rgba(bg, m_translucent ? 0.78 : 1.0), rgba(fg, 0.12), rgba(fg, 0.09), fg.name(), rgba(fg, 0.38))
+        .arg(markImage(Mark::CheckOff, fg, accent, onAccent), markImage(Mark::CheckOn, fg, accent, onAccent),
+             markImage(Mark::RadioOff, fg, accent, onAccent), markImage(Mark::RadioOn, fg, accent, onAccent)));
+    menu->installEventFilter(this);
+}
+
+bool NativeMenu::eventFilter(QObject *watched, QEvent *event)
+{
+    if (event->type() == QEvent::Show) {
+        auto *menu = qobject_cast<QMenu *>(watched);
+        if (menu && menu->windowHandle()) {
+            // blur only inside the round corners
+            QPainterPath path;
+            path.addRoundedRect(QRectF(menu->rect()), 8, 8);
+            KWindowEffects::enableBlurBehind(menu->windowHandle(), m_translucent, QRegion(path.toFillPolygon().toPolygon()));
+        }
+    }
+    return QObject::eventFilter(watched, event);
+}
+
+void NativeMenu::fill(QMenu *menu, const QVariantList &entries)
+{
+    style(menu);
+    QHash<QString, QActionGroup *> groups;
+    for (const QVariant &v : entries) {
+        const QVariantMap e = v.toMap();
+        if (e.value(u"separator"_s).toBool()) {
+            menu->addSeparator();
+            continue;
+        }
+        if (e.contains(u"fileActions"_s)) {
+            // what other apps add for these files (Ark's compress, …), like
+            // Dolphin's menu
+            KFileItemList items;
+            for (const QVariant &u : e.value(u"fileActions"_s).toList()) {
+                const QUrl url = u.toUrl().isValid() ? u.toUrl() : QUrl(u.toString());
+                KFileItem item(url);
+                item.determineMimeType();
+                items << item;
+            }
+            if (items.isEmpty()) continue;
+            auto *actions = new KFileItemActions(menu);
+            actions->setParentWidget(menu);
+            actions->setItemListProperties(KFileItemListProperties(items));
+            const int before = menu->actions().size();
+            actions->addActionsTo(menu);
+            const QList<QAction *> all = menu->actions();
+            for (int i = before; i < all.size(); ++i) {
+                if (QMenu *sub = all[i]->menu()) style(sub);
+                if (!all[i]->isSeparator()) m_lastIds << u"service:"_s + all[i]->text();
+            }
+            continue;
+        }
+        if (e.contains(u"iconRow"_s)) {
+            // the frequent actions as symbols on top, as in the Explorer
+            auto *row = new QWidget(menu);
+            auto *layout = new QHBoxLayout(row);
+            layout->setContentsMargins(6, 4, 6, 4);
+            layout->setSpacing(2);
+            for (const QVariant &b : e.value(u"iconRow"_s).toList()) {
+                const QVariantMap m = b.toMap();
+                auto *button = new QToolButton(row);
+                button->setAutoRaise(true);
+                button->setIcon(QIcon::fromTheme(m.value(u"icon"_s).toString()));
+                button->setIconSize(QSize(16, 16));
+                button->setToolTip(m.value(u"text"_s).toString());
+                button->setAccessibleName(m.value(u"text"_s).toString());
+                button->setEnabled(m.value(u"enabled"_s, true).toBool());
+                const QString id = m.value(u"id"_s).toString();
+                m_lastIds << id;
+                connect(button, &QToolButton::clicked, this, [this, menu, id] {
+                    // the whole menu, also from a submenu
+                    QMenu *top = m_menu ? m_menu.data() : menu;
+                    top->close();
+                    QTimer::singleShot(0, this, [this, id] { Q_EMIT triggered(id); });
+                });
+                layout->addWidget(button);
+            }
+            layout->addStretch();
+            auto *action = new QWidgetAction(menu);
+            action->setDefaultWidget(row);
+            menu->addAction(action);
+            continue;
+        }
+        const QString text = e.value(u"text"_s).toString();
+        // a check box or radio mark takes the place of the symbol
+        const bool mark = e.value(u"checkable"_s).toBool() || !e.value(u"radio"_s).toString().isEmpty();
+        const QIcon icon = mark ? QIcon() : QIcon::fromTheme(e.value(u"icon"_s).toString());
+        if (e.contains(u"items"_s)) {
+            QMenu *sub = menu->addMenu(icon, text);
+            sub->setEnabled(e.value(u"enabled"_s, true).toBool());
+            fill(sub, e.value(u"items"_s).toList());
+            continue;
+        }
+        const QString shortcut = e.value(u"shortcut"_s).toString();
+        // the key as a hint on the right, without taking it over
+        QAction *action = menu->addAction(icon, shortcut.isEmpty() ? text : text + u'\t' + shortcut);
+        action->setEnabled(e.value(u"enabled"_s, true).toBool());
+        const QString radio = e.value(u"radio"_s).toString();
+        if (!radio.isEmpty()) {
+            // an exclusive group: the style draws round radio marks
+            QActionGroup *&group = groups[radio];
+            if (!group) group = new QActionGroup(menu);
+            action->setCheckable(true);
+            action->setChecked(e.value(u"checked"_s).toBool());
+            group->addAction(action);
+        } else if (e.value(u"checkable"_s).toBool()) {
+            action->setCheckable(true);
+            action->setChecked(e.value(u"checked"_s).toBool());
+        }
+        if (e.value(u"bold"_s).toBool()) {
+            QFont f = action->font();
+            f.setBold(true);
+            action->setFont(f);
+            menu->setDefaultAction(action);
+        }
+        const QString id = e.value(u"id"_s).toString();
+        m_lastIds << id;
+        // after the menu is gone, so what it starts (rename, a dialog) gets
+        // the focus
+        connect(action, &QAction::triggered, this, [this, id] {
+            QTimer::singleShot(0, this, [this, id] { Q_EMIT triggered(id); });
+        });
+    }
+}
+
+void NativeMenu::toggle(QQuickItem *item, qreal x, qreal y, const QVariantList &entries)
+{
+    if (item == m_item && (opened() || QDateTime::currentMSecsSinceEpoch() - m_closedAt < 350)) {
+        close();
+        return;
+    }
+    popup(item, x, y, entries);
+}
+
+void NativeMenu::popup(QQuickItem *item, qreal x, qreal y, const QVariantList &entries)
+{
+    if (!item || !item->window()) return;
+    if (m_menu) {
+        m_menu->close();
+        m_menu->deleteLater();
+    }
+    QQuickWindow *window = item->window();
+    m_item = item;
+    m_lastIds.clear();
+    m_lastPoint = item->mapToScene(QPointF(x, y));
+
+    auto *menu = new QMenu;
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    m_menu = menu;
+    fill(menu, entries);
+    connect(menu, &QMenu::aboutToHide, this, [this] {
+        m_closedAt = QDateTime::currentMSecsSinceEpoch();
+        QTimer::singleShot(0, this, &NativeMenu::openedChanged);
+    });
+    connect(menu, &QMenu::aboutToShow, this, &NativeMenu::openedChanged);
+
+    // a popup of the app window: Wayland places it relative to that window
+    menu->winId();
+    if (QWindow *handle = menu->windowHandle()) handle->setTransientParent(window);
+    menu->popup(window->mapToGlobal(m_lastPoint.toPoint()));
+    Q_EMIT openedChanged();
+}

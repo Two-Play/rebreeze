@@ -1,0 +1,237 @@
+/*
+    Command bar like the Windows 11 Explorer: New, then cut, copy, paste,
+    rename and delete as symbols, sorting and view as menus, the rest
+    behind "…". On the right the trash actions and the details pane.
+
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import ReBreeze.Files
+
+RowLayout {
+    id: bar
+
+    required property Item tab
+    readonly property var folder: tab.folder
+    readonly property bool inFolder: !tab.isHome
+    readonly property bool hasSelection: inFolder && folder.selectionCount > 0
+    readonly property bool canChange: hasSelection && !folder.isTrash
+
+    spacing: Kirigami.Units.smallSpacing
+
+    function openMore() { menu.toggle(more, 0, more.height, moreEntries()); }
+
+    // the dropdowns are real QMenus, like the right-click menu
+    NativeMenu {
+        id: menu
+        translucent: Look.blur
+        onTriggered: id => bar.run(id)
+    }
+
+    function sep() { return { separator: true }; }
+    function newEntries() {
+        return [
+            { id: "newFolder", text: i18n("Folder"), icon: "folder-new", shortcut: "Ctrl+Shift+N" },
+            { id: "newText", text: i18n("Text document"), icon: "text-plain" }];
+    }
+    function sortEntries() {
+        const sort = (k, text) => ({ id: "sort:" + k, text: text, radio: "sort", checked: Files.sortKey === k });
+        const group = (k, text) => ({ id: "group:" + k, text: text, radio: "group", checked: Files.groupKey === k });
+        return [
+            sort("name", i18n("Name")), sort("modified", i18n("Date modified")), sort("type", i18n("Type")), sort("size", i18n("Size")),
+            sep(),
+            { text: i18n("Group by"), icon: "view-group", items: [
+                group("", i18n("(None)")), group("name", i18n("Name")), group("modified", i18n("Date modified")),
+                group("type", i18n("Type")), group("size", i18n("Size"))] },
+            sep(),
+            { id: "ascending", text: i18n("Ascending"), radio: "order", checked: !Files.descending },
+            { id: "descending", text: i18n("Descending"), radio: "order", checked: Files.descending }];
+    }
+    function viewEntries() {
+        const mode = (m, size, text, icon, key) => ({ id: "mode:" + m + ":" + (size || 0), text: text, icon: icon, radio: "mode",
+                                                      shortcut: key || "", checked: Files.viewMode === m && (!size || Files.iconSize === size) });
+        const toggle = (id, text, icon, on, extra) => Object.assign({ id: id, text: text, icon: icon || "", checkable: true, checked: on }, extra || {});
+        return [
+            mode("icons", 256, i18n("Extra large icons"), "view-list-icons"), mode("icons", 160, i18n("Large icons"), "view-list-icons"),
+            mode("icons", 96, i18n("Medium icons"), "view-list-icons"), mode("icons", 64, i18n("Small icons"), "view-list-icons"),
+            mode("tiles", 0, i18n("Tiles"), "view-list-tree", "Ctrl+2"), mode("details", 0, i18n("Details"), "view-list-details", "Ctrl+1"),
+            sep(),
+            toggle("detailsPane", i18n("Details pane"), "view-split-left-right", Files.showDetailsPane, { shortcut: "Alt+P" }),
+            toggle("hidden", i18n("Hidden items"), "view-hidden", Files.showHidden, { shortcut: "Ctrl+H" }),
+            toggle("extensions", i18n("File name extensions"), "", Files.showExtensions),
+            toggle("checkboxes", i18n("Item check boxes"), "", Files.checkboxes),
+            sep(),
+            toggle("transparency", i18n("Transparency"), "transform-browse", Files.transparency),
+            // only see-through parts can show the blur
+            toggle("blur", i18n("Blur behind"), "blurfx", Files.blur, { enabled: Files.transparency }),
+            toggle("titleBar", i18n("Tabs in the title bar"), "window", Files.ownTitleBar)];
+    }
+    function moreEntries() {
+        return [
+            { id: "undo", text: Files.canUndo ? Files.undoText : i18n("Undo"), icon: "edit-undo", enabled: Files.canUndo, shortcut: "Ctrl+Z" },
+            sep(),
+            { id: "selectAll", text: i18n("Select all"), icon: "edit-select-all", enabled: inFolder, shortcut: "Ctrl+A" },
+            { id: "selectNone", text: i18n("Select none"), icon: "edit-select-none", enabled: hasSelection },
+            { id: "invert", text: i18n("Invert selection"), icon: "edit-select-invert", enabled: inFolder },
+            sep(),
+            { id: "pin", text: i18n("Pin to Quick access"), icon: "window-pin",
+              enabled: inFolder && !folder.isSearch && !Places.isPinned(folder.url) },
+            { id: "terminal", text: i18n("Open in terminal"), icon: "utilities-terminal",
+              enabled: inFolder && folder.url.toString().startsWith("file:") },
+            { id: "newWindow", text: i18n("New window"), icon: "window-new", shortcut: "Ctrl+N" },
+            sep(),
+            { id: "properties", text: i18n("Properties"), icon: "document-properties", enabled: inFolder }];
+    }
+    function run(id) {
+        if (id.startsWith("mode:")) {
+            const p = id.split(":");
+            Files.viewMode = p[1];
+            if (+p[2]) Files.iconSize = +p[2];
+            return;
+        }
+        if (id.startsWith("sort:")) return Files.sortKey = id.substring(5);
+        if (id.startsWith("group:")) return Files.groupKey = id.substring(6);
+        switch (id) {
+        case "newFolder": return tab.newFolder();
+        case "newText": return tab.newTextFile();
+        case "ascending": return Files.descending = false;
+        case "descending": return Files.descending = true;
+        case "detailsPane": return Files.showDetailsPane = !Files.showDetailsPane;
+        case "hidden": return Files.showHidden = !Files.showHidden;
+        case "extensions": return Files.showExtensions = !Files.showExtensions;
+        case "checkboxes": return Files.checkboxes = !Files.checkboxes;
+        case "transparency": return Files.transparency = !Files.transparency;
+        case "blur": return Files.blur = !Files.blur;
+        // the window is made anew with the other frame
+        case "titleBar": return Qt.callLater(() => Files.ownTitleBar = !Files.ownTitleBar);
+        case "undo": return Files.undo();
+        case "selectAll": return folder.selectAll();
+        case "selectNone": return folder.clearSelection();
+        case "invert": return folder.invertSelection();
+        case "pin": return Places.addPlace(folder.url, tab.title);
+        case "terminal": return Files.openTerminal(folder.url);
+        case "newWindow": return Files.newWindow(inFolder ? folder.url : Files.homeUrl);
+        case "properties": return Files.properties(hasSelection ? folder.selectedUrls() : [folder.url]);
+        }
+    }
+
+    BarButton {
+        id: newButton
+        icon.name: "list-add"
+        text: i18n("New")
+        showText: true
+        showArrow: true
+        enabled: bar.inFolder && bar.folder.writable
+        onClicked: menu.toggle(newButton, 0, newButton.height, bar.newEntries())
+    }
+
+    Separator {}
+
+    BarButton {
+        icon.name: "edit-cut"
+        text: i18n("Cut")
+        shortcutText: "Ctrl+X"
+        enabled: bar.canChange
+        onClicked: Files.cut(bar.folder.selectedUrls())
+    }
+    BarButton {
+        icon.name: "edit-copy"
+        text: i18n("Copy")
+        shortcutText: "Ctrl+C"
+        enabled: bar.hasSelection
+        onClicked: Files.copy(bar.folder.selectedUrls())
+    }
+    BarButton {
+        icon.name: "edit-paste"
+        text: i18n("Paste")
+        shortcutText: "Ctrl+V"
+        enabled: bar.inFolder && bar.folder.writable && Files.canPaste
+        onClicked: Files.paste(bar.folder.url)
+    }
+    BarButton {
+        icon.name: "edit-rename"
+        text: i18n("Rename")
+        shortcutText: "F2"
+        enabled: bar.canChange && bar.folder.selectionCount === 1
+        onClicked: if (bar.tab.view) bar.tab.view.startRename()
+    }
+    BarButton {
+        icon.name: bar.folder.isTrash ? "edit-delete-shred" : "edit-delete"
+        text: bar.folder.isTrash ? i18n("Delete permanently") : i18n("Move to trash")
+        shortcutText: i18nc("keyboard key", "Del")
+        enabled: bar.hasSelection
+        onClicked: bar.folder.isTrash ? Files.remove(bar.folder.selectedUrls()) : Files.trash(bar.folder.selectedUrls())
+    }
+
+    Separator {}
+
+    BarButton {
+        id: sortButton
+        icon.name: "view-sort"
+        text: i18n("Sort")
+        showText: bar.width > Kirigami.Units.gridUnit * 34
+        showArrow: true
+        enabled: bar.inFolder
+        onClicked: menu.toggle(sortButton, 0, sortButton.height, bar.sortEntries())
+    }
+
+    BarButton {
+        id: viewButton
+        icon.name: Files.viewMode === "details" ? "view-list-details" : Files.viewMode === "tiles" ? "view-list-tree" : "view-list-icons"
+        text: i18n("View")
+        showText: bar.width > Kirigami.Units.gridUnit * 34
+        showArrow: true
+        onClicked: menu.toggle(viewButton, 0, viewButton.height, bar.viewEntries())
+    }
+
+    BarButton {
+        id: more
+        icon.name: "overflow-menu"
+        text: i18n("See more")
+        shortcutText: "F10"
+        onClicked: bar.openMore()
+    }
+
+    Item { Layout.fillWidth: true }
+
+    // ---- trash ----------------------------------------------------------------
+    BarButton {
+        visible: bar.folder.isTrash && bar.inFolder
+        icon.name: "edit-undo"
+        text: bar.hasSelection ? i18n("Restore") : i18n("Restore all")
+        showText: true
+        enabled: bar.folder.count > 0
+        onClicked: {
+            if (!bar.hasSelection) bar.folder.selectAll();
+            Files.restore(bar.folder.selectedUrls());
+        }
+    }
+    BarButton {
+        visible: bar.folder.isTrash && bar.inFolder
+        icon.name: "trash-empty"
+        text: i18n("Empty trash")
+        showText: true
+        enabled: bar.folder.count > 0
+        onClicked: Files.emptyTrash()
+    }
+
+    BarButton {
+        icon.name: "view-split-left-right"
+        text: i18n("Details")
+        shortcutText: "Alt+P"
+        showText: bar.width > Kirigami.Units.gridUnit * 40
+        checked: Files.showDetailsPane
+        onClicked: Files.showDetailsPane = !Files.showDetailsPane
+    }
+
+    component Separator: Rectangle {
+        implicitWidth: 1
+        implicitHeight: Look.barHeight * 0.55
+        color: Look.separator
+        Layout.leftMargin: Kirigami.Units.smallSpacing
+        Layout.rightMargin: Kirigami.Units.smallSpacing
+    }
+}

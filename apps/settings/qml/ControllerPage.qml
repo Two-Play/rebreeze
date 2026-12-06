@@ -11,6 +11,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.Settings
+import ReBreeze.Ui
 
 QQC2.ScrollView {
     id: page
@@ -51,12 +52,6 @@ QQC2.ScrollView {
     contentWidth: availableWidth
     implicitWidth: Kirigami.Units.gridUnit * 20
     implicitHeight: Kirigami.Units.gridUnit * 20
-
-    component Section: QQC2.Label {
-        font.weight: Font.DemiBold
-        Layout.topMargin: Kirigami.Units.gridUnit
-        Layout.bottomMargin: Kirigami.Units.smallSpacing
-    }
 
     // ---- Parts of the drawing -------------------------------------------
     component Key: Rectangle {
@@ -155,7 +150,7 @@ QQC2.ScrollView {
             radius: width / 2
             x: reach + stick.dx * reach
             y: reach + stick.dy * reach
-            color: stick.on ? Style.accent : (Math.abs(stick.dx) + Math.abs(stick.dy) > 0 ? Qt.rgba(Style.accent.r, Style.accent.g, Style.accent.b, 0.55) : Style.cardHover)
+            color: stick.on ? Style.accent : (Math.abs(stick.dx) + Math.abs(stick.dy) > 0 ? Style.alpha(Style.accent, 0.55) : Style.cardHover)
             border.width: 1
             border.color: Style.cardBorder
         }
@@ -226,7 +221,7 @@ QQC2.ScrollView {
         }
 
         // ---- Live test --------------------------------------------------
-        Section {
+        SectionLabel {
             visible: !!page.device
             text: i18n("Test")
         }
@@ -315,7 +310,7 @@ QQC2.ScrollView {
         }
 
         // ---- More -------------------------------------------------------
-        Section { text: i18n("More") }
+        SectionLabel { text: i18n("More") }
         SettingCard {
             visible: !!Catalog.module("kcm_bluetooth").id
             iconName: "network-bluetooth"

@@ -1,0 +1,50 @@
+# ReBreeze.Ui
+
+The building blocks every ReBreeze app shares, so settings, task manager
+and file manager look like one family. Built on Qt Quick Controls and
+Kirigami's units and colours, but with its own Windows-11-like surfaces
+instead of Kirigami's pages and cards.
+
+## Use it in an app
+
+```cmake
+include(${CMAKE_CURRENT_SOURCE_DIR}/../common/rebreeze-ui.cmake)
+rebreeze_add_ui(my-app)
+```
+
+```qml
+import ReBreeze.Ui
+```
+
+No registration in C++ is needed: the files are put under
+`qrc:/qt/qml/ReBreeze/Ui`, where the QML engine looks by default.
+
+## What is in it
+
+| Type | What for |
+|---|---|
+| `Style` (singleton) | Colours, radii, sizes and durations – use these instead of own values |
+| `SidebarHeader` | Top of the navigation: round badge (initial or icon), title, subtitle, buttons |
+| `SearchField` | Search field with magnifier; Escape clears it |
+| `NavItem` | Navigation entry with icon, name and the accent pill |
+| `NavHighlight` | Just the background of a navigation entry, for own entries |
+| `PageTitle` | Large page title with a line below and buttons on the right |
+| `SectionLabel` | Title above a group of cards |
+| `SettingCard` | Card row: icon, title, description, chevron or own control |
+| `SwitchCard` | Card with a switch |
+| `ComboCard` | Card with a drop-down list |
+| `ExpanderCard` | Card that opens downwards with dependent rows |
+| `WheelGuard` | Keeps the mouse wheel from changing a slider while scrolling |
+
+### Style tokens
+
+- **Text:** `text`, `subText`, `accent`, `negative`, `neutral`, `positive`, `dark`
+- **Surfaces:** `window`, `content`, `card`, `cardHover`, `cardPressed`, `cardBorder`, `field`, `fieldBorder`, `separator`, `track`
+- **Navigation and selection:** `navHover`, `navSelected`, `selected`, `selectedHover`, `selectedBorder`, `dropTarget`, `accentSoft`
+- **Shapes and motion:** `radius`, `radiusSmall`, `pillWidth`, `titleSize`, `navHeight`, `rowHeight`, `animDuration`, `fast`
+- **Helpers:** `alpha(colour, opacity)`, `navIcon(id)`
+
+Spacing and icon sizes still come from `Kirigami.Units`.
+
+An app may add its own layer on top (like `Look` in the file manager for
+its see-through surfaces), but should build it from `Style`.

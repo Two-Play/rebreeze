@@ -101,8 +101,6 @@ int main(int argc, char **argv)
     qmlRegisterUncreatableType<Hardware>("ReBreeze.TaskManager", 1, 0, "Hardware", u"from System.hardware"_s);
     qmlRegisterUncreatableType<ProcessModel>("ReBreeze.TaskManager", 1, 0, "ProcessModel", u"from System.processes"_s);
     // the shared building blocks of the settings app import ReBreeze.Settings
-    qmlRegisterSingletonType(QUrl(u"qrc:/qml/Style.qml"_s), "ReBreeze.Settings", 1, 0, "Style");
-    qmlRegisterSingletonType(QUrl(u"qrc:/qml/Style.qml"_s), "ReBreeze.TaskManager", 1, 0, "Style");
 
     // development: where the test puts its screenshots
     TestTools testTools;

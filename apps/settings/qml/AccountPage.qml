@@ -11,6 +11,7 @@ import QtQuick.Effects
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.Settings
+import ReBreeze.Ui
 
 OwnPage {
     id: page
@@ -62,7 +63,7 @@ OwnPage {
                     anchors.fill: parent
                     radius: width / 2
                     visible: avatar.status !== Image.Ready
-                    color: Qt.rgba(Style.accent.r, Style.accent.g, Style.accent.b, 0.22)
+                    color: Style.accentSoft
                     QQC2.Label {
                         anchors.centerIn: parent
                         text: (page.realName || Desktop.userName).charAt(0).toUpperCase()

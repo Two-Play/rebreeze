@@ -12,6 +12,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kquickcontrols as KQuickControls
 import ReBreeze.Settings
+import ReBreeze.Ui
 
 OwnPage {
     id: page

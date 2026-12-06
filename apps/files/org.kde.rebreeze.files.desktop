@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+Name[de]=Dateien
+GenericName=File Manager
+GenericName[de]=Dateiverwaltung
+Comment=Browse, open and organize your files
+Comment[de]=Dateien durchsuchen, öffnen und ordnen
+Exec=rebreeze-files %u
+Icon=system-file-manager
+Categories=Qt;KDE;System;FileTools;FileManager;
+MimeType=inode/directory;
+Keywords=files;folders;explorer;file manager;
+Keywords[de]=Dateien;Ordner;Explorer;Dateimanager;
+StartupNotify=true

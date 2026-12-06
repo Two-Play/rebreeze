@@ -11,6 +11,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.TaskManager
+import ReBreeze.Ui
 
 Item {
     id: page
@@ -22,7 +23,7 @@ Item {
     readonly property var hw: System.hardware
     readonly property bool memWarn: System.warnEnabled && System.memPercent >= System.warnThreshold
     readonly property real seconds: System.historyLength * System.interval / 1000
-    readonly property color secondColor: Kirigami.Theme.positiveTextColor
+    readonly property color secondColor: Style.positive
     readonly property color netColor: "#d08bd8"
     readonly property color gpuColor: "#6fb7e8"
 
@@ -60,7 +61,7 @@ Item {
         property real shown: value
         Behavior on shown { NumberAnimation { duration: System.interval * 0.8; easing.type: Easing.InOutCubic } }
         text: format(shown)
-        font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.9
+        font.pointSize: Style.titleSize
         font.weight: Font.DemiBold
         font.features: { "tnum": 1 }
     }
@@ -93,20 +94,6 @@ Item {
             id: valueHost
             implicitWidth: childrenRect.width
             implicitHeight: childrenRect.height
-        }
-    }
-    component Card: Rectangle {
-        default property alias content: inner.data
-        Layout.fillWidth: true
-        implicitHeight: inner.implicitHeight + Kirigami.Units.gridUnit * 2
-        radius: Style.radius
-        color: Style.card
-        border.color: Style.cardBorder
-        ColumnLayout {
-            id: inner
-            anchors.fill: parent
-            anchors.margins: Kirigami.Units.gridUnit
-            spacing: Kirigami.Units.largeSpacing
         }
     }
     component Caption: QQC2.Label {
@@ -172,7 +159,7 @@ Item {
                         title: i18n("Memory")
                         subtitle: i18n("%1 of %2 (%3)", System.formatBytes(System.memUsed), System.formatBytes(System.memTotal), page.pct(System.memPercent))
                         values: System.memHistory
-                        lineColor: page.memWarn ? Kirigami.Theme.negativeTextColor : Style.accent
+                        lineColor: page.memWarn ? Style.negative : Style.accent
                         selected: page.current === "memory"
                         onClicked: page.current = "memory"
                     }
@@ -302,7 +289,7 @@ Item {
                                 width: parent.width
                                 height: parent.height * Math.max(0, Math.min(1, core.shown / 100))
                                 radius: 3
-                                color: Qt.rgba(Style.accent.r, Style.accent.g, Style.accent.b, 0.35 + 0.4 * core.shown / 100)
+                                color: Style.alpha(Style.accent, 0.35 + 0.4 * core.shown / 100)
                             }
                             QQC2.ToolTip.text: i18n("Core %1: %2 %", index + 1, Math.round(load))
                             QQC2.ToolTip.visible: coreHover.containsMouse
@@ -333,7 +320,7 @@ Item {
                                              : i18n("%1 of %2 in use", System.formatBytes(System.memUsed), System.formatBytes(System.memTotal))
                 BigValue {
                     value: System.memPercent
-                    color: page.memWarn ? Kirigami.Theme.negativeTextColor : Style.text
+                    color: page.memWarn ? Style.negative : Style.text
                 }
             }
             Card {
@@ -342,7 +329,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Kirigami.Units.gridUnit * 9
                     values: System.memHistory
-                    lineColor: page.memWarn ? Kirigami.Theme.negativeTextColor : Style.accent
+                    lineColor: page.memWarn ? Style.negative : Style.accent
                     limit: System.warnEnabled ? System.warnThreshold : -1
                 }
                 Caption { text: i18n("Composition") }
@@ -363,18 +350,18 @@ Item {
                         Rectangle {
                             width: parent.width * bar.used
                             height: parent.height
-                            color: page.memWarn ? Kirigami.Theme.negativeTextColor : Style.accent
+                            color: page.memWarn ? Style.negative : Style.accent
                         }
                         Rectangle {
                             width: parent.width * bar.cache
                             height: parent.height
-                            color: Qt.rgba(Style.accent.r, Style.accent.g, Style.accent.b, 0.3)
+                            color: Style.alpha(Style.accent, 0.3)
                         }
                     }
                 }
                 Facts {
-                    Fact { label: i18n("In use"); value: System.formatBytes(System.memUsed); mark: page.memWarn ? Kirigami.Theme.negativeTextColor : Style.accent }
-                    Fact { label: i18n("Cached"); value: System.formatBytes(System.memCached); mark: Qt.rgba(Style.accent.r, Style.accent.g, Style.accent.b, 0.45) }
+                    Fact { label: i18n("In use"); value: System.formatBytes(System.memUsed); mark: page.memWarn ? Style.negative : Style.accent }
+                    Fact { label: i18n("Cached"); value: System.formatBytes(System.memCached); mark: Style.alpha(Style.accent, 0.45) }
                     Fact { label: i18n("Available"); value: System.formatBytes(System.memAvailable) }
                     Fact { label: i18n("Total"); value: System.formatBytes(System.memTotal) }
                     Fact {

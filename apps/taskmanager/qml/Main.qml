@@ -9,6 +9,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.TaskManager
+import ReBreeze.Ui
 
 QQC2.ApplicationWindow {
     id: win
@@ -94,8 +95,8 @@ QQC2.ApplicationWindow {
         Sidebar {
             id: sidebar
             current: win.page
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 14
-            Layout.maximumWidth: Kirigami.Units.gridUnit * 14
+            Layout.preferredWidth: Style.sidebarWidth
+            Layout.maximumWidth: Style.sidebarWidth
             Layout.fillWidth: false
             Layout.fillHeight: true
             Layout.topMargin: Kirigami.Units.smallSpacing
@@ -107,22 +108,13 @@ QQC2.ApplicationWindow {
         }
 
         // content surface, rounded towards the window like Windows 11
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+        ContentSurface {
             Layout.topMargin: Kirigami.Units.smallSpacing
-            color: Style.content
-            radius: Style.radius * 2
-            border.color: Style.cardBorder
-            Layout.rightMargin: -radius
-            Layout.bottomMargin: -radius
 
             Loader {
                 id: pageLoader
                 objectName: "pageLoader"
                 anchors.fill: parent
-                anchors.rightMargin: parent.radius
-                anchors.bottomMargin: parent.radius
                 clip: true
                 sourceComponent: win.page === "performance" ? performancePage
                     : win.page === "settings" ? settingsPage : processesPage

@@ -13,6 +13,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.kitemmodels as KItemModels
 import org.kde.plasma.private.volume
 import ReBreeze.Settings
+import ReBreeze.Ui
 
 QQC2.ScrollView {
     id: page
@@ -110,12 +111,6 @@ QQC2.ScrollView {
         }
     }
 
-    component Section: QQC2.Label {
-        font.weight: Font.DemiBold
-        Layout.topMargin: Kirigami.Units.gridUnit
-        Layout.bottomMargin: Kirigami.Units.smallSpacing
-    }
-
     // Tiles for all devices of a model; a click makes one the default.
     component DeviceGrid: GridLayout {
         id: grid
@@ -152,7 +147,7 @@ QQC2.ScrollView {
         }
 
         // ---- Output -------------------------------------------------------
-        Section { text: i18n("Output"); Layout.topMargin: 0 }
+        SectionLabel { text: i18n("Output"); first: true }
         DeviceGrid { model: outputs; iconName: "audio-speakers-symbolic" }
         QQC2.Label {
             visible: outputs.count === 0
@@ -187,7 +182,7 @@ QQC2.ScrollView {
         }
 
         // ---- Input --------------------------------------------------------
-        Section { text: i18n("Input") }
+        SectionLabel { text: i18n("Input") }
         DeviceGrid { model: inputs; iconName: "audio-input-microphone-symbolic" }
         QQC2.Label {
             visible: inputs.count === 0
@@ -222,7 +217,7 @@ QQC2.ScrollView {
         }
 
         // ---- Apps ---------------------------------------------------------
-        Section { text: i18n("Apps") }
+        SectionLabel { text: i18n("Apps") }
         QQC2.Label {
             visible: apps.count === 0
             text: i18n("No app is playing sound right now.")
@@ -274,7 +269,7 @@ QQC2.ScrollView {
         }
 
         // ---- More ---------------------------------------------------------
-        Section { text: i18n("More") }
+        SectionLabel { text: i18n("More") }
         SettingCard {
             visible: !!Catalog.module("kcm_soundtheme").id
             iconName: "preferences-desktop-notification-bell"

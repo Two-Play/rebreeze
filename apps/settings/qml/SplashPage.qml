@@ -10,6 +10,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.Settings
+import ReBreeze.Ui
 
 OwnPage {
     id: page
@@ -27,41 +28,8 @@ OwnPage {
         Sys.write("ksplashrc", "KSplash", "Engine", id === "None" ? "none" : "KSplashQML");
     }
 
-    component Tile: QQC2.AbstractButton {
-        id: tile
-        property string name
-        property bool current
-        default property alias preview: previewHost.data
-        hoverEnabled: true
-        activeFocusOnTab: true
-        Layout.fillWidth: true
-        Layout.preferredWidth: 1
+    component SplashTile: PreviewTile {
         implicitHeight: Kirigami.Units.gridUnit * 8
-        Accessible.name: name
-        background: Rectangle {
-            radius: Style.radius
-            color: tile.hovered && !tile.current ? Style.cardHover : Style.card
-            border.width: tile.current || tile.visualFocus ? 2 : 1
-            border.color: tile.current || tile.visualFocus ? Style.accent : Style.cardBorder
-        }
-        contentItem: ColumnLayout {
-            spacing: Kirigami.Units.smallSpacing
-            Item {
-                id: previewHost
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.margins: Kirigami.Units.smallSpacing * 2
-                Layout.bottomMargin: 0
-            }
-            QQC2.Label {
-                text: tile.name
-                elide: Text.ElideRight
-                horizontalAlignment: Text.AlignHCenter
-                color: tile.current ? Style.accent : Style.text
-                Layout.fillWidth: true
-                Layout.bottomMargin: Kirigami.Units.smallSpacing * 2
-            }
-        }
     }
 
     QQC2.Label {
@@ -79,7 +47,7 @@ OwnPage {
         Layout.fillWidth: true
         Repeater {
             model: page.themes
-            delegate: Tile {
+            delegate: SplashTile {
                 required property var modelData
                 name: modelData.name
                 current: modelData.id === page.current
@@ -93,7 +61,7 @@ OwnPage {
                 }
             }
         }
-        Tile {
+        SplashTile {
             name: i18n("None")
             current: page.current === "None"
             onClicked: page.choose("None")

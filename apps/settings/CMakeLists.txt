@@ -43,7 +43,6 @@ qt_add_resources(rebreeze-settings "qml"
         qml/SearchSettingsPage.qml
         qml/ScreenEdgesPage.qml
         qml/WindowsPage.qml
-        qml/ExpanderCard.qml
         qml/ProxyPage.qml
         qml/MediaPage.qml
         qml/FoldersPage.qml
@@ -62,7 +61,6 @@ qt_add_resources(rebreeze-settings "qml"
         qml/AccountPage.qml
         qml/BluetoothPage.qml
         qml/CategoryPage.qml
-        qml/ComboCard.qml
         qml/ControllerPage.qml
         qml/DefaultAppsPage.qml
         qml/AutostartPage.qml
@@ -90,19 +88,18 @@ qt_add_resources(rebreeze-settings "qml"
         qml/PrintersPage.qml
         qml/RegionPage.qml
         qml/SearchPage.qml
-        qml/SectionLabel.qml
-        qml/SettingCard.qml
         qml/ShortcutsPage.qml
         qml/Sidebar.qml
         qml/SoundPage.qml
-        qml/Style.qml
-        qml/SwitchCard.qml
         qml/SystemPage.qml
         qml/ThemesPage.qml
         qml/WallpaperPage.qml
-        qml/WheelGuard.qml
         qml/WindowRulesPage.qml
 )
+
+# ReBreeze.Ui: the building blocks shared by all ReBreeze apps
+include(${CMAKE_CURRENT_SOURCE_DIR}/../common/rebreeze-ui.cmake)
+rebreeze_add_ui(rebreeze-settings)
 
 target_link_libraries(rebreeze-settings PRIVATE
     Qt6::Core Qt6::Gui Qt6::Widgets Qt6::DBus Qt6::Qml Qt6::Quick Qt6::QuickControls2

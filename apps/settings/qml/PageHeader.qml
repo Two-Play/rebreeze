@@ -12,6 +12,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.Settings
+import ReBreeze.Ui
 
 ColumnLayout {
     id: header
@@ -49,7 +50,7 @@ ColumnLayout {
         contentItem: Kirigami.Heading {
             text: part.text
             level: 1
-            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.9
+            font.pointSize: Style.titleSize
             font.weight: part.last ? Font.DemiBold : Font.Normal
             elide: Text.ElideRight
             color: part.last ? Style.text : (part.hovered || part.visualFocus ? Style.accent : Style.subText)

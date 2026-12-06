@@ -1,0 +1,118 @@
+/*
+    ReBreeze Files
+
+      rebreeze-files [folder …]   one window, a tab for every folder given
+
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+#include "files.h"
+#include "foldermodel.h"
+#include "places.h"
+#include "details.h"
+#include "nativemenu.h"
+#include "properties.h"
+#include "thumbnails.h"
+
+#include <KAboutData>
+#include <KLocalizedQmlContext>
+#include <KLocalizedString>
+
+#include <QApplication>
+#include <QCommandLineParser>
+#include <QDir>
+#include <QIcon>
+#include <QKeyEvent>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickStyle>
+#include <QQuickWindow>
+
+using namespace Qt::StringLiterals;
+
+// development: lets the test save pictures of the window
+class TestTools : public QObject
+{
+    Q_OBJECT
+public:
+    using QObject::QObject;
+    Q_INVOKABLE bool grab(QWindow *window, const QString &path)
+    {
+        auto *quick = qobject_cast<QQuickWindow *>(window);
+        return quick && quick->grabWindow().save(path);
+    }
+    // a key press as if typed (to the item with the keyboard focus)
+    Q_INVOKABLE void key(QWindow *window, int key, int modifiers, const QString &text)
+    {
+        QKeyEvent press(QEvent::KeyPress, key, Qt::KeyboardModifiers(modifiers), text);
+        QKeyEvent release(QEvent::KeyRelease, key, Qt::KeyboardModifiers(modifiers), text);
+        QCoreApplication::sendEvent(window, &press);
+        QCoreApplication::sendEvent(window, &release);
+    }
+};
+
+int main(int argc, char **argv)
+{
+    // QApplication: KIO's dialogs (conflicts, properties, open with) are widgets
+    QApplication app(argc, argv);
+    KLocalizedString::setApplicationDomain("rebreeze-files");
+    app.setWindowIcon(QIcon::fromTheme(u"system-file-manager"_s));
+    app.setDesktopFileName(u"org.kde.rebreeze.files"_s);
+
+    KAboutData about(u"rebreeze-files"_s, i18n("Files"), u"0.1"_s, i18n("A file manager in the ReBreeze style"), KAboutLicense::GPL);
+    about.setDesktopFileName(u"org.kde.rebreeze.files"_s);
+    KAboutData::setApplicationData(about);
+
+    QCommandLineParser parser;
+    parser.addPositionalArgument(u"folders"_s, i18n("Folders to open, each in its own tab"), u"[folder…]"_s);
+    about.setupCommandLine(&parser);
+    parser.process(app);
+    about.processCommandLine(&parser);
+
+    QStringList start;
+    for (const QString &arg : parser.positionalArguments()) {
+        // the start page (a tab pulled out of a window)
+        if (arg == u"rebreeze:home"_s) {
+            start.append(arg);
+            continue;
+        }
+        const QUrl url = QUrl::fromUserInput(arg, QDir::currentPath(), QUrl::AssumeLocalFile);
+        if (url.isValid()) start.append(url.toString());
+    }
+
+    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
+        QQuickStyle::setStyle(u"org.kde.desktop"_s);
+    }
+
+    // created here, so it lives in the main thread (the provider runs in others)
+    Thumbnailer::self();
+
+    // see-through windows (blur) need an alpha channel, with KWin's frame too
+    QQuickWindow::setDefaultAlphaBuffer(true);
+    QQmlApplicationEngine engine;
+    KLocalization::setupLocalizedContext(&engine);
+    engine.addImageProvider(u"thumb"_s, new ThumbProvider);
+
+    Files files;
+    Places places;
+    TestTools testTools;
+    qmlRegisterSingletonInstance("ReBreeze.Files", 1, 0, "Files", &files);
+    qmlRegisterSingletonInstance("ReBreeze.Files", 1, 0, "Places", &places);
+    qmlRegisterType<FolderModel>("ReBreeze.Files", 1, 0, "FolderModel");
+    qmlRegisterType<FileProperties>("ReBreeze.Files", 1, 0, "FileProperties");
+    qmlRegisterType<FileDetails>("ReBreeze.Files", 1, 0, "FileDetails");
+    qmlRegisterType<NativeMenu>("ReBreeze.Files", 1, 0, "NativeMenu");
+    qmlRegisterSingletonType(QUrl(u"qrc:/qml/Look.qml"_s), "ReBreeze.Files", 1, 0, "Look");
+
+    const QString test = qEnvironmentVariable("REBREEZE_FILES_TEST");
+    if (!test.isEmpty()) qmlRegisterSingletonInstance("ReBreeze.Files", 1, 0, "TestTools", &testTools);
+    engine.rootContext()->setContextProperty(u"startUrls"_s, start);
+    engine.rootContext()->setContextProperty(u"testOutput"_s, qEnvironmentVariable("REBREEZE_FILES_SHOTS"));
+    engine.rootContext()->setContextProperty(u"testDir"_s, QUrl::fromLocalFile(qEnvironmentVariable("REBREEZE_FILES_DIR")));
+    engine.load(test.isEmpty() ? QUrl(u"qrc:/qml/Main.qml"_s) : QUrl::fromLocalFile(test));
+    if (engine.rootObjects().isEmpty()) {
+        return 1;
+    }
+    return app.exec();
+}
+
+#include "main.moc"

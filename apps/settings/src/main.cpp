@@ -61,7 +61,6 @@ int main(int argc, char **argv)
     qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Pointer", &pointer);
     qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Gamepads", &gamepads);
     qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Sys", &sys);
-    qmlRegisterSingletonType(QUrl(u"qrc:/qml/Style.qml"_s), "ReBreeze.Settings", 1, 0, "Style");
     qmlRegisterSingletonType(QUrl(u"qrc:/qml/Nav.qml"_s), "ReBreeze.Settings", 1, 0, "Nav");
 
     engine->rootContext()->setContextProperty(u"startModule"_s, parser.positionalArguments().value(0));

@@ -8,6 +8,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.TaskManager
+import ReBreeze.Ui
 
 Rectangle {
     id: banner
@@ -16,7 +17,7 @@ Rectangle {
     signal memoryHogs()
 
     readonly property bool active: System.warnEnabled && System.memPercent >= System.warnThreshold
-    readonly property color tone: Kirigami.Theme.negativeTextColor
+    readonly property color tone: Style.negative
 
     Layout.fillWidth: true
     visible: active
