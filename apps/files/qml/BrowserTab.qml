@@ -206,7 +206,9 @@ Item {
                         onNewTabRequested: u => browser.openInNewTab(u, true)
                     }
 
-                    QQC2.TextField {
+                    // the shared search field (ReBreeze.Ui): frame, focus
+                    // animation and magnifier like every text field
+                    SearchField {
                         id: search
                         objectName: "search"
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 14
@@ -215,34 +217,7 @@ Item {
                         Layout.fillWidth: true
                         implicitHeight: Look.barHeight
                         placeholderText: browser.isHome ? i18n("Search Home") : browser.folder.isSearch ? i18n("Search") : i18n("Search %1", browser.title)
-                        leftPadding: Kirigami.Units.gridUnit * 1.8
                         Accessible.name: i18n("Search")
-                        background: Rectangle {
-                            radius: Style.radius
-                            color: Style.field
-                            border.color: search.activeFocus ? Style.accent : Style.fieldBorder
-                            Behavior on border.color { ColorAnimation { duration: Style.fast } }
-                            // the accent line at the bottom while typing, like Windows 11
-                            Rectangle {
-                                anchors.bottom: parent.bottom
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                width: search.activeFocus ? parent.width - 2 * parent.radius : 0
-                                height: 2
-                                radius: 1
-                                color: Style.accent
-                                Behavior on width { NumberAnimation { duration: Style.animDuration; easing.type: Easing.OutCubic } }
-                            }
-                        }
-                        Kirigami.Icon {
-                            anchors.left: parent.left
-                            anchors.leftMargin: Kirigami.Units.smallSpacing * 2
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Kirigami.Units.iconSizes.small
-                            height: width
-                            source: "search"
-                            isMask: true
-                            color: Style.subText
-                        }
                         // Enter searches all subfolders, typing only filters this one
                         onAccepted: {
                             if (text.trim() === "") return;

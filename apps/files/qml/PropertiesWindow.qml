@@ -130,12 +130,8 @@ QQC2.ApplicationWindow {
                     font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.15
                     Accessible.name: i18n("Name")
                     onAccepted: if (dlg.apply()) dlg.close()
-                    background: Rectangle {
-                        radius: Style.radius
-                        color: nameField.readOnly ? "transparent" : Style.field
-                        border.color: nameField.activeFocus ? Style.accent : nameField.readOnly ? "transparent" : Style.fieldBorder
-                        Behavior on border.color { ColorAnimation { duration: Style.fast } }
-                    }
+                    // a name that cannot change reads as plain text
+                    background.visible: !readOnly
                 }
                 QQC2.Label {
                     text: props.typeText

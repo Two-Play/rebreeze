@@ -3,4 +3,7 @@ import org.kde.desktop auto
 Button 1.0 Button.qml
 ToolButton 1.0 ToolButton.qml
 ComboBox 1.0 ComboBox.qml
+TextField 1.0 TextField.qml
+TextArea 1.0 TextArea.qml
 internal HoverFill HoverFill.qml
+internal FieldFrame FieldFrame.qml
