@@ -35,7 +35,7 @@ Item {
         height: icon.size
         source: icon.iconName || "unknown"
         opacity: icon.previewShown ? 0 : 1
-        Behavior on opacity { NumberAnimation { duration: Look.fast } }
+        Behavior on opacity { NumberAnimation { duration: Style.fast } }
     }
 
     Image {

@@ -130,8 +130,8 @@ Item {
         QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
         background: Rectangle {
             color: wb.danger && (wb.hovered || wb.down) ? (wb.down ? Qt.darker("#c42b1c", 1.15) : "#c42b1c")
-                : wb.down ? Style.cardPressed : wb.hovered ? Look.hover : "transparent"
-            Behavior on color { ColorAnimation { duration: Look.fast } }
+                : wb.down ? Style.cardPressed : wb.hovered ? Style.navHover : "transparent"
+            Behavior on color { ColorAnimation { duration: Style.fast } }
         }
         contentItem: Item {
             Kirigami.Icon {
@@ -230,9 +230,9 @@ Item {
                         anchors.leftMargin: 2
                         anchors.rightMargin: 2
                         radius: Style.radius * 1.4
-                        color: Look.hover
+                        color: Style.navHover
                         opacity: tabButton.current ? 0 : tabButton.hovered ? 1 : 0.65
-                        Behavior on opacity { NumberAnimation { duration: Look.fast } }
+                        Behavior on opacity { NumberAnimation { duration: Style.fast } }
                     }
                     // the active tab grows out of the band below: one shape with
                     // round top corners and soft curves at its foot, filled
@@ -250,7 +250,7 @@ Item {
                         preferredRendererType: Shape.CurveRenderer
                         ShapePath {
                             strokeWidth: -1
-                            fillColor: Look.raised
+                            fillColor: Style.raised
                             startX: 0; startY: tabShape.h
                             PathArc { x: tabShape.r; y: tabShape.h - tabShape.r; radiusX: tabShape.r; radiusY: tabShape.r; direction: PathArc.Counterclockwise }
                             PathLine { x: tabShape.r; y: tabShape.r }
@@ -263,8 +263,8 @@ Item {
                         }
                         // the outline, open at the bottom where the tab meets the band
                         ShapePath {
-                            strokeWidth: Look.glass ? 1 : 0
-                            strokeColor: Look.glass ? Look.fieldBorder : "transparent"
+                            strokeWidth: Style.glass ? 1 : 0
+                            strokeColor: Style.glass ? Style.fieldBorder : "transparent"
                             fillColor: "transparent"
                             startX: 0; startY: tabShape.h - 0.5
                             PathArc { x: tabShape.r + 0.5; y: tabShape.h - tabShape.r; radiusX: tabShape.r - 0.5; radiusY: tabShape.r - 0.5; direction: PathArc.Counterclockwise }
@@ -301,7 +301,7 @@ Item {
                         icon.height: Kirigami.Units.iconSizes.small
                         flat: true
                         opacity: tabButton.current || tabButton.hovered ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: Look.fast } }
+                        Behavior on opacity { NumberAnimation { duration: Style.fast } }
                         implicitWidth: Kirigami.Units.gridUnit * 1.4
                         implicitHeight: implicitWidth
                         Layout.rightMargin: Kirigami.Units.smallSpacing

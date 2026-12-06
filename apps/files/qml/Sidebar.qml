@@ -70,7 +70,7 @@ Item {
                 anchors.centerIn: parent
                 width: parent.width - Kirigami.Units.largeSpacing * 2
                 height: 1
-                color: Look.separator
+                color: Style.separator
             }
             QQC2.Label {
                 id: label
@@ -123,7 +123,7 @@ Item {
     // a real QMenu like Dolphin's
     NativeMenu {
         id: placeMenu
-        translucent: Look.blur
+        translucent: Style.blur
         property int row: -1
         property string placeUrl
         onTriggered: id => {

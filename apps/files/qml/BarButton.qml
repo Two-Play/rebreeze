@@ -33,10 +33,10 @@ QQC2.AbstractButton {
 
     background: Rectangle {
         radius: Style.radius
-        color: button.down || button.checked || button.highlighted ? Style.navSelected : button.hovered && button.enabled ? Look.hover : "transparent"
+        color: button.down || button.checked || button.highlighted ? Style.navSelected : button.hovered && button.enabled ? Style.navHover : "transparent"
         border.width: button.visualFocus ? 2 : 0
         border.color: Style.accent
-        Behavior on color { ColorAnimation { duration: Look.fast } }
+        Behavior on color { ColorAnimation { duration: Style.fast } }
     }
     contentItem: Item {
         implicitWidth: contentRow.implicitWidth
@@ -52,20 +52,16 @@ QQC2.AbstractButton {
                 opacity: button.enabled ? 1 : 0.35
                 // pressed icons give a little
                 scale: button.down ? 0.88 : 1
-                Behavior on scale { NumberAnimation { duration: Look.fast; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: Style.fast; easing.type: Easing.OutCubic } }
             }
             QQC2.Label {
                 visible: button.showText
                 text: button.text
                 opacity: button.enabled ? 1 : 0.45
             }
-            Kirigami.Icon {
+            Chevron {
                 visible: button.showArrow
-                source: "arrow-down"
-                isMask: true
-                color: Style.subText
-                Layout.preferredWidth: Kirigami.Units.iconSizes.small * 0.75
-                Layout.preferredHeight: Kirigami.Units.iconSizes.small * 0.75
+                size: Kirigami.Units.iconSizes.small * 0.75
             }
         }
     }

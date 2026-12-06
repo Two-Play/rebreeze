@@ -8,6 +8,7 @@
 */
 import QtQuick
 import ReBreeze.Files
+import ReBreeze.Ui
 import ReBreeze.Ui.Native
 
 Item {
@@ -60,7 +61,7 @@ Item {
     // reach past the window
     NativeMenu {
         id: qmenu
-        translucent: Look.blur
+        translucent: Style.blur
         onTriggered: id => menus.run(id)
     }
 

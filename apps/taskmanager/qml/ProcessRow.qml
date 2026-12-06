@@ -116,6 +116,7 @@ QQC2.ItemDelegate {
             Chevron {
                 visible: row.isSection
                 open: row.expanded
+                size: Kirigami.Units.iconSizes.small * 0.75
             }
             // an app with several processes: their number, a click shows them
             QQC2.AbstractButton {
@@ -147,6 +148,7 @@ QQC2.ItemDelegate {
                     Chevron {
                         open: row.expanded
                         color: row.expanded ? Style.accent : Style.subText
+                        size: Kirigami.Units.iconSizes.small * 0.75
                     }
                 }
             }

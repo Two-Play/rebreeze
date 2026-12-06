@@ -1,7 +1,6 @@
 /*
-    The file manager's own surfaces on top of the shared Style: the raised
-    band with tabs, navigation and commands (like the Windows 11 Explorer)
-    and the colours of selected and hovered files.
+    What only the file manager needs on top of the shared Style: the height
+    of the raised band, shown names, previews and the menu helpers.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -12,32 +11,10 @@ import ReBreeze.Files
 import ReBreeze.Ui
 
 QtObject {
-    // see-through surfaces over the blurred desktop: the shared tokens of
-    // ReBreeze.Ui (the same in every app)
-    readonly property bool glass: Style.glass
-    readonly property bool blur: Style.blur
-    function glassy(c, alpha) { return Style.glassy(c, alpha); }
-    // the window behind everything: tabs, side bar
-    // (clearly more see-through than the band, so the active tab stands out)
-    readonly property color window: Style.windowBackground
-    // the band above the files: active tab, address bar, command bar
-    readonly property color raised: Style.raised
-    // the same, never see-through (dialogs)
-    readonly property color raisedSolid: Style.raisedSolid
-    // where the files are, nearly solid so they stay easy to read
-    readonly property color content: Style.surfaceBackground
-    // fields inside the band (address bar, search)
-    readonly property color field: Style.field
-    readonly property color fieldBorder: Style.fieldBorder
-    readonly property color hover: Style.navHover
-    readonly property color selected: Style.selected
-    readonly property color selectedHover: Style.selectedHover
-    readonly property color selectedBorder: Style.selectedBorder
-    readonly property color dropTarget: Style.dropTarget
-    readonly property color separator: Style.separator
-    readonly property int rowHeight: Style.rowHeight
+    // colours, sizes and glass come from the shared Style (ReBreeze.Ui);
+    // only what is the file manager's own lives here
+    // the height of the bars in the raised band (tabs, address, commands)
     readonly property int barHeight: Math.round(Kirigami.Units.gridUnit * 1.9)
-    readonly property int fast: Style.fast
 
     // the shown name, without extension when those are switched off
     function displayName(name, isDir) {

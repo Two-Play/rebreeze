@@ -153,13 +153,11 @@ Item {
                             RowLayout {
                                 spacing: 2
                                 Layout.alignment: head.alignRight ? Qt.AlignRight : Qt.AlignLeft
-                                Kirigami.Icon {
+                                Chevron {
                                     visible: head.active
-                                    source: page.model.descending ? "go-down-symbolic" : "go-up-symbolic"
-                                    isMask: true
+                                    direction: page.model.descending ? "down" : "up"
                                     color: Style.accent
-                                    Layout.preferredWidth: Kirigami.Units.iconSizes.small * 0.75
-                                    Layout.preferredHeight: Layout.preferredWidth
+                                    size: Kirigami.Units.iconSizes.small * 0.75
                                 }
                                 QQC2.Label {
                                     text: head.label
@@ -271,48 +269,26 @@ Item {
         }
     }
 
-    QQC2.Dialog {
+    ConfirmDialog {
         id: confirmForce
         property string key
         property string name
         property bool notResponding: false
-        anchors.centerIn: parent
-        modal: true
         title: notResponding ? i18n("“%1” is still running", name) : i18n("End “%1” immediately?", name)
-        QQC2.Label {
-            text: (confirmForce.notResponding ? i18n("It did not close by itself – maybe it is not responding.") + "\n" : "")
-                + i18n("Ending it immediately loses everything it has not saved.")
-            wrapMode: Text.WordWrap
-            width: Kirigami.Units.gridUnit * 22
-        }
-        footer: QQC2.DialogButtonBox {
-            QQC2.Button {
-                text: i18n("End immediately")
-                icon.name: "process-stop"
-                QQC2.DialogButtonBox.buttonRole: QQC2.DialogButtonBox.DestructiveRole
-                onClicked: {
-                    if (!page.model.end(confirmForce.key, true)) failed.open();
-                    confirmForce.close();
-                }
-            }
-            QQC2.Button {
-                text: i18n("Cancel")
-                QQC2.DialogButtonBox.buttonRole: QQC2.DialogButtonBox.RejectRole
-            }
-        }
+        text: (notResponding ? i18n("It did not close by itself – maybe it is not responding.") + "\n" : "")
+            + i18n("Ending it immediately loses everything it has not saved.")
+        acceptText: i18n("End immediately")
+        acceptIcon: "process-stop"
+        destructive: true
+        onAccepted: if (!page.model.end(key, true)) failed.open()
         onClosed: notResponding = false
     }
 
-    QQC2.Dialog {
+    ConfirmDialog {
         id: failed
-        anchors.centerIn: parent
-        modal: true
         title: i18n("Could not end the task")
-        standardButtons: QQC2.Dialog.Ok
-        QQC2.Label {
-            text: i18n("It belongs to another user or to the system.")
-            wrapMode: Text.WordWrap
-            width: Kirigami.Units.gridUnit * 20
-        }
+        text: i18n("It belongs to another user or to the system.")
+        acceptText: i18n("OK")
+        cancelVisible: false
     }
 }

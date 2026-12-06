@@ -25,6 +25,12 @@ QQC2.Dialog {
     property bool acceptEnabled: true
     // a red main button (removing, deleting)
     property bool destructive: false
+    // a third button between the main one and Cancel ("Discard"): other()
+    property string otherText: ""
+    property string otherIcon: ""
+    // without Cancel (a message that only needs OK)
+    property bool cancelVisible: true
+    signal other()
     // Popup.contentWidth (FINAL in Qt 6.11, so only given a value here)
     contentWidth: Kirigami.Units.gridUnit * 22
 
@@ -55,6 +61,7 @@ QQC2.Dialog {
         spacing: Kirigami.Units.largeSpacing
     }
     footer: QQC2.DialogButtonBox {
+        id: buttons
         padding: Kirigami.Units.gridUnit
         topPadding: 0
         background: null
@@ -67,9 +74,26 @@ QQC2.Dialog {
             QQC2.DialogButtonBox.buttonRole: QQC2.DialogButtonBox.AcceptRole
         }
         QQC2.Button {
+            id: otherButton
+            text: dialog.otherText
+            icon.name: dialog.otherIcon
+            QQC2.DialogButtonBox.buttonRole: QQC2.DialogButtonBox.DestructiveRole
+            onClicked: {
+                dialog.other();
+                dialog.close();
+            }
+        }
+        QQC2.Button {
+            id: cancelButton
             text: i18n("Cancel")
             icon.name: "dialog-cancel"
             QQC2.DialogButtonBox.buttonRole: QQC2.DialogButtonBox.RejectRole
         }
+    }
+    // the button box shows every child, also invisible ones: take out the
+    // buttons this dialog does not use
+    Component.onCompleted: {
+        if (otherText === "") buttons.removeItem(otherButton);
+        if (!cancelVisible) buttons.removeItem(cancelButton);
     }
 }

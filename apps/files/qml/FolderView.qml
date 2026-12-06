@@ -247,7 +247,7 @@ Item {
         const cur = currentIndex;
         const ctrl = e.modifiers & Qt.ControlModifier;
         const shift = e.modifiers & Qt.ShiftModifier;
-        const rows = flick ? Math.max(1, Math.floor(flick.height / (details ? Look.rowHeight : flick.cellHeight))) : 1;
+        const rows = flick ? Math.max(1, Math.floor(flick.height / (details ? Style.rowHeight : flick.cellHeight))) : 1;
         let next = -2;
         switch (e.key) {
         case Qt.Key_Up: next = cur < 0 ? 0 : cur - columns; break;
@@ -347,7 +347,7 @@ Item {
             const rows = [];
             const n = fv.model.count;
             if (fv.details) {
-                const h = Look.rowHeight;
+                const h = Style.rowHeight;
                 if (x1 < fv.sidePad + fv.colName + Kirigami.Units.gridUnit) {
                     if (fv.model.groupKey === "") {
                         for (let r = Math.max(0, Math.floor(y1 / h)); r <= Math.min(n - 1, Math.floor(y2 / h)); ++r) rows.push(r);
@@ -433,7 +433,7 @@ Item {
         id: columnHeader
         visible: fv.details
         width: fv.width
-        height: visible ? Look.rowHeight + Kirigami.Units.smallSpacing : 0
+        height: visible ? Style.rowHeight + Kirigami.Units.smallSpacing : 0
         z: 2
         color: "transparent"
         Row {
@@ -458,7 +458,7 @@ Item {
             anchors.leftMargin: fv.sidePad
             anchors.rightMargin: fv.sidePad
             height: 1
-            color: Look.separator
+            color: Style.separator
         }
     }
 
@@ -637,14 +637,14 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
             bottomMargin: Kirigami.Units.gridUnit
             reuseItems: true
-            cacheBuffer: Look.rowHeight * 20
+            cacheBuffer: Style.rowHeight * 20
             // "Group by": a heading over every group, as in the Explorer
             section.property: fv.model.groupKey !== "" ? "group" : ""
             section.criteria: ViewSection.FullString
             section.delegate: Item {
                 required property string section
                 width: ListView.view ? ListView.view.width : 0
-                height: Math.round(Look.rowHeight * 1.5)
+                height: Math.round(Style.rowHeight * 1.5)
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: fv.sidePad + Kirigami.Units.smallSpacing
@@ -662,7 +662,7 @@ Item {
                         Layout.alignment: Qt.AlignBottom
                         Layout.bottomMargin: 3 + Math.round(Kirigami.Units.gridUnit * 0.4)
                         implicitHeight: 1
-                        color: Look.separator
+                        color: Style.separator
                     }
                 }
             }
@@ -681,7 +681,7 @@ Item {
                 readonly property bool isDrop: fv.dropRow === index
                 readonly property bool cut: Files.cutUrls.indexOf(model.url.toString()) >= 0
                 width: list.width
-                height: Look.rowHeight
+                height: Style.rowHeight
 
                 Rectangle {
                     anchors.fill: parent
@@ -690,12 +690,12 @@ Item {
                     anchors.topMargin: 1
                     anchors.bottomMargin: 1
                     radius: Style.radius - 1
-                    color: row.isDrop ? Look.dropTarget
-                        : row.selected ? (mouse.containsMouse ? Look.selectedHover : Look.selected)
-                        : mouse.containsMouse ? Look.hover : "transparent"
+                    color: row.isDrop ? Style.dropTarget
+                        : row.selected ? (mouse.containsMouse ? Style.selectedHover : Style.selected)
+                        : mouse.containsMouse ? Style.navHover : "transparent"
                     border.width: fv.activeFocus && fv.currentIndex === row.index ? 1 : 0
-                    border.color: Look.selectedBorder
-                    Behavior on color { ColorAnimation { duration: Look.fast } }
+                    border.color: Style.selectedBorder
+                    Behavior on color { ColorAnimation { duration: Style.fast } }
                 }
 
                 MouseArea {
@@ -816,12 +816,12 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 2
                     radius: Style.radius
-                    color: cell.isDrop ? Look.dropTarget
-                        : cell.selected ? (cellMouse.containsMouse ? Look.selectedHover : Look.selected)
-                        : cellMouse.containsMouse ? Look.hover : "transparent"
+                    color: cell.isDrop ? Style.dropTarget
+                        : cell.selected ? (cellMouse.containsMouse ? Style.selectedHover : Style.selected)
+                        : cellMouse.containsMouse ? Style.navHover : "transparent"
                     border.width: fv.activeFocus && fv.currentIndex === cell.index ? 1 : 0
-                    border.color: Look.selectedBorder
-                    Behavior on color { ColorAnimation { duration: Look.fast } }
+                    border.color: Style.selectedBorder
+                    Behavior on color { ColorAnimation { duration: Style.fast } }
                 }
 
                 MouseArea {
@@ -868,7 +868,7 @@ Item {
                         Layout.alignment: Qt.AlignHCenter
                         // a little hop when hovered
                         scale: cellMouse.pressed ? 0.96 : 1
-                        Behavior on scale { NumberAnimation { duration: Look.fast; easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: Style.fast; easing.type: Easing.OutCubic } }
                     }
                     QQC2.Label {
                         visible: !cell.renaming
@@ -975,7 +975,7 @@ Item {
             anchors.topMargin: 2
             anchors.bottomMargin: 3
             radius: Style.radius - 1
-            color: hc.down ? Style.navSelected : hc.hovered && hc.key !== "" ? Look.hover : "transparent"
+            color: hc.down ? Style.navSelected : hc.hovered && hc.key !== "" ? Style.navHover : "transparent"
         }
         contentItem: RowLayout {
             spacing: Kirigami.Units.smallSpacing
@@ -988,13 +988,10 @@ Item {
                 Layout.fillWidth: true
                 Layout.leftMargin: hc.alignRight ? 0 : Kirigami.Units.smallSpacing
             }
-            Kirigami.Icon {
+            Chevron {
                 visible: hc.sorted
-                source: Files.descending ? "arrow-down" : "arrow-up"
-                isMask: true
-                color: Style.subText
-                Layout.preferredWidth: Kirigami.Units.iconSizes.small * 0.7
-                Layout.preferredHeight: Kirigami.Units.iconSizes.small * 0.7
+                direction: Files.descending ? "down" : "up"
+                size: Kirigami.Units.iconSizes.small * 0.7
                 Layout.rightMargin: Kirigami.Units.smallSpacing
             }
         }

@@ -73,14 +73,8 @@ Rectangle {
                     implicitHeight: childrenRect.height
                     Layout.alignment: Qt.AlignVCenter
                 }
-                Kirigami.Icon {
-                    source: "go-down-symbolic"
-                    isMask: true
-                    color: Style.subText
-                    rotation: exp.expanded ? 180 : 0
-                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                    Behavior on rotation { NumberAnimation { duration: Style.animDuration; easing.type: Easing.OutCubic } }
+                Chevron {
+                    open: exp.expanded
                 }
             }
         }

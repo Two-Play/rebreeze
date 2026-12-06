@@ -206,7 +206,7 @@ QQC2.ApplicationWindow {
                         win.width - Style.sidebarWidth - Kirigami.Units.gridUnit * 4)
         height: toastRow.implicitHeight + Kirigami.Units.gridUnit * 1.4
         radius: Style.radiusLarge
-        color: Style.dark ? Qt.lighter(Style.window, 1.25) : Style.window
+        color: Style.raisedSolid
         border.color: Style.cardBorder
         Behavior on y { NumberAnimation { duration: Style.animDuration * 1.3; easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberAnimation { duration: Style.animDuration } }
@@ -273,29 +273,15 @@ QQC2.ApplicationWindow {
     }
 
     // ---- asking before an app is removed ----------------------------------
-    QQC2.Dialog {
+    ConfirmDialog {
         id: removeDialog
         property string appId
         readonly property var info: appId !== "" ? Store.app(appId) : ({})
-        anchors.centerIn: parent
-        modal: true
         title: i18n("Remove %1?", info.name || "")
-        QQC2.Label {
-            text: i18n("The app is removed from this computer. Your own files stay.")
-            wrapMode: Text.Wrap
-            width: Kirigami.Units.gridUnit * 20
-        }
-        footer: QQC2.DialogButtonBox {
-            QQC2.Button {
-                text: i18n("Remove")
-                icon.name: "edit-delete"
-                QQC2.DialogButtonBox.buttonRole: QQC2.DialogButtonBox.AcceptRole
-            }
-            QQC2.Button {
-                text: i18n("Cancel")
-                QQC2.DialogButtonBox.buttonRole: QQC2.DialogButtonBox.RejectRole
-            }
-        }
+        text: i18n("The app is removed from this computer. Your own files stay.")
+        acceptText: i18n("Remove")
+        acceptIcon: "edit-delete"
+        destructive: true
         onAccepted: Store.remove(appId)
     }
 }

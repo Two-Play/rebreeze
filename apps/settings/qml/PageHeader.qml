@@ -89,13 +89,10 @@ ColumnLayout {
                         else header.levelClicked(step.modelData.action);
                     }
                 }
-                Kirigami.Icon {
+                Chevron {
                     visible: !step.last
-                    source: "go-next-symbolic"
-                    isMask: true
-                    color: Style.subText
-                    Layout.preferredWidth: header.compact ? Kirigami.Units.iconSizes.small : Kirigami.Units.iconSizes.smallMedium
-                    Layout.preferredHeight: header.compact ? Kirigami.Units.iconSizes.small : Kirigami.Units.iconSizes.smallMedium
+                    direction: "right"
+                    size: header.compact ? Kirigami.Units.iconSizes.small : Kirigami.Units.iconSizes.smallMedium
                 }
             }
         }

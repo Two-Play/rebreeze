@@ -66,11 +66,11 @@ QQC2.ScrollView {
         color: on ? Style.accent : Style.cardHover
         border.width: 1
         border.color: on ? Style.accent : Style.cardBorder
-        Behavior on color { ColorAnimation { duration: 60 } }
+        Behavior on color { ColorAnimation { duration: Style.fast } }
         QQC2.Label {
             anchors.centerIn: parent
             text: key.text
-            color: key.on ? Kirigami.Theme.backgroundColor : Style.text
+            color: key.on ? Style.onAccent : Style.text
             font.weight: Font.DemiBold
         }
     }
@@ -85,11 +85,11 @@ QQC2.ScrollView {
         color: on ? Style.accent : Style.cardHover
         border.width: 1
         border.color: on ? Style.accent : Style.cardBorder
-        Behavior on color { ColorAnimation { duration: 60 } }
+        Behavior on color { ColorAnimation { duration: Style.fast } }
         QQC2.Label {
             anchors.centerIn: parent
             text: pill.text
-            color: pill.on ? Kirigami.Theme.backgroundColor : Style.subText
+            color: pill.on ? Style.onAccent : Style.subText
             font: Kirigami.Theme.smallFont
         }
     }
@@ -114,7 +114,7 @@ QQC2.ScrollView {
         QQC2.Label {
             anchors.centerIn: parent
             text: page.label(trig.name) + (trig.amount > 0.01 ? "  " + Math.round(trig.amount * 100) + " %" : "")
-            color: trig.amount > 0.5 ? Kirigami.Theme.backgroundColor : Style.subText
+            color: trig.amount > 0.5 ? Style.onAccent : Style.subText
             font: Kirigami.Theme.smallFont
         }
     }
@@ -127,7 +127,7 @@ QQC2.ScrollView {
         color: on ? Style.accent : Style.cardHover
         border.width: 1
         border.color: on ? Style.accent : Style.cardBorder
-        Behavior on color { ColorAnimation { duration: 60 } }
+        Behavior on color { ColorAnimation { duration: Style.fast } }
     }
     component Stick: Rectangle {
         id: stick

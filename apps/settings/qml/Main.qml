@@ -248,33 +248,15 @@ QQC2.ApplicationWindow {
         }
     }
     // ---- Leaving a page with unsaved changes ----------------------------
-    QQC2.Dialog {
+    ConfirmDialog {
         id: unsaved
-        anchors.centerIn: parent
-        modal: true
         title: i18n("Apply the changes?")
-        QQC2.Label {
-            text: i18n("The settings on this page were changed but not applied yet.")
-            wrapMode: Text.WordWrap
-            width: Kirigami.Units.gridUnit * 20
-        }
-        footer: QQC2.DialogButtonBox {
-            QQC2.Button {
-                text: i18n("Apply")
-                icon.name: "dialog-ok-apply"
-                QQC2.DialogButtonBox.buttonRole: QQC2.DialogButtonBox.AcceptRole
-            }
-            QQC2.Button {
-                text: i18n("Discard")
-                icon.name: "edit-delete"
-                QQC2.DialogButtonBox.buttonRole: QQC2.DialogButtonBox.DestructiveRole
-                onClicked: unsaved.finish(false)
-            }
-            QQC2.Button {
-                text: i18n("Cancel")
-                QQC2.DialogButtonBox.buttonRole: QQC2.DialogButtonBox.RejectRole
-            }
-        }
+        text: i18n("The settings on this page were changed but not applied yet.")
+        acceptText: i18n("Apply")
+        acceptIcon: "dialog-ok-apply"
+        otherText: i18n("Discard")
+        otherIcon: "edit-delete"
+        onOther: finish(false)
         onAccepted: finish(true)
         onRejected: {
             // search text that triggered this goes back

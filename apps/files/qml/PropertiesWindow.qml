@@ -132,9 +132,9 @@ QQC2.ApplicationWindow {
                     onAccepted: if (dlg.apply()) dlg.close()
                     background: Rectangle {
                         radius: Style.radius
-                        color: nameField.readOnly ? "transparent" : Look.field
-                        border.color: nameField.activeFocus ? Style.accent : nameField.readOnly ? "transparent" : Look.fieldBorder
-                        Behavior on border.color { ColorAnimation { duration: Look.fast } }
+                        color: nameField.readOnly ? "transparent" : Style.field
+                        border.color: nameField.activeFocus ? Style.accent : nameField.readOnly ? "transparent" : Style.fieldBorder
+                        Behavior on border.color { ColorAnimation { duration: Style.fast } }
                     }
                 }
                 QQC2.Label {
@@ -503,12 +503,12 @@ QQC2.ApplicationWindow {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: buttons.implicitHeight + Kirigami.Units.gridUnit * 1.2
-            color: Look.raisedSolid
+            color: Style.raisedSolid
             Rectangle {
                 anchors.top: parent.top
                 width: parent.width
                 height: 1
-                color: Look.separator
+                color: Style.separator
             }
             RowLayout {
                 id: buttons
@@ -588,7 +588,7 @@ QQC2.ApplicationWindow {
         wrapMode: Text.WrapAnywhere
         color: Style.text
         selectionColor: Style.accent
-        selectedTextColor: "white"
+        selectedTextColor: Style.onAccent
     }
 
     component LinkValue: QQC2.Label {

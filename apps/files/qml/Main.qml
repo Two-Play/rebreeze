@@ -27,7 +27,7 @@ QQC2.ApplicationWindow {
         if (maximized) showNormal();
         else showMaximized();
     }
-    color: Look.window
+    color: Style.windowBackground
     // the compositor blurs what is behind the see-through parts (the shared
     // glass setting of ReBreeze.Ui)
     WindowGlass { window: win }
@@ -250,6 +250,6 @@ QQC2.ApplicationWindow {
         z: 99
         visible: Files.ownTitleBar && !win.maximized
         color: "transparent"
-        border.color: Look.separator
+        border.color: Style.separator
     }
 }

@@ -32,7 +32,7 @@ RowLayout {
         visible: !status.tab.isHome && status.folder.selectionCount > 0
         implicitWidth: 1
         implicitHeight: parent.height * 0.5
-        color: Look.separator
+        color: Style.separator
     }
     QQC2.Label {
         visible: !status.tab.isHome && status.folder.selectionCount > 0
@@ -77,7 +77,7 @@ RowLayout {
                 }
                 background: Rectangle {
                     radius: Style.radius - 1
-                    color: b.on ? Style.navSelected : b.hovered ? Look.hover : "transparent"
+                    color: b.on ? Style.navSelected : b.hovered ? Style.navHover : "transparent"
                 }
                 contentItem: Kirigami.Icon {
                     source: b.modelData.icon

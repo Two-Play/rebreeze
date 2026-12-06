@@ -11,6 +11,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.Files
 // the shared see-through setting
+import ReBreeze.Ui
 import ReBreeze.Ui.Native
 
 RowLayout {
@@ -33,7 +34,7 @@ RowLayout {
     // the dropdowns are real QMenus, like the right-click menu
     NativeMenu {
         id: menu
-        translucent: Look.blur
+        translucent: Style.blur
         onTriggered: id => bar.run(id)
     }
 
@@ -245,7 +246,7 @@ RowLayout {
     component Separator: Rectangle {
         implicitWidth: 1
         implicitHeight: Look.barHeight * 0.55
-        color: Look.separator
+        color: Style.separator
         Layout.leftMargin: Kirigami.Units.smallSpacing
         Layout.rightMargin: Kirigami.Units.smallSpacing
     }

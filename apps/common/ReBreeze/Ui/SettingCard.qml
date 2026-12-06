@@ -99,18 +99,14 @@ QQC2.AbstractButton {
             implicitHeight: childrenRect.height
             Layout.alignment: Qt.AlignVCenter
         }
-        Kirigami.Icon {
+        Chevron {
             visible: card.chevron
-            source: "go-next-symbolic"
+            direction: "right"
             // nudges towards where the card leads
             transform: Translate {
                 x: card.hovered ? 2 : 0
                 Behavior on x { NumberAnimation { duration: Style.animDuration / 2; easing.type: Easing.OutCubic } }
             }
-            color: Style.subText
-            isMask: true
-            Layout.preferredWidth: Kirigami.Units.iconSizes.small
-            Layout.preferredHeight: Kirigami.Units.iconSizes.small
         }
     }
 }

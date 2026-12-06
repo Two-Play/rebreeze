@@ -27,9 +27,9 @@ Rectangle {
 
     implicitHeight: Look.barHeight
     radius: Style.radius
-    color: Look.field
-    border.color: editing ? Style.accent : Look.fieldBorder
-    Behavior on border.color { ColorAnimation { duration: Look.fast } }
+    color: Style.field
+    border.color: editing ? Style.accent : Style.fieldBorder
+    Behavior on border.color { ColorAnimation { duration: Style.fast } }
 
     function edit() {
         editing = true;
@@ -93,7 +93,7 @@ Rectangle {
             height: parent.height
             // too long: the start is cut off, the folder itself stays visible
             x: Math.min(0, crumbArea.width - implicitWidth)
-            Behavior on x { NumberAnimation { duration: Look.fast; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: Style.fast; easing.type: Easing.OutCubic } }
 
             Kirigami.Icon {
                 source: bar.parts.length ? bar.parts[0].icon : ""
@@ -122,7 +122,8 @@ Rectangle {
                     Crumb {
                         id: arrow
                         visible: !bar.isHome && part.modelData.url.startsWith("file:")
-                        iconName: subMenu.opened ? "arrow-down" : "arrow-right"
+                        chevron: true
+                        open: subMenu.opened
                         onClicked: {
                             const current = part.last ? "" : bar.parts[part.index + 1].url;
                             const folders = Files.subfolders(part.modelData.url, Files.showHidden);
@@ -136,7 +137,7 @@ Rectangle {
                     // the subfolders, as a real QMenu like the other menus
                     NativeMenu {
                         id: subMenu
-                        translucent: Look.blur
+                        translucent: Style.blur
                         onTriggered: u => { if (u !== "") bar.navigateRequested(u); }
                     }
                 }
@@ -163,35 +164,35 @@ Rectangle {
     // a part of the path: text or an arrow
     component Crumb: QQC2.AbstractButton {
         id: crumb
-        property string iconName: ""
+        // a chevron instead of text: the menu of subfolders
+        property bool chevron: false
+        property bool open: false
         property bool bold: false
         property string dropUrl: ""
         signal middleClicked()
         implicitHeight: Look.barHeight - 6
-        implicitWidth: iconName ? implicitHeight * 0.8 : label.implicitWidth + Kirigami.Units.largeSpacing
+        implicitWidth: chevron ? implicitHeight * 0.8 : label.implicitWidth + Kirigami.Units.largeSpacing
         hoverEnabled: true
         Layout.alignment: Qt.AlignVCenter
         Accessible.name: text
         background: Rectangle {
             radius: Style.radius - 2
-            color: crumb.down ? Style.navSelected : crumb.hovered || drop.containsDrag ? Look.hover : "transparent"
-            Behavior on color { ColorAnimation { duration: Look.fast } }
+            color: crumb.down ? Style.navSelected : crumb.hovered || drop.containsDrag ? Style.navHover : "transparent"
+            Behavior on color { ColorAnimation { duration: Style.fast } }
         }
         contentItem: Item {
             QQC2.Label {
                 id: label
-                visible: !crumb.iconName
+                visible: !crumb.chevron
                 anchors.centerIn: parent
                 text: crumb.text
             }
-            Kirigami.Icon {
-                visible: crumb.iconName !== ""
+            Chevron {
+                visible: crumb.chevron
                 anchors.centerIn: parent
-                width: Kirigami.Units.iconSizes.small * 0.75
-                height: width
-                source: crumb.iconName
-                isMask: true
-                color: Style.subText
+                direction: "right"
+                open: crumb.open
+                size: Kirigami.Units.iconSizes.small * 0.75
             }
         }
         TapHandler {

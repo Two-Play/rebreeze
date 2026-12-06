@@ -129,7 +129,7 @@ QQC2.ScrollView {
                         required property var model
                         visible: index < 20
                         width: recentList.width
-                        height: visible ? Look.rowHeight + 4 : 0
+                        height: visible ? Style.rowHeight + 4 : 0
                         readonly property bool current: home.recentCurrent === index
                         hoverEnabled: true
                         focusPolicy: Qt.StrongFocus
@@ -159,11 +159,11 @@ QQC2.ScrollView {
                         }
                         background: Rectangle {
                             radius: Style.radius - 1
-                            color: entry.current ? (entry.hovered ? Look.selectedHover : Look.selected)
-                                : entry.down || entry.hovered ? Look.hover : "transparent"
+                            color: entry.current ? (entry.hovered ? Style.selectedHover : Style.selected)
+                                : entry.down || entry.hovered ? Style.navHover : "transparent"
                             border.width: entry.current ? 1 : 0
-                            border.color: Look.selectedBorder
-                            Behavior on color { ColorAnimation { duration: Look.fast } }
+                            border.color: Style.selectedBorder
+                            Behavior on color { ColorAnimation { duration: Style.fast } }
                         }
                         contentItem: RowLayout {
                             spacing: Kirigami.Units.smallSpacing * 2
@@ -204,7 +204,7 @@ QQC2.ScrollView {
     // a real QMenu like Dolphin's
     NativeMenu {
         id: recentMenu
-        translucent: Look.blur
+        translucent: Style.blur
         property url url
         onTriggered: id => {
             switch (id) {

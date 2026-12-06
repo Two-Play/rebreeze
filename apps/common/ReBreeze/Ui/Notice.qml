@@ -3,6 +3,7 @@
     on a tinted card. An optional button acts on it.
 
     Notice { type: "warning"; text: i18n("…"); actionText: i18n("Fix"); onAction: … }
+    Notice { type: "error"; title: i18n("Memory almost full"); text: i18n("Close apps …") }
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -15,6 +16,8 @@ Rectangle {
     id: notice
     // "info", "positive", "warning" or "error"
     property string type: "info"
+    // an optional bold first line; text then is the quieter explanation
+    property string title
     property string text
     property string actionText
     signal action()
@@ -44,11 +47,23 @@ Rectangle {
             Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
             Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
         }
-        QQC2.Label {
-            text: notice.text
-            color: Style.text
-            wrapMode: Text.Wrap
+        ColumnLayout {
+            spacing: 1
             Layout.fillWidth: true
+            QQC2.Label {
+                visible: notice.title !== ""
+                text: notice.title
+                color: Style.text
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+            }
+            QQC2.Label {
+                text: notice.text
+                color: notice.title !== "" ? Style.subText : Style.text
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+            }
         }
         QQC2.Button {
             visible: notice.actionText !== ""

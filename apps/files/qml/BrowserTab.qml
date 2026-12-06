@@ -152,7 +152,7 @@ Item {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: band.implicitHeight
-            color: Look.raised
+            color: Style.raised
 
             ColumnLayout {
                 id: band
@@ -219,9 +219,9 @@ Item {
                         Accessible.name: i18n("Search")
                         background: Rectangle {
                             radius: Style.radius
-                            color: Look.field
-                            border.color: search.activeFocus ? Style.accent : Look.fieldBorder
-                            Behavior on border.color { ColorAnimation { duration: Look.fast } }
+                            color: Style.field
+                            border.color: search.activeFocus ? Style.accent : Style.fieldBorder
+                            Behavior on border.color { ColorAnimation { duration: Style.fast } }
                             // the accent line at the bottom while typing, like Windows 11
                             Rectangle {
                                 anchors.bottom: parent.bottom
@@ -271,7 +271,7 @@ Item {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 height: 1
-                color: Look.separator
+                color: Style.separator
             }
         }
 
@@ -291,7 +291,7 @@ Item {
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            color: Look.raised
+            color: Style.raised
 
             RowLayout {
                 anchors.fill: parent
@@ -328,7 +328,7 @@ Item {
                 }
 
                 ContentSurface {
-                    color: Look.content
+                    color: Style.surfaceBackground
 
                     RowLayout {
                         anchors.fill: parent
@@ -374,7 +374,7 @@ Item {
                             visible: Files.showDetailsPane
                             Layout.fillHeight: true
                             implicitWidth: 1
-                            color: Look.separator
+                            color: Style.separator
                         }
                         DetailsPane {
                             visible: Files.showDetailsPane

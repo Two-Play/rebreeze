@@ -40,7 +40,6 @@ qt_add_resources(rebreeze-taskmanager "qml"
         qml/Sidebar.qml
         qml/ProcessesPage.qml
         qml/ProcessRow.qml
-        qml/Chevron.qml
         qml/PerformancePage.qml
         qml/SettingsPage.qml
         qml/Graph.qml
