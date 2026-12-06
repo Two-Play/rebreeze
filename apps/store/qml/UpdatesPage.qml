@@ -23,22 +23,71 @@ ScrollPage {
 
     Component.onCompleted: if (!Store.updatesChecked && !Store.checkingUpdates) Store.checkUpdates()
 
+    // looking, or nothing to do: in the middle of what is visible, not part
+    // of the scrolling column (so it never ends up below the window)
+    readonly property bool upToDate: Store.updatesChecked && !Store.checkingUpdates && Store.updates.length === 0 && !Store.restartPending
+    background: Item {
+        objectName: "emptyState"
+        QQC2.BusyIndicator {
+            anchors.centerIn: parent
+            visible: Store.checkingUpdates
+            running: visible
+        }
+        ColumnLayout {
+            id: done
+            anchors.centerIn: parent
+            visible: opacity > 0
+            opacity: page.upToDate ? 1 : 0
+            scale: page.upToDate ? 1 : 0.92
+            Behavior on opacity { NumberAnimation { duration: Style.animDuration * 1.5; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: Style.animDuration * 1.5; easing.type: Easing.OutBack } }
+            spacing: Kirigami.Units.largeSpacing
+            Rectangle {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: Kirigami.Units.iconSizes.huge * 1.6
+                Layout.preferredHeight: width
+                radius: width / 2
+                color: Style.alpha(Style.positive, 0.14)
+                Kirigami.Icon {
+                    anchors.centerIn: parent
+                    source: "checkmark"
+                    isMask: true
+                    color: Style.positive
+                    width: Kirigami.Units.iconSizes.large
+                    height: width
+                }
+            }
+            QQC2.Label {
+                text: i18n("Everything is up to date")
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.3
+                font.weight: Font.DemiBold
+                horizontalAlignment: Text.AlignHCenter
+                Layout.alignment: Qt.AlignHCenter
+            }
+            QQC2.Label {
+                text: i18n("All apps and the system are up to date.")
+                color: Style.subText
+                horizontalAlignment: Text.AlignHCenter
+                Layout.alignment: Qt.AlignHCenter
+            }
+        }
+    }
+
     PageTitle {
         title: i18n("Updates")
         subtitle: Store.checkingUpdates ? i18n("Looking for updates…")
             : Store.updates.length > 0 ? i18np("%1 update available", "%1 updates available", Store.updates.length)
-            : Store.updatesChecked ? i18n("Everything is up to date") : ""
+            : ""
         QQC2.Button {
             text: i18n("Check again")
             icon.name: "view-refresh"
             enabled: !Store.checkingUpdates && !page.updating
             onClicked: Store.checkUpdates()
         }
-        QQC2.Button {
+        AccentButton {
             objectName: "updateAll"
             text: i18n("Update all")
             icon.name: "update-none"
-            highlighted: true
             enabled: Store.updates.length > 0 && !Store.checkingUpdates && !page.updating
             onClicked: Store.updateAll()
         }
@@ -71,39 +120,11 @@ ScrollPage {
                     Layout.fillWidth: true
                 }
             }
-            QQC2.Button {
+            AccentButton {
                 text: i18n("Restart now")
-                highlighted: true
+                icon.name: "system-reboot"
                 onClicked: Store.restart()
             }
-        }
-    }
-
-    // looking
-    QQC2.BusyIndicator {
-        visible: Store.checkingUpdates
-        running: visible
-        Layout.alignment: Qt.AlignHCenter
-        Layout.topMargin: Kirigami.Units.gridUnit * 2
-    }
-    // nothing to do
-    ColumnLayout {
-        visible: Store.updatesChecked && !Store.checkingUpdates && Store.updates.length === 0 && !Store.restartPending
-        spacing: Kirigami.Units.largeSpacing
-        Layout.fillWidth: true
-        Layout.topMargin: Kirigami.Units.gridUnit * 3
-        Kirigami.Icon {
-            source: "checkmark"
-            isMask: true
-            color: Style.positive
-            Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: Kirigami.Units.iconSizes.huge
-            Layout.preferredHeight: Kirigami.Units.iconSizes.huge
-        }
-        QQC2.Label {
-            text: i18n("All apps and the system are up to date.")
-            color: Style.subText
-            Layout.alignment: Qt.AlignHCenter
         }
     }
 

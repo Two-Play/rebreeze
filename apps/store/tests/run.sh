@@ -1,7 +1,9 @@
 #!/bin/bash
 # Runs tests/pages.qml in a throw-away session: a nested KWin without its
 # own window, a private D-Bus session bus, configuration and cache (so the
-# catalogue is read fresh). Nothing is installed or removed.
+# catalogue is read fresh) and a private runtime folder: services the test
+# bus starts (the document portal, …) must not mount over or unmount
+# anything in the real /run/user/<uid>. Nothing is installed or removed.
 #
 #   apps/store/tests/run.sh [path to rebreeze-store] [folder for screenshots]
 set -u
@@ -13,6 +15,9 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/config" "$TMP/cache" "$TMP/state" "$TMP/runtime"
 chmod 700 "$TMP/runtime"
+# set before the private bus starts, so everything it starts inherits it
+export XDG_RUNTIME_DIR="$TMP/runtime"
+unset DBUS_SESSION_BUS_ADDRESS
 for f in kdeglobals; do
     [ -f "$HOME/.config/$f" ] && cp "$HOME/.config/$f" "$TMP/config/"
 done

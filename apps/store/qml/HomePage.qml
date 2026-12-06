@@ -98,9 +98,8 @@ ScrollPage {
                 elide: Text.ElideRight
                 Layout.fillWidth: true
             }
-            QQC2.Button {
+            AccentButton {
                 text: i18n("Show")
-                highlighted: true
                 Layout.topMargin: Kirigami.Units.smallSpacing
                 onClicked: page.openApp(page.hero.id)
             }
@@ -151,6 +150,14 @@ ScrollPage {
                 onClicked: page.openCategory(modelData.id)
             }
         }
+    }
+    QQC2.Button {
+        objectName: "showAll"
+        text: i18n("Show all %1 apps", Store.appCount.toLocaleString(Qt.locale(), "f", 0))
+        icon.name: "view-app-grid"
+        flat: true
+        Layout.alignment: Qt.AlignRight
+        onClicked: page.openCategory("all")
     }
 
     // ---- recently released -----------------------------------------------

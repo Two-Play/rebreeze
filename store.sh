@@ -5,12 +5,17 @@
 #   ./store.sh run         build and start it from the build folder
 #   ./store.sh uninstall   remove it again
 #
+# install also sets up the update watcher in the tray (rebreeze-store
+# --notifier): started with every session from ~/.config/autostart, and
+# right away so it need not wait for the next login.
+#
 # Built in the same toolbox as the settings app (see settings.sh).
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
 TOOLBOX="${TOOLBOX:-rebreeze-dev}"
 PREFIX="$HOME/.local"
+AUTOSTART="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/org.kde.rebreeze.store.notifier.desktop"
 BUILD="${XDG_CACHE_HOME:-$HOME/.cache}/rebreeze/store-build"
 
 build() {
@@ -30,14 +35,23 @@ case "${1:-}" in
         # installing only copies files into ~/.local, no toolbox needed for that
         cmake --install "$BUILD" >/dev/null
         update-desktop-database "$PREFIX/share/applications" 2>/dev/null || true
-        echo "• ReBreeze store installed: $PREFIX/bin/rebreeze-store"
+        kbuildsycoca6 >/dev/null 2>&1 || true
+        mkdir -p "$(dirname "$AUTOSTART")"
+        cp "$BUILD/org.kde.rebreeze.store.notifier.desktop" "$AUTOSTART"
+        # the new watcher instead of a running old one
+        pkill -x -f "$PREFIX/bin/rebreeze-store --notifier" 2>/dev/null || true
+        if [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
+            setsid -f "$PREFIX/bin/rebreeze-store" --notifier >/dev/null 2>&1 </dev/null || true
+        fi
+        echo "• ReBreeze store installed: $PREFIX/bin/rebreeze-store (with the update watcher in the tray)"
         ;;
     run)
         build
         exec "$BUILD/rebreeze-store" "${@:2}"
         ;;
     uninstall)
-        rm -f "$PREFIX/bin/rebreeze-store" \
+        pkill -x -f "$PREFIX/bin/rebreeze-store --notifier" 2>/dev/null || true
+        rm -f "$PREFIX/bin/rebreeze-store" "$AUTOSTART" \
               "$PREFIX/share/applications/org.kde.rebreeze.store.desktop" \
               "$PREFIX/share/locale/de/LC_MESSAGES/rebreeze-store.mo"
         echo "• ReBreeze store removed"

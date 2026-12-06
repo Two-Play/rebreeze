@@ -40,23 +40,23 @@ RowLayout {
         }
         UsageBar {
             value: action.job && action.job.progress >= 0 ? action.job.progress / 100 : 0
+            indeterminate: !action.job || action.job.progress < 0
             warnAt: 2
-            duration: Style.animDuration
+            duration: Style.animDuration * 2
         }
     }
-    QQC2.Button {
+    AccentButton {
         objectName: "install"
         visible: action.job === null && !action.installed
         text: i18n("Install")
         icon.name: "download"
-        highlighted: true
         onClicked: Store.install(action.appId, action.offer)
     }
-    QQC2.Button {
+    AccentButton {
         objectName: "open"
         visible: action.job === null && action.installed
         text: i18n("Open")
-        highlighted: true
+        icon.name: "media-playback-start"
         onClicked: Store.launch(action.appId)
     }
     QQC2.Button {

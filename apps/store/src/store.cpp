@@ -17,6 +17,9 @@
 #include <QQuickWindow>
 #include <QRegularExpression>
 #include <QThread>
+#include <QUrl>
+
+#include <memory>
 #include <QTimer>
 
 #include <algorithm>
@@ -58,7 +61,7 @@ class PkTransaction : public QObject
 {
     Q_OBJECT
 public:
-    explicit PkTransaction(QObject *parent)
+    explicit PkTransaction(QObject *parent, bool interactive = true)
         : QObject(parent)
     {
         auto bus = QDBusConnection::systemBus();
@@ -70,10 +73,11 @@ public:
         m_path = reply.value().path();
         bus.connect(kPk, m_path, kPkTransaction, u"Package"_s, this, SLOT(onPackage(uint, QString, QString)));
         bus.connect(kPk, m_path, kPkTransaction, u"ErrorCode"_s, this, SLOT(onError(uint, QString)));
+        bus.connect(kPk, m_path, kPkTransaction, u"Details"_s, this, SLOT(onDetails(QVariantMap)));
         bus.connect(kPk, m_path, kPkTransaction, u"Finished"_s, this, SLOT(onFinished(uint, uint)));
         bus.connect(kPk, m_path, u"org.freedesktop.DBus.Properties"_s, u"PropertiesChanged"_s, this,
                     SLOT(onProperties(QString, QVariantMap, QStringList)));
-        call(u"SetHints"_s, {QStringList{u"interactive=true"_s, u"locale=%1.UTF-8"_s.arg(QLocale().name())}});
+        call(u"SetHints"_s, {QStringList{interactive ? u"interactive=true"_s : u"interactive=false"_s, u"locale=%1.UTF-8"_s.arg(QLocale().name())}});
     }
     bool valid() const { return !m_path.isEmpty(); }
     QString error() const { return m_error; }
@@ -96,11 +100,13 @@ public:
 Q_SIGNALS:
     void package(uint info, const QString &id, const QString &summary);
     void percentage(int p);
+    void details(const QVariantMap &values);
     void done(bool ok);
 
 private Q_SLOTS:
     void onPackage(uint info, const QString &id, const QString &summary) { Q_EMIT package(info, id, summary); }
     void onError(uint, const QString &details) { m_error = details; }
+    void onDetails(const QVariantMap &values) { Q_EMIT details(values); }
     void onFinished(uint exit, uint) { Q_EMIT done(exit == kExitSuccess); }
     void onProperties(const QString &, const QVariantMap &changed, const QStringList &)
     {
@@ -123,6 +129,239 @@ QString pickPackage(const QStringList &ids)
         if (arch == "x86_64"_L1 || arch == "noarch"_L1) return id;
     }
     return ids.value(0);
+}
+
+
+// ------------------------------------------------------------------------
+// age ratings: the age from which an OARS attribute at mild, moderate and
+// intense is fine (the table of AppStream's CSM mapping, rounded)
+struct RatingInfo {
+    const char *id;
+    int ages[3];
+};
+const RatingInfo kRatings[] = {
+    {"violence-cartoon", {3, 4, 6}},      {"violence-fantasy", {3, 7, 8}},       {"violence-realistic", {4, 9, 14}},
+    {"violence-bloodshed", {9, 11, 18}},  {"violence-sexual", {18, 18, 18}},     {"violence-desecration", {13, 15, 18}},
+    {"violence-slavery", {13, 15, 18}},   {"violence-worship", {13, 15, 18}},    {"drugs-alcohol", {11, 13, 16}},
+    {"drugs-narcotics", {12, 14, 17}},    {"drugs-tobacco", {10, 13, 13}},       {"sex-nudity", {12, 14, 14}},
+    {"sex-themes", {13, 14, 15}},         {"sex-homosexuality", {13, 14, 15}},   {"sex-prostitution", {12, 14, 18}},
+    {"sex-adultery", {8, 10, 18}},        {"sex-appearance", {10, 10, 15}},      {"language-profanity", {8, 11, 14}},
+    {"language-humor", {3, 8, 14}},       {"language-discrimination", {9, 10, 11}}, {"money-advertising", {7, 8, 10}},
+    {"money-gambling", {7, 10, 18}},      {"money-purchasing", {12, 14, 15}},    {"social-chat", {4, 10, 13}},
+    {"social-audio", {15, 15, 15}},       {"social-contacts", {12, 12, 12}},     {"social-info", {0, 13, 13}},
+    {"social-location", {13, 13, 13}},
+};
+
+QString ratingText(const QString &id)
+{
+    static const QHash<QString, QString> names = {
+        {u"violence-cartoon"_s, i18n("Cartoon violence")},
+        {u"violence-fantasy"_s, i18n("Fantasy violence")},
+        {u"violence-realistic"_s, i18n("Realistic violence")},
+        {u"violence-bloodshed"_s, i18n("Blood")},
+        {u"violence-sexual"_s, i18n("Sexual violence")},
+        {u"violence-desecration"_s, i18n("Desecration")},
+        {u"violence-slavery"_s, i18n("Slavery")},
+        {u"violence-worship"_s, i18n("Worship")},
+        {u"drugs-alcohol"_s, i18n("Alcohol")},
+        {u"drugs-narcotics"_s, i18n("Drugs")},
+        {u"drugs-tobacco"_s, i18n("Tobacco")},
+        {u"sex-nudity"_s, i18n("Nudity")},
+        {u"sex-themes"_s, i18n("Sexual themes")},
+        {u"sex-homosexuality"_s, i18n("Homosexuality")},
+        {u"sex-prostitution"_s, i18n("Prostitution")},
+        {u"sex-adultery"_s, i18n("Adultery")},
+        {u"sex-appearance"_s, i18n("Sexualised characters")},
+        {u"language-profanity"_s, i18n("Swearing")},
+        {u"language-humor"_s, i18n("Crude humour")},
+        {u"language-discrimination"_s, i18n("Discrimination")},
+        {u"money-advertising"_s, i18n("Advertising")},
+        {u"money-gambling"_s, i18n("Gambling")},
+        {u"money-purchasing"_s, i18n("In-app purchases")},
+        {u"social-chat"_s, i18n("Chat with other people")},
+        {u"social-audio"_s, i18n("Voice or video chat")},
+        {u"social-contacts"_s, i18n("Shares contacts")},
+        {u"social-info"_s, i18n("Shares information about you")},
+        {u"social-location"_s, i18n("Shares your location")},
+    };
+    return names.value(id, id);
+}
+
+// the age and what it is for; age -1 = not rated
+std::pair<int, QStringList> ageRating(const App &a)
+{
+    if (!a.rated) return {-1, {}};
+    int age = 0;
+    QStringList notes;
+    for (const RatingInfo &r : kRatings) {
+        const QString v = a.rating.value(QLatin1String(r.id));
+        const int level = v == "mild"_L1 ? 0 : v == "moderate"_L1 ? 1 : v == "intense"_L1 ? 2 : -1;
+        if (level < 0) continue;
+        age = std::max(age, r.ages[level]);
+        if (r.ages[level] > 0) notes.append(ratingText(QLatin1String(r.id)));
+    }
+    return {age, notes};
+}
+
+// the finer freedesktop categories with a readable name
+const QHash<QString, QString> &subcategoryNames()
+{
+    static const QHash<QString, QString> names = {
+        // internet
+        {u"WebBrowser"_s, i18n("Web browsers")}, {u"Email"_s, i18n("Email")}, {u"Chat"_s, i18n("Chat")},
+        {u"InstantMessaging"_s, i18n("Messengers")}, {u"IRCClient"_s, i18n("IRC")}, {u"VideoConference"_s, i18n("Video calls")},
+        {u"Telephony"_s, i18n("Telephony")}, {u"FileTransfer"_s, i18n("File transfer")}, {u"P2P"_s, i18n("Peer to peer")},
+        {u"Feed"_s, i18n("News feeds")}, {u"News"_s, i18n("News")}, {u"RemoteAccess"_s, i18n("Remote access")},
+        {u"Dialup"_s, i18n("Dial-up")}, {u"WebDevelopment"_s, i18n("Web development")},
+        // multimedia
+        {u"Player"_s, i18n("Players")}, {u"Music"_s, i18n("Music")}, {u"AudioVideoEditing"_s, i18n("Audio and video editing")},
+        {u"Recorder"_s, i18n("Recorders")}, {u"Mixer"_s, i18n("Mixers")}, {u"Sequencer"_s, i18n("Sequencers")},
+        {u"Midi"_s, i18n("MIDI")}, {u"TV"_s, i18n("TV")}, {u"DiscBurning"_s, i18n("Disc burning")}, {u"Tuner"_s, i18n("Tuners")},
+        // graphics
+        {u"2DGraphics"_s, i18n("2D graphics")}, {u"3DGraphics"_s, i18n("3D graphics")}, {u"RasterGraphics"_s, i18n("Painting and pixels")},
+        {u"VectorGraphics"_s, i18n("Vector graphics")}, {u"Photography"_s, i18n("Photography")}, {u"Viewer"_s, i18n("Viewers")},
+        {u"Scanning"_s, i18n("Scanning")}, {u"OCR"_s, i18n("Text recognition")}, {u"Publishing"_s, i18n("Publishing")},
+        // games
+        {u"ActionGame"_s, i18n("Action")}, {u"AdventureGame"_s, i18n("Adventure")}, {u"ArcadeGame"_s, i18n("Arcade")},
+        {u"BoardGame"_s, i18n("Board games")}, {u"BlocksGame"_s, i18n("Blocks")}, {u"CardGame"_s, i18n("Card games")},
+        {u"Emulator"_s, i18n("Emulators")}, {u"KidsGame"_s, i18n("For children")}, {u"LogicGame"_s, i18n("Logic")},
+        {u"RolePlaying"_s, i18n("Role playing")}, {u"Shooter"_s, i18n("Shooters")}, {u"Simulation"_s, i18n("Simulation")},
+        {u"SportsGame"_s, i18n("Sports games")}, {u"StrategyGame"_s, i18n("Strategy")}, {u"LauncherStore"_s, i18n("Game launchers")},
+        // office
+        {u"WordProcessor"_s, i18n("Word processors")}, {u"Spreadsheet"_s, i18n("Spreadsheets")}, {u"Presentation"_s, i18n("Presentations")},
+        {u"Calendar"_s, i18n("Calendars")}, {u"ContactManagement"_s, i18n("Contacts")}, {u"Database"_s, i18n("Databases")},
+        {u"Dictionary"_s, i18n("Dictionaries")}, {u"Finance"_s, i18n("Finance")}, {u"ProjectManagement"_s, i18n("Project management")},
+        {u"Chart"_s, i18n("Charts")}, {u"Viewer"_s, i18n("Viewers")},
+        // development
+        {u"IDE"_s, i18n("IDEs")}, {u"TextEditor"_s, i18n("Text editors")}, {u"Debugger"_s, i18n("Debuggers")},
+        {u"GUIDesigner"_s, i18n("Interface design")}, {u"RevisionControl"_s, i18n("Version control")}, {u"Translation"_s, i18n("Translation")},
+        {u"Profiling"_s, i18n("Profiling")}, {u"Building"_s, i18n("Building")},
+        // education and science
+        {u"Languages"_s, i18n("Languages")}, {u"Math"_s, i18n("Maths")}, {u"Astronomy"_s, i18n("Astronomy")},
+        {u"Biology"_s, i18n("Biology")}, {u"Chemistry"_s, i18n("Chemistry")}, {u"Physics"_s, i18n("Physics")},
+        {u"Geography"_s, i18n("Geography")}, {u"Geology"_s, i18n("Geology")}, {u"History"_s, i18n("History")},
+        {u"ComputerScience"_s, i18n("Computer science")}, {u"Electronics"_s, i18n("Electronics")}, {u"Engineering"_s, i18n("Engineering")},
+        {u"Robotics"_s, i18n("Robotics")}, {u"MedicalSoftware"_s, i18n("Medicine")}, {u"DataVisualization"_s, i18n("Data visualisation")},
+        {u"ArtificialIntelligence"_s, i18n("Artificial intelligence")}, {u"NumericalAnalysis"_s, i18n("Numerical analysis")},
+        {u"Literature"_s, i18n("Literature")}, {u"Music"_s, i18n("Music")}, {u"Art"_s, i18n("Art")}, {u"Sports"_s, i18n("Sports")},
+        // utilities and system
+        {u"Archiving"_s, i18n("Archives")}, {u"Compression"_s, i18n("Compression")}, {u"Calculator"_s, i18n("Calculators")},
+        {u"Clock"_s, i18n("Clocks")}, {u"Accessibility"_s, i18n("Accessibility")}, {u"FileTools"_s, i18n("File tools")},
+        {u"FileManager"_s, i18n("File managers")}, {u"TerminalEmulator"_s, i18n("Terminals")}, {u"Security"_s, i18n("Security")},
+        {u"Monitor"_s, i18n("Monitoring")}, {u"PackageManager"_s, i18n("Package managers")}, {u"Filesystem"_s, i18n("File systems")},
+        {u"HardwareSettings"_s, i18n("Hardware")}, {u"Printing"_s, i18n("Printing")}, {u"Documentation"_s, i18n("Documentation")},
+        {u"Maps"_s, i18n("Maps")}, {u"Network"_s, i18n("Network")},
+    };
+    return names;
+}
+
+// ------------------------------------------------------------------------
+// what a Flatpak may do, from the [Context] and bus policies of its
+// metadata; level 0 harmless, 1 worth knowing, 2 reaches far
+QVariantList readPermissions(const QString &metadata, int &sandbox)
+{
+    QHash<QString, QStringList> context;
+    QStringList sessionTalk, systemTalk;
+    bool sessionBusAll = false, systemBusAll = false;
+    QString group;
+    for (const QString &raw : metadata.split(u'\n')) {
+        const QString line = raw.trimmed();
+        if (line.startsWith(u'[')) {
+            group = line;
+            continue;
+        }
+        const int eq = line.indexOf(u'=');
+        if (eq < 0) continue;
+        const QString key = line.left(eq), value = line.mid(eq + 1);
+        if (group == "[Context]"_L1) {
+            context.insert(key, value.split(u';', Qt::SkipEmptyParts));
+        } else if (group == "[Session Bus Policy]"_L1 && value == "talk"_L1) {
+            sessionTalk.append(key);
+        } else if (group == "[System Bus Policy]"_L1 && value == "talk"_L1) {
+            systemTalk.append(key);
+        }
+    }
+    const QStringList shared = context.value(u"shared"_s), sockets = context.value(u"sockets"_s), devices = context.value(u"devices"_s);
+    const QStringList files = context.value(u"filesystems"_s);
+    sessionBusAll = sockets.contains(u"session-bus"_s);
+    systemBusAll = sockets.contains(u"system-bus"_s);
+
+    QVariantList out;
+    auto add = [&out](const QString &icon, const QString &title, const QString &detail, int level) {
+        out.append(QVariantMap{{u"icon"_s, icon}, {u"title"_s, title}, {u"detail"_s, detail}, {u"level"_s, level}});
+    };
+
+    // files
+    auto has = [&files](const QString &name) {
+        return std::any_of(files.begin(), files.end(), [&name](const QString &f) { return f == name || f.startsWith(name + u':'); });
+    };
+    auto readOnly = [&files](const QString &name) {
+        return std::any_of(files.begin(), files.end(), [&name](const QString &f) { return f == name + u":ro"_s; });
+    };
+    if (has(u"host"_s) || has(u"host-os"_s) || has(u"host-etc"_s)) {
+        add(u"drive-harddisk-symbolic"_s, i18n("All files"), readOnly(u"host"_s) ? i18n("Can read every file on this computer") : i18n("Can read and change every file on this computer"), 2);
+    } else if (has(u"home"_s) || has(u"~"_s)) {
+        add(u"user-home-symbolic"_s, i18n("Your home folder"), readOnly(u"home"_s) ? i18n("Can read all your own files") : i18n("Can read and change all your own files"), 2);
+    } else {
+        QStringList folders;
+        static const QList<std::pair<QString, QString>> xdg = {
+            {u"xdg-download"_s, i18n("Downloads")}, {u"xdg-documents"_s, i18n("Documents")}, {u"xdg-pictures"_s, i18n("Pictures")},
+            {u"xdg-music"_s, i18n("Music")},        {u"xdg-videos"_s, i18n("Videos")},        {u"xdg-desktop"_s, i18n("Desktop")},
+        };
+        for (const auto &[key, name] : xdg)
+            if (has(key)) folders.append(name);
+        const bool others = std::any_of(files.begin(), files.end(), [](const QString &f) {
+            const QString path = f.section(u':', 0, 0);
+            if (path.startsWith(u'/')) return !path.startsWith("/run"_L1) && !path.startsWith("/tmp"_L1);
+            // a whole xdg folder of other apps' data or settings; a subfolder of
+            // them (its own settings, themes) is harmless
+            return path.startsWith("~/"_L1) || path == "xdg-data"_L1 || path == "xdg-config"_L1 || path == "xdg-cache"_L1;
+        });
+        if (!folders.isEmpty()) add(u"folder-documents-symbolic"_s, i18n("Some folders"), folders.join(u", "_s), 1);
+        if (others) add(u"folder-symbolic"_s, i18n("Other folders"), i18n("Can use folders outside its own space"), 1);
+    }
+
+    if (shared.contains(u"network"_s)) add(u"network-wireless-symbolic"_s, i18n("Network"), i18n("Can reach the internet and the local network"), 0);
+    if (devices.contains(u"all"_s)) {
+        add(u"camera-web-symbolic"_s, i18n("All devices"), i18n("Webcam, microphone, controllers and USB devices"), 1);
+    } else {
+        QStringList dev;
+        if (devices.contains(u"input"_s)) dev.append(i18n("controllers"));
+        if (devices.contains(u"usb"_s)) dev.append(i18n("USB devices"));
+        if (devices.contains(u"kvm"_s)) dev.append(i18n("virtual machines"));
+        if (!dev.isEmpty()) add(u"input-gaming-symbolic"_s, i18n("Devices"), dev.join(u", "_s), 1);
+    }
+    if (sockets.contains(u"pulseaudio"_s)) add(u"audio-volume-high-symbolic"_s, i18n("Sound"), i18n("Can play sound and may record from the microphone"), 0);
+    if (sockets.contains(u"x11"_s) && !sockets.contains(u"wayland"_s)) {
+        add(u"video-display-symbolic"_s, i18n("Old display system (X11)"), i18n("Could see what other X11 windows show and what is typed there"), 2);
+    }
+    if (sockets.contains(u"ssh-auth"_s)) add(u"dialog-password-symbolic"_s, i18n("SSH keys"), i18n("Can use your SSH keys"), 1);
+    if (sockets.contains(u"gpg-agent"_s)) add(u"channel-secure-symbolic"_s, i18n("GPG keys"), i18n("Can use your GPG keys"), 1);
+    if (sockets.contains(u"pcsc"_s)) add(u"auth-sim-symbolic"_s, i18n("Smart cards"), QString(), 0);
+    if (sockets.contains(u"cups"_s)) add(u"printer-symbolic"_s, i18n("Printers"), QString(), 0);
+    if (sessionTalk.contains(u"org.freedesktop.Flatpak"_s)) {
+        add(u"utilities-terminal-symbolic"_s, i18n("Runs programs outside its sandbox"), i18n("Can start any command on this computer"), 2);
+    }
+    if (sessionTalk.contains(u"org.freedesktop.secrets"_s)) add(u"dialog-password-symbolic"_s, i18n("Password store"), i18n("Can read saved passwords"), 1);
+    if (sessionBusAll || systemBusAll) {
+        add(u"emblem-system-symbolic"_s, i18n("System services"), i18n("Can talk to every service of your session or the system"), 2);
+    } else if (!systemTalk.isEmpty()) {
+        add(u"emblem-system-symbolic"_s, i18n("System services"), systemTalk.join(u", "_s), 1);
+    }
+    if (shared.contains(u"ipc"_s) && out.isEmpty()) {
+        // only shared memory for X11: nothing worth showing
+    }
+
+    int worst = 0;
+    for (const QVariant &v : std::as_const(out)) worst = std::max(worst, v.toMap().value(u"level"_s).toInt());
+    sandbox = worst;
+    if (out.isEmpty()) add(u"security-high-symbolic"_s, i18n("No special permissions"), i18n("Runs fully in its sandbox"), 0);
+    return out;
+}
+
+QString sizeText(qint64 bytes)
+{
+    return bytes > 0 ? QLocale().formattedDataSize(bytes) : QString();
 }
 
 // ------------------------------------------------------------------------
@@ -156,10 +395,7 @@ private:
         Q_EMIT changed();
         auto *t = new PkTransaction(this);
         if (!t->valid()) return fail(t->error());
-        connect(t, &PkTransaction::percentage, this, [this](int p) {
-            progress = p;
-            Q_EMIT changed();
-        });
+        connect(t, &PkTransaction::percentage, this, [this](int p) { advance(p); });
         connect(t, &PkTransaction::done, this, [this, t](bool ok) {
             t->deleteLater();
             if (ok) Q_EMIT finished(true, {});
@@ -196,18 +432,30 @@ public:
     }
 
 private:
+    // flatpak counts its steps ("Installing 2/3…") and each one from 0 to
+    // 100 %: together they make one progress over the whole job
     void read(const QByteArray &chunk)
     {
+        static const QRegularExpression step(u"(\\d+)/(\\d+)\\s*(?:…|\\.\\.\\.)"_s);
         static const QRegularExpression percent(u"(\\d{1,3})%"_s);
         const QString text = QString::fromUtf8(chunk);
+        auto steps = step.globalMatch(text);
+        while (steps.hasNext()) {
+            const auto m = steps.next();
+            const int n = m.captured(1).toInt(), total = m.captured(2).toInt();
+            if (total > 0 && n >= 1 && n <= total) {
+                m_step = n;
+                m_steps = total;
+            }
+        }
         int p = -1;
         auto it = percent.globalMatch(text);
         while (it.hasNext()) p = it.next().captured(1).toInt();
-        if (p >= 0 && p <= 100) {
-            progress = p;
-            Q_EMIT changed();
-        }
+        if (p < 0 || p > 100) return;
+        advance(((m_step - 1) * 100 + p) / std::max(1, m_steps));
     }
+    int m_step = 1;
+    int m_steps = 1;
     QProcess m_proc;
     QString m_err;
 };
@@ -230,6 +478,7 @@ public:
             if (!flatpaks.value(where).isEmpty()) m_steps.append(where);
         }
         if (packages) m_steps.append(u"packages"_s);
+        m_total = std::max<int>(1, m_steps.size());
         step();
     }
 
@@ -241,7 +490,7 @@ private:
             return;
         }
         const QString s = m_steps.takeFirst();
-        progress = -1;
+        m_done = m_total - m_steps.size() - 1;
         if (s == "packages"_L1) return updatePackages();
         status = i18n("Updating apps…");
         Q_EMIT changed();
@@ -249,10 +498,7 @@ private:
         job->setParent(this);
         job->action = u"update"_s;
         job->arguments = QStringList{u"update"_s, s, u"-y"_s, u"--noninteractive"_s} + flatpaks.value(s);
-        connect(job, &Job::changed, this, [this, job] {
-            progress = job->progress;
-            Q_EMIT changed();
-        });
+        connect(job, &Job::changed, this, [this, job] { part(job->progress); });
         connect(job, &Job::finished, this, [this, job](bool ok, const QString &msg) {
             job->deleteLater();
             if (!ok && !msg.isEmpty()) m_errors.append(msg);
@@ -260,6 +506,13 @@ private:
         });
         job->start();
     }
+    // a step's own progress as part of the whole
+    void part(int p)
+    {
+        if (p >= 0) advance((m_done * 100 + p) / m_total);
+    }
+    int m_total = 1;
+    int m_done = 0;
     void updatePackages()
     {
         status = i18n("Looking for system updates…");
@@ -284,10 +537,7 @@ private:
         status = i18n("Downloading system updates…");
         Q_EMIT changed();
         auto *t = new PkTransaction(this);
-        connect(t, &PkTransaction::percentage, this, [this](int p) {
-            progress = p;
-            Q_EMIT changed();
-        });
+        connect(t, &PkTransaction::percentage, this, [this](int p) { part(p); });
         connect(t, &PkTransaction::done, this, [this, t](bool ok) {
             t->deleteLater();
             if (!ok) {
@@ -309,12 +559,21 @@ private:
 };
 }
 
+QString Job::finishingText()
+{
+    return i18n("Finishing…");
+}
+
 // ==========================================================================
 
-Store::Store(QObject *parent)
+Store::Store(QObject *parent, bool catalogue)
     : QObject(parent)
 {
     s_instance = this;
+    if (!catalogue) {
+        m_loading = false;
+        return;
+    }
     // the user's languages as AppStream writes them: de_DE, de
     QStringList languages;
     for (QString l : QLocale().uiLanguages()) {
@@ -342,7 +601,11 @@ void Store::loaded(QList<App> apps)
 {
     m_apps = std::move(apps);
     m_index.clear();
-    for (int i = 0; i < m_apps.size(); ++i) m_index.insert(m_apps.at(i).id, i);
+    for (int i = 0; i < m_apps.size(); ++i) {
+        m_index.insert(m_apps.at(i).id, i);
+        for (const QString &alias : m_apps.at(i).aliases)
+            if (!m_index.contains(alias)) m_index.insert(alias, i);
+    }
     readInstalled();
     m_loading = false;
     Q_EMIT loadingChanged();
@@ -429,6 +692,43 @@ QVariantMap Store::app(const QString &id) const
         const QString m = Catalog::mainCategory(c);
         if (!m.isEmpty() && !mains.contains(m)) mains.append(m);
     }
+    // the finer categories with a name, for the chips on the page
+    QVariantList subs;
+    for (const QString &c : a.categories) {
+        const QString n = subcategoryNames().value(c);
+        if (n.isEmpty()) continue;
+        subs.append(QVariantMap{{u"id"_s, c}, {u"name"_s, n}, {u"category"_s, mains.value(0)}});
+    }
+    // links in a fixed order
+    static const QList<std::pair<QString, QString>> linkTypes = {
+        {u"homepage"_s, u"internet-services"_s}, {u"help"_s, u"help-contents"_s},  {u"faq"_s, u"help-about"_s},
+        {u"bugtracker"_s, u"tools-report-bug"_s}, {u"donation"_s, u"love"_s},       {u"contribute"_s, u"system-users"_s},
+        {u"translate"_s, u"globe"_s},             {u"vcs-browser"_s, u"vcs-normal"_s}, {u"contact"_s, u"mail-message"_s},
+    };
+    const QHash<QString, QString> linkNames = {
+        {u"homepage"_s, i18n("Website")},       {u"help"_s, i18n("Help")},           {u"faq"_s, i18n("Questions and answers")},
+        {u"bugtracker"_s, i18n("Report a problem")}, {u"donation"_s, i18n("Donate")}, {u"contribute"_s, i18n("Get involved")},
+        {u"translate"_s, i18n("Help translate")}, {u"vcs-browser"_s, i18n("Source code")}, {u"contact"_s, i18n("Contact")},
+    };
+    QVariantList links;
+    for (const auto &[type, icon] : linkTypes) {
+        const QString url = a.urls.value(type);
+        if (url.isEmpty()) continue;
+        links.append(QVariantMap{{u"type"_s, type}, {u"name"_s, linkNames.value(type)}, {u"icon"_s, icon}, {u"url"_s, url},
+                                 {u"host"_s, QUrl(url).host().remove(QRegularExpression(u"^www\\."_s))}});
+    }
+    QVariantList releases;
+    for (const Release &r : a.releases) {
+        releases.append(QVariantMap{
+            {u"version"_s, r.version},
+            {u"date"_s, r.timestamp ? QDateTime::fromSecsSinceEpoch(r.timestamp) : QVariant()},
+            {u"description"_s, r.description},
+            {u"url"_s, r.url},
+        });
+    }
+    const auto [age, ratingNotes] = ageRating(a);
+    const QString lic = a.license;
+    const bool free = !lic.isEmpty() && !lic.contains("LicenseRef-proprietary"_L1) && !lic.contains("LicenseRef-Proprietary"_L1);
     return {
         {u"id"_s, a.id},
         {u"name"_s, a.name},
@@ -445,7 +745,144 @@ QVariantMap Store::app(const QString &id) const
         {u"offers"_s, offers},
         {u"installed"_s, installedOffer >= 0},
         {u"installedOffer"_s, installedOffer},
+        {u"subcategories"_s, subs},
+        {u"links"_s, links},
+        {u"releases"_s, releases},
+        {u"age"_s, age},
+        {u"ratingNotes"_s, ratingNotes},
+        {u"freeLicense"_s, free},
+        {u"projectGroup"_s, a.projectGroup},
+        {u"verified"_s, a.verified},
+        {u"languages"_s, a.languages},
+        {u"localized"_s, a.localized},
+        {u"mimeTypes"_s, a.mimeTypes},
+        {u"runtime"_s, a.runtime.section(u'/', 0, 0) + (a.runtime.isEmpty() ? QString() : u" "_s + a.runtime.section(u'/', 2, 2))},
+        {u"desktopId"_s, a.desktopId},
     };
+}
+
+QVariantList Store::subcategories(const QString &category) const
+{
+    QHash<QString, int> counts;
+    for (const App &a : m_apps) {
+        const bool inside = category.isEmpty() || category == "all"_L1
+            || std::any_of(a.categories.begin(), a.categories.end(), [&category](const QString &c) { return Catalog::mainCategory(c) == category; });
+        if (!inside) continue;
+        for (const QString &c : a.categories)
+            if (subcategoryNames().contains(c)) ++counts[c];
+    }
+    QList<std::pair<QString, int>> list;
+    for (auto it = counts.cbegin(); it != counts.cend(); ++it)
+        if (it.value() >= 5) list.append({it.key(), it.value()});
+    std::sort(list.begin(), list.end(), [](const auto &x, const auto &y) { return x.second > y.second; });
+    QVariantList out;
+    for (const auto &[id, count] : list) out.append(QVariantMap{{u"id"_s, id}, {u"name"_s, subcategoryNames().value(id)}, {u"count"_s, count}});
+    return out;
+}
+
+// ---- permissions and sizes -----------------------------------------------
+
+void Store::requestDetails(const QString &id, int offerIndex)
+{
+    const int i = indexOf(id);
+    if (i < 0 || offerIndex < 0 || offerIndex >= m_apps.at(i).offers.size()) return;
+    const QString key = id + u'|' + QString::number(offerIndex);
+    if (m_details.contains(key)) {
+        const QVariantMap known = m_details.value(key);
+        QTimer::singleShot(0, this, [this, id, offerIndex, known] { Q_EMIT detailsReady(id, offerIndex, known); });
+        return;
+    }
+    const Offer o = m_apps.at(i).offers.at(offerIndex);
+    if (o.kind == "flatpak"_L1) flatpakDetails(id, offerIndex, o);
+    else packageDetails(id, offerIndex, o);
+}
+
+void Store::flatpakDetails(const QString &id, int offerIndex, const Offer &o)
+{
+    // the remote may be the user's or the system's
+    const QString where = userRemote(o.origin) ? u"--user"_s : u"--system"_s;
+    auto *meta = new QProcess(this);
+    auto *info = new QProcess(this);
+    auto env = QProcessEnvironment::systemEnvironment();
+    env.insert(u"LC_ALL"_s, u"C"_s);
+    meta->setProcessEnvironment(env);
+    info->setProcessEnvironment(env);
+    auto finish = [this, id, offerIndex, meta, info] {
+        if (meta->state() != QProcess::NotRunning || info->state() != QProcess::NotRunning) return;
+        QVariantMap d;
+        int sandbox = 0;
+        const QString metadata = QString::fromUtf8(meta->readAllStandardOutput());
+        if (meta->exitCode() == 0 && metadata.contains("[Application]"_L1)) {
+            d.insert(u"permissions"_s, readPermissions(metadata, sandbox));
+            d.insert(u"sandbox"_s, sandbox);
+        }
+        const QString text = QString::fromUtf8(info->readAllStandardOutput());
+        static const QRegularExpression dl(u"Download Size:\\s*(.+)"_s), inst(u"Installed Size:\\s*(.+)"_s);
+        if (auto m = dl.match(text); m.hasMatch()) d.insert(u"downloadSize"_s, m.captured(1).trimmed());
+        if (auto m = inst.match(text); m.hasMatch()) d.insert(u"installedSize"_s, m.captured(1).trimmed());
+        m_details.insert(id + u'|' + QString::number(offerIndex), d);
+        Q_EMIT detailsReady(id, offerIndex, d);
+        meta->deleteLater();
+        info->deleteLater();
+    };
+    connect(meta, &QProcess::finished, this, finish);
+    connect(info, &QProcess::finished, this, finish);
+    connect(meta, &QProcess::errorOccurred, this, [meta](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart) Q_EMIT meta->finished(1, QProcess::CrashExit);
+    });
+    connect(info, &QProcess::errorOccurred, this, [info](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart) Q_EMIT info->finished(1, QProcess::CrashExit);
+    });
+    meta->start(u"flatpak"_s, {u"remote-info"_s, where, u"--show-metadata"_s, o.origin, o.ref});
+    info->start(u"flatpak"_s, {u"remote-info"_s, where, o.origin, o.ref});
+}
+
+void Store::packageDetails(const QString &id, int offerIndex, const Offer &o)
+{
+    // a package is not in a sandbox: it may do what you may do
+    QVariantMap base{
+        {u"sandbox"_s, 2},
+        {u"permissions"_s, QVariantList{QVariantMap{
+            {u"icon"_s, u"security-low-symbolic"_s},
+            {u"title"_s, i18n("Not in a sandbox")},
+            {u"detail"_s, i18n("A system package can use all your files, devices and the network, like any program you start")},
+            {u"level"_s, 2},
+        }}},
+    };
+    // the size from PackageKit: resolve the name, then ask for the details
+    auto *resolve = new PkTransaction(this);
+    if (!resolve->valid()) {
+        resolve->deleteLater();
+        m_details.insert(id + u'|' + QString::number(offerIndex), base);
+        Q_EMIT detailsReady(id, offerIndex, base);
+        return;
+    }
+    auto ids = std::make_shared<QStringList>();
+    connect(resolve, &PkTransaction::package, this, [ids](uint, const QString &pid, const QString &) { ids->append(pid); });
+    connect(resolve, &PkTransaction::done, this, [this, resolve, ids, base, id, offerIndex, installed = o.installed](bool) {
+        resolve->deleteLater();
+        const QString pid = pickPackage(*ids);
+        if (pid.isEmpty()) {
+            m_details.insert(id + u'|' + QString::number(offerIndex), base);
+            Q_EMIT detailsReady(id, offerIndex, base);
+            return;
+        }
+        auto *details = new PkTransaction(this);
+        auto result = std::make_shared<QVariantMap>(base);
+        connect(details, &PkTransaction::details, this, [result, installed](const QVariantMap &v) {
+            const qint64 size = v.value(u"size"_s).toLongLong();
+            const qint64 download = v.value(u"download-size"_s).toLongLong();
+            if (size > 0) result->insert(u"installedSize"_s, sizeText(size));
+            if (download > 0 && !installed) result->insert(u"downloadSize"_s, sizeText(download));
+        });
+        connect(details, &PkTransaction::done, this, [this, details, result, id, offerIndex](bool) {
+            details->deleteLater();
+            m_details.insert(id + u'|' + QString::number(offerIndex), *result);
+            Q_EMIT detailsReady(id, offerIndex, *result);
+        });
+        details->call(u"GetDetails"_s, {QStringList{pid}});
+    });
+    resolve->call(u"Resolve"_s, {QVariant::fromValue(kFilterNewest), QStringList{o.ref}});
 }
 
 QStringList Store::featured() const
@@ -547,7 +984,7 @@ void Store::next()
 void Store::install(const QString &id, int offerIndex)
 {
     const int i = indexOf(id);
-    if (i < 0 || jobFor(id)) return;
+    if (i < 0 || jobFor(m_apps.at(i).id)) return;
     const App &a = m_apps.at(i);
     const Offer o = a.offers.value(offerIndex);
     Job *job;
@@ -560,7 +997,7 @@ void Store::install(const QString &id, int offerIndex)
         p->package = o.ref;
         job = p;
     }
-    job->appId = id;
+    job->appId = m_apps.at(i).id;
     job->action = u"install"_s;
     job->title = a.name;
     job->icon = a.icon;
@@ -570,7 +1007,7 @@ void Store::install(const QString &id, int offerIndex)
 void Store::remove(const QString &id)
 {
     const int i = indexOf(id);
-    if (i < 0 || jobFor(id)) return;
+    if (i < 0 || jobFor(m_apps.at(i).id)) return;
     const App &a = m_apps.at(i);
     for (const Offer &o : a.offers) {
         if (!o.installed) continue;
@@ -584,7 +1021,7 @@ void Store::remove(const QString &id)
             p->package = o.ref;
             job = p;
         }
-        job->appId = id;
+        job->appId = m_apps.at(i).id;
         job->action = u"remove"_s;
         job->title = a.name;
         job->icon = a.icon;
@@ -713,6 +1150,26 @@ void Store::checkUpdates()
     t->call(u"GetUpdates"_s, {QVariant::fromValue(quint64(0))});
 }
 
+void Store::refreshAndCheckUpdates()
+{
+    if (m_checking > 0) return;
+    auto *t = new PkTransaction(this, false);
+    if (!t->valid()) {
+        t->deleteLater();
+        checkUpdates();
+        return;
+    }
+    // done() can come twice (a D-Bus error, then Finished): check once
+    auto checked = std::make_shared<bool>(false);
+    connect(t, &PkTransaction::done, this, [this, t, checked](bool) {
+        t->deleteLater();
+        if (*checked) return;
+        *checked = true;
+        checkUpdates();
+    });
+    t->call(u"RefreshCache"_s, {false});
+}
+
 void Store::updateAll()
 {
     if (jobFor(QString()) || m_updates.isEmpty()) return;
@@ -748,7 +1205,7 @@ AppModel::AppModel(QObject *parent)
     Store *s = Store::instance();
     connect(s, &Store::loadingChanged, this, &AppModel::refilter);
     connect(s, &Store::installedChanged, this, [this] {
-        if (m_installedOnly) refilter();
+        if (m_installedOnly || m_hideInstalled) refilter();
         else refreshStates();
     });
     connect(s, &Store::jobsChanged, this, &AppModel::refreshStates);
@@ -799,6 +1256,49 @@ void AppModel::setLimit(int l)
     Q_EMIT filterChanged();
 }
 
+void AppModel::setSubcategory(const QString &c)
+{
+    if (c == m_subcategory) return;
+    m_subcategory = c;
+    Q_EMIT filterChanged();
+}
+void AppModel::setKind(const QString &k)
+{
+    if (k == m_kind) return;
+    m_kind = k;
+    Q_EMIT filterChanged();
+}
+void AppModel::setHideInstalled(bool on)
+{
+    if (on == m_hideInstalled) return;
+    m_hideInstalled = on;
+    Q_EMIT filterChanged();
+}
+void AppModel::setPageSize(int n)
+{
+    if (n == m_pageSize) return;
+    m_pageSize = n;
+    Q_EMIT filterChanged();
+}
+void AppModel::setPage(int p)
+{
+    p = std::clamp(p, 0, pageCount() - 1);
+    if (p == m_page) return;
+    m_page = p;
+    Q_EMIT pageChanged();
+    showPage();
+}
+
+void AppModel::showPage()
+{
+    QList<int> rows = m_all;
+    if (m_pageSize > 0) rows = m_all.mid(m_page * m_pageSize, m_pageSize);
+    beginResetModel();
+    m_rows = rows;
+    endResetModel();
+    Q_EMIT countChanged();
+}
+
 void AppModel::refilter()
 {
     const Store *s = Store::instance();
@@ -816,7 +1316,10 @@ void AppModel::refilter()
         for (int i = 0; i < apps.size(); ++i) {
             const App &a = apps.at(i);
             if (m_installedOnly && !a.installed()) continue;
-            if (!m_category.isEmpty()
+            if (m_hideInstalled && a.installed()) continue;
+            if (!m_kind.isEmpty() && std::none_of(a.offers.begin(), a.offers.end(), [this](const Offer &o) { return o.kind == m_kind; })) continue;
+            if (!m_subcategory.isEmpty() && !a.categories.contains(m_subcategory)) continue;
+            if (!m_category.isEmpty() && m_category != "all"_L1
                 && std::none_of(a.categories.begin(), a.categories.end(), [this](const QString &c) { return Catalog::mainCategory(c) == m_category; }))
                 continue;
             if (!words.isEmpty()) {
@@ -851,16 +1354,23 @@ void AppModel::refilter()
             // recently released, with pictures (the ones worth showing)
             rows.erase(std::remove_if(rows.begin(), rows.end(), [&](int i) { return apps.at(i).screenshots.isEmpty(); }), rows.end());
             std::stable_sort(rows.begin(), rows.end(), [&](int x, int y) { return apps.at(x).released > apps.at(y).released; });
+        } else if (m_sort == "released"_L1) {
+            std::stable_sort(rows.begin(), rows.end(), [&](int x, int y) { return apps.at(x).released > apps.at(y).released; });
         } else {
             std::stable_sort(rows.begin(), rows.end(), [&](int x, int y) { return apps.at(x).name.localeAwareCompare(apps.at(y).name) < 0; });
         }
     }
     if (m_limit > 0 && rows.size() > m_limit) rows.resize(m_limit);
 
-    beginResetModel();
-    m_rows = rows;
-    endResetModel();
-    Q_EMIT countChanged();
+    // a new filter starts again on the first page
+    const bool same = rows == m_all;
+    m_all = rows;
+    if (!same && m_page != 0) {
+        m_page = 0;
+        Q_EMIT pageChanged();
+    }
+    m_page = std::min(m_page, pageCount() - 1);
+    showPage();
 }
 
 void AppModel::refreshStates()

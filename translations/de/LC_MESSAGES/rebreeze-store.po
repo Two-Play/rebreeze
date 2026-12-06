@@ -1,6 +1,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: rebreeze-store\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-06 01:54+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -19,12 +21,523 @@ msgstr "Die Seite „Aktualisierungen“ öffnen"
 msgid "An app id to show (e.g. org.kde.krita)"
 msgstr "Die ID einer App, die gezeigt wird (z. B. org.kde.krita)"
 
+msgid "Cartoon violence"
+msgstr "Comicgewalt"
+
+msgid "Fantasy violence"
+msgstr "Fantasygewalt"
+
+msgid "Realistic violence"
+msgstr "Realistische Gewalt"
+
+msgid "Blood"
+msgstr "Blut"
+
+msgid "Sexual violence"
+msgstr "Sexuelle Gewalt"
+
+msgid "Desecration"
+msgstr "Schändung"
+
+msgid "Slavery"
+msgstr "Sklaverei"
+
+msgid "Worship"
+msgstr "Religiöse Verehrung"
+
+msgid "Alcohol"
+msgstr "Alkohol"
+
+msgid "Drugs"
+msgstr "Drogen"
+
+msgid "Tobacco"
+msgstr "Tabak"
+
+msgid "Nudity"
+msgstr "Nacktheit"
+
+msgid "Sexual themes"
+msgstr "Sexuelle Themen"
+
+msgid "Homosexuality"
+msgstr "Homosexualität"
+
+msgid "Prostitution"
+msgstr "Prostitution"
+
+msgid "Adultery"
+msgstr "Ehebruch"
+
+msgid "Sexualised characters"
+msgstr "Sexualisierte Figuren"
+
+msgid "Swearing"
+msgstr "Schimpfwörter"
+
+msgid "Crude humour"
+msgstr "Derber Humor"
+
+msgid "Discrimination"
+msgstr "Diskriminierung"
+
+msgid "Advertising"
+msgstr "Werbung"
+
+msgid "Gambling"
+msgstr "Glücksspiel"
+
+msgid "In-app purchases"
+msgstr "In-App-Käufe"
+
+msgid "Chat with other people"
+msgstr "Chat mit anderen"
+
+msgid "Voice or video chat"
+msgstr "Sprach- oder Videochat"
+
+msgid "Shares contacts"
+msgstr "Teilt Kontakte"
+
+msgid "Shares information about you"
+msgstr "Teilt Informationen über dich"
+
+msgid "Shares your location"
+msgstr "Teilt deinen Standort"
+
+msgid "Web browsers"
+msgstr "Webbrowser"
+
+msgid "Email"
+msgstr "E-Mail"
+
+msgid "Chat"
+msgstr "Chat"
+
+msgid "Messengers"
+msgstr "Messenger"
+
+msgid "IRC"
+msgstr "IRC"
+
+msgid "Video calls"
+msgstr "Videoanrufe"
+
+msgid "Telephony"
+msgstr "Telefonie"
+
+msgid "File transfer"
+msgstr "Dateiübertragung"
+
+msgid "Peer to peer"
+msgstr "Peer-to-Peer"
+
+msgid "News feeds"
+msgstr "Newsfeeds"
+
+msgid "News"
+msgstr "Nachrichten"
+
+msgid "Remote access"
+msgstr "Fernzugriff"
+
+msgid "Dial-up"
+msgstr "Einwahl"
+
+msgid "Web development"
+msgstr "Webentwicklung"
+
+msgid "Players"
+msgstr "Player"
+
+msgid "Music"
+msgstr "Musik"
+
+msgid "Audio and video editing"
+msgstr "Audio- und Videoschnitt"
+
+msgid "Recorders"
+msgstr "Aufnahme"
+
+msgid "Mixers"
+msgstr "Mixer"
+
+msgid "Sequencers"
+msgstr "Sequenzer"
+
+msgid "MIDI"
+msgstr "MIDI"
+
+msgid "TV"
+msgstr "Fernsehen"
+
+msgid "Disc burning"
+msgstr "Brennen"
+
+msgid "Tuners"
+msgstr "Stimmgeräte"
+
+msgid "2D graphics"
+msgstr "2D-Grafik"
+
+msgid "3D graphics"
+msgstr "3D-Grafik"
+
+msgid "Painting and pixels"
+msgstr "Malen und Pixel"
+
+msgid "Vector graphics"
+msgstr "Vektorgrafik"
+
+msgid "Photography"
+msgstr "Fotografie"
+
+msgid "Viewers"
+msgstr "Betrachter"
+
+msgid "Scanning"
+msgstr "Scannen"
+
+msgid "Text recognition"
+msgstr "Texterkennung"
+
+msgid "Publishing"
+msgstr "Publizieren"
+
+msgid "Action"
+msgstr "Action"
+
+msgid "Adventure"
+msgstr "Abenteuer"
+
+msgid "Arcade"
+msgstr "Arcade"
+
+msgid "Board games"
+msgstr "Brettspiele"
+
+msgid "Blocks"
+msgstr "Blöcke"
+
+msgid "Card games"
+msgstr "Kartenspiele"
+
+msgid "Emulators"
+msgstr "Emulatoren"
+
+msgid "For children"
+msgstr "Für Kinder"
+
+msgid "Logic"
+msgstr "Logik"
+
+msgid "Role playing"
+msgstr "Rollenspiele"
+
+msgid "Shooters"
+msgstr "Shooter"
+
+msgid "Simulation"
+msgstr "Simulation"
+
+msgid "Sports games"
+msgstr "Sportspiele"
+
+msgid "Strategy"
+msgstr "Strategie"
+
+msgid "Game launchers"
+msgstr "Spiele-Launcher"
+
+msgid "Word processors"
+msgstr "Textverarbeitung"
+
+msgid "Spreadsheets"
+msgstr "Tabellen"
+
+msgid "Presentations"
+msgstr "Präsentationen"
+
+msgid "Calendars"
+msgstr "Kalender"
+
+msgid "Contacts"
+msgstr "Kontakte"
+
+msgid "Databases"
+msgstr "Datenbanken"
+
+msgid "Dictionaries"
+msgstr "Wörterbücher"
+
+msgid "Finance"
+msgstr "Finanzen"
+
+msgid "Project management"
+msgstr "Projektverwaltung"
+
+msgid "Charts"
+msgstr "Diagramme"
+
+msgid "IDEs"
+msgstr "IDEs"
+
+msgid "Text editors"
+msgstr "Texteditoren"
+
+msgid "Debuggers"
+msgstr "Debugger"
+
+msgid "Interface design"
+msgstr "Oberflächendesign"
+
+msgid "Version control"
+msgstr "Versionsverwaltung"
+
+msgid "Translation"
+msgstr "Übersetzung"
+
+msgid "Profiling"
+msgstr "Profiling"
+
+msgid "Building"
+msgstr "Bauen"
+
+msgid "Languages"
+msgstr "Sprachen"
+
+msgid "Maths"
+msgstr "Mathematik"
+
+msgid "Astronomy"
+msgstr "Astronomie"
+
+msgid "Biology"
+msgstr "Biologie"
+
+msgid "Chemistry"
+msgstr "Chemie"
+
+msgid "Physics"
+msgstr "Physik"
+
+msgid "Geography"
+msgstr "Geografie"
+
+msgid "Geology"
+msgstr "Geologie"
+
+msgid "History"
+msgstr "Geschichte"
+
+msgid "Computer science"
+msgstr "Informatik"
+
+msgid "Electronics"
+msgstr "Elektronik"
+
+msgid "Engineering"
+msgstr "Ingenieurwesen"
+
+msgid "Robotics"
+msgstr "Robotik"
+
+msgid "Medicine"
+msgstr "Medizin"
+
+msgid "Data visualisation"
+msgstr "Datenvisualisierung"
+
+msgid "Artificial intelligence"
+msgstr "Künstliche Intelligenz"
+
+msgid "Numerical analysis"
+msgstr "Numerik"
+
+msgid "Literature"
+msgstr "Literatur"
+
+msgid "Art"
+msgstr "Kunst"
+
+msgid "Sports"
+msgstr "Sport"
+
+msgid "Archives"
+msgstr "Archive"
+
+msgid "Compression"
+msgstr "Komprimierung"
+
+msgid "Calculators"
+msgstr "Rechner"
+
+msgid "Clocks"
+msgstr "Uhren"
+
+msgid "Accessibility"
+msgstr "Barrierefreiheit"
+
+msgid "File tools"
+msgstr "Dateiwerkzeuge"
+
+msgid "File managers"
+msgstr "Dateimanager"
+
+msgid "Terminals"
+msgstr "Terminals"
+
+msgid "Security"
+msgstr "Sicherheit"
+
+msgid "Monitoring"
+msgstr "Überwachung"
+
+msgid "Package managers"
+msgstr "Paketverwaltung"
+
+msgid "File systems"
+msgstr "Dateisysteme"
+
+msgid "Hardware"
+msgstr "Hardware"
+
+msgid "Printing"
+msgstr "Drucken"
+
+msgid "Documentation"
+msgstr "Dokumentation"
+
+msgid "Maps"
+msgstr "Karten"
+
+msgid "Network"
+msgstr "Netzwerk"
+
+msgid "All files"
+msgstr "Alle Dateien"
+
+msgid "Can read every file on this computer"
+msgstr "Kann jede Datei auf diesem Computer lesen"
+
+msgid "Can read and change every file on this computer"
+msgstr "Kann jede Datei auf diesem Computer lesen und ändern"
+
+msgid "Your home folder"
+msgstr "Dein persönlicher Ordner"
+
+msgid "Can read all your own files"
+msgstr "Kann alle deine Dateien lesen"
+
+msgid "Can read and change all your own files"
+msgstr "Kann alle deine Dateien lesen und ändern"
+
+msgid "Downloads"
+msgstr "Downloads"
+
+msgid "Documents"
+msgstr "Dokumente"
+
+msgid "Pictures"
+msgstr "Bilder"
+
+msgid "Videos"
+msgstr "Videos"
+
+msgid "Desktop"
+msgstr "Schreibtisch"
+
+msgid "Some folders"
+msgstr "Einige Ordner"
+
+msgid "Other folders"
+msgstr "Weitere Ordner"
+
+msgid "Can use folders outside its own space"
+msgstr "Kann Ordner außerhalb des eigenen Bereichs nutzen"
+
+msgid "Can reach the internet and the local network"
+msgstr "Kann ins Internet und ins lokale Netzwerk"
+
+msgid "All devices"
+msgstr "Alle Geräte"
+
+msgid "Webcam, microphone, controllers and USB devices"
+msgstr "Webcam, Mikrofon, Controller und USB-Geräte"
+
+msgid "controllers"
+msgstr "Controller"
+
+msgid "USB devices"
+msgstr "USB-Geräte"
+
+msgid "virtual machines"
+msgstr "virtuelle Maschinen"
+
+msgid "Devices"
+msgstr "Geräte"
+
+msgid "Sound"
+msgstr "Ton"
+
+msgid "Can play sound and may record from the microphone"
+msgstr "Kann Ton abspielen und das Mikrofon aufnehmen"
+
+msgid "Old display system (X11)"
+msgstr "Altes Anzeigesystem (X11)"
+
+msgid "Could see what other X11 windows show and what is typed there"
+msgstr "Könnte sehen, was andere X11-Fenster zeigen und was dort getippt wird"
+
+msgid "SSH keys"
+msgstr "SSH-Schlüssel"
+
+msgid "Can use your SSH keys"
+msgstr "Kann deine SSH-Schlüssel benutzen"
+
+msgid "GPG keys"
+msgstr "GPG-Schlüssel"
+
+msgid "Can use your GPG keys"
+msgstr "Kann deine GPG-Schlüssel benutzen"
+
+msgid "Smart cards"
+msgstr "Smartcards"
+
+msgid "Printers"
+msgstr "Drucker"
+
+msgid "Runs programs outside its sandbox"
+msgstr "Startet Programme außerhalb der Sandbox"
+
+msgid "Can start any command on this computer"
+msgstr "Kann jeden Befehl auf diesem Computer starten"
+
+msgid "Password store"
+msgstr "Passwortspeicher"
+
+msgid "Can read saved passwords"
+msgstr "Kann gespeicherte Passwörter lesen"
+
+msgid "System services"
+msgstr "Systemdienste"
+
+msgid "Can talk to every service of your session or the system"
+msgstr "Kann mit jedem Dienst der Sitzung oder des Systems sprechen"
+
+msgid "No special permissions"
+msgstr "Keine besonderen Berechtigungen"
+
+msgid "Runs fully in its sandbox"
+msgstr "Läuft vollständig in seiner Sandbox"
+
 msgid "Looking up the package…"
 msgstr "Paket wird gesucht …"
 
 msgid "Preparing…"
 msgstr "Wird vorbereitet …"
 
+#, qt-format
 msgid "The package %1 was not found."
 msgstr "Das Paket %1 wurde nicht gefunden."
 
@@ -52,14 +565,56 @@ msgstr "Systemaktualisierungen werden gesucht …"
 msgid "Downloading system updates…"
 msgstr "Systemaktualisierungen werden heruntergeladen …"
 
+msgid "Finishing…"
+msgstr "Wird abgeschlossen …"
+
 msgid "Other"
 msgstr "Sonstige"
 
+#, qt-format
 msgid "%1 (Flatpak)"
 msgstr "%1 (Flatpak)"
 
+#, qt-format
 msgid "%1 (package)"
 msgstr "%1 (Paket)"
+
+msgid "Website"
+msgstr "Webseite"
+
+msgid "Help"
+msgstr "Hilfe"
+
+msgid "Questions and answers"
+msgstr "Fragen und Antworten"
+
+msgid "Report a problem"
+msgstr "Problem melden"
+
+msgid "Donate"
+msgstr "Spenden"
+
+msgid "Get involved"
+msgstr "Mitmachen"
+
+msgid "Help translate"
+msgstr "Beim Übersetzen helfen"
+
+msgid "Source code"
+msgstr "Quellcode"
+
+msgid "Contact"
+msgstr "Kontakt"
+
+msgid "Not in a sandbox"
+msgstr "Nicht in einer Sandbox"
+
+msgid ""
+"A system package can use all your files, devices and the network, like any "
+"program you start"
+msgstr ""
+"Ein Systempaket kann wie jedes Programm, das du startest, alle deine "
+"Dateien, Geräte und das Netzwerk nutzen"
 
 msgid "Internet"
 msgstr "Internet"
@@ -95,26 +650,32 @@ msgid "Waiting…"
 msgstr "Wartet …"
 
 msgid "Updates are ready. They are installed when you restart."
-msgstr "Die Aktualisierungen sind bereit. Sie werden beim Neustart installiert."
+msgstr ""
+"Die Aktualisierungen sind bereit. Sie werden beim Neustart installiert."
 
 msgid "Everything is up to date."
 msgstr "Alles ist auf dem neuesten Stand."
 
+#, qt-format
 msgid "%1 is installed."
 msgstr "%1 ist installiert."
 
+#, qt-format
 msgid "%1 was removed."
 msgstr "%1 wurde entfernt."
 
+#, qt-format
 msgid "%1 did not work."
 msgstr "%1 hat nicht geklappt."
 
+#, qt-format
 msgid "%1 could not be started."
 msgstr "%1 konnte nicht gestartet werden."
 
 msgid "Updates"
 msgstr "Aktualisierungen"
 
+#, qt-format
 msgctxt "percent"
 msgid "%1 %"
 msgstr "%1 %"
@@ -134,9 +695,72 @@ msgstr "Installiert"
 msgid "Back"
 msgstr "Zurück"
 
+msgid "The developer has confirmed this app on Flathub"
+msgstr "Der Entwickler hat diese App auf Flathub bestätigt"
+
+msgid "Verified"
+msgstr "Verifiziert"
+
+#, qt-format
+msgid "Part of %1"
+msgstr "Teil von %1"
+
 msgid "Source"
 msgstr "Quelle"
 
+msgid "Unknown"
+msgstr "Unbekannt"
+
+msgid "Installed size"
+msgstr "Größe installiert"
+
+msgid "Download"
+msgstr "Download"
+
+msgid "Sandboxed"
+msgstr "Abgeschirmt"
+
+msgid "Some access"
+msgstr "Einige Rechte"
+
+msgid "Wide access"
+msgstr "Weitreichend"
+
+msgid "Permissions"
+msgstr "Berechtigungen"
+
+msgid "Not rated"
+msgstr "Ohne Angabe"
+
+#, qt-format
+msgid "%1+"
+msgstr "Ab %1"
+
+msgid "Age rating"
+msgstr "Altersfreigabe"
+
+msgid "Free"
+msgstr "Frei"
+
+msgid "Proprietary"
+msgstr "Proprietär"
+
+msgid "Licence"
+msgstr "Lizenz"
+
+msgid "Translated"
+msgstr "Deutsch"
+
+msgid "English"
+msgstr "Englisch"
+
+#, qt-format
+msgid "%1 language"
+msgid_plural "%1 languages"
+msgstr[0] "%1 Sprache"
+msgstr[1] "%1 Sprachen"
+
+#, qt-format
 msgid "Screenshot %1"
 msgstr "Bildschirmfoto %1"
 
@@ -149,32 +773,67 @@ msgstr "Weniger anzeigen"
 msgid "Show more"
 msgstr "Mehr anzeigen"
 
+msgid "What's new"
+msgstr "Neuigkeiten"
+
+#, qt-format
+msgid "Version %1"
+msgstr "Version %1"
+
+msgid "Release notes"
+msgstr "Versionshinweise"
+
+msgid "No details for this version."
+msgstr "Keine Angaben zu dieser Version."
+
+msgid "Version history"
+msgstr "Versionsverlauf"
+
+msgid "The permissions could not be read."
+msgstr "Die Berechtigungen konnten nicht gelesen werden."
+
+msgid "Links"
+msgstr "Links"
+
 msgid "Information"
 msgstr "Informationen"
 
 msgid "Version"
 msgstr "Version"
 
-msgid "Unknown"
-msgstr "Unbekannt"
-
 msgid "Developer"
 msgstr "Entwickler"
 
-msgid "Licence"
-msgstr "Lizenz"
+msgid "Project"
+msgstr "Projekt"
 
-msgid "Proprietary"
-msgstr "Proprietär"
+msgid "Free software"
+msgstr "Freie Software"
 
 msgid "Released"
 msgstr "Veröffentlicht"
 
+msgid "also in your language"
+msgstr "auch in deiner Sprache"
+
+msgid "not in your language"
+msgstr "nicht in deiner Sprache"
+
+msgid "All ages"
+msgstr "Alle Altersgruppen"
+
+#, qt-format
+msgid "From %1 years"
+msgstr "Ab %1 Jahren"
+
 msgid "Category"
 msgstr "Kategorie"
 
-msgid "Website"
-msgstr "Webseite"
+msgid "App ID"
+msgstr "App-Kennung"
+
+msgid "Package"
+msgstr "Paket"
 
 msgid "Previous"
 msgstr "Vorheriges"
@@ -185,16 +844,58 @@ msgstr "Nächstes"
 msgid "Close"
 msgstr "Schließen"
 
+#, qt-format
 msgid "Results for “%1”"
 msgstr "Ergebnisse für „%1“"
 
+#, qt-format
 msgid "%1 app"
 msgid_plural "%1 apps"
 msgstr[0] "%1 App"
 msgstr[1] "%1 Apps"
 
+#, qt-format
+msgid "page %1 of %2"
+msgstr "Seite %1 von %2"
+
+msgid "All"
+msgstr "Alle"
+
+msgid "More"
+msgstr "Weitere"
+
+msgid "All sources"
+msgstr "Alle Quellen"
+
+msgid "Flatpak"
+msgstr "Flatpak"
+
+msgid "System packages"
+msgstr "Systempakete"
+
+msgid "Hide installed apps"
+msgstr "Installierte ausblenden"
+
+msgid "Order"
+msgstr "Reihenfolge"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Newest release"
+msgstr "Neueste Version"
+
 msgid "No app found. Try another word."
 msgstr "Keine App gefunden. Versuch es mit einem anderen Wort."
+
+msgid "No app matches these filters."
+msgstr "Keine App passt zu diesen Filtern."
+
+msgid "Previous page"
+msgstr "Vorherige Seite"
+
+msgid "Next page"
+msgstr "Nächste Seite"
 
 msgid "Home"
 msgstr "Start"
@@ -214,9 +915,14 @@ msgstr "Beliebte Apps"
 msgid "Categories"
 msgstr "Kategorien"
 
+#, qt-format
+msgid "Show all %1 apps"
+msgstr "Alle %1 Apps anzeigen"
+
 msgid "New and updated"
 msgstr "Neu und aktualisiert"
 
+#, qt-format
 msgid "%1 app on this computer"
 msgid_plural "%1 apps on this computer"
 msgstr[0] "%1 App auf diesem Computer"
@@ -231,14 +937,20 @@ msgstr "Keine installierte App passt."
 msgid "No apps from the store are installed."
 msgstr "Es sind keine Apps aus dem Store installiert."
 
+msgid "All apps"
+msgstr "Alle Apps"
+
 msgid "Reading the app catalogue…"
 msgstr "Der App-Katalog wird gelesen …"
 
+#, qt-format
 msgid "Remove %1?"
 msgstr "%1 entfernen?"
 
 msgid "The app is removed from this computer. Your own files stay."
-msgstr "Die App wird von diesem Computer entfernt. Deine eigenen Dateien bleiben erhalten."
+msgstr ""
+"Die App wird von diesem Computer entfernt. Deine eigenen Dateien bleiben "
+"erhalten."
 
 msgid "Cancel"
 msgstr "Abbrechen"
@@ -249,16 +961,26 @@ msgstr "Katalog wird gelesen …"
 msgid "Search apps"
 msgstr "Apps suchen"
 
+#, qt-format
+msgid "+ %1 more waiting"
+msgid_plural "+ %1 more waiting"
+msgstr[0] "+ %1 weiterer wartet"
+msgstr[1] "+ %1 weitere warten"
+
+msgid "Everything is up to date"
+msgstr "Alles ist auf dem neuesten Stand"
+
+msgid "All apps and the system are up to date."
+msgstr "Alle Apps und das System sind auf dem neuesten Stand."
+
 msgid "Looking for updates…"
 msgstr "Aktualisierungen werden gesucht …"
 
+#, qt-format
 msgid "%1 update available"
 msgid_plural "%1 updates available"
 msgstr[0] "%1 Aktualisierung verfügbar"
 msgstr[1] "%1 Aktualisierungen verfügbar"
-
-msgid "Everything is up to date"
-msgstr "Alles ist auf dem neuesten Stand"
 
 msgid "Check again"
 msgstr "Erneut prüfen"
@@ -269,18 +991,20 @@ msgstr "Alle aktualisieren"
 msgid "Restart to finish the updates"
 msgstr "Neu starten, um die Aktualisierungen abzuschließen"
 
-msgid "The system updates are downloaded and are installed while the computer restarts."
-msgstr "Die Systemaktualisierungen sind heruntergeladen und werden beim Neustart des Computers installiert."
+msgid ""
+"The system updates are downloaded and are installed while the computer "
+"restarts."
+msgstr ""
+"Die Systemaktualisierungen sind heruntergeladen und werden beim Neustart des "
+"Computers installiert."
 
 msgid "Restart now"
 msgstr "Jetzt neu starten"
 
-msgid "All apps and the system are up to date."
-msgstr "Alle Apps und das System sind auf dem neuesten Stand."
-
 msgid "Apps"
 msgstr "Apps"
 
+#, qt-format
 msgid "%1 system package"
 msgid_plural "%1 system packages"
 msgstr[0] "%1 Systempaket"
@@ -288,3 +1012,34 @@ msgstr[1] "%1 Systempakete"
 
 msgid "Installed at the next restart"
 msgstr "Wird beim nächsten Neustart installiert"
+
+#~ msgid "Runtime"
+#~ msgstr "Laufzeitumgebung"
+
+#~ msgid "Opens"
+#~ msgstr "Öffnet"
+
+#, qt-format
+#~ msgid "%1 file type"
+#~ msgid_plural "%1 file types"
+#~ msgstr[0] "%1 Dateityp"
+#~ msgstr[1] "%1 Dateitypen"
+
+# update watcher in the system tray (rebreeze-store --notifier)
+msgid "Watch for updates and show them in the system tray"
+msgstr "Nach Aktualisierungen schauen und sie im Systembereich anzeigen"
+
+msgid "Check now"
+msgstr "Jetzt prüfen"
+
+msgid "Open Store"
+msgstr "Store öffnen"
+
+msgid "System updates"
+msgstr "Systemaktualisierungen"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Change…"
+msgstr "Ändern …"

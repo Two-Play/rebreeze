@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Store Updates
+Name[de]=Store-Aktualisierungen
+Comment=Shows available updates in the system tray
+Comment[de]=Zeigt verfügbare Aktualisierungen im Systembereich der Kontrollleiste
+Exec=rebreeze-store --notifier
+Icon=update-low
+NoDisplay=true
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
+X-KDE-StartupNotify=false

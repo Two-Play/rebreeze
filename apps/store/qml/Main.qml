@@ -22,11 +22,15 @@ QQC2.ApplicationWindow {
     minimumHeight: Kirigami.Units.gridUnit * 26
     visible: true
     title: i18n("Store")
-    color: Style.window
+    // see-through with the desktop blurred behind, when the shared glass
+    // setting is on (ReBreeze.Ui)
+    color: Style.windowBackground
+    WindowGlass { window: win }
 
     // where we are: page "home", "browse", "app", "installed", "updates"
     property string page: "home"
     property string category: ""
+    property string subcategory: ""
     property string query: ""
     property string appId: ""
     property var history: []
@@ -34,13 +38,14 @@ QQC2.ApplicationWindow {
 
     readonly property string pageKey: page + "|" + category + "|" + appId + "|" + (page === "browse" ? query : "")
 
-    function here() { return { page: page, category: category, appId: appId, query: query }; }
+    function here() { return { page: page, category: category, subcategory: subcategory, appId: appId, query: query }; }
     function go(state, remember) {
-        if (remember !== false && pageKey !== state.page + "|" + (state.category || "") + "|" + (state.appId || "") + "|" + (state.page === "browse" ? (state.query || "") : "")) {
+        if (remember !== false && (pageKey !== state.page + "|" + (state.category || "") + "|" + (state.appId || "") + "|" + (state.page === "browse" ? (state.query || "") : "") || subcategory !== (state.subcategory || ""))) {
             history = history.concat([here()]);
         }
         direction = 1;
         category = state.category || "";
+        subcategory = state.subcategory || "";
         appId = state.appId || "";
         query = state.query || "";
         page = state.page;
@@ -51,12 +56,17 @@ QQC2.ApplicationWindow {
         const s = history[history.length - 1];
         history = history.slice(0, -1);
         direction = -1;
-        category = s.category; appId = s.appId; query = s.query;
+        category = s.category; subcategory = s.subcategory || ""; appId = s.appId; query = s.query;
         page = s.page;
         sidebar.searchField.text = s.page === "browse" ? s.query : "";
     }
-    function openApp(id) { go({ page: "app", appId: id }); }
-    function openCategory(id) { go({ page: "browse", category: id }); }
+    // an id that was merged into another app opens that one
+    function openApp(id) { go({ page: "app", appId: Store.app(id).id || id }); }
+    // "graphics" or with a finer category "graphics/Photography"
+    function openCategory(id) {
+        const parts = id.split("/");
+        go({ page: "browse", category: parts[0], subcategory: parts[1] || "" });
+    }
     // from the command line or a second start: "updates" or an app id
     function showPage(p) {
         if (p === "" || p === undefined) return;
@@ -64,6 +74,7 @@ QQC2.ApplicationWindow {
         else openApp(p);
     }
     function categoryName(id) {
+        if (id === "all") return i18n("All apps");
         const list = Store.categories();
         for (const c of list) if (c.id === id) return c.name;
         return "";
@@ -173,49 +184,83 @@ QQC2.ApplicationWindow {
     }
 
     Component { id: homePage; HomePage { onOpenApp: id => win.openApp(id); onOpenCategory: id => win.openCategory(id) } }
-    Component { id: browsePage; BrowsePage { category: win.category; query: win.query; title: win.categoryName(win.category); onOpenApp: id => win.openApp(id) } }
+    Component { id: browsePage; BrowsePage { category: win.category; subcategory: win.subcategory; query: win.query; title: win.categoryName(win.category); onOpenApp: id => win.openApp(id); onChooseSubcategory: id => win.subcategory = id } }
     Component { id: appPage; AppPage { appId: win.appId; onBack: win.back(); onRemoveRequested: win.confirmRemove(appId); onOpenCategory: id => win.openCategory(id) } }
     Component { id: installedPage; InstalledPage { onOpenApp: id => win.openApp(id); onRemoveRequested: id => win.confirmRemove(id) } }
     Component { id: updatesPage; UpdatesPage { onOpenApp: id => win.openApp(id) } }
 
     // ---- messages at the bottom ------------------------------------------
+    // a card of its own with a coloured edge (accent: done, red: failed),
+    // rising in at the bottom of the page
     Rectangle {
         id: toast
+        objectName: "toast"
         property bool error: false
         property alias text: toastLabel.text
+        property bool shown: false
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.horizontalCenterOffset: Style.sidebarWidth / 2
-        y: shown ? parent.height - height - Kirigami.Units.gridUnit : parent.height + Kirigami.Units.gridUnit
-        property bool shown: false
-        width: Math.min(toastRow.implicitWidth + Kirigami.Units.gridUnit * 1.6, win.width - Style.sidebarWidth - Kirigami.Units.gridUnit * 4)
-        height: toastRow.implicitHeight + Kirigami.Units.largeSpacing * 2
-        radius: Style.radius
-        color: Qt.tint(Style.window, toast.error ? Style.alpha(Style.negative, 0.18) : Style.alpha(Style.accent, 0.14))
-        border.color: toast.error ? Style.alpha(Style.negative, 0.5) : Style.cardBorder
-        Behavior on y { NumberAnimation { duration: Style.animDuration; easing.type: Easing.OutCubic } }
+        y: shown ? parent.height - height - Kirigami.Units.gridUnit * 1.5 : parent.height + Kirigami.Units.gridUnit
+        opacity: shown ? 1 : 0
+        width: Math.min(Math.max(Kirigami.Units.gridUnit * 22, toastRow.implicitWidth + Kirigami.Units.gridUnit * 2.5),
+                        win.width - Style.sidebarWidth - Kirigami.Units.gridUnit * 4)
+        height: toastRow.implicitHeight + Kirigami.Units.gridUnit * 1.4
+        radius: Style.radiusLarge
+        color: Style.dark ? Qt.lighter(Style.window, 1.25) : Style.window
+        border.color: Style.cardBorder
+        Behavior on y { NumberAnimation { duration: Style.animDuration * 1.3; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Style.animDuration } }
+        // the coloured edge
+        Rectangle {
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.margins: Kirigami.Units.smallSpacing * 2
+            width: 4
+            radius: 2
+            color: toast.error ? Style.negative : Style.accent
+        }
         RowLayout {
             id: toastRow
-            anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 1.6
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: Kirigami.Units.gridUnit * 1.2
+            anchors.rightMargin: Kirigami.Units.smallSpacing * 2
             spacing: Kirigami.Units.largeSpacing
-            Kirigami.Icon {
-                source: toast.error ? "dialog-error" : "dialog-positive"
-                Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                Layout.preferredHeight: Kirigami.Units.iconSizes.small
+            Rectangle {
+                Layout.preferredWidth: Kirigami.Units.iconSizes.medium + Kirigami.Units.smallSpacing * 2
+                Layout.preferredHeight: width
+                radius: width / 2
+                color: Style.alpha(toast.error ? Style.negative : Style.accent, 0.18)
+                Kirigami.Icon {
+                    anchors.centerIn: parent
+                    width: Kirigami.Units.iconSizes.smallMedium
+                    height: width
+                    source: toast.error ? "dialog-error-symbolic" : "checkmark"
+                    isMask: true
+                    color: toast.error ? Style.negative : Style.accent
+                }
             }
             QQC2.Label {
                 id: toastLabel
                 wrapMode: Text.Wrap
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.05
                 Layout.fillWidth: true
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 30
+            }
+            QQC2.ToolButton {
+                icon.name: "window-close"
+                onClicked: toast.shown = false
+                Accessible.name: i18n("Close")
             }
         }
         Timer {
             id: toastTimer
-            interval: toast.error ? 9000 : 4000
+            interval: toast.error ? 10000 : 5000
             onTriggered: toast.shown = false
         }
-        TapHandler { onTapped: toast.shown = false }
+        HoverHandler { onHoveredChanged: if (hovered) toastTimer.stop(); else if (toast.shown) toastTimer.restart() }
     }
     Connections {
         target: Store

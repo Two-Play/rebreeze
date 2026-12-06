@@ -5,9 +5,12 @@
       rebreeze-store                 the window (a second start brings the
                                      open window to the front)
       rebreeze-store --updates       opens with the updates page
+      rebreeze-store --notifier      the update watcher in the system tray
+                                     (started with the session)
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
+#include "notifier.h"
 #include "store.h"
 
 #include <KAboutData>
@@ -67,14 +70,29 @@ int main(int argc, char **argv)
 
     QCommandLineParser parser;
     parser.addOption({u"updates"_s, i18n("Open the updates page")});
+    parser.addOption({u"notifier"_s, i18n("Watch for updates and show them in the system tray")});
     parser.addPositionalArgument(u"app"_s, i18n("An app id to show (e.g. org.kde.krita)"), u"[app]"_s);
     about.setupCommandLine(&parser);
     parser.process(app);
     about.processCommandLine(&parser);
     const QString startPage = parser.isSet(u"updates"_s) ? u"updates"_s : parser.positionalArguments().value(0);
 
-    const QString test = qEnvironmentVariable("REBREEZE_STORE_TEST");
     auto bus = QDBusConnection::sessionBus();
+    if (parser.isSet(u"notifier"_s)) {
+        // only one watcher: a second start looks for updates right away
+        if (!bus.registerService(Notifier::service)) {
+            QDBusMessage msg = QDBusMessage::createMethodCall(Notifier::service, u"/Notifier"_s, u"org.kde.rebreeze.StoreNotifier"_s, u"check"_s);
+            bus.call(msg, QDBus::Block, 3000);
+            return 0;
+        }
+        app.setQuitOnLastWindowClosed(false);
+        app.setDesktopFileName(u"org.kde.rebreeze.store.notifier"_s);
+        Notifier notifier;
+        bus.registerObject(u"/Notifier"_s, &notifier, QDBusConnection::ExportScriptableSlots);
+        return app.exec();
+    }
+
+    const QString test = qEnvironmentVariable("REBREEZE_STORE_TEST");
     if (test.isEmpty() && !bus.registerService(kService)) {
         QDBusMessage msg = QDBusMessage::createMethodCall(kService, u"/Store"_s, u"org.kde.rebreeze.Store"_s, u"activate"_s);
         msg << qEnvironmentVariable("XDG_ACTIVATION_TOKEN") << startPage;
@@ -85,7 +103,8 @@ int main(int argc, char **argv)
     bus.registerObject(u"/Store"_s, &instance, QDBusConnection::ExportScriptableSlots);
 
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
-        QQuickStyle::setStyle(u"org.kde.desktop"_s);
+        // ReBreeze.Style: KDE's desktop style with soft hover fills and native lists
+        QQuickStyle::setStyle(u"ReBreeze.Style"_s);
     }
 
     Store store;

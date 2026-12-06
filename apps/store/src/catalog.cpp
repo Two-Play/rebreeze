@@ -8,7 +8,9 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QRegularExpression>
 #include <QStandardPaths>
+#include <QUrl>
 #include <QXmlStreamReader>
 
 #include <zlib.h>
@@ -23,20 +25,31 @@ QDataStream &operator>>(QDataStream &s, Offer &o)
 {
     return s >> o.kind >> o.origin >> o.ref >> o.version;
 }
+QDataStream &operator<<(QDataStream &s, const Release &r)
+{
+    return s << r.version << r.timestamp << r.description << r.url;
+}
+QDataStream &operator>>(QDataStream &s, Release &r)
+{
+    return s >> r.version >> r.timestamp >> r.description >> r.url;
+}
 QDataStream &operator<<(QDataStream &s, const App &a)
 {
     return s << a.id << a.name << a.summary << a.description << a.developer << a.icon << a.license << a.homepage << a.desktopId << a.categories
-             << a.keywords << a.screenshots << a.screenshotsFull << a.released << a.offers;
+             << a.keywords << a.screenshots << a.screenshotsFull << a.released << a.offers << a.urls << a.releases << a.rated << a.rating
+             << a.projectGroup << a.verified << a.languages << a.localized << a.mimeTypes << a.runtime << a.aliases;
 }
 QDataStream &operator>>(QDataStream &s, App &a)
 {
     return s >> a.id >> a.name >> a.summary >> a.description >> a.developer >> a.icon >> a.license >> a.homepage >> a.desktopId >> a.categories
-        >> a.keywords >> a.screenshots >> a.screenshotsFull >> a.released >> a.offers;
+        >> a.keywords >> a.screenshots >> a.screenshotsFull >> a.released >> a.offers >> a.urls >> a.releases >> a.rated >> a.rating
+        >> a.projectGroup >> a.verified >> a.languages >> a.localized >> a.mimeTypes >> a.runtime >> a.aliases;
 }
 
 namespace
 {
-constexpr int kCacheVersion = 3;
+constexpr int kCacheVersion = 5;
+constexpr int kMaxReleases = 6;
 
 QByteArray readFile(const QString &path)
 {
@@ -226,11 +239,58 @@ void parseComponents(const QByteArray &data, const Catalog::Source &source, cons
             } else if (tag == "project_license"_L1) {
                 app.license = xml.readElementText().trimmed();
                 --depth;
-            } else if (tag == "url"_L1) {
-                const bool home = attrs.value("type"_L1) == "homepage"_L1;
+            } else if (tag == "url"_L1 && depth == 2) {
+                const QString type = attrs.value("type"_L1).toString();
                 const QString v = xml.readElementText().trimmed();
                 --depth;
-                if (home) app.homepage = v;
+                if (type == "homepage"_L1) app.homepage = v;
+                if (!type.isEmpty() && type != "unknown"_L1 && !v.isEmpty() && !app.urls.contains(type)) app.urls.insert(type, v);
+            } else if (tag == "project_group"_L1) {
+                app.projectGroup = xml.readElementText().trimmed();
+                --depth;
+            } else if (tag == "content_rating"_L1) {
+                app.rated = true;
+                int d = 1;
+                while (d > 0 && !xml.atEnd()) {
+                    const auto tt = xml.readNext();
+                    if (tt == QXmlStreamReader::StartElement) {
+                        if (xml.name() == "content_attribute"_L1) {
+                            const QString id = xml.attributes().value("id"_L1).toString();
+                            app.rating.insert(id, xml.readElementText().trimmed());
+                        } else {
+                            ++d;
+                        }
+                    } else if (tt == QXmlStreamReader::EndElement) {
+                        --d;
+                    }
+                }
+                --depth;
+            } else if (tag == "languages"_L1) {
+                int d = 1;
+                while (d > 0 && !xml.atEnd()) {
+                    const auto tt = xml.readNext();
+                    if (tt == QXmlStreamReader::StartElement) {
+                        if (xml.name() == "lang"_L1) {
+                            const QString l = xml.readElementText().trimmed();
+                            ++app.languages;
+                            if (languages.contains(l) || languages.contains(l.section(u'_', 0, 0))) app.localized = true;
+                        } else {
+                            ++d;
+                        }
+                    } else if (tt == QXmlStreamReader::EndElement) {
+                        --d;
+                    }
+                }
+                --depth;
+            } else if (tag == "mediatype"_L1 || tag == "mimetype"_L1) {
+                const QString v = xml.readElementText().trimmed();
+                --depth;
+                if (!v.isEmpty() && !app.mimeTypes.contains(v)) app.mimeTypes.append(v);
+            } else if (tag == "value"_L1) {
+                const QString key = attrs.value("key"_L1).toString();
+                const QString v = xml.readElementText().trimmed();
+                --depth;
+                if (key == "flathub::verification::verified"_L1) app.verified = v == "true"_L1;
             } else if (tag == "launchable"_L1) {
                 const bool desktop = attrs.value("type"_L1) == "desktop-id"_L1;
                 const QString v = xml.readElementText().trimmed();
@@ -248,18 +308,52 @@ void parseComponents(const QByteArray &data, const Catalog::Source &source, cons
                 --depth;
             } else if (tag == "bundle"_L1) {
                 const bool flatpak = attrs.value("type"_L1) == "flatpak"_L1;
+                const QString runtime = attrs.value("runtime"_L1).toString();
                 const QString v = xml.readElementText().trimmed();
                 --depth;
-                if (flatpak) bundle = v;
+                if (flatpak) {
+                    bundle = v;
+                    app.runtime = runtime;
+                }
             } else if (tag == "release"_L1) {
-                qint64 ts = attrs.value("timestamp"_L1).toLongLong();
-                if (!ts && attrs.hasAttribute("date"_L1)) {
-                    ts = QDateTime::fromString(attrs.value("date"_L1).toString(), Qt::ISODate).toSecsSinceEpoch();
+                Release r;
+                r.version = attrs.value("version"_L1).toString();
+                r.timestamp = attrs.value("timestamp"_L1).toLongLong();
+                if (!r.timestamp && attrs.hasAttribute("date"_L1)) {
+                    r.timestamp = QDateTime::fromString(attrs.value("date"_L1).toString(), Qt::ISODate).toSecsSinceEpoch();
                 }
-                if (ts >= app.released) {
-                    app.released = ts;
-                    version = attrs.value("version"_L1).toString();
+                const bool unstable = attrs.value("type"_L1) == "development"_L1;
+                // its notes and link
+                QString base, local;
+                int d = 1;
+                while (d > 0 && !xml.atEnd()) {
+                    const auto tt = xml.readNext();
+                    if (tt == QXmlStreamReader::StartElement) {
+                        const int s = langScore(xml.attributes().value("xml:lang"_L1).toString(), languages);
+                        if (xml.name() == "description"_L1) {
+                            if (s < 0) xml.skipCurrentElement();
+                            else if (s == 1000) readDescription(xml, languages, base, local);
+                            else {
+                                QString ignored;
+                                readDescription(xml, languages, local, ignored);
+                            }
+                        } else if (xml.name() == "url"_L1) {
+                            r.url = xml.readElementText().trimmed();
+                        } else {
+                            ++d;
+                        }
+                    } else if (tt == QXmlStreamReader::EndElement) {
+                        --d;
+                    }
                 }
+                --depth;
+                r.description = local.isEmpty() ? base : local;
+                if (unstable) continue;
+                if (r.timestamp >= app.released) {
+                    app.released = r.timestamp;
+                    version = r.version;
+                }
+                app.releases.append(r);
             } else if (tag == "screenshot"_L1) {
                 // the thumbnail closest to 752 px wide, and the source
                 QString thumb, full;
@@ -299,6 +393,8 @@ void parseComponents(const QByteArray &data, const Catalog::Source &source, cons
 
         if (app.id.isEmpty()) continue;
         if (app.id.endsWith(".desktop"_L1)) app.id.chop(8);
+        std::stable_sort(app.releases.begin(), app.releases.end(), [](const Release &x, const Release &y) { return x.timestamp > y.timestamp; });
+        if (app.releases.size() > kMaxReleases) app.releases.resize(kMaxReleases);
         app.name = name.text;
         app.summary = summary.text;
         app.developer = developer.text;
@@ -398,16 +494,34 @@ QList<App> Catalog::load(const QStringList &languages)
     }
 
     // one entry per app id, with all ways to get it
+    // – and the same app under two ids (Fedora "darktable", Flathub
+    // "org.darktable.Darktable"): same name and same website
+    auto sameApp = [](const App &a) {
+        const QString host = QUrl(a.homepage).host().remove(QRegularExpression(u"^www\\."_s));
+        return host.isEmpty() ? QString() : a.name.toLower().simplified() + u'|' + host;
+    };
     QList<App> apps;
     QHash<QString, int> index;
+    QHash<QString, int> byName;
     for (App &a : raw) {
-        const auto it = index.constFind(a.id);
+        auto it = index.constFind(a.id);
+        if (it == index.constEnd()) {
+            const QString key = sameApp(a);
+            const auto twin = key.isEmpty() ? byName.constEnd() : byName.constFind(key);
+            if (twin != byName.constEnd()) {
+                index.insert(a.id, *twin);
+                it = index.constFind(a.id);
+            }
+        }
         if (it == index.constEnd()) {
             index.insert(a.id, apps.size());
+            const QString key = sameApp(a);
+            if (!key.isEmpty() && !byName.contains(key)) byName.insert(key, apps.size());
             apps.append(std::move(a));
             continue;
         }
         App &have = apps[*it];
+        if (a.id != have.id && !have.aliases.contains(a.id)) have.aliases.append(a.id);
         for (const Offer &o : std::as_const(a.offers)) {
             bool dup = false;
             for (const Offer &h : std::as_const(have.offers))
@@ -430,6 +544,21 @@ QList<App> Catalog::load(const QStringList &languages)
             have.screenshotsFull = a.screenshotsFull;
         }
         have.released = std::max(have.released, a.released);
+        for (auto it = a.urls.cbegin(); it != a.urls.cend(); ++it)
+            if (!have.urls.contains(it.key())) have.urls.insert(it.key(), it.value());
+        if (have.releases.isEmpty()) have.releases = a.releases;
+        if (!have.rated && a.rated) {
+            have.rated = true;
+            have.rating = a.rating;
+        }
+        fill(have.projectGroup, a.projectGroup);
+        fill(have.runtime, a.runtime);
+        have.verified = have.verified || a.verified;
+        if (a.languages > have.languages) {
+            have.languages = a.languages;
+            have.localized = a.localized;
+        }
+        if (have.mimeTypes.isEmpty()) have.mimeTypes = a.mimeTypes;
     }
     // the distribution package first: it fits the system best
     for (App &a : apps) {

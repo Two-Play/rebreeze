@@ -21,13 +21,14 @@ include(KDEInstallDirs)
 include(KDECMakeSettings)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets DBus Qml Quick QuickControls2)
-find_package(KF6 REQUIRED COMPONENTS CoreAddons I18n KIO Service WindowSystem)
+find_package(KF6 REQUIRED COMPONENTS CoreAddons I18n KIO Service StatusNotifierItem WindowSystem)
 find_package(ZLIB REQUIRED)
 
 qt_add_executable(rebreeze-store
     src/main.cpp
     src/catalog.cpp src/catalog.h
     src/store.cpp src/store.h
+    src/notifier.cpp src/notifier.h
 )
 
 qt_add_resources(rebreeze-store "qml"
@@ -51,12 +52,27 @@ rebreeze_add_ui(rebreeze-store)
 
 target_link_libraries(rebreeze-store PRIVATE
     Qt6::Core Qt6::Gui Qt6::Widgets Qt6::DBus Qt6::Qml Qt6::Quick Qt6::QuickControls2
-    KF6::CoreAddons KF6::I18n KF6::I18nQml KF6::KIOGui KF6::Service KF6::WindowSystem
+    KF6::CoreAddons KF6::I18n KF6::I18nQml KF6::KIOGui KF6::Service KF6::StatusNotifierItem KF6::WindowSystem
     ZLIB::ZLIB
 )
 
 install(TARGETS rebreeze-store ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
-install(FILES org.kde.rebreeze.store.desktop DESTINATION ${KDE_INSTALL_APPDIR})
+# the launcher with the full path: ~/.local/bin is often not in the
+# session's PATH, and the start menu would not find the program
+file(READ ${CMAKE_CURRENT_SOURCE_DIR}/org.kde.rebreeze.store.desktop _desktop)
+string(REGEX REPLACE "\nExec=([^\n/])" "\nExec=${KDE_INSTALL_FULL_BINDIR}/\\1" _desktop "${_desktop}")
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.store.desktop "${_desktop}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/org.kde.rebreeze.store.desktop)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.store.desktop DESTINATION ${KDE_INSTALL_APPDIR})
+
+# the update watcher in the tray, started with the session (store.sh
+# copies it to ~/.config/autostart: an install to ~/.local would put it
+# under ~/.local/etc/xdg, where no session looks)
+file(READ ${CMAKE_CURRENT_SOURCE_DIR}/org.kde.rebreeze.store.notifier.desktop _desktop)
+string(REGEX REPLACE "\nExec=([^\n/])" "\nExec=${KDE_INSTALL_FULL_BINDIR}/\\1" _desktop "${_desktop}")
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.store.notifier.desktop "${_desktop}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/org.kde.rebreeze.store.notifier.desktop)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.store.notifier.desktop DESTINATION ${KDE_INSTALL_AUTOSTARTDIR})
 
 # German translation (source strings are English)
 find_program(MSGFMT msgfmt)

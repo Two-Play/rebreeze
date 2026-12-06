@@ -28,6 +28,14 @@ struct Offer {
     QString installation; // flatpak: "user" or "system"
 };
 
+// one release from <releases>, newest first
+struct Release {
+    QString version;
+    qint64 timestamp = 0;
+    QString description; // simple rich text
+    QString url;
+};
+
 struct App {
     QString id;
     QString name;
@@ -44,6 +52,18 @@ struct App {
     QStringList screenshotsFull;
     qint64 released = 0; // newest release, seconds since 1970
     QList<Offer> offers;
+    // more facts for the app page
+    QHash<QString, QString> urls; // type ("homepage", "bugtracker", "help", …) → address
+    QList<Release> releases; // up to a few, newest first
+    bool rated = false; // has a <content_rating>
+    QHash<QString, QString> rating; // OARS attribute → none, mild, moderate, intense
+    QString projectGroup; // KDE, GNOME, …
+    bool verified = false; // the developer confirmed the app on Flathub
+    int languages = 0; // translations listed
+    bool localized = false; // translated into the user's language
+    QStringList mimeTypes; // file types it opens
+    QString runtime; // Flatpak: the runtime it builds on
+    QStringList aliases; // other ids of the same app that were merged into it
 
     bool installed() const
     {
@@ -55,6 +75,8 @@ struct App {
 
 QDataStream &operator<<(QDataStream &s, const Offer &o);
 QDataStream &operator>>(QDataStream &s, Offer &o);
+QDataStream &operator<<(QDataStream &s, const Release &r);
+QDataStream &operator>>(QDataStream &s, Release &r);
 QDataStream &operator<<(QDataStream &s, const App &a);
 QDataStream &operator>>(QDataStream &s, App &a);
 
