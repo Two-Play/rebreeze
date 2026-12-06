@@ -24,4 +24,4 @@ theme=Klassy
 name=rebreeze
 
 [KSplash]
-Theme=org.kde.Breeze
+Theme=org.kde.rebreeze.desktop

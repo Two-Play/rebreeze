@@ -67,8 +67,18 @@ fi
 # --- Install files ------------------------------------------------------------
 mkdir -p "$DATA/color-schemes" "$DATA/plasma/desktoptheme" "$DATA/plasma/look-and-feel" "$DATA/rebreeze"
 cp colors/ReBreeze*.colors "$DATA/color-schemes/"
-rm -rf "$DATA/plasma/desktoptheme/rebreeze" "$DATA/plasma/look-and-feel/$LNF_ID"
-cp -r desktoptheme/rebreeze "$DATA/plasma/desktoptheme/rebreeze"
+rm -rf "$DATA/plasma/look-and-feel/$LNF_ID"
+# Plasma theme: copy next to it and swap in one step, so the running Plasma never
+# finds it missing (it would fall back to Breeze until the next restart)
+THEME_DIR="$DATA/plasma/desktoptheme/rebreeze"
+rm -rf "$THEME_DIR.new"
+cp -r desktoptheme/rebreeze "$THEME_DIR.new"
+if [[ -d "$THEME_DIR" ]] && mv -T --exchange "$THEME_DIR.new" "$THEME_DIR" 2>/dev/null; then
+    rm -rf "$THEME_DIR.new"
+else
+    rm -rf "$THEME_DIR"
+    mv -T "$THEME_DIR.new" "$THEME_DIR"
+fi
 cp -r "look-and-feel/$LNF_ID" "$DATA/plasma/look-and-feel/$LNF_ID"
 cp klassy/ReBreeze.klpw klassy/rebreeze.klassyrc "$DATA/rebreeze/"
 # Icon theme: Breeze Dark with folders in a strong accent color

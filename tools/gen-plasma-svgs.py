@@ -6,6 +6,10 @@ Plasma assembles panels, popups and tooltips from nine parts
 an adjustable radius, opacity and hairline border, plus matching
 mask-* (blur area) and shadow-* elements.
 
+Also widgets/plasmoidheading: the header and footer of popups (tray, clock …)
+like the flyouts of Windows 11: the header blends into the popup and only a
+hairline separates it, the footer is a darker strip along the bottom edge.
+
 Anything not generated here falls back to breeze-dark.
 Run: python3 tools/gen-plasma-svgs.py
 """
@@ -17,7 +21,7 @@ THEME = Path(__file__).resolve().parent.parent / "desktoptheme" / "rebreeze"
 # File: (radius, inner padding)
 FRAMES = {
     "widgets/panel-background": (14, 4),
-    "dialogs/background": (12, 6),
+    "dialogs/background": (12, 8),
     "widgets/tooltip": (8, 6),
 }
 
@@ -163,7 +167,61 @@ def build(radius, pad, variant):
             f'viewBox="0 0 560 360">\n<defs>{STYLE}\n{sdefs}</defs>\n{body}\n</svg>\n')
 
 
+HEADING_RADIUS = 12      # = radius of dialogs/background: the footer fills its corners
+HEADING_PAD = 6
+FOOTER_DIM = 0.20        # darkening of the footer strip
+
+
+def heading():
+    """widgets/plasmoidheading: nine parts each for header-* and footer-*."""
+    r, e = HEADING_RADIUS, EDGE
+    line = 'class="ColorScheme-Text" fill="currentColor" fill-opacity="0.08"'
+    dark = f'fill="#000" fill-opacity="{FOOTER_DIM}"'
+    disk = f"M 0,{r} A {r},{r} 0 0 1 {r},0 L {r},{r} Z"
+    parts = []
+
+    def part(name, x, y, w, h, inner=""):
+        parts.append(f'<g id="{name}" transform="translate({x},{y})">{pin(w, h)}{inner}</g>')
+
+    # header: transparent, hairline along the bottom
+    x0, y0 = 0, 0
+    for name, x, y, w, h, bottom in [
+            ("topleft", 0, 0, r, r, False), ("top", r, 0, e, r, False), ("topright", r + e, 0, r, r, False),
+            ("left", 0, r, r, e, False), ("center", r, r, e, e, False), ("right", r + e, r, r, e, False),
+            ("bottomleft", 0, r + e, r, r, True), ("bottom", r, r + e, e, r, True),
+            ("bottomright", r + e, r + e, r, r, True)]:
+        inner = f'<rect y="{h - 1}" width="{w}" height="1" {line}/>' if bottom else ""
+        part(f"header-{name}", x0 + x, y0 + y, w, h, inner)
+
+    # footer: dark strip with a hairline on top, rounded bottom corners
+    x0, y0 = 60, 0
+    for name, x, y, w, h in [
+            ("top", r, 0, e, r), ("left", 0, r, r, e), ("center", r, r, e, e),
+            ("right", r + e, r, r, e), ("bottom", r, r + e, e, r)]:
+        inner = f'<rect width="{w}" height="{h}" {dark}/>'
+        if name == "top":
+            inner += f'<rect width="{w}" height="1" {line}/>'
+        part(f"footer-{name}", x0 + x, y0 + y, w, h, inner)
+    for name, x in [("topleft", 0), ("topright", r + e)]:
+        part(f"footer-{name}", x0 + x, y0, r, r,
+             f'<rect width="{r}" height="{r}" {dark}/><rect width="{r}" height="1" {line}/>')
+    for name, x, deg in [("bottomleft", 0, 270), ("bottomright", r + e, 180)]:
+        parts.append(f'<g id="footer-{name}" transform="translate({x0 + x},{y0 + r + e}) '
+                     f'rotate({deg},{r/2},{r/2})">{pin(r, r)}<path d="{disk}" {dark}/></g>')
+
+    hint = [("hint-top-margin", 4, HEADING_PAD), ("hint-bottom-margin", 4, HEADING_PAD),
+            ("hint-left-margin", HEADING_PAD, 4), ("hint-right-margin", HEADING_PAD, 4)]
+    for i, (name, w, h) in enumerate(hint):
+        parts.append(f'<rect id="{name}" x="{i * 30}" y="80" width="{w}" height="{h}" fill="#f00" fill-opacity="0"/>')
+    return (f'<?xml version="1.0" encoding="UTF-8"?>\n'
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="140" height="100" viewBox="0 0 140 100">\n'
+            f'<defs>{STYLE}</defs>\n' + "\n".join(parts) + "\n</svg>\n")
+
+
 def main():
+    path = THEME / "widgets/plasmoidheading.svgz"
+    path.write_bytes(gzip.compress(heading().encode(), mtime=0))
+    print(path.relative_to(THEME.parent.parent))
     for variant, values in VARIANTS.items():
         for name, (radius, pad) in FRAMES.items():
             path = THEME / f"{variant}{name}.svgz"
