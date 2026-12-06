@@ -3,12 +3,14 @@
 
 All icons are drawn here as SVG, in one consistent look:
 
-  * symbols (actions, status, 16 px grid): 1 px outlines with round caps and
-    joins. They carry the KDE stylesheet (class ColorScheme-Text and friends),
-    so KIconLoader recolors them for light and dark color schemes;
+  * symbols (actions, status, 16 px grid): 1 px lines with round caps and
+    joins, written as filled outlines (GTK only recolors fills). They carry
+    the KDE stylesheet (class ColorScheme-Text and friends), so KIconLoader
+    recolors them for light and dark color schemes;
   * folders, files, drives and devices: flat objects with soft gradients;
   * KDE apps and settings pages: rounded tiles with a gradient and a white
-    symbol from the same symbol set.
+    symbol from the same symbol set, each also as name-symbolic (the bare
+    symbol) for places that show single-colour icons.
 
 The theme only defines names of system icons and of KDE apps. App icons of
 all other programs are never defined here; they and every icon not drawn
@@ -17,12 +19,14 @@ here come from Breeze Dark, Breeze and hicolor through Inherits=.
 Run (done by icons.sh):
     python3 tools/gen-icon-theme.py --out ~/.local/share/icons/ReBreezeFluent
     python3 tools/gen-icon-theme.py --folders Petrol --out …
+    python3 tools/gen-icon-theme.py --folders '#3daee9' --out …   (any colour)
 The copy in icons/ReBreezeFluent is generated with --folders Gelb.
 """
 import argparse
 import math
 import os
 import re
+import ctypes
 import shutil
 from pathlib import Path
 
@@ -153,6 +157,13 @@ sym("arrow-right", s("M6 3.5 10.5 8 6 12.5"))
 sym("arrow-up", s("M3.5 10 8 5.5l4.5 4.5"))
 sym("arrow-down", s("M3.5 6 8 10.5 12.5 6"))
 sym("go-home", s("M2.5 7 8 2.5 13.5 7M4 6v7.5h8V6M6.5 13.5v-4h3v4"))
+# busy indicator: apps rotate this icon; circling dots with a fading
+# trail in the accent colour, like the Plasma busywidget (instead of
+# Breeze's gear)
+# spinner: a faint ring with an accent arc; the apps turn it as a whole
+sym("process-working",
+    s(circ(8, 8, 5.75), "a", **{"stroke-width": "1.75", "stroke-opacity": "0.25"}),
+    s("M8 2.25A5.75 5.75 0 0 1 13.75 8", "a", **{"stroke-width": "1.75"}))
 sym("view-refresh system-reboot reload", s("M13.5 8A5.5 5.5 0 1 1 11.9 4.1M12.5 1.5v3h-3"))
 sym("edit-undo edit-reset", s("M5.5 3 2.5 6l3 3M2.5 6H10a3.5 3.5 0 0 1 0 7H7"))
 sym("edit-redo", s("M10.5 3l3 3-3 3M13.5 6H6a3.5 3.5 0 0 0 0 7h3"))
@@ -185,14 +196,14 @@ sym("edit-clear", s("M5.5 3.5h7a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-7L1.5 8zM7.5 6l4 
 sym("edit-clear-locationbar-rtl edit-clear-locationbar-ltr window-close dialog-close tab-close document-close",
     s("M3.5 3.5l9 9M12.5 3.5l-9 9"))
 sym("edit-clear-history", s("M2.8 9.5A5.5 5.5 0 1 0 3.3 5M2.5 2.5v3h3"), s("M6.5 6.5l3 3M9.5 6.5l-3 3"))
-sym("list-add add", s("M8 2.5v11M2.5 8h11"))
-sym("list-remove remove", s("M2.5 8h11"))
+sym("list-add add", s("M7.5 2.5v10M2.5 7.5h10"))
+sym("list-remove remove", s("M2.5 7.5h10"))
 sym("dialog-ok dialog-ok-apply checkmark object-select", s("M2.5 8.5 6 12l7.5-8"))
 sym("dialog-cancel", s(circ(8, 8, 5.5)), s("M4.1 4.1l7.8 7.8"))
 sym("process-stop", s(circ(8, 8, 5.5)), s("M6 6l4 4M10 6l-4 4"))
 
 # menus and views
-sym("application-menu open-menu hamburger-menu", s("M2.5 4h11M2.5 8h11M2.5 12h11"))
+sym("application-menu open-menu hamburger-menu", s("M2.5 3.5h11M2.5 7.5h11M2.5 11.5h11"))
 sym("overflow-menu view-more view-more-horizontal", f(circ(3.5, 8, 1.1)), f(circ(8, 8, 1.1)), f(circ(12.5, 8, 1.1)))
 sym("view-more-vertical overflow-menu-vertical", f(circ(8, 3.5, 1.1)), f(circ(8, 8, 1.1)), f(circ(8, 12.5, 1.1)))
 sym("view-list-icons view-grid view-app-grid",
@@ -202,10 +213,10 @@ sym("view-list-details",
     s("M7.5 3.75h6M7.5 8h6M7.5 12.25h6"))
 sym("view-list-text view-list-compact", s("M2.5 3.5h11M2.5 6.5h11M2.5 9.5h11M2.5 12.5h7"))
 sym("view-list-tree", s("M2.5 3.5h4M4.5 3.5v8M4.5 7.5h3M4.5 11.5h3M9.5 3.5h4M9.5 7.5h4M9.5 11.5h4"))
-sym("view-split-left-right", s(rr(1.5, 2.5, 13, 11, 1.5)), s("M8 2.5v11"))
-sym("view-split-top-bottom", s(rr(1.5, 2.5, 13, 11, 1.5)), s("M1.5 8h13"))
-sym("view-sort view-sort-ascending view-sort-ascending-name", s("M2.5 4h6M2.5 8h4.5M2.5 12h3M12 3v10M10 11l2 2 2-2"))
-sym("view-sort-descending view-sort-descending-name", s("M2.5 4h3M2.5 8h4.5M2.5 12h6M12 13V3M10 5l2-2 2 2"))
+sym("view-split-left-right", s(rr(1.5, 2.5, 13, 11, 1.5)), s("M7.5 2.5v11"))
+sym("view-split-top-bottom", s(rr(1.5, 2.5, 13, 11, 1.5)), s("M1.5 7.5h13"))
+sym("view-sort view-sort-ascending view-sort-ascending-name", s("M2.5 3.5h6M2.5 7.5h4.5M2.5 11.5h3M11.5 3v10M9.5 11l2 2 2-2"))
+sym("view-sort-descending view-sort-descending-name", s("M2.5 3.5h3M2.5 7.5h4.5M2.5 11.5h6M11.5 13V3M9.5 5l2-2 2 2"))
 sym("view-filter filter", s("M2 3h12l-4.5 5.5v4.5l-3 1.5V8.5z"))
 sym("view-preview view-visible visibility password-show-on", s("M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"), s(circ(8, 8, 2)))
 sym("view-hidden hint password-show-off", s("M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"), s(circ(8, 8, 2)), s("M2.5 2.5l11 11"))
@@ -218,7 +229,7 @@ sym("virtual-desktops", s(rr(1.5, 3, 6, 4.5, 1)), s(rr(8.5, 3, 6, 4.5, 1)), s(rr
 sym("window", s(rr(1.5, 2.5, 13, 11, 1.5)), s("M1.5 5.5h13"))
 sym("tab-new window-new tab-new-background", s(rr(1.5, 2.5, 13, 11, 1.5)), s("M1.5 5.5h13M8 7.5v4M6 9.5h4"))
 sym("window-duplicate", s(rr(4.5, 4.5, 10, 9, 1.5)), s("M11.5 2.5h-8a2 2 0 0 0-2 2v6"))
-sym("window-minimize", s("M3.5 8h9"))
+sym("window-minimize", s("M3.5 7.5h9"))
 sym("window-maximize", s(rr(3.5, 3.5, 9, 9, 1.5)))
 sym("window-restore", s(rr(3.5, 5.5, 7, 7, 1.5)), s("M5.5 3.5h5a2 2 0 0 1 2 2v5"))
 sym("window-pin pin", s("M5.5 2.5h5M6.5 2.5v4l-2 2.5h7l-2-2.5v-4M8 9v4.5"))
@@ -369,6 +380,13 @@ for pct in range(0, 101, 10):
         sym(" ".join(names), *battery(pct, ch))
 sym("battery-full battery-good battery", *battery(90))
 sym("battery-full-charging battery-full-charged battery-good-charging", *battery(90, True))
+
+# power profiles: a leaf (save), scales (balanced), a rocket (performance)
+sym("battery-profile-powersave", s("M3 13C3 7 6.5 3 13.5 2.5 13.5 9 10 13 4.5 12.5"), s("M3 13l6-6"))
+sym("battery-profile-balanced",
+    s("M8 2.5v11M5 13.5h6M3 4.5h10M3 4.5 1.5 9h3zM13 4.5 11.5 9h3zM1.5 9a1.5 1.5 0 0 0 3 0M11.5 9a1.5 1.5 0 0 0 3 0"))
+sym("battery-profile-performance", s("M9.5 3.5c1.5-1.2 3-1.5 4-1.5 0 1-.3 2.5-1.5 4l-5 5-2.5-2.5z"),
+    s("M6 6.5H3.5l-1.5 2 2.5.5M9.5 10v2.5l-2 1.5-.5-2.5M4.5 11.5l-2 2"))
 sym("battery-low battery-caution", *battery(20))
 sym("battery-empty", *battery(0))
 sym("battery-low-charging battery-caution-charging battery-empty-charging", *battery(20, True))
@@ -436,6 +454,204 @@ sym("_vcard", s(rr(1.5, 3, 13, 10, 1.5)), s(circ(5.5, 7, 1.5)), s("M3.3 11c.3-1.
 
 
 # --------------------------------------------------------------------------
+# outlines: GTK recolors symbolic icons by forcing a fill on every path and
+# ignores strokes, so the symbols are written as filled outlines of their
+# strokes (round caps and joins). The pieces overlap and all turn the same
+# way; with the nonzero rule they add up to the stroke.
+_CMD = re.compile(r"([MmLlHhVvCcSsAaZz])([^MmLlHhVvCcSsAaZz]*)")
+_NUM = re.compile(r"[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?")
+
+
+def _arc_args(text):
+    out, i = [], 0
+    while i < len(text):
+        if text[i] in " ,\t\n":
+            i += 1
+            continue
+        if len(out) % 7 in (3, 4):  # the two flags: one character each
+            out.append(float(text[i]))
+            i += 1
+            continue
+        m = _NUM.match(text, i)
+        out.append(float(m.group()))
+        i = m.end()
+    return out
+
+
+def _arc_points(x1, y1, rx, ry, phi, fa, fs, x2, y2):
+    """Points along an SVG arc (without the start), after SVG 1.1 F.6.5."""
+    if rx == 0 or ry == 0 or (x1 == x2 and y1 == y2):
+        return [(x2, y2)]
+    rx, ry, p = abs(rx), abs(ry), math.radians(phi)
+    cp, sp = math.cos(p), math.sin(p)
+    dx, dy = (x1 - x2) / 2, (y1 - y2) / 2
+    x1p, y1p = cp * dx + sp * dy, -sp * dx + cp * dy
+    lam = x1p ** 2 / rx ** 2 + y1p ** 2 / ry ** 2
+    if lam > 1:
+        rx, ry = rx * math.sqrt(lam), ry * math.sqrt(lam)
+    num = rx ** 2 * ry ** 2 - rx ** 2 * y1p ** 2 - ry ** 2 * x1p ** 2
+    co = math.sqrt(max(0, num / (rx ** 2 * y1p ** 2 + ry ** 2 * x1p ** 2)))
+    if fa == fs:
+        co = -co
+    cxp, cyp = co * rx * y1p / ry, -co * ry * x1p / rx
+    cx, cy = cp * cxp - sp * cyp + (x1 + x2) / 2, sp * cxp + cp * cyp + (y1 + y2) / 2
+    t1 = math.atan2((y1p - cyp) / ry, (x1p - cxp) / rx)
+    t2 = math.atan2((-y1p - cyp) / ry, (-x1p - cxp) / rx)
+    dt = t2 - t1
+    if fs and dt < 0:
+        dt += 2 * math.pi
+    elif not fs and dt > 0:
+        dt -= 2 * math.pi
+    n = max(2, math.ceil(abs(dt) / math.radians(10)))
+    pts = []
+    for k in range(1, n + 1):
+        t = t1 + dt * k / n
+        x, y = rx * math.cos(t), ry * math.sin(t)
+        pts.append((cp * x - sp * y + cx, sp * x + cp * y + cy))
+    pts[-1] = (x2, y2)
+    return pts
+
+
+def _cubic_points(p0, p1, p2, p3):
+    n = max(4, math.ceil(math.dist(p0, p1) + math.dist(p1, p2) + math.dist(p2, p3)) * 2)
+    pts = []
+    for k in range(1, n + 1):
+        t = k / n
+        u = 1 - t
+        pts.append(tuple(u ** 3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t ** 3 * d
+                         for a, b, c, d in zip(p0, p1, p2, p3)))
+    return pts
+
+
+def flatten(d):
+    """The subpaths of d as ([points], closed)."""
+    subs, cur, start, pos, ctrl = [], None, (0, 0), (0, 0), None
+    for cmd, args in _CMD.findall(d):
+        rel = cmd.islower()
+        C = cmd.upper()
+        if C == "Z":
+            if cur:
+                subs.append((cur, True))
+            cur, pos, ctrl = None, start, None
+            continue
+        v = _arc_args(args) if C == "A" else [float(x) for x in _NUM.findall(args)]
+        size = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6, "S": 4, "A": 7}[C]
+        for i in range(0, len(v), size):
+            a = v[i:i + size]
+            ox, oy = pos if rel else (0, 0)
+            if C == "M" and i == 0:
+                if cur and len(cur) > 1:
+                    subs.append((cur, False))
+                pos = start = (a[0] + ox, a[1] + oy)
+                cur, ctrl = [pos], None
+                continue
+            if cur is None:
+                cur = [pos]
+            if C in "ML":
+                new = [(a[0] + ox, a[1] + oy)]
+            elif C == "H":
+                new = [(a[0] + (pos[0] if rel else 0), pos[1])]
+            elif C == "V":
+                new = [(pos[0], a[0] + (pos[1] if rel else 0))]
+            elif C in "CS":
+                if C == "C":
+                    c1, c2, e = (a[0] + ox, a[1] + oy), (a[2] + ox, a[3] + oy), (a[4] + ox, a[5] + oy)
+                else:
+                    c1 = (2 * pos[0] - ctrl[0], 2 * pos[1] - ctrl[1]) if ctrl else pos
+                    c2, e = (a[0] + ox, a[1] + oy), (a[2] + ox, a[3] + oy)
+                new = _cubic_points(pos, c1, c2, e)
+                ctrl = c2
+            else:
+                new = _arc_points(pos[0], pos[1], a[0], a[1], a[2], a[3], a[4], a[5] + ox, a[6] + oy)
+            if C not in "CS":
+                ctrl = None
+            cur += new
+            pos = new[-1]
+    if cur and len(cur) > 1:
+        subs.append((cur, False))
+    return subs
+
+
+def _dashed(subs, pattern):
+    out = []
+    for pts, closed in subs:
+        if closed:
+            pts = pts + [pts[0]]
+        on, k, left = True, 0, pattern[0]
+        piece = [pts[0]]
+        for a, b in zip(pts, pts[1:]):
+            seg = math.dist(a, b)
+            t = 0
+            while seg - t > left:
+                t += left
+                p = (a[0] + (b[0] - a[0]) * t / seg, a[1] + (b[1] - a[1]) * t / seg)
+                if on:
+                    out.append((piece + [p], False))
+                on, k = not on, (k + 1) % len(pattern)
+                left, piece = pattern[k], [p]
+            left -= seg - t
+            piece.append(b)
+        if on and len(piece) > 1:
+            out.append((piece, False))
+    return out
+
+
+def _fmt(v):
+    return f"{round(v, 3):g}"
+
+
+def _poly(pts):
+    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1]))
+    if area < 0:
+        pts = pts[::-1]
+    return "M" + " ".join(f"{_fmt(x)} {_fmt(y)}" for x, y in pts) + "z"
+
+
+def _dot(p, r):
+    x, y = p
+    return (f"M{_fmt(x - r)} {_fmt(y)}A{_fmt(r)} {_fmt(r)} 0 0 1 {_fmt(x + r)} {_fmt(y)}"
+            f"A{_fmt(r)} {_fmt(r)} 0 0 1 {_fmt(x - r)} {_fmt(y)}z")
+
+
+def outline(d, width, dash=None):
+    r = width / 2
+    subs = flatten(d)
+    if dash:
+        subs = _dashed(subs, dash)
+    out = []
+    for pts, closed in subs:
+        pts = [p for i, p in enumerate(pts) if i == 0 or math.dist(p, pts[i - 1]) > 1e-6]
+        if closed and len(pts) > 1 and math.dist(pts[0], pts[-1]) < 1e-6:
+            pts.pop()
+        if len(pts) == 1:
+            out.append(_dot(pts[0], r))
+            continue
+        segs = list(zip(pts, pts[1:])) + ([(pts[-1], pts[0])] if closed else [])
+        normals = []
+        for a, b in segs:
+            ln = math.dist(a, b)
+            nx, ny = -(b[1] - a[1]) / ln * r, (b[0] - a[0]) / ln * r
+            normals.append((nx, ny))
+            out.append(_poly([(a[0] + nx, a[1] + ny), (b[0] + nx, b[1] + ny),
+                              (b[0] - nx, b[1] - ny), (a[0] - nx, a[1] - ny)]))
+        # joins between segments; caps at open ends
+        joins = range(len(segs)) if closed else range(1, len(segs))
+        for j in joins:
+            v = segs[j][0]
+            n1, n2 = normals[j - 1], normals[j]
+            turn = abs(math.atan2(n1[0] * n2[1] - n1[1] * n2[0], n1[0] * n2[0] + n1[1] * n2[1]))
+            if turn > math.radians(30):
+                out.append(_dot(v, r))
+            elif turn > 1e-3:
+                for s_ in (1, -1):
+                    out.append(_poly([v, (v[0] + s_ * n1[0], v[1] + s_ * n1[1]),
+                                      (v[0] + s_ * n2[0], v[1] + s_ * n2[1])]))
+        if not closed:
+            out += [_dot(pts[0], r), _dot(pts[-1], r)]
+    return "".join(out)
+
+
+# --------------------------------------------------------------------------
 # serialization
 CLS = {"fg": "Text", "a": "Highlight", "n": "NegativeText", "p": "PositiveText", "u": "NeutralText"}
 STYLE = ('<style id="current-color-scheme" type="text/css">'
@@ -452,9 +668,11 @@ def el_symbolic(e):
     kind, d, role, extra = e
     cls = f'class="ColorScheme-{CLS[role]}"'
     if kind == "s":
-        sw = extra.pop("stroke-width", "1") if "stroke-width" in extra else "1"
-        return (f'<path {cls} d="{d}" fill="none" stroke="currentColor" stroke-width="{sw}"'
-                f' stroke-linecap="round" stroke-linejoin="round"{attrs(extra)}/>')
+        sw = float(extra.pop("stroke-width", 1))
+        dash = extra.pop("stroke-dasharray", None)
+        if "stroke-opacity" in extra:
+            extra["fill-opacity"] = extra.pop("stroke-opacity")
+        d = outline(d, sw, [float(x) for x in dash.split()] if dash else None)
     return f'<path {cls} d="{d}" fill="currentColor"{attrs(extra)}/>'
 
 
@@ -974,12 +1192,20 @@ def breeze_names(sub):
     return names
 
 
+# places drawn as a symbol at small sizes (name -> symbol)
+SMALL_PLACES = {"user-desktop": "_monitor"}
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--folders", default="Gelb", choices=FOLDERS)
+    # a name of FOLDERS or any colour as #rrggbb (the accent colour)
+    ap.add_argument("--folders", default="Gelb")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
-    out = Path(args.out).expanduser()
+    # build next to the target and swap at the end: running apps (Plasma) never
+    # see the theme missing, otherwise they fall back to light Breeze for good
+    target = Path(args.out).expanduser()
+    out = target.with_name(target.name + ".new")
     if out.exists():
         shutil.rmtree(out)
 
@@ -999,7 +1225,8 @@ def main():
     # symbolic icons: actions/16 and status/16, each also as name-symbolic
     status_prefixes = ("audio-volume", "audio-on", "audio-off", "network-", "battery", "bluetooth", "notification",
                        "airplane", "brightness", "display-brightness", "update-", "system-software-update",
-                       "security-high-symbolic", "redshift", "night-light", "media-record")
+                       "security-high-symbolic", "redshift", "night-light", "media-record",
+                       "process-working")
     for name in sorted(SYM):
         if name.startswith("_"):
             continue
@@ -1009,7 +1236,12 @@ def main():
             put(d, f"{name}-symbolic", link=name)
 
     # places: folders (all Breeze folder names, so nothing falls back to Breeze)
-    base = FOLDERS[args.folders]
+    if args.folders in FOLDERS:
+        base = FOLDERS[args.folders]
+    elif re.fullmatch(r"#[0-9a-fA-F]{6}", args.folders):
+        base = args.folders.lower()
+    else:
+        raise SystemExit(f"--folders: {args.folders} is neither {', '.join(FOLDERS)} nor #rrggbb")
     put("places/48", "folder", folder(base))
     put("places/48", "folder-open", folder(base, opened=True))
     for color, c in FOLDER_VARIANTS.items():
@@ -1071,13 +1303,34 @@ def main():
     D = folder(base)
     put("apps/48", "system-file-manager", D)
 
+    # every coloured tile also as a single-colour symbol (name-symbolic),
+    # drawn from the same glyph: navigation and lists can show all icons
+    # in one style next to the line symbols
+    tiles = dict(PREFS)
+    tiles.update(DEVICE_TILES)
+    for names_, gc in APPS.items():
+        for n in names_.split():
+            tiles[n] = gc
+    for n, (g, c) in sorted(tiles.items()):
+        twin = f"{n}-symbolic"
+        if twin in written or g not in SYM:
+            continue
+        put("actions/16", twin, symbolic_svg(SYM[g]))
+
     for n, (g, c) in EMBLEMS.items():
         put("emblems/16", n, emblem(g, c))
     for n, kind in STATUS.items():
         put("status/48", n, status_badge(kind))
 
+    # small places (up to 32 px) as symbols, like Breeze: the panel widget
+    # "Show desktop" uses user-desktop and must not show a folder
+    for n, g in SMALL_PLACES.items():
+        small = out / "places/16"
+        small.mkdir(parents=True, exist_ok=True)
+        (small / f"{n}.svg").write_text(symbolic_svg(SYM[g]))
+
     # index.theme
-    dirs = sorted({d for d in written.values()})
+    dirs = sorted({d for d in written.values()} | ({"places/16"} if SMALL_PLACES else set()))
     ctx = {"actions": "Actions", "status": "Status", "places": "Places", "devices": "Devices",
            "mimetypes": "MimeTypes", "apps": "Applications", "preferences": "Applications", "emblems": "Emblems"}
     head = (
@@ -1092,11 +1345,32 @@ def main():
     secs = []
     for d in dirs:
         kind, size = d.split("/")
-        mx = 64 if kind == "emblems" else 512
+        mx = 64 if kind == "emblems" else 32 if d == "places/16" else 512
         secs.append(f"[{d}]\nSize={size}\nContext={ctx[kind]}\nType=Scalable\nMinSize=8\nMaxSize={mx}\n")
     (out / "index.theme").write_text(head + "\n" + "\n".join(secs))
     files = sum(1 for _ in out.rglob("*.svg"))
-    print(f"{files} icons ({len(written)} names), folders in {base}, written to {out}")
+    swap_in(out, target)
+    print(f"{files} icons ({len(written)} names), folders in {base}, written to {target}")
+
+
+def swap_in(new, target):
+    """Put the directory new in place of target in one step."""
+    if target.exists():
+        # renameat2(RENAME_EXCHANGE): both names stay valid all the time
+        libc = ctypes.CDLL(None, use_errno=True)
+        fn = getattr(libc, "renameat2", None)
+        at_fdcwd = -100
+        if fn and fn(at_fdcwd, bytes(new), at_fdcwd, bytes(target), 2) == 0:
+            shutil.rmtree(new)
+            return
+        old = target.with_name(target.name + ".old")
+        if old.exists():
+            shutil.rmtree(old)
+        target.rename(old)
+        new.rename(target)
+        shutil.rmtree(old)
+    else:
+        new.rename(target)
 
 
 if __name__ == "__main__":
