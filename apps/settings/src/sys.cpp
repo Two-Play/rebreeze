@@ -21,6 +21,7 @@
 #include <QDirIterator>
 #include <QMetaMethod>
 #include <QFile>
+#include <QJSValue>
 #include <QMimeDatabase>
 #include <QKeySequence>
 #include <QDBusObjectPath>
@@ -33,6 +34,8 @@
 #include <QColor>
 #include <QProcess>
 #include <QSet>
+#include <QRegularExpression>
+#include <QUrl>
 #include <QStandardPaths>
 
 using namespace Qt::StringLiterals;
@@ -140,8 +143,10 @@ QVariant Sys::read(const QString &file, const QString &group, const QString &key
     }
 }
 
-void Sys::write(const QString &file, const QString &group, const QString &key, const QVariant &value)
+void Sys::write(const QString &file, const QString &group, const QString &key, const QVariant &input)
 {
+    // a JS array from QML arrives as QJSValue: make it a list
+    const QVariant value = input.metaType() == QMetaType::fromType<QJSValue>() ? input.value<QJSValue>().toVariant() : input;
     KConfig config(file, KConfig::SimpleConfig);
     KConfigGroup g = groupOf(config, group);
     if (value.typeId() == QMetaType::QVariantList || value.typeId() == QMetaType::QStringList) {
@@ -609,6 +614,291 @@ QVariantList Sys::searchPlugins() const
 QStringList Sys::widgetStyles() const
 {
     return QStyleFactory::keys();
+}
+
+QStringList Sys::gtkThemes() const
+{
+    QStringList dirs = QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, u"themes"_s, QStandardPaths::LocateDirectory);
+    dirs.prepend(QDir::homePath() + u"/.themes"_s);
+    QSet<QString> seen;
+    for (const QString &dir : std::as_const(dirs)) {
+        for (const QString &theme : QDir(dir).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+            const QString base = dir + u'/' + theme;
+            if (QFile::exists(base + u"/gtk-3.0/gtk.css"_s) || QFile::exists(base + u"/gtk-4.0/gtk.css"_s)) seen.insert(theme);
+        }
+    }
+    // Breeze is built in (it comes with KDE's GTK config) and Adwaita with GTK
+    seen.insert(u"Breeze"_s);
+    seen.insert(u"Adwaita"_s);
+    QStringList out(seen.begin(), seen.end());
+    std::sort(out.begin(), out.end(), [](const QString &a, const QString &b) { return a.localeAwareCompare(b) < 0; });
+    return out;
+}
+
+namespace {
+const QString kGtkBegin = u"/* ReBreeze GTK theme: begin */"_s;
+const QString kGtkEnd = u"/* ReBreeze GTK theme: end */"_s;
+// folders of the user's themes that Flatpak apps get to read
+const QStringList kThemeDirs = {u"~/.themes:ro"_s, u"xdg-data/themes:ro"_s};
+
+// the folder of an installed theme that has GTK 4 styles, or ""
+QString gtk4ThemeDir(const QString &theme)
+{
+    QStringList dirs = QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, u"themes"_s, QStandardPaths::LocateDirectory);
+    dirs.prepend(QDir::homePath() + u"/.themes"_s);
+    for (const QString &dir : std::as_const(dirs)) {
+        const QString base = dir + u'/' + theme + u"/gtk-4.0"_s;
+        if (QFile::exists(base + u"/gtk.css"_s)) return base;
+    }
+    return {};
+}
+
+// a GKeyFile as sections of key=value lines, kept in their order
+struct KeyFile {
+    QList<QPair<QString, QList<QPair<QString, QString>>>> sections;
+    bool read(const QString &path)
+    {
+        QFile f(path);
+        if (!f.open(QIODevice::ReadOnly)) return false;
+        for (const QString &raw : QString::fromUtf8(f.readAll()).split(u'\n')) {
+            const QString line = raw.trimmed();
+            if (line.isEmpty() || line.startsWith(u'#')) continue;
+            if (line.startsWith(u'[') && line.endsWith(u']')) { sections.append({line.mid(1, line.size() - 2), {}}); continue; }
+            const qsizetype eq = line.indexOf(u'=');
+            if (eq < 0 || sections.isEmpty()) continue;
+            sections.last().second.append({line.left(eq).trimmed(), line.mid(eq + 1).trimmed()});
+        }
+        return true;
+    }
+    QString value(const QString &section, const QString &key) const
+    {
+        for (const auto &s : sections)
+            if (s.first == section)
+                for (const auto &kv : s.second)
+                    if (kv.first == key) return kv.second;
+        return {};
+    }
+    void set(const QString &section, const QString &key, const QString &value)
+    {
+        for (auto &s : sections) {
+            if (s.first != section) continue;
+            for (qsizetype i = 0; i < s.second.size(); ++i) {
+                if (s.second[i].first != key) continue;
+                if (value.isEmpty()) s.second.removeAt(i);
+                else s.second[i].second = value;
+                return;
+            }
+            if (!value.isEmpty()) s.second.append({key, value});
+            return;
+        }
+        if (!value.isEmpty()) sections.append({section, {{key, value}}});
+    }
+    bool write(const QString &path) const
+    {
+        QString out;
+        for (const auto &s : sections) {
+            if (s.second.isEmpty()) continue;
+            if (!out.isEmpty()) out += u'\n';
+            out += u'[' + s.first + u"]\n"_s;
+            for (const auto &kv : s.second) out += kv.first + u'=' + kv.second + u'\n';
+        }
+        QDir().mkpath(QFileInfo(path).absolutePath());
+        if (out.isEmpty()) return !QFile::exists(path) || QFile::remove(path);
+        QFile f(path);
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
+        f.write(out.toUtf8());
+        return true;
+    }
+};
+
+QString flatpakOverrides()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/flatpak/overrides/global"_s;
+}
+}
+
+void Sys::applyGtkTheme(const QString &theme, bool flatpak)
+{
+    const bool builtIn = theme.isEmpty() || theme == u"Breeze"_s || theme == u"Adwaita"_s || theme == u"Default"_s;
+    const QString gtk4 = builtIn ? QString() : gtk4ThemeDir(theme);
+    const QString config = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+    const bool dark = KConfig(config + u"/gtk-4.0/settings.ini"_s, KConfig::SimpleConfig)
+                          .group(u"Settings"_s).readEntry("gtk-application-prefer-dark-theme", false);
+
+    // GTK 4: libadwaita apps only take the user's own gtk.css; the theme is
+    // imported there in a marked block, after KDE's colours
+    {
+        const QString path = config + u"/gtk-4.0/gtk.css"_s;
+        QString css;
+        QFile in(path);
+        if (in.open(QIODevice::ReadOnly)) css = QString::fromUtf8(in.readAll());
+        in.close();
+        const qsizetype b = css.indexOf(kGtkBegin);
+        const qsizetype e = css.indexOf(kGtkEnd);
+        if (b >= 0 && e > b) {
+            qsizetype end = e + kGtkEnd.size();
+            if (end < css.size() && css.at(end) == u'\n') ++end;
+            css.remove(b, end - b);
+        }
+        if (!gtk4.isEmpty()) {
+            const QString file = dark && QFile::exists(gtk4 + u"/gtk-dark.css"_s) ? gtk4 + u"/gtk-dark.css"_s : gtk4 + u"/gtk.css"_s;
+            if (!css.isEmpty() && !css.endsWith(u'\n')) css += u'\n';
+            css += kGtkBegin + u"\n@import url(\""_s + QUrl::fromLocalFile(file).toString() + u"\");\n"_s + kGtkEnd + u'\n';
+        }
+        if (!css.trimmed().isEmpty() || QFile::exists(path)) {
+            QDir().mkpath(config + u"/gtk-4.0"_s);
+            QFile out(path);
+            if (out.open(QIODevice::WriteOnly | QIODevice::Truncate)) out.write(css.toUtf8());
+        }
+    }
+
+    // Flatpak: the theme folders read-only and the theme by name; the
+    // built-in themes come through the portal by themselves
+    KeyFile overrides;
+    overrides.read(flatpakOverrides());
+    const QString fsBefore = overrides.value(u"Context"_s, u"filesystems"_s);
+    const QString envBefore = overrides.value(u"Environment"_s, u"GTK_THEME"_s);
+    QStringList fs = fsBefore.split(u';', Qt::SkipEmptyParts);
+    const bool give = flatpak && !builtIn;
+    for (const QString &d : kThemeDirs) {
+        fs.removeAll(d);
+        if (give) fs.append(d);
+    }
+    overrides.set(u"Context"_s, u"filesystems"_s, fs.isEmpty() ? QString() : fs.join(u';') + u';');
+    overrides.set(u"Environment"_s, u"GTK_THEME"_s, give ? theme : QString());
+    // written only when something changes (the file may hold other overrides)
+    if (overrides.value(u"Context"_s, u"filesystems"_s) != fsBefore || overrides.value(u"Environment"_s, u"GTK_THEME"_s) != envBefore)
+        overrides.write(flatpakOverrides());
+    touch();
+}
+
+bool Sys::gtkThemeForFlatpak() const
+{
+    KeyFile overrides;
+    if (!overrides.read(flatpakOverrides())) return false;
+    return overrides.value(u"Context"_s, u"filesystems"_s).split(u';').contains(kThemeDirs.first())
+        || !overrides.value(u"Environment"_s, u"GTK_THEME"_s).isEmpty();
+}
+
+namespace {
+// a GTK colour expression: #hex, a name, rgb()/rgba(), @name, alpha(),
+// shade() and mix(); invalid if it is something else
+QColor gtkColor(const QString &expr, const QHash<QString, QString> &defs, int depth = 0)
+{
+    const QString e = expr.trimmed();
+    if (depth > 12 || e.isEmpty()) return {};
+    if (e.startsWith(u'@')) return gtkColor(defs.value(e.mid(1)), defs, depth + 1);
+    const qsizetype open = e.indexOf(u'(');
+    if (open > 0 && e.endsWith(u')')) {
+        const QString fn = e.left(open).trimmed();
+        // the arguments, split at the commas of this level
+        QStringList args;
+        int level = 0;
+        QString cur;
+        for (const QChar c : e.mid(open + 1, e.size() - open - 2)) {
+            if (c == u'(') ++level;
+            if (c == u')') --level;
+            if (c == u',' && level == 0) { args << cur; cur.clear(); continue; }
+            cur += c;
+        }
+        args << cur;
+        if (fn == u"rgb"_s || fn == u"rgba"_s) {
+            if (args.size() < 3) return {};
+            auto part = [](const QString &v) { const QString t = v.trimmed(); return t.endsWith(u'%') ? t.chopped(1).toDouble() * 2.55 : t.toDouble(); };
+            QColor c(qBound(0, int(part(args[0])), 255), qBound(0, int(part(args[1])), 255), qBound(0, int(part(args[2])), 255));
+            if (args.size() > 3) c.setAlphaF(qBound(0.0, args[3].trimmed().toDouble(), 1.0));
+            return c;
+        }
+        if (fn == u"alpha"_s && args.size() == 2) {
+            QColor c = gtkColor(args[0], defs, depth + 1);
+            if (c.isValid()) c.setAlphaF(qBound(0.0, c.alphaF() * args[1].trimmed().toDouble(), 1.0));
+            return c;
+        }
+        if (fn == u"shade"_s && args.size() == 2) {
+            const QColor c = gtkColor(args[0], defs, depth + 1);
+            const double f = args[1].trimmed().toDouble();
+            if (!c.isValid()) return {};
+            QColor h = c.toHsl();
+            const double l = qBound(0.0, h.lightnessF() * f, 1.0);
+            const double sat = qBound(0.0, h.hslSaturationF() * f, 1.0);
+            return QColor::fromHslF(h.hslHueF(), sat, l, c.alphaF()).toRgb();
+        }
+        if (fn == u"mix"_s && args.size() == 3) {
+            const QColor a = gtkColor(args[0], defs, depth + 1), b = gtkColor(args[1], defs, depth + 1);
+            const double f = args[2].trimmed().toDouble();
+            if (!a.isValid() || !b.isValid()) return {};
+            return QColor::fromRgbF(a.redF() + (b.redF() - a.redF()) * f, a.greenF() + (b.greenF() - a.greenF()) * f,
+                                    a.blueF() + (b.blueF() - a.blueF()) * f, a.alphaF() + (b.alphaF() - a.alphaF()) * f);
+        }
+        return {};
+    }
+    return QColor::fromString(e);
+}
+}
+
+QVariantMap Sys::gtkThemeColors(const QString &theme) const
+{
+    const QString config = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+    const bool dark = KConfig(config + u"/gtk-3.0/settings.ini"_s, KConfig::SimpleConfig)
+                          .group(u"Settings"_s).readEntry("gtk-application-prefer-dark-theme", false);
+    QVariantMap out;
+    auto put = [&out](const char *key, const QColor &c) { if (c.isValid()) out.insert(QString::fromLatin1(key), c.name(QColor::HexArgb)); };
+    // Adwaita is built into GTK: its colours as GTK 3 has them
+    if (theme == u"Adwaita"_s || theme == u"Adwaita-dark"_s) {
+        const bool d = dark || theme.endsWith(u"-dark"_s);
+        put("bg", QColor(d ? u"#353535"_s : u"#f6f5f4"_s));
+        put("fg", QColor(d ? u"#eeeeec"_s : u"#2e3436"_s));
+        put("base", QColor(d ? u"#2d2d2d"_s : u"#ffffff"_s));
+        put("text", QColor(d ? u"#ffffff"_s : u"#000000"_s));
+        put("accent", QColor(d ? u"#15539e"_s : u"#3584e4"_s));
+        put("header", QColor(d ? u"#2d2d2d"_s : u"#ebebeb"_s));
+        out.insert(u"found"_s, true);
+        return out;
+    }
+    QStringList dirs = QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, u"themes"_s, QStandardPaths::LocateDirectory);
+    dirs.prepend(QDir::homePath() + u"/.themes"_s);
+    QString css;
+    for (const QString &dir : std::as_const(dirs)) {
+        for (const QString sub : {u"/gtk-3.0/"_s, u"/gtk-4.0/"_s}) {
+            const QString base = dir + u'/' + theme + sub;
+            const QString file = dark && QFile::exists(base + u"gtk-dark.css"_s) ? base + u"gtk-dark.css"_s : base + u"gtk.css"_s;
+            QFile f(file);
+            if (f.open(QIODevice::ReadOnly)) { css = QString::fromUtf8(f.readAll()); break; }
+        }
+        if (!css.isEmpty()) break;
+    }
+    QHash<QString, QString> defs;
+    static const QRegularExpression define(u"@define-color\\s+([\\w-]+)\\s+([^;]+);"_s);
+    for (auto it = define.globalMatch(css); it.hasNext();) {
+        const auto m = it.next();
+        defs.insert(m.captured(1), m.captured(2));
+    }
+    auto pick = [&](std::initializer_list<const char *> names) {
+        for (const char *n : names) {
+            const QString v = defs.value(QString::fromLatin1(n));
+            if (v.isEmpty()) continue;
+            const QColor c = gtkColor(v, defs);
+            if (c.isValid()) return c;
+        }
+        return QColor();
+    };
+    const QColor bg = pick({"theme_bg_color", "window_bg_color", "bg_color"});
+    put("bg", bg);
+    put("fg", pick({"theme_fg_color", "window_fg_color", "fg_color"}));
+    QColor base = pick({"theme_base_color", "view_bg_color", "base_color"});
+    // a see-through view colour lies on the window
+    if (base.isValid() && bg.isValid() && base.alphaF() < 1.0) {
+        const double a = base.alphaF();
+        base = QColor::fromRgbF(bg.redF() * (1 - a) + base.redF() * a, bg.greenF() * (1 - a) + base.greenF() * a, bg.blueF() * (1 - a) + base.blueF() * a);
+    }
+    put("base", base);
+    put("text", pick({"theme_text_color", "view_fg_color", "text_color", "theme_fg_color"}));
+    put("accent", pick({"theme_selected_bg_color", "accent_bg_color", "selected_bg_color", "accent_color"}));
+    QColor header = pick({"headerbar_bg_color", "theme_titlebar_background", "titlebar_bg_color"});
+    if (header.isValid() && header.alphaF() < 0.5) header = QColor();
+    put("header", header);
+    out.insert(u"found"_s, bg.isValid());
+    return out;
 }
 
 QVariantList Sys::lookAndFeels() const

@@ -1,6 +1,8 @@
 /*
-    Own page "Default apps": which app opens web pages, mail, folders,
-    pictures, music, videos, PDFs and text, and the terminal. Written to
+    Own page "Default apps" (replaces KDE's "Default Applications"): which
+    app opens web pages, mail, calendars, phone numbers, pictures, music,
+    videos, text, PDFs, folders, archives and map links, and the terminal.
+    Every kind lists the apps that can do it and "Other app…". Written to
     mimeapps.list and kdeglobals like the KDE module does.
 
     SPDX-License-Identifier: GPL-2.0-or-later
@@ -17,65 +19,62 @@ OwnPage {
     area: "apps"
     title: i18n("Default apps")
 
-    // [title, icon, MIME types (the first decides the list of apps)]
-    readonly property var kinds: [
-        [i18n("Web browser"), "internet-services", ["x-scheme-handler/http", "x-scheme-handler/https", "text/html"]],
-        [i18n("Email"), "mail-message", ["x-scheme-handler/mailto"]],
-        [i18n("File manager"), "folder", ["inode/directory"]],
-        [i18n("Pictures"), "edit-image", ["image/png", "image/jpeg", "image/gif", "image/webp", "image/bmp", "image/tiff"]],
-        [i18n("Music"), "audio-volume-high", ["audio/mpeg", "audio/flac", "audio/ogg", "audio/x-wav", "audio/mp4"]],
-        [i18n("Videos"), "media-playback-start", ["video/mp4", "video/x-matroska", "video/webm", "video/x-msvideo", "video/quicktime"]],
-        [i18n("PDF documents"), "document-open", ["application/pdf"]],
-        [i18n("Text files"), "document-edit", ["text/plain"]]
+    // [section, [kind]]; a kind: see AppsDefaultAppCard
+    readonly property var sections: [
+        [i18n("Internet"), [
+            { key: "browser", title: i18n("Web browser"), icon: "internet-services", main: "x-scheme-handler/http",
+              mimes: ["x-scheme-handler/http", "x-scheme-handler/https", "text/html", "application/xhtml+xml"] },
+            { key: "email", title: i18n("Email"), icon: "mail-message", main: "x-scheme-handler/mailto", mimes: ["x-scheme-handler/mailto"] },
+            { key: "calendar", title: i18n("Calendar"), icon: "view-calendar", main: "text/calendar", mimes: ["text/calendar"] },
+            { key: "tel", title: i18n("Phone numbers"), icon: "call-start", main: "x-scheme-handler/tel", mimes: ["x-scheme-handler/tel"] }
+        ]],
+        [i18n("Media"), [
+            { key: "image", title: i18n("Pictures"), icon: "edit-image", main: "image/png", family: "image/",
+              mimes: ["image/png", "image/jpeg", "image/gif", "image/webp", "image/bmp", "image/tiff", "image/svg+xml", "image/avif", "image/heif", "image/jxl"] },
+            { key: "music", title: i18n("Music"), icon: "audio-volume-high", main: "audio/mpeg", family: "audio/",
+              mimes: ["audio/mpeg", "audio/flac", "audio/ogg", "audio/x-vorbis+ogg", "audio/x-opus+ogg", "audio/x-wav", "audio/mp4", "audio/aac"] },
+            { key: "video", title: i18n("Videos"), icon: "media-playback-start", main: "video/mp4", family: "video/",
+              mimes: ["video/mp4", "video/x-matroska", "video/webm", "video/x-msvideo", "video/quicktime", "video/mpeg", "video/ogg"] }
+        ]],
+        [i18n("Documents"), [
+            { key: "text", title: i18n("Text editor"), icon: "document-edit", main: "text/plain", mimes: ["text/plain"] },
+            { key: "pdf", title: i18n("PDF documents"), icon: "application-pdf", main: "application/pdf", mimes: ["application/pdf"] }
+        ]],
+        [i18n("Tools"), [
+            { key: "files", title: i18n("File manager"), icon: "folder", main: "inode/directory", mimes: ["inode/directory"] },
+            { key: "terminal", title: i18n("Terminal"), icon: "utilities-terminal", terminal: true },
+            { key: "archive", title: i18n("Archive manager"), icon: "application-zip", main: "application/zip",
+              mimes: ["application/zip", "application/x-tar", "application/x-compressed-tar", "application/x-bzip-compressed-tar",
+                      "application/x-xz-compressed-tar", "application/x-zstd-compressed-tar", "application/x-7z-compressed", "application/vnd.rar"] },
+            { key: "geo", title: i18n("Maps"), icon: "map-flat", main: "x-scheme-handler/geo", mimes: ["x-scheme-handler/geo"] }
+        ]]
     ]
 
-    Repeater {
-        model: page.kinds
-        delegate: SettingCard {
-            id: card
-            required property var modelData
-            readonly property var apps: { Sys.revision; return Sys.appsFor(modelData[2][0]); }
-            readonly property string current: { Sys.revision; return Sys.defaultApp(modelData[2][0]); }
-            iconName: modelData[1]
-            title: modelData[0]
-            subtitle: apps.length === 0 ? i18n("No app installed") : ""
-            chevron: false
-            QQC2.ComboBox {
-                wheelEnabled: false
-                width: Kirigami.Units.gridUnit * 14
-                visible: card.apps.length > 0
-                model: card.apps
-                textRole: "name"
-                valueRole: "id"
-                currentIndex: card.apps.findIndex(a => a.id === card.current)
-                displayText: currentIndex >= 0 ? currentText : i18n("Choose an app")
-                delegate: QQC2.ItemDelegate {
-                    required property var modelData
-                    width: ListView.view ? ListView.view.width : implicitWidth
-                    text: modelData.name
-                    icon.name: modelData.icon
-                }
-                onActivated: index => Sys.setDefaultApp(card.modelData[2], card.apps[index].id)
-                Accessible.name: card.title
-            }
-        }
+    QQC2.Label {
+        text: i18n("The apps that open links and files of each kind.")
+        color: Style.subText
+        wrapMode: Text.Wrap
+        Layout.fillWidth: true
+        Layout.leftMargin: Kirigami.Units.smallSpacing
     }
-    SettingCard {
-        id: terminal
-        readonly property var apps: { Sys.revision; return Sys.appsFor("TerminalEmulator"); }
-        readonly property string current: { Sys.revision; return Sys.defaultTerminal(); }
-        iconName: "utilities-terminal"
-        title: i18n("Terminal")
-        chevron: false
-        QQC2.ComboBox {
-            wheelEnabled: false
-            width: Kirigami.Units.gridUnit * 14
-            model: terminal.apps
-            textRole: "name"
-            valueRole: "id"
-            currentIndex: terminal.apps.findIndex(a => a.id === terminal.current)
-            onActivated: index => Sys.setDefaultTerminal(terminal.apps[index].id)
-            Accessible.name: terminal.title
+
+    Repeater {
+        model: page.sections
+        delegate: ColumnLayout {
+            required property var modelData
+            required property int index
+            spacing: 4
+            Layout.fillWidth: true
+            SectionLabel { text: modelData[0]; first: index === 0 }
+            Repeater {
+                model: modelData[1]
+                delegate: AppsDefaultAppCard {
+                    required property var modelData
+                    objectName: "default-" + modelData.key
+                    kind: modelData
+                    picker: otherApp
+                }
+            }
         }
     }
 
@@ -86,10 +85,11 @@ OwnPage {
         subtitle: i18n("Every file type and the apps that open it")
         onClicked: page.moduleClicked("@filetypes")
     }
-    SettingCard {
-        iconName: "configure"
-        title: i18n("All settings")
-        subtitle: i18n("Maps, dialler and the complete KDE module")
-        onClicked: page.moduleClicked("kcm_componentchooser")
+
+    AppsAppPicker {
+        id: otherApp
+        // the card that asked
+        property var target: null
+        onPicked: id => { if (target) target.choose(id); }
     }
 }

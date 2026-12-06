@@ -27,13 +27,33 @@ QQC2.ScrollView {
     implicitWidth: Kirigami.Units.gridUnit * 20
     implicitHeight: Kirigami.Units.gridUnit * 20
 
+    // the title stays at the top once it has scrolled away
+    PinnedHeader {
+        objectName: "pinnedHeader"
+        view: page
+        leftMargin: pageColumn.x
+        contentWidth: pageColumn.width
+        shown: page.contentItem.contentY > areaTitle.y + areaTitle.height - Kirigami.Units.largeSpacing
+        Kirigami.Heading {
+            text: page.info.name
+            level: 2
+            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.25
+            font.weight: Font.DemiBold
+            elide: Text.ElideRight
+            Layout.fillWidth: true
+            Accessible.ignored: true
+        }
+    }
+
     ColumnLayout {
+        id: pageColumn
         width: Math.min(page.availableWidth - Kirigami.Units.gridUnit * 3, Kirigami.Units.gridUnit * 48)
         x: Kirigami.Units.gridUnit * 1.5
         spacing: Kirigami.Units.smallSpacing
 
         Item { implicitHeight: Kirigami.Units.gridUnit * 1.2 }
         Kirigami.Heading {
+            id: areaTitle
             text: page.info.name
             level: 1
             font.pointSize: Style.titleSize

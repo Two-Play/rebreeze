@@ -1,8 +1,15 @@
 /*
-    Own page "Printers": the printers CUPS knows with their state, the
-    default printer of this user (lpoptions, no password needed), the
-    print queue and a test page. Adding and configuring printers stays in
-    KDE's printer module.
+    Own page "Printers" (replaces kcm_printer_manager and its separate
+    print queue and printer settings windows): the printers and printer
+    groups CUPS knows with their state, the default printer, the print
+    server settings, and in inner levels one printer (pause, accepting
+    jobs, sharing, name and place, connection, driver, paper and quality
+    defaults, ink/toner, maintenance, its print queue, removing it),
+    adding a printer (found ones or an address, driver from the
+    recommendations, IPP Everywhere, the list or a PPD file) and all
+    print jobs. Reading uses the CUPS tools, changes go through
+    cups-pk-helper (asks for a password where needed), see
+    DevicesPrinters.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -18,113 +25,204 @@ OwnPage {
     area: "devices"
     title: i18n("Printers")
 
-    property int tick: 0
-    Timer { interval: 5000; running: true; repeat: true; onTriggered: page.tick++ }
+    // "" = the page; "printer" (page.current), "add", "queue"
+    property string level: ""
+    property string current: ""
+    trail: level === "printer" ? [currentPrinter ? (currentPrinter.description || currentPrinter.name) : current]
+         : level === "add" ? [i18n("Add a printer")]
+         : level === "queue" ? [i18n("Print jobs")] : []
+    function goToLevel(index) { if (index === 0) level = ""; }
+    onLevelChanged: contentItem.contentY = 0
 
-    // [{id, description, location, state, enabled}] from lpstat (C locale)
-    readonly property var printers: {
-        page.tick; Sys.revision;
-        const out = [];
-        let cur = null;
-        for (const line of Sys.run("env", ["LC_ALL=C", "lpstat", "-l", "-p"]).split("\n")) {
-            let m = line.match(/^printer (\S+) (?:is )?(idle|now printing|disabled)/);
-            if (m) {
-                cur = { id: m[1], description: "", location: "", state: m[2], enabled: m[2] !== "disabled" };
-                out.push(cur);
-                continue;
-            }
-            if (!cur) continue;
-            m = line.match(/^\s+Description: (.*)$/);
-            if (m) cur.description = m[1];
-            m = line.match(/^\s+Location: (.*)$/);
-            if (m) cur.location = m[1];
+    readonly property var printers: DevicesPrinters.printers
+    readonly property string defaultPrinter: DevicesPrinters.defaultPrinter
+    readonly property var currentPrinter: printers.find(p => p.name === current) || null
+    // the printer left: back to the list
+    onCurrentPrinterChanged: if (level === "printer" && !currentPrinter) level = ""
+
+    Timer { interval: 5000; running: page.visible; repeat: true; onTriggered: DevicesPrinters.refresh() }
+
+    // what the last change through CUPS answered
+    property string message: ""
+    property string messageType: "info"
+    Connections {
+        target: DevicesPrinters
+        function onDone(action, error) {
+            if (error !== "") { page.message = error; page.messageType = "error"; }
+            else if (action === "testpage") { page.message = i18n("The test page is on its way."); page.messageType = "positive"; }
+            else if (action === "add") { page.message = i18n("The printer was added."); page.messageType = "positive"; }
         }
-        return out;
     }
-    readonly property string defaultPrinter: {
-        page.tick; Sys.revision;
-        const m = Sys.run("env", ["LC_ALL=C", "lpstat", "-d"]).match(/destination: (\S+)/);
-        return m ? m[1] : "";
-    }
-    readonly property var jobs: {
-        page.tick;
-        const out = {};
-        for (const line of Sys.run("env", ["LC_ALL=C", "lpstat", "-o"]).split("\n")) {
-            const m = line.match(/^(\S+)-\d+\s/);
-            if (m) out[m[1]] = (out[m[1]] || 0) + 1;
-        }
-        return out;
-    }
+
     function stateText(p) {
-        const n = jobs[p.id] || 0;
         const parts = [];
-        parts.push(p.state === "now printing" ? i18n("Printing") : p.enabled ? i18n("Ready") : i18n("Paused"));
-        if (n > 0) parts.push(i18np("1 document waiting", "%1 documents waiting", n));
-        if (p.id === defaultPrinter) parts.push(i18n("Default"));
+        parts.push(p.state === "printing" ? i18n("Printing") : p.state === "stopped" ? i18n("Paused") : i18n("Ready"));
+        if (!p.accepting) parts.push(i18n("Not accepting jobs"));
+        if (p.jobs > 0) parts.push(i18np("1 document waiting", "%1 documents waiting", p.jobs));
+        if (p.name === defaultPrinter) parts.push(i18n("Default"));
+        if (p.isClass) parts.push(i18np("Group of 1 printer", "Group of %1 printers", p.members.length));
         if (p.location) parts.push(p.location);
         return parts.join(" · ");
     }
 
-    SettingCard {
-        iconName: "list-add"
-        title: i18n("Add a printer or scanner")
-        subtitle: i18n("Network printers usually show up by themselves")
-        onClicked: page.moduleClicked("kcm_printer_manager")
+    Notice {
+        visible: page.message !== ""
+        type: page.messageType
+        text: page.message
+        actionText: i18n("Close")
+        onAction: page.message = ""
+    }
+    Notice {
+        visible: !DevicesPrinters.available
+        type: "warning"
+        text: i18n("The printing service (CUPS) is not running.")
     }
 
-    SectionLabel { text: i18n("Printers") }
-    QQC2.Label {
-        visible: page.printers.length === 0
-        text: i18n("No printer is set up.")
-        color: Style.subText
-    }
-    Repeater {
-        model: page.printers
-        delegate: SettingCard {
-            id: card
-            required property var modelData
-            iconName: "printer"
-            title: modelData.description || modelData.id
-            subtitle: page.stateText(modelData)
-            chevron: false
-            onClicked: Sys.start("plasma-print-queue", [modelData.id])
-            RowLayout {
-                spacing: Kirigami.Units.smallSpacing
+    // ---- The page itself ----------------------------------------------
+    ColumnLayout {
+        visible: page.level === ""
+        spacing: 4
+        Layout.fillWidth: true
+
+        SettingCard {
+            iconName: "list-add"
+            title: i18n("Add a printer")
+            subtitle: i18n("Network printers usually show up by themselves")
+            enabled: DevicesPrinters.available
+            onClicked: page.level = "add"
+        }
+
+        SectionLabel { text: i18n("Printers") }
+        QQC2.Label {
+            visible: page.printers.length === 0
+            text: i18n("No printer is set up.")
+            color: Style.subText
+        }
+        Repeater {
+            model: page.printers
+            delegate: SettingCard {
+                id: card
+                required property var modelData
+                iconName: modelData.isClass ? "printer-group" : "printer"
+                title: modelData.description || modelData.name
+                subtitle: page.stateText(modelData)
+                onClicked: { page.current = modelData.name; page.level = "printer"; }
                 QQC2.Button {
-                    visible: card.modelData.id !== page.defaultPrinter
+                    visible: card.modelData.name !== page.defaultPrinter
                     text: i18n("Make default")
-                    onClicked: { Sys.run("lpoptions", ["-d", card.modelData.id]); page.tick++; }
-                }
-                QQC2.ToolButton {
-                    icon.name: "view-list-details"
-                    onClicked: Sys.start("plasma-print-queue", [card.modelData.id])
-                    QQC2.ToolTip.text: i18n("Open print queue")
-                    QQC2.ToolTip.visible: hovered
-                    Accessible.name: QQC2.ToolTip.text
-                }
-                QQC2.ToolButton {
-                    icon.name: "document-print"
-                    onClicked: { Sys.run("lp", ["-d", card.modelData.id, "/usr/share/cups/data/testprint"]); page.tick++; }
-                    QQC2.ToolTip.text: i18n("Print a test page")
-                    QQC2.ToolTip.visible: hovered
-                    Accessible.name: QQC2.ToolTip.text
-                }
-                QQC2.ToolButton {
-                    icon.name: "configure"
-                    onClicked: Sys.start("configure-printer", [card.modelData.id])
-                    QQC2.ToolTip.text: i18n("Printer settings")
-                    QQC2.ToolTip.visible: hovered
-                    Accessible.name: QQC2.ToolTip.text
+                    onClicked: DevicesPrinters.makeDefault(card.modelData.name)
                 }
             }
         }
+        SettingCard {
+            visible: page.printers.filter(p => !p.isClass).length > 1
+            iconName: "printer-group"
+            title: i18n("Add a printer group")
+            subtitle: i18n("Several printers as one: a document goes to the first free one")
+            onClicked: groupDialog.open()
+        }
+        SettingCard {
+            iconName: "view-list-details"
+            title: i18n("Print jobs")
+            subtitle: i18n("Documents waiting or printed, of all printers")
+            onClicked: page.level = "queue"
+        }
+
+        SectionLabel { text: i18n("Print server") }
+        QtObject {
+            id: server
+            property int tick: 0
+            readonly property var settings: { tick; return DevicesPrinters.serverSettings(); }
+            function on(key) { return settings[key] === "1"; }
+            function set(key, value) { DevicesPrinters.setServerSetting(key, value); later.start(); }
+        }
+        Timer { id: later; interval: 3000; onTriggered: server.tick++ }
+        Connections {
+            target: DevicesPrinters
+            function onDone(action, error) { if (action === "server") server.tick++; }
+        }
+        SwitchCard {
+            iconName: "network-workgroup"
+            title: i18n("Share printers with other computers")
+            subtitle: i18n("Printers marked as shared can be used from the local network")
+            isOn: server.on("_share_printers")
+            onSwitched: on => server.set("_share_printers", on)
+        }
+        SwitchCard {
+            visible: server.on("_share_printers")
+            iconName: "internet-services"
+            title: i18n("Also from the internet")
+            subtitle: i18n("Not only from the local network")
+            isOn: server.on("_remote_any")
+            onSwitched: on => server.set("_remote_any", on)
+        }
+        SwitchCard {
+            iconName: "preferences-system-network-server"
+            title: i18n("Remote administration")
+            subtitle: i18n("Other computers may change the printers here")
+            isOn: server.on("_remote_admin")
+            onSwitched: on => server.set("_remote_admin", on)
+        }
+        SwitchCard {
+            iconName: "edit-delete"
+            title: i18n("Anyone may cancel any job")
+            subtitle: i18n("Not only their own documents")
+            isOn: server.on("_user_cancel_any")
+            onSwitched: on => server.set("_user_cancel_any", on)
+        }
+        // CUPS' own pages: logs, policies and help that have no place here
+        SettingCard {
+            iconName: "internet-services"
+            title: i18n("Print server web page")
+            subtitle: i18n("CUPS' own administration pages and help, in the web browser")
+            onClicked: Qt.openUrlExternally("http://localhost:631/admin")
+        }
     }
 
-    SectionLabel { text: i18n("More") }
-    SettingCard {
-        iconName: "configure"
-        title: i18n("All settings")
-        subtitle: i18n("Remove printers, share them, print server and the complete KDE module")
-        onClicked: page.moduleClicked("kcm_printer_manager")
+    // ---- Level: one printer -------------------------------------------
+    DevicesPrinterDetails {
+        visible: page.level === "printer" && !!page.currentPrinter
+        printer: page.level === "printer" ? page.currentPrinter : null
+        printers: page.printers
+        defaultPrinter: page.defaultPrinter
+        stateText: page.currentPrinter ? page.stateText(page.currentPrinter) : ""
+    }
+
+    // ---- Level: add a printer -------------------------------------------
+    DevicesPrinterAdd {
+        objectName: "printerAdd"
+        visible: page.level === "add"
+        active: page.level === "add"
+        onAdded: name => { page.current = name; page.level = "printer"; }
+    }
+
+    // ---- Level: all print jobs -------------------------------------------
+    DevicesPrinterJobs {
+        visible: page.level === "queue"
+        printer: ""
+        active: page.level === "queue"
+    }
+
+    FormDialog {
+        id: groupDialog
+        title: i18n("Add a printer group")
+        acceptText: i18n("Add")
+        acceptIcon: "list-add"
+        acceptEnabled: DevicesPrinters.validName(groupName.text) && chosen.length > 0
+        property var chosen: []
+        onOpened: { groupName.text = DevicesPrinters.suggestName(i18n("Group")); chosen = []; }
+        onAccepted: DevicesPrinters.setClassMembers(groupName.text, chosen)
+        QQC2.Label { text: i18n("Name (no spaces)") }
+        QQC2.TextField { id: groupName; Layout.fillWidth: true }
+        QQC2.Label { text: i18n("Printers in the group") }
+        Repeater {
+            model: page.printers.filter(p => !p.isClass)
+            delegate: QQC2.CheckBox {
+                required property var modelData
+                text: modelData.description || modelData.name
+                checked: groupDialog.chosen.includes(modelData.name)
+                onToggled: groupDialog.chosen = checked ? groupDialog.chosen.concat([modelData.name]) : groupDialog.chosen.filter(n => n !== modelData.name)
+            }
+        }
     }
 }

@@ -58,6 +58,19 @@ QQC2.ApplicationWindow {
         if (!c) check("find card " + title, false);
         return c;
     }
+    // a picture of the page, with REBREEZE_SETTINGS_SHOTS=folder
+    function shot(name) {
+        const dir = Sys.run("printenv", ["REBREEZE_SETTINGS_SHOTS"]).trim();
+        if (dir !== "" && page) page.grabToImage(r => r.saveToFile(dir + "/" + name + ".png"));
+    }
+    // repeats the current step (up to tries times) until ok() holds
+    property int tries: 0
+    function waitFor(ok, tries) {
+        if (ok() || win.tries >= tries) { win.tries = 0; return true; }
+        win.tries++;
+        runner.index--;
+        return false;
+    }
     function screens() {
         return JSON.parse(Sys.run("kscreen-doctor", ["-j"]) || "{}").outputs.filter(o => o.enabled);
     }
@@ -101,20 +114,27 @@ QQC2.ApplicationWindow {
     }
 
     Component.onCompleted: steps = [
+        // ---- The title stays at the top while scrolling ------------------
+        () => {
+            open("ThemesPage.qml");
+            let bar = null;
+            for (let i = 0; i < page.children.length; ++i) if (page.children[i].objectName === "pinnedHeader") bar = page.children[i];
+            const hiddenAtTop = bar !== null && !bar.shown;
+            page.contentItem.contentY = 600;
+            check("pinned title: hidden at the top, shown when scrolled", hiddenAtTop && bar.shown, bar ? bar.shown : null);
+            page.contentItem.contentY = 0;
+            check("pinned title: hidden again at the top", bar !== null && !bar.shown);
+        },
         // ---- Night light --------------------------------------------------
         () => { open("NightLightPage.qml"); card("Night light").switched(true); },
         () => {
             check("night light: config", Sys.read("kwinrc", "NightColor", "Active", false) === true);
             check("night light: KWin", Sys.prop("session", "org.kde.KWin", "/org/kde/KWin/NightLight", "org.kde.KWin.NightLight", "enabled") === true);
-            card("Schedule").activated("Times");
+            card("When").activated("Constant");
         },
         () => {
-            check("night light: schedule", Sys.read("kwinrc", "NightColor", "Mode", "") === "Times");
-            check("night light: hour cards shown", card("Turn on").visible === true);
-            card("Turn on").activated("2000");
-        },
-        () => {
-            check("night light: start time", String(Sys.read("kwinrc", "NightColor", "EveningBeginFixed", "")) === "2000");
+            // the times of day are on the day-and-night page, like Plasma 6
+            check("night light: always on", Sys.read("kwinrc", "NightColor", "Mode", "") === "Constant");
             card("Night light").switched(false);
         },
         () => check("night light: off", Sys.read("kwinrc", "NightColor", "Active", true) === false),
@@ -215,32 +235,30 @@ QQC2.ApplicationWindow {
             check("num lock", Sys.read("kcminputrc", "Keyboard", "NumLock", -1) === 1);
             check("layout list written", String(Sys.read("kxkbrc", "Layout", "LayoutList", "")).split(",").indexOf("us") >= 0);
             check("KWin has the new layout", page.layouts.length === win.layoutsBefore + 1, page.layouts);
-            card("Repeat a held key").switched(false);
+            card("When a key is held down").activated("nothing");
         },
         () => {
             check("key repeat off", Sys.read("kcminputrc", "Keyboard", "KeyRepeat", "") === "nothing");
-            check("repeat sliders hidden", card("Delay before repeating").visible === false);
-            card("Repeat a held key").switched(true);
+            check("repeat sliders off", card("Delay before repeating").enabled === false);
+            card("When a key is held down").activated("repeat");
         },
 
         // ---- Lock screen --------------------------------------------------
-        () => { open("LockScreenPage.qml"); card("Lock after").activated(10); card("Ask for the password").activated(0); },
+        () => { open("LockScreenPage.qml"); card("Lock automatically").activated(10); card("Ask for the password").activated(0); },
         () => {
             check("lock timeout", Sys.read("kscreenlockerrc", "Daemon", "Timeout", 0) === 10);
             check("password at once", Sys.read("kscreenlockerrc", "Daemon", "LockGrace", -1) === 0);
-            card("Lock automatically").switched(false);
+            card("Lock automatically").activated(0);
         },
-        () => {
-            check("autolock off", Sys.read("kscreenlockerrc", "Daemon", "Autolock", true) === false);
-            check("timeout hidden", card("Lock after").visible === false);
-        },
+        () => check("autolock off", Sys.read("kscreenlockerrc", "Daemon", "Autolock", true) === false),
 
         // ---- Power (only the config, not the power mode) ------------------
-        () => { open("PowerPage.qml"); card("Dim the screen after").activated(0); card("Put the PC to sleep after").activated(1800); },
+        () => { open("PowerPage.qml"); card("Dim the screen after").activated(0); card("What happens").activated(1); card("After").activated(1800); },
         () => {
-            check("dim never", Sys.read("powerdevilrc", "AC/Display", "DimDisplayWhenIdle", true) === false && page.dimValue === 0);
-            check("sleep 30 min", Sys.read("powerdevilrc", "AC/SuspendAndShutdown", "AutoSuspendIdleTimeoutSec", 0) === 1800 && page.sleepValue === 1800);
-            card("When I press the power button").activated(8);
+            check("dim never", Sys.read("powerdevilrc", "AC/Display", "DimDisplayWhenIdle", true) === false);
+            check("sleep 30 min", Sys.read("powerdevilrc", "AC/SuspendAndShutdown", "AutoSuspendIdleTimeoutSec", 0) === 1800
+                  && Sys.read("powerdevilrc", "AC/SuspendAndShutdown", "AutoSuspendAction", 0) === 1);
+            card("When the power button is pressed").activated(8);
         },
         () => check("power button", Sys.read("powerdevilrc", "AC/SuspendAndShutdown", "PowerButtonAction", 0) === 8),
 
@@ -252,10 +270,12 @@ QQC2.ApplicationWindow {
             Sys.write(file, "Desktop Entry", "Exec", "true");
             open("AutostartPage.qml");
         },
-        () => card("ReBreeze test entry").switched(false),
+        () => { page.current = Sys.configPath() + "/autostart/rebreeze-test.desktop"; },
+        () => card("Start at login").switched(false),
         () => {
             check("autostart off", Sys.read(Sys.configPath() + "/autostart/rebreeze-test.desktop", "Desktop Entry", "Hidden", false) === true);
-            check("autostart page shows off", card("ReBreeze test entry").isOn === false);
+            check("autostart page shows off", card("Start at login").isOn === false);
+            page.current = "";
         },
 
         // ---- Default apps -------------------------------------------------
@@ -341,6 +361,30 @@ QQC2.ApplicationWindow {
             open("WallpaperPage.qml");
             check("wallpapers listed", page.walls.length > 0);
             check("wallpaper previews exist", page.walls.every(w => Sys.exists(w.preview)));
+            // the page shows two rows; all pictures are one level deeper
+            const some = find(page, "All pictures");
+            check("wallpaper page keeps the settings in reach", page.level === "" && (page.walls.length <= 8 || (some && some.visible)));
+            page.level = "all";
+        },
+        () => {
+            check("all pictures level", page.trail.length === 1, page.trail);
+            // the whole grid can be scrolled to: the page is as high as its last row
+            const byName = (item, name) => {
+                if (!item) return null;
+                if (item.objectName === name) return item;
+                for (let i = 0; i < item.children.length; ++i) {
+                    const r = byName(item.children[i], name);
+                    if (r) return r;
+                }
+                return null;
+            };
+            const flick = page.contentItem;
+            const grid = byName(flick.contentItem, "wallGrid");
+            const bottom = grid ? grid.mapToItem(flick.contentItem, 0, grid.height).y : -1;
+            check("wallpaper grid fully scrollable", grid && flick.contentHeight >= bottom && grid.height >= grid.children.length / grid.columns * grid.tileWidth * 9 / 16 - 1,
+                  [flick.contentHeight, bottom, grid ? grid.height : -1]);
+            page.goBack();
+            check("back from all pictures", page.level === "");
         },
 
         // ---- Printers (read only) -----------------------------------------
@@ -355,6 +399,60 @@ QQC2.ApplicationWindow {
             open("ThemesPage.qml");
             check("app styles listed", page.widgetStyles.length > 0);
             check("window frames listed", page.decorations.length > 0 && page.currentDecoration !== "", page.decorations);
+            check("GTK themes listed", page.gtkThemes.length > 1 && page.gtkThemes.includes("Breeze"), page.gtkThemes);
+            // a theme with GTK 4 styles is imported into gtk.css, Breeze takes it out
+            // (Flatpak stays off: its overrides are not in the throw-away config)
+            const gtk4 = page.gtkThemes.find(t => t !== "Breeze" && t !== "Adwaita" && (Sys.exists(Sys.homePath() + "/.themes/" + t + "/gtk-4.0/gtk.css")
+                                               || Sys.exists("/usr/share/themes/" + t + "/gtk-4.0/gtk.css")));
+            if (gtk4) {
+                const css = Sys.configPath() + "/gtk-4.0/gtk.css";
+                Sys.applyGtkTheme(gtk4, false);
+                check("GTK 4 apps get the theme", Sys.readFile(css).includes("/" + gtk4 + "/gtk-4.0/"), [gtk4, css, Sys.exists(css), Sys.readFile(css)]);
+                Sys.applyGtkTheme("Breeze", false);
+                check("GTK 4 theme taken out again", !Sys.readFile(css).includes("ReBreeze GTK theme"), Sys.readFile(css));
+            }
+        },
+        // ---- Themes: the levels with pictures --------------------------------
+        () => {
+            shot("themes");
+        },
+        () => {
+            check("style level opens", card("Application style") !== null);
+            card("Application style").clicked();
+            check("style level in the title path", page.level === "style" && page.trail.length === 1, page.trail);
+        },
+        () => {
+            // the pictures are drawn by a second process, one after the other
+            if (!waitFor(() => page.widgetStyles.every(s => Previews.style(s, page.sampleLabels) !== ""), 40)) return;
+            const shots = page.widgetStyles.map(s => Previews.style(s, page.sampleLabels));
+            check("style pictures drawn", shots.filter(x => x.startsWith("file:")).length >= Math.min(2, shots.length), shots);
+            shot("themes-style");
+        },
+        () => {
+            page.goBack();
+            page.level = "frame";
+        },
+        () => {
+            const frames = page.decorations.map(d => page.framePlugin(d.value));
+            check("frame plugins found", frames.every(f => f !== null), page.decorations.map(d => d.value));
+            if (!waitFor(() => frames.every(f => !f || Previews.decoration(f.plugin, f.theme, i18n("Window")) !== ""), 40)) return;
+            const shots = frames.map(f => f ? Previews.decoration(f.plugin, f.theme, i18n("Window")) : "!");
+            check("frame pictures drawn", shots.some(x => x.startsWith("file:")), shots);
+            shot("themes-frame");
+        },
+        () => {
+            page.level = "gtk";
+        },
+        () => {
+            const c = Sys.gtkThemeColors("Adwaita");
+            check("GTK colours of Adwaita", c.found && c.bg !== undefined);
+            const read = page.gtkThemes.filter(t => Sys.gtkThemeColors(t).found);
+            check("GTK colours read from themes", read.length >= page.gtkThemes.length / 2, [read.length, page.gtkThemes.length]);
+            shot("themes-gtk");
+        },
+        () => {
+            page.goBack();
+            check("back to the themes page", page.level === "" && page.trail.length === 0);
         },
 
         // ---- System pages, read only: they must show what the system says -
@@ -437,9 +535,9 @@ QQC2.ApplicationWindow {
         // ---- File types ---------------------------------------------------
         () => {
             open("FileTypesPage.qml");
-            check("common file types", page.shown.length > 5 && page.shown.some(m => m.name === "application/pdf"));
+            check("file type groups", page.groups.length > 3, page.groups.length);
             page.query = ".md";
-            check("search by ending", page.shown.some(m => m.name === "text/markdown"), page.shown.map(m => m.name));
+            check("search by ending", page.found.some(m => m.name === "text/markdown"), page.found.map(m => m.name));
             page.query = "";
             const apps = Sys.appsFor("text/markdown");
             win.mdApp = apps.length > 0 ? apps[0].id : "";
@@ -600,8 +698,8 @@ QQC2.ApplicationWindow {
         () => {
             if (page.themes.length > 0) check("start screen chosen", page.current === page.themes[0].id && String(Sys.read("ksplashrc", "KSplash", "Engine", "")) === "KSplashQML");
             open("WalletPage.qml");
-            card("Close the wallet when it is not used").switched(true);
-            card("Close after").activated(30);
+            card("When it is not used for a while").switched(true);
+            card("Close after").changed(30);
         },
         () => check("wallet closes after 30 minutes", Sys.read("kwalletrc", "Wallet", "Close When Idle", false) === true && Sys.read("kwalletrc", "Wallet", "Idle Timeout", 0) === 30),
 
@@ -678,6 +776,58 @@ QQC2.ApplicationWindow {
         },
         () => {
             if (!page.running) check("remote sign-in with own account", Sys.read("krdpserverrc", "General", "SystemUserEnabled", false) === true && page.canSignIn);
+            card("Only for the remote user").switched(true);
+            open("DisksPage.qml");
+            card("Warn when the home folder is almost full").switched(false);
+            card("Less free than").changed(1000);
+            card("Or less free than").changed(12);
+        },
+        () => {
+            check("remote: exclusive mode", Sys.read("krdpserverrc", "General", "ExclusiveMode", false) === true);
+            check("low space warning off", Sys.read("freespacenotifierrc", "General", "enableNotification", true) === false);
+            check("low space limits", Number(Sys.read("freespacenotifierrc", "General", "minimumSpace", 0)) === 1000
+                  && Number(Sys.read("freespacenotifierrc", "General", "minimumSpacePercentage", 0)) === 12);
+            open("DayNightPage.qml");
+            card("Idle for at least").changed(42);
+            open("NotificationsPage.qml");
+            card("Mute notification sounds").switched(true);
+        },
+        () => {
+            check("day/night idle interval", Number(Sys.read("kdeglobals", "KDE", "AutomaticLookAndFeelIdleInterval", 0)) === 42);
+            check("dnd mutes sounds", Sys.read("plasmanotifyrc", "DoNotDisturb", "NotificationSoundsMuted", false) === true);
+            open("NetworkPage.qml");
+            const cn = find(page, "Notifications for connection changes");
+            check("network: connection notifications card", cn !== null && cn.objectName === "connectionNotifications");
+            // plasma-nm's own file, where its notifications and password
+            // agent read them
+            cn.switched(false);
+            check("network: connection notifications off", Sys.read("plasma-nm", "General", "ConnectionNotificationsEnabled", true) === false && !cn.isOn);
+            const pw = find(page, "Ask for missing passwords in a window");
+            pw.switched(false);
+            check("network: passwords in the panel", Sys.read("plasma-nm", "General", "ShowPasswordDialog", true) === false && !pw.isOn);
+            open("FoldersPage.qml");
+            check("projects folder listed", page.folders.some(f => f[0] === "PROJECTS"));
+            // a Union style of one's own, in the throw-away data folder
+            Sys.run("sh", ["-c", 'd="$XDG_DATA_HOME/union/styles/rbtest"; mkdir -p "$d" && printf \'{"KPlugin":{"Name":"RB test"}}\' > "$d/metadata.json"']);
+        },
+        () => {
+            const mine = LookThemes.unionStyles().find(u => u.id === "rbtest");
+            check("own Union style listed as removable", mine !== undefined && mine.removable === true, JSON.stringify(mine));
+            LookThemes.removeFolderTheme("union", "rbtest");
+            check("own Union style removed", !LookThemes.unionStyles().some(u => u.id === "rbtest"));
+            const ne = Qt.createComponent("qrc:/qml/NetEditor.qml");
+            check("connection editor with PPP options compiles", ne.status === Component.Ready, ne.errorString());
+            const edObj = ne.status === Component.Ready ? ne.createObject(null, { s: { connection: { type: "pppoe" } } }) : null;
+            check("PPP options shown for DSL", edObj !== null && find(edObj, "Sign-in methods") !== null && find(edObj, "Use MPPE encryption") !== null);
+            if (edObj) edObj.destroy();
+            const plastik = "/usr/share/kwin/decorations/kwin4_decoration_qml_plastik/contents/config/main.xml";
+            if (Sys.exists(plastik)) {
+                const opts = LookThemes.kcfgEntries(plastik);
+                const left = opts.find(o => o.key === "titleAlignLeft");
+                const anim = opts.find(o => o.key === "animateButtons");
+                check("frame option names from the theme's dialog", left && anim && left.label.indexOf(": ") > 0 && anim.label !== "" && anim.label.indexOf("&") < 0,
+                      JSON.stringify([left && left.label, anim && anim.label]));
+            }
         },
 
         // ---- The main window: back and forward, modules without Apply ------
@@ -714,40 +864,33 @@ QQC2.ApplicationWindow {
             const m = win.main; if (!m) return;
             const item = win.findLoaded(m);
             if (!item) { check("shortcuts page loaded", false); return; }
-            item.component = item.components.length > 0 ? item.components[0].component : "";
+            item.component = item.components.length > 0 ? item.components[0].id : "";
             check("inner back offered", item.component === "" || (item.innerBack && m.canGoBack));
             m.goBack();
             check("inner back first", m.page === "@shortcuts" && item.component === "", [m.page, item.component]);
-            m.openModule("kcm_autostart", true);
+            m.openModule("kcm_autostart");
+        },
+        () => {
+            const m = win.main; if (!m) return;
+            check("a KDE module opens its own page", m.page === "@autostart" && m.area === "apps", [m.area, m.page]);
+            m.openModule("kcm_touchpad");
         },
         () => {
             const m = win.main; if (!m) return;
             const item = win.findLoaded(m);
-            check("autostart module loaded", item && item.kcm !== null && !item.hasApply, item ? item.hasApply : null);
-            if (item && item.kcm) item.kcm.needsSave = true;
-            win.loadedModule = item;
-        },
-        () => {
-            const item = win.loadedModule; if (!item || !item.kcm) return;
-            check("module without Apply saves itself", item.kcm.needsSave === false && item.dirty === false);
-            win.main.openModule("kcm_kwinoptions", true);
-        },
-        () => {
-            const item = win.findLoaded(win.main);
-            check("module with Apply", item && item.kcm !== null && item.hasApply);
-            if (!item || !item.kcm) return;
-            item.kcm.needsSave = true;
-            check("Apply bar for unsaved changes", item.dirty === true);
-            item.kcm.needsSave = false;
+            check("touchpad module opens the touchpad page", m.page === "@mouse" && item && item.kind === "touchpad", [m.page, item ? item.kind : null]);
+            // every KDE module installed leads to an own page
+            const missing = Catalog.allModules().filter(id => !Nav.entry(id) && id !== "kcm_landingpage");
+            check("no KDE module without an own page", missing.length === 0, missing);
             win.main.destroy();
             win.main = null;
         },
 
         // ---- Every own page loads -----------------------------------------
         () => {
-            for (const f of ["SoundPage.qml", "ControllerPage.qml", "MousePage.qml", "AboutPage.qml", "AccountPage.qml",
-                             "DateTimePage.qml", "NetworkPage.qml", "BluetoothPage.qml", "FileSearchPage.qml", "SystemPage.qml",
-                             "PersonalizationPage.qml"])
+            for (const id in Nav.own)
+                check("loads " + Nav.own[id][4], open(Nav.own[id][4] + ".qml") !== null);
+            for (const f of ["SystemPage.qml", "PersonalizationPage.qml", "CategoryPage.qml"])
                 check("loads " + f, open(f) !== null);
         }
     ]

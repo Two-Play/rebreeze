@@ -1,0 +1,317 @@
+{
+ "_": "KDE setting (module/name, or schema.kcfg/key) -> what this app writes for it at run time: 'file|group|key' (group or key may be *), a bare key or bus member/property name. A string instead of a list: not a setting the KDE module offers (state of its own interface, written by a service itself), with the reason.",
+ "kcm_access/DwellClicker": [
+  "kwinrc|Plugins|dwellclickerEnabled"
+ ],
+ "kcm_access/dwellClicker": [
+  "kwinrc|Plugins|dwellclickerEnabled"
+ ],
+ "kcm_access/DwellClickerDelayTime": [
+  "kwinrc|Effect-dwellclicker|DelayTime"
+ ],
+ "kcm_access/dwellClickerDelayTime": [
+  "kwinrc|Effect-dwellclicker|DelayTime"
+ ],
+ "kcm_access/DwellClickerDwellColor": [
+  "kwinrc|Effect-dwellclicker|DwellColor"
+ ],
+ "kcm_access/dwellClickerDwellColor": [
+  "kwinrc|Effect-dwellclicker|DwellColor"
+ ],
+ "kcm_access/DwellClickerDwellTime": [
+  "kwinrc|Effect-dwellclicker|DwellTime"
+ ],
+ "kcm_access/dwellClickerDwellTime": [
+  "kwinrc|Effect-dwellclicker|DwellTime"
+ ],
+ "kcm_access/DwellClickerMotionThreshold": [
+  "kwinrc|Effect-dwellclicker|MotionThreshold"
+ ],
+ "kcm_access/dwellClickerMotionThreshold": [
+  "kwinrc|Effect-dwellclicker|MotionThreshold"
+ ],
+ "kcm_access/screenReaderEnabled": [
+  "kaccessrc|ScreenReader|Enabled",
+  "loadModule",
+  "unloadModule"
+ ],
+ "kcm_access/CustomBellFile": [
+  "kaccessrc|Bell|ArtsBellFile"
+ ],
+ "kcm_access/customBellFile": [
+  "kaccessrc|Bell|ArtsBellFile"
+ ],
+ "kcm_activities/inhibitSleep": [
+  "powerdevilrc|Activities*|InhibitSuspend"
+ ],
+ "kcm_activities/inhibitScreen": [
+  "powerdevilrc|Activities*|InhibitScreenManagement"
+ ],
+ "kcm_bluetooth/receiveFolderPath": [
+  "bluedevilreceiverrc|General|saveUrl"
+ ],
+ "kcm_colors/selectedScheme": [
+  "kdeglobals|General|ColorScheme"
+ ],
+ "kcm_cursortheme/preferredSize": [
+  "kcminputrc|Mouse|cursorSize"
+ ],
+ "kcm_desktoppaths/desktopLocation": [
+  "user-dirs.dirs||XDG_DESKTOP_DIR"
+ ],
+ "kcm_desktoppaths/documentsLocation": [
+  "user-dirs.dirs||XDG_DOCUMENTS_DIR"
+ ],
+ "kcm_desktoppaths/downloadsLocation": [
+  "user-dirs.dirs||XDG_DOWNLOAD_DIR"
+ ],
+ "kcm_desktoppaths/musicLocation": [
+  "user-dirs.dirs||XDG_MUSIC_DIR"
+ ],
+ "kcm_desktoppaths/picturesLocation": [
+  "user-dirs.dirs||XDG_PICTURES_DIR"
+ ],
+ "kcm_desktoppaths/projectsLocation": [
+  "user-dirs.dirs||XDG_PROJECTS_DIR"
+ ],
+ "kcm_desktoppaths/publicLocation": [
+  "user-dirs.dirs||XDG_PUBLICSHARE_DIR"
+ ],
+ "kcm_desktoppaths/templatesLocation": [
+  "user-dirs.dirs||XDG_TEMPLATES_DIR"
+ ],
+ "kcm_desktoppaths/videosLocation": [
+  "user-dirs.dirs||XDG_VIDEOS_DIR"
+ ],
+ "kcm_fonts/antiAliasing": [
+  "kdeglobals|General|XftAntialias",
+  "fontconfig/fonts.conf"
+ ],
+ "kcm_fonts/hinting": [
+  "kdeglobals|General|XftHintStyle",
+  "fontconfig/fonts.conf"
+ ],
+ "kcm_fonts/hintingCurrentIndex": [
+  "kdeglobals|General|XftHintStyle"
+ ],
+ "kcm_fonts/subPixel": [
+  "kdeglobals|General|XftSubPixel"
+ ],
+ "kcm_fonts/subPixelCurrentIndex": [
+  "kdeglobals|General|XftSubPixel"
+ ],
+ "kcm_fonts/exclude": [
+  "fontconfig/fonts.conf"
+ ],
+ "kcm_fonts/excludeFrom": [
+  "fontconfig/fonts.conf"
+ ],
+ "kcm_fonts/excludeTo": [
+  "fontconfig/fonts.conf"
+ ],
+ "kcm_gamecontroller/pluginEnabled": [
+  "kwinrc|Plugins|gamecontrollerEnabled"
+ ],
+ "kcm_keyboard/alternativeShortcut": [
+  "setShortcutKeys",
+  "setForeignShortcutKeys",
+  "shortcut"
+ ],
+ "kcm_keyboard/lastUsedShortcut": [
+  "setShortcutKeys",
+  "setForeignShortcutKeys",
+  "shortcut"
+ ],
+ "kcm_kscreen/tearingAllowed": [
+  "kwinrc|Compositing|AllowTearing"
+ ],
+ "kcm_kwin_virtualdesktops/animationEnabled": [
+  "kwinrc|Plugins|slideEnabled",
+  "kwinrc|Plugins|fadedesktopEnabled"
+ ],
+ "kcm_kwin_virtualdesktops/animationIndex": [
+  "kwinrc|Plugins|slideEnabled",
+  "kwinrc|Plugins|fadedesktopEnabled"
+ ],
+ "kcm_kwindecoration/borderIndex": [
+  "kwinrc|org.kde.kdecoration2|BorderSize"
+ ],
+ "kcm_kwindecoration/borderSizesIndex": [
+  "kwinrc|org.kde.kdecoration2|BorderSize"
+ ],
+ "kcm_kwindecoration/buttonsOnLeft": [
+  "kwinrc|org.kde.kdecoration2|ButtonsOnLeft"
+ ],
+ "kcm_kwindecoration/buttonsOnRight": [
+  "kwinrc|org.kde.kdecoration2|ButtonsOnRight"
+ ],
+ "kcm_kwinrules/ruleDescription": [
+  "kwinrulesrc|*|Description"
+ ],
+ "kcm_mouse/buttonMapping": [
+  "kcminputrc|ButtonRebinds*|*"
+ ],
+ "kcm_notifications/toggleDoNotDisturbShortcut": [
+  "setShortcutKeys",
+  "setForeignShortcutKeys",
+  "shortcut"
+ ],
+ "kcm_printer_manager/pcfile": [
+  "proof:printers: driver by make and model"
+ ],
+ "kcm_regionandlang/binaryDialect": [
+  "kdeglobals|Locale|BinaryUnitDialect"
+ ],
+ "kcm_smserver/restartInSetupScreen": [
+  "SetRebootToFirmwareSetup"
+ ],
+ "kcm_style/mainToolBarStyle": [
+  "kdeglobals|Toolbar style|ToolButtonStyle"
+ ],
+ "kcm_style/otherToolBarStyle": [
+  "kdeglobals|Toolbar style|ToolButtonStyleOtherToolbars"
+ ],
+ "kcm_audiocd/replaceInput": [
+  "kcmaudiocdrc|FileName|regexp_search"
+ ],
+ "kcm_audiocd/replaceOutput": [
+  "kcmaudiocdrc|FileName|regexp_replace"
+ ],
+ "kcm_mobile_wifi/connectionNotificationsEnabled": [
+  "plasma-nm|*|*"
+ ],
+ "kcm_wallpaper/currentWallpaper": [
+  "proof:wallpaper: picture"
+ ],
+ "kcm_wallpaper/allScreens": [
+  "proof:wallpaper: all screens"
+ ],
+ "kcm_wallpaper/selectedScreen": [
+  "proof:wallpaper: one screen"
+ ],
+ "kcm_kscreen/stopUpdatesFromBackend": "flag of the module while it applies",
+ "kcm_landingpage/buddyFor": "form layout (Kirigami.FormData.buddyFor)",
+ "kcm_lookandfeel/selectedItems": "check boxes of the module's dialog",
+ "kcm_notifications/rootIndex": "index of the list shown",
+ "kcm_printer_manager/hasPending": "unsaved changes of the form",
+ "kcm_printer_manager/loading": "busy indicator",
+ "kcm_users/columnWidth": "width of a column",
+ "kcm_users/createUserEnabled": "state of a button",
+ "kcm_colord/canRemoveCurrentProfile": "selection in the list",
+ "kcm_colord/currentDevicePath": "selection in the list",
+ "kcm_colord/currentProfilePath": "selection in the list",
+ "kcm_recentFiles/property": "parameter name of a helper function",
+ "kcm_recentFiles/value": "parameter name of a helper function",
+ "baloosettings.kcfg/dbVersion": "written by the indexer itself",
+ "kwalletsettings.kcfg/First Use": "written by kwalletd itself",
+ "kwalletsettings.kcfg/MigrateTo3rdParty": "written by kwalletd's migration",
+ "kwalletsettings.kcfg/WalletsMigratedToSecretService": "written by kwalletd's migration",
+ "smserversettings.kcfg/shutdownType": "written by ksmserver at logout",
+ "kcmaccessibilityscreenreader.kcfg/SystemdManaged": "internal switch of the kded module",
+ "plasmapa.kcfg/GlobalMuteSinksMutedDevices": "state of the volume applet's mute-all",
+ "plasmapa.kcfg/GlobalMuteSourcesMutedDevices": "state of the volume applet's mute-all",
+ "plasmapa.kcfg/GlobalMuteSinks": "state of the volume applet's mute-all",
+ "plasmapa.kcfg/GlobalMuteSources": "state of the volume applet's mute-all",
+ "klassy-decoration.kcfg/ExceptionWindowsBehindOnly": "in Klassy's schema only; neither its settings dialog nor its code uses it",
+ "baloosettings.kcfg/disable initial update": "deprecated (its own label says so); no interface sets it",
+ "baloosettings.kcfg/exclude filters version": "written by the indexer when it updates its default filters",
+ "kscreenlockersettings.kcfg/Lock": "old key of the schema; KDE's module sets Autolock, Timeout, LockGrace, RequirePassword and LockOnResume, not this one",
+ "kcm_tablet/orientation": [
+  "rotation",
+  "orientationDBus"
+ ],
+ "kcm_tablet/relative": [
+  "tabletToolIsRelative"
+ ],
+ "kcm_tablet/inputArea": [
+  "inputArea"
+ ],
+ "kcm_touchpad/horizontalScrolling": "the KDE module shows it only for devices with supportsHorizontalScrolling, a property KWin's org.kde.KWin.InputDevice does not have (Wayland)",
+ "regionandlangsettingsbase.kcfg/LC_CTYPE": "KDE's module has no control and no setter for it (only reads it)",
+ "kcm_activities/iconName": [
+  "SetActivityIcon",
+  "proof:activities: icon"
+ ],
+ "kcm_activities/isPrivate": [
+  "proof:activities: private"
+ ],
+ "kcm_virtualkeyboard/InputMethod": [
+  "kwinrc|Wayland|InputMethod"
+ ],
+ "kcm_virtualkeyboard/inputMethod": [
+  "kwinrc|Wayland|InputMethod"
+ ],
+ "kcm_kwinxwayland/xwaylandEisNoPromptApps": [
+  "kwinrc|Xwayland|XwaylandEisNoPromptApps"
+ ],
+ "kcm_colors/accentColor": [
+  "kdeglobals|General|AccentColor"
+ ],
+ "kcm_colors/lastUsedCustomAccentColor": [
+  "kdeglobals|General|LastUsedCustomAccentColor"
+ ],
+ "kcm_powerdevilprofilesconfig/batteryConservationMode": [
+  "org.kde.powerdevil.chargethresholdhelper.setconservationmode"
+ ],
+ "kcm_mobile_power/dimScreenIdx": [
+  "powerdevilrc|*|DimDisplayIdleTimeoutSec"
+ ],
+ "kcm_mobile_power/screenOffIdx": [
+  "powerdevilrc|*|TurnOffDisplayIdleTimeoutSec"
+ ],
+ "kcm_mobile_power/suspendSessionIdx": [
+  "powerdevilrc|*|AutoSuspendIdleTimeoutSec"
+ ],
+ "kcm_mobile_power/powerProfileIdx": [
+  "powerdevilrc|*|PowerProfile"
+ ],
+ "kcm_powerdevilprofilesconfig/PowerProfile": [
+  "powerdevilrc|*|PowerProfile"
+ ],
+ "kcm_powerdevilprofilesconfig/powerProfile": [
+  "powerdevilrc|*|PowerProfile"
+ ],
+ "kcm_powerdevilprofilesconfig/SleepMode": [
+  "powerdevilrc|*|SleepMode"
+ ],
+ "kcm_powerdevilprofilesconfig/sleepMode": [
+  "powerdevilrc|*|SleepMode"
+ ],
+ "kcm_push_notifications/pushProviderConfiguration": [
+  "setPushProvider",
+  "proof:push: server with app password"
+ ],
+ "kcm_push_notifications/appPassword": [
+  "proof:push: server with app password"
+ ],
+ "kcm_style/stylesToUninstall": [
+  "proof:styles: a union style removed"
+ ],
+ "kcm_pulseaudio/combineSinks": [
+  "proof:sound: combined output"
+ ],
+ "kcm_pulseaudio/switchOnConnect": [
+  "proof:sound: switch to new devices"
+ ],
+ "kcm_bluetooth/trusted": [
+  "proof:bluetooth: device trusted"
+ ],
+ "kcm_bluetooth/blocked": [
+  "proof:bluetooth: device blocked"
+ ],
+ "kcm_bluetooth/bluetoothBlocked": [
+  "proof:bluetooth: switched off"
+ ],
+ "bluedevilglobalsettings.kcfg/bluetoothBlocked": [
+  "proof:bluetooth: switched off"
+ ],
+ "kcm_printer_manager/make": [
+  "proof:printers: driver by make and model"
+ ],
+ "kcm_printer_manager/makeModel": [
+  "proof:printers: driver by make and model"
+ ],
+ "kcm_printer_manager/file": [
+  "proof:printers: PPD file"
+ ]
+}

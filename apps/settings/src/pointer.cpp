@@ -12,7 +12,8 @@ using namespace Qt::StringLiterals;
 
 namespace
 {
-const QString service = u"org.kde.KWin"_s;
+// KWin; tests can point it at a stand-in with REBREEZE_INPUT_SERVICE
+const QString service = qEnvironmentVariableIsSet("REBREEZE_INPUT_SERVICE") ? qEnvironmentVariable("REBREEZE_INPUT_SERVICE") : u"org.kde.KWin"_s;
 const QString root = u"/org/kde/KWin/InputDevice"_s;
 const QString deviceIface = u"org.kde.KWin.InputDevice"_s;
 const QString propsIface = u"org.freedesktop.DBus.Properties"_s;

@@ -5,9 +5,9 @@
 */
 #include "catalog.h"
 #include "desktop.h"
-#include "modulehost.h"
 #include "gamepads.h"
 #include "pointer.h"
+#include "previews.h"
 #include "sys.h"
 
 #include <KAboutData>
@@ -25,7 +25,11 @@ using namespace Qt::StringLiterals;
 
 int main(int argc, char **argv)
 {
-    // QApplication (not QGuiApplication): some KDE modules use widget dialogs
+    // started again by itself to draw a preview picture (see previews.h)
+    if (isPreviewRender(argc, argv)) {
+        return renderPreview(argc, argv);
+    }
+    // QApplication (not QGuiApplication): the style previews draw widgets
     QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("rebreeze-settings");
     app.setWindowIcon(QIcon::fromTheme(u"preferences-system"_s));
@@ -42,25 +46,25 @@ int main(int argc, char **argv)
     about.processCommandLine(&parser);
 
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
-        QQuickStyle::setStyle(u"org.kde.desktop"_s);
+        // ReBreeze.Style: KDE's desktop style with soft hover fills and native lists
+        QQuickStyle::setStyle(u"ReBreeze.Style"_s);
     }
 
-    // shared engine: the KDE modules are created in the same engine
     auto engine = std::make_shared<QQmlApplicationEngine>();
     KLocalization::setupLocalizedContext(engine.get());
 
     Catalog catalog;
     Desktop desktop;
-    ModuleHost host(engine);
     Gamepads gamepads;
     Pointer pointer;
     Sys sys;
+    Previews previews;
     qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Catalog", &catalog);
     qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Desktop", &desktop);
-    qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "ModuleHost", &host);
     qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Pointer", &pointer);
     qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Gamepads", &gamepads);
     qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Sys", &sys);
+    qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Previews", &previews);
     qmlRegisterSingletonType(QUrl(u"qrc:/qml/Nav.qml"_s), "ReBreeze.Settings", 1, 0, "Nav");
 
     engine->rootContext()->setContextProperty(u"startModule"_s, parser.positionalArguments().value(0));
@@ -70,7 +74,5 @@ int main(int argc, char **argv)
     if (engine->rootObjects().isEmpty()) {
         return 1;
     }
-    const int ret = app.exec();
-    host.release();
-    return ret;
+    return app.exec();
 }

@@ -22,12 +22,14 @@ ColumnLayout {
     property bool crumb: true
     property var trail: []
     property string description
+    // the smaller version that stays at the top while scrolling
+    property bool compact: false
     signal categoryClicked(string id)
     signal levelClicked(int index)
 
     spacing: Kirigami.Units.smallSpacing
     Layout.fillWidth: true
-    Layout.bottomMargin: Kirigami.Units.largeSpacing
+    Layout.bottomMargin: compact ? 0 : Kirigami.Units.largeSpacing
 
     // [{text, action}]; action -1 = the area, i >= 0 = levelClicked(i)
     readonly property var parts: {
@@ -49,8 +51,8 @@ ColumnLayout {
         Accessible.role: last ? Accessible.Heading : Accessible.Link
         contentItem: Kirigami.Heading {
             text: part.text
-            level: 1
-            font.pointSize: Style.titleSize
+            level: header.compact ? 2 : 1
+            font.pointSize: header.compact ? Kirigami.Theme.defaultFont.pointSize * 1.25 : Style.titleSize
             font.weight: part.last ? Font.DemiBold : Font.Normal
             elide: Text.ElideRight
             color: part.last ? Style.text : (part.hovered || part.visualFocus ? Style.accent : Style.subText)
@@ -66,10 +68,10 @@ ColumnLayout {
         HoverHandler { cursorShape: part.last ? Qt.ArrowCursor : Qt.PointingHandCursor }
     }
 
-    Item { implicitHeight: Kirigami.Units.gridUnit * 1.2 - header.spacing }
+    Item { visible: !header.compact; implicitHeight: Kirigami.Units.gridUnit * 1.2 - header.spacing }
     RowLayout {
         Layout.fillWidth: true
-        spacing: Kirigami.Units.smallSpacing * 2
+        spacing: header.compact ? Kirigami.Units.smallSpacing : Kirigami.Units.smallSpacing * 2
         Repeater {
             model: header.parts
             delegate: RowLayout {
@@ -92,14 +94,14 @@ ColumnLayout {
                     source: "go-next-symbolic"
                     isMask: true
                     color: Style.subText
-                    Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
-                    Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                    Layout.preferredWidth: header.compact ? Kirigami.Units.iconSizes.small : Kirigami.Units.iconSizes.smallMedium
+                    Layout.preferredHeight: header.compact ? Kirigami.Units.iconSizes.small : Kirigami.Units.iconSizes.smallMedium
                 }
             }
         }
     }
     QQC2.Label {
-        visible: header.description !== ""
+        visible: header.description !== "" && !header.compact
         text: header.description
         color: Style.subText
         wrapMode: Text.Wrap

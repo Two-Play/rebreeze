@@ -10,6 +10,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.Settings
 import ReBreeze.Ui
+import ReBreeze.Ui.Native
 
 QQC2.AbstractButton {
     id: tile
@@ -40,8 +41,10 @@ QQC2.AbstractButton {
         spacing: Kirigami.Units.largeSpacing
         opacity: tile.enabled ? 1 : 0.55
         Kirigami.Icon {
-            source: tile.iconName
-            isMask: true
+            // the single-colour form (the symbol of a coloured tile)
+            source: Icons.symbolic(tile.iconName)
+            // tinted only when single-coloured (a colourful one would be a square)
+            isMask: Icons.monochrome(source)
             color: tile.current ? Style.accent : Style.text
             Layout.leftMargin: Kirigami.Units.largeSpacing
             Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium

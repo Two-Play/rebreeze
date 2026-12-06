@@ -1,8 +1,9 @@
 /*
     Own page "Game controllers": the connected controllers with battery and
     connection, and a live test (buttons light up, sticks and triggers
-    move). Nothing is changed on the controller. The full KDE module stays
-    reachable.
+    move). Nothing is changed on the controller. Replaces the KDE module
+    kcm_gamecontroller, including its switch to use a controller as pointer
+    and keyboard.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -156,12 +157,29 @@ QQC2.ScrollView {
         }
     }
 
+    // the title stays at the top once it has scrolled away
+    PinnedHeader {
+        objectName: "pinnedHeader"
+        view: page
+        leftMargin: pageColumn.x
+        contentWidth: pageColumn.width
+        shown: page.contentItem.contentY > fullHeader.y + fullHeader.height - Kirigami.Units.largeSpacing
+        PageHeader {
+            compact: true
+            category: "devices"
+            title: i18n("Game controllers")
+            onCategoryClicked: id => page.categoryClicked(id)
+        }
+    }
+
     ColumnLayout {
+        id: pageColumn
         width: Math.min(page.availableWidth - Kirigami.Units.gridUnit * 3, Kirigami.Units.gridUnit * 48)
         x: Kirigami.Units.gridUnit * 1.5
         spacing: 4
 
         PageHeader {
+            id: fullHeader
             category: "devices"
             title: i18n("Game controllers")
             onCategoryClicked: id => page.categoryClicked(id)
@@ -194,6 +212,36 @@ QQC2.ScrollView {
             title: i18n("No controller connected")
             subtitle: i18n("Connect one with a cable or pair it over Bluetooth")
             chevron: false
+        }
+
+        // KWin's game controller plugin: the controller moves the pointer
+        // and types (kwinrc [Plugins] gamecontrollerEnabled, like the KDE module)
+        SwitchCard {
+            objectName: "asPointer"
+            Layout.topMargin: Kirigami.Units.smallSpacing
+            iconName: "input-mouse"
+            title: i18n("Use as pointer and keyboard")
+            subtitle: i18n("Outside of games the controller moves the pointer and types; games still get it as a controller")
+            isOn: { Sys.revision; return Sys.read("kwinrc", "Plugins", "gamecontrollerEnabled", false) === true; }
+            onSwitched: on => {
+                Sys.write("kwinrc", "Plugins", "gamecontrollerEnabled", on);
+                Sys.call("session", "org.kde.KWin", "/Plugins", "org.kde.KWin.Plugins", on ? "LoadPlugin" : "UnloadPlugin", ["gamecontroller"]);
+            }
+        }
+        Notice {
+            visible: { Sys.revision; return page.devices.length > 0 && Sys.read("kwinrc", "Plugins", "gamecontrollerEnabled", false) !== true; }
+            text: i18n("The computer may go to sleep or lock while you only use the controller.")
+        }
+        SettingCard {
+            visible: !!page.device
+            iconName: "documentinfo"
+            title: i18n("Controller type")
+            subtitle: page.device ? ({ playstation: "PlayStation", xbox: "Xbox", nintendo: "Nintendo" })[page.device.family] || i18n("Other") : ""
+            chevron: false
+            QQC2.Label {
+                text: page.device ? page.connection(page.device) : ""
+                color: Style.subText
+            }
         }
 
         // ---- Battery ----------------------------------------------------
@@ -312,17 +360,10 @@ QQC2.ScrollView {
         // ---- More -------------------------------------------------------
         SectionLabel { text: i18n("More") }
         SettingCard {
-            visible: !!Catalog.module("kcm_bluetooth").id
             iconName: "network-bluetooth"
             title: i18n("Bluetooth")
             subtitle: i18n("Pair a wireless controller")
-            onClicked: page.moduleClicked("kcm_bluetooth")
-        }
-        SettingCard {
-            iconName: "configure"
-            title: i18n("All settings")
-            subtitle: i18n("Axis calibration and the complete KDE module")
-            onClicked: page.moduleClicked("kcm_gamecontroller")
+            onClicked: page.moduleClicked("@bluetooth")
         }
         Item { implicitHeight: Kirigami.Units.gridUnit * 2 }
     }

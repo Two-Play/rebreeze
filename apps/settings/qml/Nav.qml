@@ -1,9 +1,8 @@
 /*
     The structure of the app: areas (left navigation) with their entries,
     ordered like the Windows 11 settings. An entry is either an own page
-    ("@display") or a KDE module ("kcm_fonts"); KDE modules that are not
-    installed are left out, and installed modules that are not listed
-    here end up under System › More, so nothing gets lost.
+    ("@display"), with its QML file. Every KDE settings module has an own
+    page that replaces it (replaced), so no KDE module is ever shown.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -14,57 +13,76 @@ import ReBreeze.Settings
 QtObject {
     id: nav
 
-    // own pages: id → [title, description, icon, KDE module it replaces]
+    // own pages: id → [title, description, icon, KDE module it replaces, QML file]
     readonly property var own: ({
-        "@display": [i18n("Display"), i18n("Resolution, scale, refresh rate, HDR"), "monitor", "kcm_kscreen"],
-        "@sound": [i18n("Sound"), i18n("Volume, output, input, apps"), "audio-volume-high", "kcm_pulseaudio"],
-        "@notifications": [i18n("Notifications"), i18n("Do not disturb, pop-ups, apps"), "notifications", "kcm_notifications"],
-        "@power": [i18n("Power"), i18n("Screen off, sleep, power mode"), "system-suspend", "kcm_powerdevilprofilesconfig"],
-        "@nightlight": [i18n("Night light"), i18n("Warmer colours in the evening"), "redshift-status-on", "kcm_nightlight"],
-        "@multitasking": [i18n("Multitasking"), i18n("Virtual desktops, snapping, task switcher"), "virtual-desktops", "kcm_kwin_virtualdesktops"],
-        "@about": [i18n("About"), i18n("Device name, hardware, versions"), "help-about", ""],
-        "@bluetooth": [i18n("Bluetooth"), i18n("Pair and connect devices"), "network-bluetooth", "kcm_bluetooth"],
-        "@mouse": [i18n("Mouse & touchpad"), i18n("Pointer speed, buttons, scrolling"), "input-mouse", "kcm_mouse"],
-        "@keyboard": [i18n("Keyboard"), i18n("Layouts, key repeat, Num Lock"), "input-keyboard", "kcm_keyboard"],
-        "@controller": [i18n("Game controllers"), i18n("Battery and live test"), "input-gamepad", "kcm_gamecontroller"],
-        "@network": [i18n("Network"), i18n("Wi-Fi, Ethernet, VPN"), "network-wired", "kcm_networkmanagement"],
-        "@lockscreen": [i18n("Lock screen"), i18n("When the screen locks"), "system-lock-screen", "kcm_screenlocker"],
-        "@account": [i18n("Your account"), i18n("Name, picture, password"), "im-user", "kcm_users"],
-        "@datetime": [i18n("Date & time"), i18n("Time zone, automatic time"), "clock", "kcm_clock"],
-        "@themes": [i18n("Themes"), i18n("Colours, icons, pointer, global theme"), "games-config-theme", "kcm_colors"],
-        "@defaultapps": [i18n("Default apps"), i18n("Browser, mail, files, media, terminal"), "application-menu", "kcm_componentchooser"],
-        "@autostart": [i18n("Autostart"), i18n("Apps that start at login"), "system-run", "kcm_autostart"],
-        "@wallpaper": [i18n("Background"), i18n("Desktop picture, fit, lock screen"), "edit-image", "kcm_wallpaper"],
-        "@fonts": [i18n("Fonts"), i18n("Font, text size, smoothing"), "font", "kcm_fonts"],
-        "@accessibility": [i18n("Accessibility"), i18n("Zoom, colour filters, keyboard aids"), "preferences-desktop-accessibility-symbolic", "kcm_access"],
-        "@printers": [i18n("Printers"), i18n("Default printer, queue, test page"), "printer", "kcm_printer_manager"],
-        "@shortcuts": [i18n("Keyboard shortcuts"), i18n("Search, change and reset shortcuts"), "input-keyboard", "kcm_keys"],
-        "@kwinscripts": [i18n("Window scripts"), i18n("Add-ons for window behaviour"), "code-context", "kcm_kwin_scripts"],
-        "@filetypes": [i18n("File types"), i18n("Which app opens which file"), "document-open", "kcm_filetypes"],
-        "@windowrules": [i18n("Window rules"), i18n("Special settings for certain windows"), "window", "kcm_kwinrules"],
-        "@region": [i18n("Language & region"), i18n("Language, formats, spell checking"), "globe", "kcm_regionandlang"],
-        "@behavior": [i18n("General behaviour"), i18n("Clicking, animations, scroll bars"), "configure", "kcm_workspace"],
-        "@windows": [i18n("Window behaviour"), i18n("Focus, title bar, where windows open"), "window", "kcm_kwinoptions"],
-        "@screenedges": [i18n("Screen edges"), i18n("Corners and edges of the screen"), "transform-move", "kcm_kwinscreenedges"],
-        "@search": [i18n("Search"), i18n("Where the search looks"), "search", "kcm_plasmasearch"],
-        "@session": [i18n("Sign in and out"), i18n("Restore apps, confirm signing out"), "system-log-out", "kcm_smserver"],
-        "@updates": [i18n("Update"), i18n("Automatic updates, reminders"), "system-software-update", "kcm_updates"],
-        "@history": [i18n("Activity history"), i18n("Recently used files and apps"), "document-open-recent", "kcm_recentFiles"],
-        "@sounds": [i18n("System sounds"), i18n("Sound theme, sounds on or off"), "audio-volume-high", "kcm_soundtheme"],
-        "@effects": [i18n("Desktop effects"), i18n("Window animations, blur, wobbly windows"), "draw-brush", "kcm_kwin_effects"],
-        "@daynight": [i18n("Day and night"), i18n("Light and dark by itself, times of day"), "weather-clear-night", "kcm_nighttime"],
-        "@splash": [i18n("Start screen"), i18n("Shown while the desktop starts"), "view-grid", "kcm_splashscreen"],
-        "@services": [i18n("Background services"), i18n("Services that run with the desktop"), "system-run", "kcm_kded"],
-        "@wallet": [i18n("Password wallet"), i18n("Keep passwords of apps safe"), "wallet-open", "kcm_kwallet5"],
-        "@activities": [i18n("Activities"), i18n("Separate sets of windows and widgets"), "activities", "kcm_activities"],
-        "@proxy": [i18n("Proxy"), i18n("Connect through a proxy server"), "network-connect", "kcm_proxy"],
-        "@media": [i18n("Removable media"), i18n("Mount USB sticks and drives by themselves"), "drive-removable-media-usb", "kcm_device_automounter"],
-        "@folders": [i18n("Folders"), i18n("Desktop, downloads, documents, pictures"), "folder", "kcm_desktoppaths"],
-        "@webshortcuts": [i18n("Web search keywords"), i18n("Search sites with keywords like wp:"), "edit-web-search", "kcm_webshortcuts"],
-        "@virtualkeyboard": [i18n("On-screen keyboard"), i18n("Keyboard on the screen for touch input"), "input-keyboard-virtual", "kcm_virtualkeyboard"],
-        "@remotedesktop": [i18n("Remote desktop"), i18n("Control this desktop from another computer"), "krfb", "kcm_krdpserver"],
-        "@feedback": [i18n("Feedback"), i18n("Anonymous usage information for KDE"), "cloud-upload", "kcm_feedback"],
-        "@filesearch": [i18n("File search"), i18n("Index files and their contents"), "edit-find", "kcm_baloofile"]
+        "@display": [i18n("Display"), i18n("Resolution, scale, refresh rate, HDR"), "monitor", "kcm_kscreen", "DisplayPage"],
+        "@sound": [i18n("Sound"), i18n("Volume, output, input, apps"), "audio-volume-high", "kcm_pulseaudio", "SoundPage"],
+        "@notifications": [i18n("Notifications"), i18n("Do not disturb, pop-ups, apps"), "notifications", "kcm_notifications", "NotificationsPage"],
+        "@power": [i18n("Power"), i18n("Screen off, sleep, power mode"), "system-suspend", "kcm_powerdevilprofilesconfig", "PowerPage"],
+        "@nightlight": [i18n("Night light"), i18n("Warmer colours in the evening"), "redshift-status-on", "kcm_nightlight", "NightLightPage"],
+        "@multitasking": [i18n("Multitasking"), i18n("Virtual desktops, snapping, task switcher"), "virtual-desktops", "kcm_kwin_virtualdesktops", "MultitaskingPage"],
+        "@about": [i18n("About"), i18n("Device name, hardware, versions"), "help-about", "", "AboutPage"],
+        "@bluetooth": [i18n("Bluetooth"), i18n("Pair and connect devices"), "network-bluetooth", "kcm_bluetooth", "BluetoothPage"],
+        "@mouse": [i18n("Mouse & touchpad"), i18n("Pointer speed, buttons, scrolling"), "input-mouse", "kcm_mouse", "MousePage"],
+        "@keyboard": [i18n("Keyboard"), i18n("Layouts, key repeat, Num Lock"), "input-keyboard", "kcm_keyboard", "KeyboardPage"],
+        "@controller": [i18n("Game controllers"), i18n("Battery, live test, use as pointer"), "input-gamepad", "kcm_gamecontroller", "ControllerPage"],
+        "@network": [i18n("Network"), i18n("Wi-Fi, Ethernet, VPN"), "network-wired", "kcm_networkmanagement", "NetworkPage"],
+        "@lockscreen": [i18n("Lock screen"), i18n("When the screen locks"), "system-lock-screen", "kcm_screenlocker", "LockScreenPage"],
+        "@account": [i18n("Your account"), i18n("Name, picture, password"), "im-user", "kcm_users", "AccountPage"],
+        "@datetime": [i18n("Date & time"), i18n("Time zone, automatic time"), "clock", "kcm_clock", "DateTimePage"],
+        "@themes": [i18n("Themes"), i18n("Colours, icons, pointer, global theme"), "games-config-theme", "kcm_colors", "ThemesPage"],
+        "@defaultapps": [i18n("Default apps"), i18n("Browser, mail, files, media, terminal"), "application-menu", "kcm_componentchooser", "DefaultAppsPage"],
+        "@autostart": [i18n("Autostart"), i18n("Apps that start at login"), "system-run", "kcm_autostart", "AutostartPage"],
+        "@wallpaper": [i18n("Background"), i18n("Desktop picture, fit, lock screen"), "edit-image", "kcm_wallpaper", "WallpaperPage"],
+        "@fonts": [i18n("Fonts"), i18n("Font, text size, smoothing"), "font", "kcm_fonts", "FontsPage"],
+        "@accessibility": [i18n("Accessibility"), i18n("Zoom, colour filters, keyboard aids"), "preferences-desktop-accessibility-symbolic", "kcm_access", "AccessibilityPage"],
+        "@printers": [i18n("Printers"), i18n("Add printers, queue, print defaults"), "printer", "kcm_printer_manager", "PrintersPage"],
+        "@shortcuts": [i18n("Keyboard shortcuts"), i18n("Search, change and reset shortcuts"), "input-keyboard", "kcm_keys", "ShortcutsPage"],
+        "@kwinscripts": [i18n("Window scripts"), i18n("Add-ons for window behaviour"), "code-context", "kcm_kwin_scripts", "KWinScriptsPage"],
+        "@filetypes": [i18n("File types"), i18n("Which app opens which file"), "document-open", "kcm_filetypes", "FileTypesPage"],
+        "@windowrules": [i18n("Window rules"), i18n("Special settings for certain windows"), "window", "kcm_kwinrules", "WindowRulesPage"],
+        "@region": [i18n("Language & region"), i18n("Language, formats, spell checking"), "globe", "kcm_regionandlang", "RegionPage"],
+        "@behavior": [i18n("General behaviour"), i18n("Clicking, animations, scroll bars"), "configure", "kcm_workspace", "BehaviorPage"],
+        "@windows": [i18n("Window behaviour"), i18n("Focus, title bar, where windows open"), "window", "kcm_kwinoptions", "WindowsPage"],
+        "@screenedges": [i18n("Screen edges"), i18n("Corners and edges of the screen"), "transform-move", "kcm_kwinscreenedges", "ScreenEdgesPage"],
+        "@search": [i18n("Search"), i18n("Where the search looks"), "search", "kcm_plasmasearch", "SearchSettingsPage"],
+        "@session": [i18n("Sign in and out"), i18n("Restore apps, confirm signing out"), "system-log-out", "kcm_smserver", "SessionPage"],
+        "@updates": [i18n("Update"), i18n("Automatic updates, reminders"), "system-software-update", "kcm_updates", "UpdatesPage"],
+        "@history": [i18n("Activity history"), i18n("Recently used files and apps"), "document-open-recent", "kcm_recentFiles", "HistoryPage"],
+        "@sounds": [i18n("System sounds"), i18n("Sound theme, sounds on or off"), "audio-volume-high", "kcm_soundtheme", "SoundThemePage"],
+        "@effects": [i18n("Desktop effects"), i18n("Window animations, blur, wobbly windows"), "draw-brush", "kcm_kwin_effects", "EffectsPage"],
+        "@daynight": [i18n("Day and night"), i18n("Light and dark by itself, times of day"), "weather-clear-night", "kcm_nighttime", "DayNightPage"],
+        "@splash": [i18n("Start screen"), i18n("Shown while the desktop starts"), "view-grid", "kcm_splashscreen", "SplashPage"],
+        "@services": [i18n("Background services"), i18n("Services that run with the desktop"), "system-run", "kcm_kded", "ServicesPage"],
+        "@wallet": [i18n("Password wallet"), i18n("Keep passwords of apps safe"), "wallet-open", "kcm_kwallet5", "WalletPage"],
+        "@activities": [i18n("Activities"), i18n("Separate sets of windows and widgets"), "activities", "kcm_activities", "ActivitiesPage"],
+        "@proxy": [i18n("Proxy"), i18n("Connect through a proxy server"), "network-connect", "kcm_proxy", "ProxyPage"],
+        "@media": [i18n("Removable media"), i18n("Mount USB sticks and drives by themselves"), "drive-removable-media-usb", "kcm_device_automounter", "MediaPage"],
+        "@folders": [i18n("Folders"), i18n("Desktop, downloads, documents, pictures"), "folder", "kcm_desktoppaths", "FoldersPage"],
+        "@webshortcuts": [i18n("Web search keywords"), i18n("Search sites with keywords like wp:"), "internet-web-browser", "kcm_webshortcuts", "WebShortcutsPage"],
+        "@virtualkeyboard": [i18n("On-screen keyboard"), i18n("Keyboard on the screen for touch input"), "input-keyboard-virtual", "kcm_virtualkeyboard", "VirtualKeyboardPage"],
+        "@remotedesktop": [i18n("Remote desktop"), i18n("Control this desktop from another computer"), "krfb", "kcm_krdpserver", "RemoteDesktopPage"],
+        "@feedback": [i18n("Feedback"), i18n("Anonymous usage information for KDE"), "cloud-upload", "kcm_feedback", "FeedbackPage"],
+        "@filesearch": [i18n("File search"), i18n("Index files and their contents"), "edit-find", "kcm_baloofile", "FileSearchPage"],
+        "@tablet": [i18n("Drawing tablet"), i18n("Pen buttons, pressure, screen area"), "input-tablet", "kcm_tablet", "TabletPage"],
+        "@touchscreen": [i18n("Touch screen"), i18n("Which screen a touch screen belongs to"), "input-touchscreen", "kcm_touchscreen", "TouchscreenPage"],
+        "@thunderbolt": [i18n("Thunderbolt"), i18n("Allow Thunderbolt devices"), "drive-removable-media", "kcm_bolt", "ThunderboltPage"],
+        "@cameras": [i18n("Cameras"), i18n("Digital cameras on USB"), "camera-photo", "kcm_kamera", "CamerasPage"],
+        "@colorprofiles": [i18n("Colour profiles"), i18n("Colour calibration of screens and printers"), "color-management", "kcm_colord", "ColorProfilesPage"],
+        "@disks": [i18n("Drive health"), i18n("Warnings when a drive is about to fail"), "drive-harddisk", "kcm_disks", "DisksPage"],
+        "@deviceactions": [i18n("Device actions"), i18n("What happens when a device is plugged in"), "document-open", "kcm_solid_actions", "DeviceActionsPage"],
+        "@audiocd": [i18n("Audio CDs"), i18n("Ripping, encoders, track names"), "media-optical", "kcm_audiocd", "AudioCdPage"],
+        "@hotspot": [i18n("Mobile hotspot"), i18n("Share the internet connection over Wi-Fi"), "network-wireless", "kcm_mobile_hotspot", "HotspotPage"],
+        "@cellular": [i18n("Mobile network"), i18n("SIM, data, roaming, access points"), "network-mobile-100", "kcm_cellular_network", "CellularPage"],
+        "@connection": [i18n("Connection preferences"), i18n("Uploads, FTP and timeouts for network folders"), "network-connect", "kcm_netpref", "ConnectionPrefsPage"],
+        "@fontmanagement": [i18n("Font management"), i18n("Install, remove, turn on and off, preview"), "font", "kcm_fontinst", "FontManagementPage"],
+        "@loginscreen": [i18n("Login screen"), i18n("Look and behaviour of the login screen"), "system-lock-screen", "kcm_sddm", "LoginScreenPage"],
+        "@permissions": [i18n("App permissions"), i18n("What Flatpak and Snap apps may access"), "object-locked", "kcm_app-permissions", "AppPermissionsPage"],
+        "@xwayland": [i18n("Legacy X11 apps"), i18n("Keys and windows older apps may see"), "window", "kcm_kwinxwayland", "LegacyAppsPage"],
+        "@rendering": [i18n("Rendering"), i18n("How Qt Quick apps draw"), "configure", "kcm_qtquicksettings", "RenderingPage"],
+        "@onlineaccounts": [i18n("Online accounts"), i18n("Accounts of web services for apps"), "cloud-upload", "kcm_kaccounts", "OnlineAccountsPage"],
+        "@pushnotifications": [i18n("Push notifications"), i18n("Messages from servers to apps"), "notifications", "kcm_push_notifications", "PushNotificationsPage"],
+        "@trash": [i18n("Trash"), i18n("Size limit and emptying the trash"), "user-trash", "kcm_trash", "TrashPage"]
     })
 
     readonly property var areas: [
@@ -74,76 +92,42 @@ QtObject {
         ]},
         { id: "devices", name: i18n("Bluetooth & devices"), icon: "network-bluetooth", entries: [
             ["", "@bluetooth", "@mouse", "@keyboard", "@controller", "@printers"],
-            [i18n("More devices"), "kcm_tablet", "kcm_touchscreen", "kcm_bolt", "kcm_kamera", "kcm_colord"],
-            [i18n("Drives and media"), "@media", "kcm_solid_actions", "kcm_audiocd", "kcm_cddb"]
+            [i18n("More devices"), "@tablet", "@touchscreen", "@thunderbolt", "@cameras", "@colorprofiles"],
+            [i18n("Drives and media"), "@media", "@deviceactions", "@disks", "@audiocd"]
         ]},
         { id: "network", name: i18n("Network & internet"), icon: "network-wireless", entries: [
-            ["", "@network", "@proxy", "kcm_mobile_hotspot", "kcm_cellular_network", "kcm_netpref", "kcm_kdeconnect"]
+            ["", "@network", "@proxy", "@hotspot", "@cellular", "@connection"]
         ]},
         { id: "appearance", name: i18n("Personalization"), icon: "draw-brush", entries: [
             [i18n("Look"), "@wallpaper", "@themes"],
-            [i18n("Symbols and text"), "@fonts", "kcm_fontinst"],
-            [i18n("Start and lock"), "@lockscreen", "@splash", "kcm_plasmalogin", "kcm_sddm", "@sounds"],
-            [i18n("Effects"), "@effects", "kcm_animations"]
+            [i18n("Symbols and text"), "@fonts", "@fontmanagement"],
+            [i18n("Start and lock"), "@lockscreen", "@splash", "@loginscreen", "@sounds"],
+            [i18n("Effects"), "@effects"]
         ]},
         { id: "apps", name: i18n("Apps"), icon: "view-app-grid", entries: [
-            ["", "@defaultapps", "@autostart", "@filetypes", "kcm_app-permissions", "@webshortcuts"],
-            [i18n("Windows"), "@windowrules", "kcm_kwinxwayland", "kcm_qtquicksettings"]
+            ["", "@defaultapps", "@autostart", "@filetypes", "@permissions", "@webshortcuts"],
+            [i18n("Windows"), "@windowrules", "@xwayland", "@rendering"]
         ]},
         { id: "accounts", name: i18n("Accounts"), icon: "user", entries: [
-            ["", "@account", "kcm_kaccounts", "@wallet"]
+            ["", "@account", "@onlineaccounts", "@wallet"]
         ]},
         { id: "time", name: i18n("Time & language"), icon: "globe", entries: [
             ["", "@datetime", "@region", "@daynight"]
         ]},
         { id: "workspace", name: i18n("Desktop & windows"), icon: "user-desktop", entries: [
-            ["", "@behavior", "@windows", "@screenedges", "@search", "kcm_kwintouchscreen"],
+            ["", "@behavior", "@windows", "@screenedges", "@search"],
             [i18n("More"), "@shortcuts", "@activities", "@kwinscripts"]
         ]},
         { id: "accessibility", name: i18n("Accessibility"), icon: "preferences-desktop-accessibility-symbolic", entries: [
-            ["", "@accessibility", "@virtualkeyboard", "kcm_plasmakeyboard"]
+            ["", "@accessibility", "@virtualkeyboard"]
         ]},
         { id: "privacy", name: i18n("Privacy & security"), icon: "object-locked", entries: [
-            ["", "@filesearch", "@history", "@feedback", "kcm_push_notifications"]
+            ["", "@filesearch", "@history", "@feedback", "@pushnotifications", "@trash"]
         ]},
         { id: "update", name: i18n("Update"), icon: "update-none", entries: [
             ["", "@updates"]
         ]}
     ]
-
-    // calm single-colour symbols for the KDE modules (their own icons are
-    // colourful and do not fit the cards)
-    readonly property var icons: ({
-        "kcm_krdpserver": "network-connect", "kcm_kded": "system-run", "kcm_smserver": "system-log-out",
-        "kcm_desktoppaths": "folder", "kcm_printer_manager": "printer", "kcm_tablet": "input-tablet",
-        "kcm_touchscreen": "input-tablet", "kcm_bolt": "drive-removable-media", "kcm_kamera": "camera-photo",
-        "kcm_colord": "color-management", "kcm_device_automounter": "drive-removable-media",
-        "kcm_solid_actions": "document-open", "kcm_audiocd": "media-optical", "kcm_cddb": "media-optical",
-        "kcm_proxy": "internet-services", "kcm_mobile_hotspot": "network-wireless", "kcm_cellular_network": "network-wireless",
-        "kcm_netpref": "network-connect", "kcm_kdeconnect": "computer-laptop",
-        "kcm_wallpaper": "edit-image", "kcm_colors": "color-picker", "kcm_lookandfeel": "games-config-theme",
-        "kcm_desktoptheme": "user-desktop", "kcm_style": "window", "kcm_kwindecoration": "window-duplicate",
-        "kcm_icons": "view-list-icons", "kcm_cursortheme": "input-mouse", "kcm_fonts": "font", "kcm_fontinst": "font",
-        "kcm_splashscreen": "view-grid", "kcm_plasmalogin": "system-lock-screen", "kcm_sddm": "system-lock-screen",
-        "kcm_soundtheme": "audio-volume-high", "kcm_animations": "transform-move", "kcm_kwin_effects": "draw-brush",
-        "kcm_componentchooser": "application-menu", "kcm_autostart": "system-run", "kcm_filetypes": "document-open",
-        "kcm_app-permissions": "object-locked", "kcm_webshortcuts": "internet-services", "kcm_kwinrules": "window",
-        "kcm_kwinxwayland": "window", "kcm_qtquicksettings": "configure", "kcm_kaccounts": "cloud-upload",
-        "kcm_kwallet5": "wallet-open", "kcm_regionandlang": "globe", "kcm_spellchecking": "tools-check-spelling",
-        "kcm_nighttime": "redshift-status-on", "kcm_workspace": "user-desktop", "kcm_kwinoptions": "window",
-        "kcm_kwintabbox": "window-duplicate", "kcm_kwinscreenedges": "transform-move", "kcm_kwintouchscreen": "input-tablet",
-        "kcm_keys": "input-keyboard", "kcm_activities": "activities", "kcm_plasmasearch": "edit-find",
-        "kcm_kwin_scripts": "configure", "kcm_access": "preferences-desktop-accessibility-symbolic",
-        "kcm_virtualkeyboard": "input-keyboard-virtual", "kcm_plasmakeyboard": "input-keyboard-virtual",
-        "kcm_baloofile": "edit-find", "kcm_recentFiles": "document-open-recent", "kcm_feedback": "cloud-upload",
-        "kcm_push_notifications": "notifications", "kcm_updates": "system-software-update",
-        "kcm_kscreen": "monitor", "kcm_pulseaudio": "audio-volume-high", "kcm_notifications": "notifications",
-        "kcm_mouse": "input-mouse", "kcm_touchpad": "input-mouse", "kcm_keyboard": "input-keyboard",
-        "kcm_bluetooth": "network-bluetooth", "kcm_gamecontroller": "input-gamepad", "kcm_screenlocker": "system-lock-screen",
-        "kcm_users": "im-user", "kcm_clock": "clock", "kcm_nightlight": "redshift-status-on",
-        "kcm_powerdevilprofilesconfig": "system-suspend", "kcm_kwin_virtualdesktops": "virtual-desktops",
-        "kcm_networkmanagement": "network-wired"
-    })
 
     function isOwn(id) {
         return id.charAt(0) === "@";
@@ -166,52 +150,45 @@ QtObject {
         map["kcm_spellchecking"] = "@region";
         map["kcm_kwintabbox"] = "@multitasking";
         map["kcm_kwindecoration"] = "@themes";
+        map["kcm_breezedecoration"] = "@themes";
+        map["kcm_klassydecoration"] = "@themes";
+        map["kcm_colors"] = "@themes";
+        map["kcm_cddb"] = "@audiocd";
+        map["kcm_plasmalogin"] = "@loginscreen";
+        map["kcm_animations"] = "@effects";
+        map["kcm_kwintouchscreen"] = "@screenedges";
+        map["kcm_plasmakeyboard"] = "@virtualkeyboard";
+        map["kcm_mobile_power"] = "@power";
+        map["kcm_mobile_wifi"] = "@network";
+        map["kcm_mobile_wired"] = "@network";
+        map["kcm_krunnersettings"] = "@search";
+        map["kcm_about-distro"] = "@about";
+        map["kcm_landingpage"] = "";
         return map;
     }
 
-    // {id, title, description, icon, own} or null if not installed
+    // {id, title, description, icon, own, file} of an own page, or null;
+    // a KDE module id ("kcm_mouse") gives the page that replaces it
     function entry(id) {
-        if (isOwn(id)) {
-            const o = own[id];
-            return o ? { id: id, title: o[0], description: o[1], icon: o[2], own: true } : null;
-        }
-        const m = Catalog.module(id);
-        return m.id ? { id: id, title: m.name, description: m.description, icon: icons[id] || "configure", own: false } : null;
+        if (!isOwn(id)) id = replaced[id] || "";
+        const o = own[id];
+        return o ? { id: id, title: o[0], description: o[1], icon: o[2], own: true, file: o[4] } : null;
     }
     function area(id) {
         return areas.find(a => a.id === id) || areas[0];
     }
-    // [{name, entries: [entry]}] of an area, with the left-overs in System
+    // [{name, entries: [entry]}] of an area
     function sections(areaId) {
         const a = area(areaId);
         const out = a.entries.map(list => ({
             name: list[0],
             entries: list.slice(1).map(entry).filter(e => e !== null)
         }));
-        if (areaId === "system") {
-            const rest = leftovers().map(entry).filter(e => e !== null);
-            if (rest.length > 0) out.push({ name: i18n("Other modules"), entries: rest });
-        }
         return out.filter(s => s.entries.length > 0);
     }
-    readonly property var listed: {
-        const set = {};
-        for (const a of areas)
-            for (const list of a.entries)
-                for (const id of list.slice(1)) set[id] = true;
-        for (const k in replaced) set[k] = true;
-        set["kcm_touchpad"] = true;
-        set["kcm_icons"] = true;
-        set["kcm_cursortheme"] = true;
-        set["kcm_landingpage"] = true;
-        return set;
-    }
-    function leftovers() {
-        return Catalog.allModules().filter(id => !listed[id]);
-    }
-    // the area an entry (own page or module) belongs to
+    // the area an own page (or the KDE module it replaces) belongs to
     function areaOf(id) {
-        const target = replaced[id] || id;
+        const target = isOwn(id) ? id : (replaced[id] || id);
         for (const a of areas)
             for (const list of a.entries)
                 if (list.indexOf(target) > 0) return a.id;

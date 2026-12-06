@@ -1,7 +1,9 @@
 /*
-    Own page "Folders": where the desktop, downloads, documents, music,
-    pictures and videos are kept. Changed with xdg-user-dirs-update like
-    the KDE module; files stay where they are.
+    Own page "Folders" (replaces KDE's "Locations" module): where the
+    desktop, downloads, documents, music, pictures, videos, templates and
+    the public folder are kept. Changed with xdg-user-dirs-update (the
+    user-dirs.dirs file the KDE module writes too); like there, the files
+    of the old folder can be moved along.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -26,6 +28,7 @@ OwnPage {
         ["MUSIC", i18n("Music"), "folder-music"],
         ["PICTURES", i18n("Pictures"), "folder-pictures"],
         ["VIDEOS", i18n("Videos"), "folder-videos"],
+        ["PROJECTS", i18n("Projects"), "folder-development"],
         ["TEMPLATES", i18n("Templates"), "folder-templates"],
         ["PUBLICSHARE", i18n("Public"), "folder-public"]
     ]
@@ -41,9 +44,22 @@ OwnPage {
         const home = Sys.homePath();
         return p === home ? "~" : p.indexOf(home + "/") === 0 ? "~" + p.slice(home.length) : p;
     }
+    // a folder was picked: ask about moving the files when the old folder
+    // has any (and is not the home folder itself)
+    function picked(name, title, dir) {
+        const old = path(name);
+        if (dir === old) return;
+        const hasFiles = old !== Sys.homePath() && Sys.run("ls", ["-A", old]).trim() !== "";
+        if (hasFiles) {
+            moveDialog.name = name; moveDialog.folderTitle = title; moveDialog.from = old; moveDialog.to = dir;
+            moveDialog.open();
+        } else {
+            setPath(name, dir);
+        }
+    }
 
     QQC2.Label {
-        text: i18n("The folders apps use for saving and opening files. Files already in a folder are not moved.")
+        text: i18n("The folders apps use for saving and opening files.")
         color: Style.subText
         wrapMode: Text.Wrap
         Layout.fillWidth: true
@@ -63,23 +79,46 @@ OwnPage {
             chevron: false
             QQC2.Button {
                 text: i18n("Change…")
-                onClicked: { picker.folderName = row.modelData[0]; picker.currentFolder = "file://" + row.current; picker.open(); }
+                onClicked: { picker.folderName = row.modelData[0]; picker.folderTitle = row.modelData[1]; picker.currentFolder = "file://" + row.current; picker.open(); }
                 Accessible.name: i18n("Change %1", row.title)
             }
         }
     }
-
-    SectionLabel { text: i18n("More") }
-    SettingCard {
-        iconName: "configure"
-        title: i18n("All settings")
-        subtitle: i18n("Move existing files along and the complete KDE module")
-        onClicked: page.moduleClicked("kcm_desktoppaths")
+    Notice {
+        id: moveResult
+        visible: text !== ""
+        type: "warning"
+        text: ""
     }
 
     FolderDialog {
         id: picker
         property string folderName: ""
-        onAccepted: page.setPath(folderName, decodeURIComponent(String(selectedFolder).replace(/^file:\/\//, "")))
+        property string folderTitle: ""
+        onAccepted: page.picked(folderName, folderTitle, decodeURIComponent(String(selectedFolder).replace(/^file:\/\//, "")))
+    }
+    FormDialog {
+        id: moveDialog
+        property string name
+        property string folderTitle
+        property string from
+        property string to
+        title: i18n("Move the files too?")
+        acceptText: i18n("Move files")
+        acceptIcon: "edit-move"
+        onAccepted: {
+            const failed = AppsSystem.moveContents(from, to);
+            page.setPath(name, to);
+            moveResult.text = failed > 0 ? i18np("1 item could not be moved because it exists in the new folder.", "%1 items could not be moved because they exist in the new folder.", failed) : "";
+        }
+        QQC2.Label {
+            text: i18n("%1 now is %2. Move the files of %3 there?", moveDialog.folderTitle, page.shown(moveDialog.to), page.shown(moveDialog.from))
+            wrapMode: Text.Wrap
+            Layout.fillWidth: true
+        }
+        QQC2.Button {
+            text: i18n("Change without moving")
+            onClicked: { page.setPath(moveDialog.name, moveDialog.to); moveDialog.close(); }
+        }
     }
 }

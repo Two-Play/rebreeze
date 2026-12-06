@@ -1,18 +1,22 @@
 /*
-    Own page "Keyboard shortcuts": the global shortcuts of the system and
-    the apps, grouped by app, with a search over all of them. Click the
-    key field and press the new keys; a changed shortcut can be put back
-    to its default. Talks to kglobalaccel like the KDE module.
+    Own page "Keyboard shortcuts" (replaces kcm_keys): the global
+    shortcuts of apps and system parts, the common shortcuts of all apps
+    (copy, paste, …), shortcuts that start an app or a command, and
+    shortcut schemes. A search covers all of them; each group has a level
+    of its own. Keys already used elsewhere are named and can be taken
+    over, like in the KDE module. Talks to kglobalaccel and writes the
+    common shortcuts to kdeglobals (DeskShortcuts).
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 import QtQuick
 import QtQuick.Controls as QQC2
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
-import org.kde.kquickcontrols as KQuickControls
 import ReBreeze.Settings
 import ReBreeze.Ui
+import ReBreeze.Ui.Native
 
 OwnPage {
     id: page
@@ -20,119 +24,461 @@ OwnPage {
     title: i18n("Keyboard shortcuts")
 
     property int tick: 0
-    readonly property var all: { page.tick; return Sys.shortcuts().sort((a, b) => a.componentName.localeCompare(b.componentName) || a.name.localeCompare(b.name)); }
-    // [{component, name, count}] sorted by name
-    readonly property var components: {
+    function refresh() { tick++; }
+    readonly property var components: { page.tick; return DeskShortcuts.components(); }
+    readonly property var all: { page.tick; return DeskShortcuts.actions(); }
+    // id → component, with the number of actions and changed ones
+    readonly property var byId: {
         const map = {};
-        for (const s of all) {
-            if (!map[s.component]) map[s.component] = { component: s.component, name: s.componentName, count: 0, changed: 0 };
-            map[s.component].count++;
-            if (s.keys.join() !== s.defaults.join()) map[s.component].changed++;
+        for (const c of components) map[c.id] = Object.assign({ count: 0, changed: 0 }, c);
+        for (const a of all) {
+            const c = map[a.component];
+            if (!c) continue;
+            c.count++;
+            if (a.keys.join("\n") !== a.defaults.join("\n")) c.changed++;
         }
-        return Object.values(map).sort((a, b) => a.name.localeCompare(b.name));
+        return map;
     }
+    readonly property var sections: [
+        ["app", i18n("Apps")],
+        ["command", i18n("Commands and scripts")],
+        ["system", i18n("System")],
+        ["common", i18n("Common shortcuts in all apps")]
+    ]
+    function inSection(type) {
+        return Object.values(byId).filter(c => c.type === type && c.count > 0).sort((a, b) => a.name.localeCompare(b.name));
+    }
+    readonly property int changedCount: Object.values(byId).reduce((n, c) => n + c.changed, 0)
+
     property string component: ""
-    trail: component !== "" && query === "" ? [components.find(c => c.component === component)?.name ?? ""] : []
-    function goToLevel(index) { if (index === 0) component = ""; }
+    readonly property var current: byId[component] || null
     property string query: ""
+    trail: current && query === "" ? [current.name] : []
+    function goToLevel(index) { if (index === 0) component = ""; }
+    onComponentChanged: contentItem.contentY = 0
+
     readonly property var shown: {
         const q = query.trim().toLowerCase();
-        if (q !== "")
-            return all.filter(s => s.name.toLowerCase().indexOf(q) >= 0 || s.componentName.toLowerCase().indexOf(q) >= 0
-                               || s.keys.some(k => k.toLowerCase().indexOf(q) >= 0)).slice(0, 80);
-        return component === "" ? [] : all.filter(s => s.component === component);
-    }
-    function set(s, keys) {
-        Sys.setShortcut(s.component, s.action, keys);
-        page.tick++;
+        if (q !== "") {
+            return all.filter(a => {
+                const c = byId[a.component];
+                return a.name.toLowerCase().indexOf(q) >= 0 || (c && c.name.toLowerCase().indexOf(q) >= 0)
+                    || a.keys.some(k => k.toLowerCase().indexOf(q) >= 0 || Sys.keyText(k).toLowerCase().indexOf(q) >= 0);
+            }).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 100);
+        }
+        return component === "" ? [] : all.filter(a => a.component === component).sort((a, b) => a.name.localeCompare(b.name));
     }
 
-    QQC2.TextField {
+    // ---- Changing keys, with the check for keys used elsewhere -----------
+    function apply(action, keys) {
+        const added = keys.filter(k => action.keys.indexOf(k) < 0);
+        for (const k of added) {
+            const other = all.find(a => a !== action && a.keys.indexOf(k) >= 0
+                                        && !(a.component === action.component && a.action === action.action));
+            if (other) {
+                conflict.action = action;
+                conflict.keys = keys;
+                conflict.key = k;
+                conflict.other = other;
+                conflict.open();
+                return;
+            }
+        }
+        DeskShortcuts.setKeys(action.component, action.action, keys);
+        refresh();
+    }
+    // set keys without the check (tests, schemes)
+    function set(action, keys) {
+        DeskShortcuts.setKeys(action.component, action.action, keys);
+        refresh();
+    }
+    function resetComponent(id) {
+        for (const a of all)
+            if ((id === "" || a.component === id) && a.keys.join("\n") !== a.defaults.join("\n"))
+                DeskShortcuts.setKeys(a.component, a.action, a.defaults);
+        refresh();
+    }
+
+    property string message: ""
+    // for tests: the "keys already in use" dialog
+    readonly property alias conflictDialog: conflict
+
+    // ---- Overview ------------------------------------------------------------
+    SearchField {
         id: search
         Layout.fillWidth: true
         placeholderText: i18n("Search for an action or keys")
-        leftPadding: Kirigami.Units.gridUnit * 1.8
         onTextChanged: page.query = text
-        Kirigami.Icon {
-            anchors.left: parent.left
-            anchors.leftMargin: Kirigami.Units.smallSpacing * 2
-            anchors.verticalCenter: parent.verticalCenter
-            width: Kirigami.Units.iconSizes.small
-            height: width
-            source: "search"
-            isMask: true
+    }
+    Notice {
+        visible: page.message !== ""
+        text: page.message
+        actionText: i18n("OK")
+        onAction: page.message = ""
+    }
+    Notice {
+        visible: page.components.length === 0
+        type: "error"
+        text: i18n("The shortcut service (kglobalaccel) does not answer, so the shortcuts cannot be shown.")
+    }
+
+    ColumnLayout {
+        visible: page.query === "" && page.component === ""
+        spacing: 4
+        Layout.fillWidth: true
+
+        Repeater {
+            model: page.sections
+            delegate: ColumnLayout {
+                id: section
+                required property var modelData
+                readonly property var items: { page.byId; return page.inSection(modelData[0]); }
+                visible: items.length > 0
+                spacing: 4
+                Layout.fillWidth: true
+                SectionLabel { text: section.modelData[1] }
+                Repeater {
+                    model: section.items
+                    delegate: SettingCard {
+                        required property var modelData
+                        iconName: modelData.icon
+                        maskIcon: modelData.type === "common" || modelData.type === "command"
+                        title: modelData.name
+                        subtitle: {
+                            const parts = [i18np("1 shortcut", "%1 shortcuts", modelData.count)];
+                            if (modelData.changed > 0) parts.push(i18np("1 changed", "%1 changed", modelData.changed));
+                            if (modelData.type === "command") parts.push(modelData.exec);
+                            if (!modelData.active && modelData.type === "system") parts.push(i18n("Not running"));
+                            return parts.join(" · ");
+                        }
+                        onClicked: page.component = modelData.id
+                    }
+                }
+            }
+        }
+
+        SectionLabel { text: i18n("Add and share") }
+        SettingCard {
+            id: addCard
+            iconName: "list-add"
+            title: i18n("Add a shortcut")
+            subtitle: i18n("That starts an app, a command or a script")
+            onClicked: addMenu.popup(addCard, addCard.width, addCard.height, [
+                { id: "app", text: i18n("App…"), icon: "applications-all" },
+                { id: "command", text: i18n("Command or script…"), icon: "scriptnew" }
+            ])
+            NativeMenu {
+                id: addMenu
+                rightAligned: true
+                onTriggered: id => id === "app" ? appPicker.open() : commandDialog.edit("")
+            }
+        }
+        SettingCard {
+            iconName: "document-import"
+            title: i18n("Import a scheme")
+            subtitle: i18n("Shortcuts like in Windows or macOS, or from a file")
+            onClicked: importDialog.open()
+        }
+        SettingCard {
+            iconName: "document-export"
+            title: i18n("Export a scheme")
+            subtitle: i18n("Save your shortcuts to a file")
+            onClicked: exportDialog.open()
+        }
+        SettingCard {
+            iconName: "edit-undo"
+            title: i18n("Put all shortcuts back to their defaults")
+            subtitle: page.changedCount > 0 ? i18np("1 shortcut is changed", "%1 shortcuts are changed", page.changedCount) : i18n("Nothing is changed")
+            enabled: page.changedCount > 0
+            onClicked: resetDialog.open()
+        }
+    }
+
+    // ---- One group or the search results -----------------------------------
+    ColumnLayout {
+        visible: page.query !== "" || page.current !== null
+        spacing: 4
+        Layout.fillWidth: true
+
+        SettingCard {
+            visible: page.query === "" && page.current !== null && page.current.type === "command"
+            iconName: "system-run"
+            title: i18n("Command")
+            subtitle: page.current ? page.current.exec : ""
+            chevron: false
+            QQC2.Button {
+                text: i18n("Change")
+                icon.name: "document-edit"
+                onClicked: commandDialog.edit(page.component)
+            }
+        }
+        QQC2.Label {
+            visible: page.query !== "" && page.shown.length === 0
+            text: i18n("No shortcut found.")
+            color: Style.subText
+            Layout.leftMargin: Kirigami.Units.smallSpacing
+        }
+        Repeater {
+            model: page.shown
+            delegate: DeskShortcutRow {
+                required property var modelData
+                shortcut: modelData
+                context: page.query !== "" && page.byId[modelData.component] ? page.byId[modelData.component].name : ""
+                onKeysChosen: keys => page.apply(modelData, keys)
+            }
+        }
+
+        SectionLabel {
+            visible: page.query === "" && page.current !== null
+            text: i18n("More")
+        }
+        SettingCard {
+            visible: page.query === "" && page.current !== null && page.current.changed > 0
+            iconName: "edit-undo"
+            title: i18n("Put these shortcuts back to their defaults")
+            onClicked: page.resetComponent(page.component)
+        }
+        SettingCard {
+            // apps and commands added here, and parts that are gone
+            visible: page.query === "" && page.current !== null
+                     && (page.current.type === "app" || page.current.type === "command" || (page.current.type === "system" && !page.current.active))
+            iconName: "edit-delete"
+            title: page.current && page.current.type === "command" ? i18n("Remove this command") : i18n("Remove these shortcuts")
+            subtitle: page.current && page.current.type === "system" ? i18n("This part is not running; its shortcuts are left over") : ""
+            onClicked: removeDialog.open()
+        }
+    }
+
+    // ---- Dialogs ---------------------------------------------------------------
+    FormDialog {
+        id: conflict
+        property var action: null
+        property var keys: []
+        property string key: ""
+        property var other: null
+        title: i18n("Keys already in use")
+        acceptText: i18n("Use them here")
+        onAccepted: {
+            if (!other || !action) return;
+            DeskShortcuts.setKeys(other.component, other.action, other.keys.filter(k => k !== key));
+            DeskShortcuts.setKeys(action.component, action.action, keys);
+            page.refresh();
+        }
+        onRejected: page.refresh()
+        QQC2.Label {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: conflict.other ? i18n("%1 already does “%2” (%3). Take the keys away from it and use them for “%4”?",
+                                        Sys.keyText(conflict.key), conflict.other.name,
+                                        page.byId[conflict.other.component] ? page.byId[conflict.other.component].name : conflict.other.component,
+                                        conflict.action.name) : ""
+        }
+    }
+
+    DeskAppPicker {
+        id: appPicker
+        exclude: Object.values(page.byId).filter(c => c.type === "app").map(c => c.id)
+        onPicked: app => {
+            const id = DeskShortcuts.addApp(app.id);
+            page.refresh();
+            if (page.byId[id]) page.component = id;
+            else page.message = i18n("%1 has no actions that can get a shortcut.", app.name);
+        }
+    }
+
+    FormDialog {
+        id: commandDialog
+        property string component: ""
+        function edit(id) {
+            component = id;
+            const c = page.byId[id];
+            commandField.text = c ? c.exec : "";
+            nameField.text = c ? c.name : "";
+            open();
+            commandField.forceActiveFocus();
+        }
+        title: component === "" ? i18n("Add a command") : i18n("Change the command")
+        acceptText: component === "" ? i18n("Add") : i18n("Save")
+        acceptEnabled: commandField.text.trim() !== ""
+        onAccepted: {
+            const name = nameField.text.trim() || DeskShortcuts.commandName(commandField.text);
+            if (component === "") {
+                const id = DeskShortcuts.addCommand(commandField.text.trim(), name);
+                page.refresh();
+                page.component = id;
+            } else {
+                DeskShortcuts.editCommand(component, commandField.text.trim(), name);
+                page.refresh();
+            }
+        }
+        QQC2.Label {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: i18n("Type a command or choose a script. Then give it keys.")
             color: Style.subText
         }
-        Accessible.name: placeholderText
+        RowLayout {
+            Layout.fillWidth: true
+            QQC2.TextField {
+                id: commandField
+                Layout.fillWidth: true
+                placeholderText: i18n("Command")
+                font.family: "monospace"
+                Accessible.name: placeholderText
+                onAccepted: if (commandDialog.acceptEnabled) commandDialog.accept()
+            }
+            QQC2.Button {
+                text: i18n("Choose…")
+                icon.name: "document-open"
+                onClicked: scriptPicker.open()
+            }
+        }
+        QQC2.TextField {
+            id: nameField
+            Layout.fillWidth: true
+            placeholderText: i18n("Name")
+            Accessible.name: placeholderText
+            onAccepted: if (commandDialog.acceptEnabled) commandDialog.accept()
+        }
     }
-
-    // ---- Apps (no search, nothing chosen) ------------------------------
-    SectionLabel {
-        visible: page.query === "" && page.component === ""
-        text: i18n("Apps and system parts")
-    }
-    Repeater {
-        model: page.query === "" && page.component === "" ? page.components : []
-        delegate: SettingCard {
-            required property var modelData
-            iconName: "input-keyboard"
-            title: modelData.name
-            subtitle: modelData.changed > 0 ? i18np("1 shortcut", "%1 shortcuts", modelData.count) + " · " + i18np("1 changed", "%1 changed", modelData.changed)
-                                             : i18np("1 shortcut", "%1 shortcuts", modelData.count)
-            onClicked: page.component = modelData.component
+    FileDialog {
+        id: scriptPicker
+        title: i18n("Choose a script")
+        currentFolder: "file://" + Sys.homePath()
+        nameFilters: [i18n("Scripts (*.sh *.bash *.zsh *.py *.pl)"), i18n("All files (*)")]
+        onAccepted: {
+            commandField.text = DeskShortcuts.quotedPath(selectedFile);
+            if (nameField.text === "") nameField.text = DeskShortcuts.commandName(commandField.text).replace(/\.[^.]*$/, "");
         }
     }
 
-    // ---- One app or the search result ----------------------------------
-    QQC2.Label {
-        visible: page.query !== "" && page.shown.length === 0
-        text: i18n("No shortcut found.")
-        color: Style.subText
-    }
-    Repeater {
-        model: page.shown
-        delegate: SettingCard {
-            id: row
-            required property var modelData
-            readonly property bool changed: modelData.keys.join() !== modelData.defaults.join()
-            iconName: "input-keyboard"
-            maskIcon: true
-            title: modelData.name
-            subtitle: {
-                const parts = [];
-                if (page.query !== "") parts.push(modelData.componentName);
-                if (modelData.keys.length > 1) parts.push(i18n("Also: %1", modelData.keys.slice(1).map(k => Sys.keyText(k)).join(", ")));
-                if (changed) parts.push(modelData.defaults.length > 0 ? i18n("Default: %1", modelData.defaults.map(k => Sys.keyText(k)).join(", ")) : i18n("Default: none"));
-                return parts.join(" · ");
+    FormDialog {
+        id: importDialog
+        readonly property var schemes: DeskShortcuts.schemes()
+        title: i18n("Import a scheme")
+        acceptText: schemeBox.currentIndex === schemeBox.count - 1 ? i18n("Choose a file…") : i18n("Import")
+        onAccepted: {
+            if (schemeBox.currentIndex === schemeBox.count - 1) {
+                schemeFile.fileMode = FileDialog.OpenFile;
+                schemeFile.open();
+            } else {
+                page.importFrom(schemes[schemeBox.currentIndex].path);
             }
-            chevron: false
-            RowLayout {
-                spacing: Kirigami.Units.smallSpacing
-                KQuickControls.KeySequenceItem {
-                    keySequence: row.modelData.keys.length > 0 ? row.modelData.keys[0] : ""
-                    showCancelButton: true
-                    modifierlessAllowed: false
-                    checkForConflictsAgainst: KQuickControls.ShortcutType.GlobalShortcuts | KQuickControls.ShortcutType.StandardShortcuts
-                    // only the first keys change here; further ones stay
-                    onKeySequenceModified: page.set(row.modelData, [Sys.keyPortable(keySequence)].concat(row.modelData.keys.slice(1)).filter(k => k !== ""))
-                }
-                QQC2.ToolButton {
-                    visible: row.changed
-                    icon.name: "edit-undo"
-                    onClicked: page.set(row.modelData, row.modelData.defaults)
-                    QQC2.ToolTip.text: i18n("Back to default")
-                    QQC2.ToolTip.visible: hovered
-                    Accessible.name: QQC2.ToolTip.text
+        }
+        QQC2.Label {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: i18n("The shortcuts in the scheme replace yours right away. Shortcuts it does not mention stay as they are.")
+            color: Style.subText
+        }
+        QQC2.ComboBox {
+            id: schemeBox
+            Layout.fillWidth: true
+            model: importDialog.schemes.map(s => s.name).concat([i18n("From a file")])
+            Accessible.name: i18n("Scheme")
+            WheelGuard {}
+        }
+    }
+    function importFrom(path) {
+        const n = DeskShortcuts.importScheme(path);
+        refresh();
+        message = n < 0 ? i18n("The file could not be read.") : i18np("1 shortcut changed.", "%1 shortcuts changed.", n);
+    }
+
+    FormDialog {
+        id: exportDialog
+        property var chosen: ({})
+        readonly property var groups: Object.values(page.byId).filter(c => c.count > 0).sort((a, b) => a.name.localeCompare(b.name))
+        onAboutToShow: {
+            const all = {};
+            for (const c of groups) all[c.id] = true;
+            chosen = all;
+        }
+        title: i18n("Export a scheme")
+        acceptText: i18n("Save…")
+        acceptEnabled: Object.keys(chosen).some(k => chosen[k])
+        onAccepted: { schemeFile.fileMode = FileDialog.SaveFile; schemeFile.open(); }
+        QQC2.Label {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: i18n("Which shortcuts go into the file:")
+            color: Style.subText
+        }
+        QQC2.CheckBox {
+            text: i18n("All")
+            checked: exportDialog.groups.every(c => exportDialog.chosen[c.id])
+            onToggled: {
+                const all = {};
+                for (const c of exportDialog.groups) all[c.id] = checked;
+                exportDialog.chosen = all;
+            }
+        }
+        QQC2.ScrollView {
+            Layout.fillWidth: true
+            Layout.preferredHeight: Kirigami.Units.gridUnit * 14
+            ListView {
+                clip: true
+                model: exportDialog.groups
+                delegate: QQC2.CheckDelegate {
+                    required property var modelData
+                    width: ListView.view.width
+                    text: modelData.name
+                    icon.name: modelData.icon
+                    checked: exportDialog.chosen[modelData.id] === true
+                    onToggled: {
+                        const c = Object.assign({}, exportDialog.chosen);
+                        c[modelData.id] = checked;
+                        exportDialog.chosen = c;
+                    }
                 }
             }
         }
     }
+    FileDialog {
+        id: schemeFile
+        title: fileMode === FileDialog.SaveFile ? i18n("Export a scheme") : i18n("Import a scheme")
+        currentFolder: "file://" + Sys.homePath()
+        nameFilters: [i18n("Shortcut schemes (*.kksrc)")]
+        defaultSuffix: "kksrc"
+        onAccepted: {
+            if (fileMode === FileDialog.SaveFile) {
+                const ok = DeskShortcuts.exportScheme(selectedFile, Object.keys(exportDialog.chosen).filter(k => exportDialog.chosen[k]));
+                page.message = ok ? i18n("Saved to %1.", DeskShortcuts.localFile(selectedFile)) : i18n("The file could not be saved.");
+            } else {
+                page.importFrom(DeskShortcuts.localFile(selectedFile));
+            }
+        }
+    }
 
-    SectionLabel { text: i18n("More") }
-    SettingCard {
-        iconName: "configure"
-        title: i18n("All settings")
-        subtitle: i18n("Shortcuts of single apps, several keys per action, import and export")
-        onClicked: page.moduleClicked("kcm_keys")
+    FormDialog {
+        id: resetDialog
+        title: i18n("Put all shortcuts back?")
+        acceptText: i18n("Put back")
+        destructive: true
+        onAccepted: page.resetComponent("")
+        QQC2.Label {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: i18np("1 changed shortcut gets its default keys again.", "%1 changed shortcuts get their default keys again.", page.changedCount)
+        }
+    }
+    FormDialog {
+        id: removeDialog
+        title: page.current ? i18n("Remove “%1”?", page.current.name) : ""
+        acceptText: i18n("Remove")
+        acceptIcon: "edit-delete"
+        destructive: true
+        onAccepted: {
+            const id = page.component;
+            page.component = "";
+            DeskShortcuts.removeComponent(id);
+            page.refresh();
+        }
+        QQC2.Label {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: page.current && page.current.type === "command" ? i18n("The command and its keys are removed.")
+                                                                  : i18n("All its shortcuts are removed. The app itself stays.")
+        }
     }
 }

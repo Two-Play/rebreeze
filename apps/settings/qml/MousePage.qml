@@ -1,7 +1,11 @@
 /*
-    Own page "Mouse & touchpad": choose the kind of device on top, below
-    only the important settings. Every change applies at once (KWin stores
-    it), there is no Apply button. The full KDE modules stay reachable.
+    Own page "Mouse & touchpad", replaces the KDE modules kcm_mouse and
+    kcm_touchpad: pick mouse or touchpad on top (and the device, if there
+    are several), below every libinput setting the device has: on/off,
+    buttons, pointer speed and acceleration, scrolling, tapping, the
+    right-click and middle-click method; for mice also the extra buttons
+    (a level of their own). Settings are per device like in the KDE
+    modules; KWin applies them at once and stores them (InputDevices).
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -12,52 +16,66 @@ import org.kde.kirigami as Kirigami
 import ReBreeze.Settings
 import ReBreeze.Ui
 
-QQC2.ScrollView {
+OwnPage {
     id: page
+    area: "devices"
+    title: i18n("Mouse & touchpad")
 
-    signal categoryClicked(string id)
-    // open the full KDE module (embedded)
-    signal moduleClicked(string id)
-
+    // "mouse" or "touchpad" (set by the window when opened as kcm_touchpad)
     property string kind: "mouse"
-    readonly property var devices: kind === "mouse" ? Pointer.mice : Pointer.touchpads
+    readonly property string what: kind === "touchpad" ? "touchpad" : "mouse"
+    readonly property var mice: { InputDevices.revision; return InputDevices.ofKind("mouse"); }
+    readonly property var touchpads: { InputDevices.revision; return InputDevices.ofKind("touchpad"); }
+    readonly property var devices: what === "touchpad" ? touchpads : mice
+    property string chosen: ""
+    readonly property string sys: devices.some(d => d.sysName === chosen) ? chosen : (devices.length > 0 ? devices[0].sysName : "")
+
+    // "" or "buttons" (extra mouse buttons)
+    property string level: ""
+    trail: level === "buttons" ? [i18n("Extra mouse buttons")] : []
+    function goToLevel(index) { if (index === 0) level = ""; }
 
     function val(prop) {
-        Pointer.revision;
-        return Pointer.get(kind, prop);
+        InputDevices.revision;
+        return InputDevices.get(sys, prop);
     }
     function can(prop) {
-        Pointer.revision;
-        return Pointer.supports(kind, prop);
+        return val(prop) === true;
+    }
+    function set(prop, value) {
+        InputDevices.set(sys, prop, value);
+    }
+    // steps of the scrolling speed, like the KDE modules
+    readonly property var scrollSteps: [0.1, 0.3, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 7, 9, 12, 15, 20]
+    function nearestStep(v) {
+        let best = 4;
+        for (let i = 0; i < scrollSteps.length; ++i)
+            if (Math.abs(scrollSteps[i] - v) < Math.abs(scrollSteps[best] - v)) best = i;
+        return best;
+    }
+    // the extra buttons a mouse has: Qt's button flags above the middle button
+    readonly property var extraButtons: {
+        const mask = Number(val("supportedButtons") || 0);
+        const out = [];
+        for (let i = 0; i < 24; ++i)
+            if (mask & (0x8 << i)) out.push(i + 1);
+        return out;
     }
 
-    contentWidth: availableWidth
-    // fixed implicit size: the page is sized by the window, this breaks the
-    // implicitWidth ↔ availableWidth loop of ScrollView
-    implicitWidth: Kirigami.Units.gridUnit * 20
-    implicitHeight: Kirigami.Units.gridUnit * 20
-
+    // ---- Main level ----------------------------------------------------
     ColumnLayout {
-        width: Math.min(page.availableWidth - Kirigami.Units.gridUnit * 3, Kirigami.Units.gridUnit * 48)
-        x: Kirigami.Units.gridUnit * 1.5
+        visible: page.level === ""
         spacing: 4
+        Layout.fillWidth: true
 
-        PageHeader {
-            category: "devices"
-            title: i18n("Mouse & touchpad")
-            onCategoryClicked: id => page.categoryClicked(id)
-        }
-
-        // ---- Device kind -------------------------------------------------
         RowLayout {
             spacing: Kirigami.Units.largeSpacing
             Layout.fillWidth: true
             Layout.bottomMargin: Kirigami.Units.largeSpacing
-
             Repeater {
                 model: [
-                    { kind: "mouse", name: i18n("Mouse"), icon: "input-mouse", list: Pointer.mice },
-                    { kind: "touchpad", name: i18n("Touchpad"), icon: "input-touchpad", list: Pointer.touchpads }
+                    { kind: "mouse", name: i18n("Mouse"), icon: "input-mouse", list: page.mice },
+                    { kind: "touchpad", name: i18n("Touchpad"), icon: "input-touchpad", list: page.touchpads }
                 ]
                 delegate: DeviceTile {
                     required property var modelData
@@ -67,7 +85,7 @@ QQC2.ScrollView {
                     iconName: modelData.icon
                     title: modelData.name
                     subtitle: present ? modelData.list.map(d => d.name).join(", ") : i18n("Not connected")
-                    current: page.kind === modelData.kind
+                    current: page.what === modelData.kind
                     onClicked: page.kind = modelData.kind
                 }
             }
@@ -75,54 +93,75 @@ QQC2.ScrollView {
 
         QQC2.Label {
             visible: page.devices.length === 0
-            text: i18n("No mouse or touchpad found.")
+            text: page.what === "touchpad" ? i18n("No touchpad found.") : i18n("No mouse found.")
             color: Style.subText
         }
-
-        // ---- Pointer -----------------------------------------------------
-        QQC2.Label {
-            visible: page.devices.length > 0
-            text: i18n("Pointer")
-            font.weight: Font.DemiBold
-            Layout.topMargin: Kirigami.Units.largeSpacing
-            Layout.bottomMargin: Kirigami.Units.smallSpacing
+        ComboCard {
+            visible: page.devices.length > 1
+            iconName: page.what === "touchpad" ? "input-touchpad" : "input-mouse"
+            title: i18n("Device")
+            subtitle: i18n("The settings below are for this device")
+            model: page.devices.map(d => ({ value: d.sysName, text: d.name }))
+            value: page.sys
+            comboWidth: Kirigami.Units.gridUnit * 15
+            onActivated: v => page.chosen = v
         }
-        SettingCard {
+        SwitchCard {
+            visible: page.sys !== "" && page.can("supportsDisableEvents")
+            iconName: "dialog-ok"
+            title: i18n("Use this device")
+            isOn: page.val("enabled") !== false
+            onSwitched: on => page.set("enabled", on)
+        }
+        SwitchCard {
+            visible: page.what === "touchpad" && page.can("supportsDisableEventsOnExternalMouse")
+            iconName: "input-mouse"
+            title: i18n("Turn off while a mouse is connected")
+            isOn: page.can("disableEventsOnExternalMouse")
+            onSwitched: on => page.set("disableEventsOnExternalMouse", on)
+        }
+        SwitchCard {
+            visible: page.what === "touchpad" && page.can("supportsDisableWhileTyping")
+            iconName: "input-keyboard"
+            title: i18n("Turn off while typing")
+            subtitle: i18n("Ignores accidental touches with the palm")
+            isOn: page.can("disableWhileTyping")
+            onSwitched: on => page.set("disableWhileTyping", on)
+        }
+
+        // ---- Pointer ---------------------------------------------------
+        SectionLabel { visible: page.sys !== ""; text: i18n("Pointer") }
+        SliderCard {
+            objectName: "speed"
             visible: page.can("supportsPointerAcceleration")
             iconName: "transform-move"
             title: i18n("Pointer speed")
             subtitle: i18n("How far the pointer moves")
-            chevron: false
-            QQC2.Slider {
-                WheelGuard {}
-                width: Kirigami.Units.gridUnit * 11
-                from: -1; to: 1
-                value: Number(page.val("pointerAcceleration") || 0)
-                onMoved: Pointer.set(page.kind, "pointerAcceleration", Math.round(value * 20) / 20)
-                Accessible.name: i18n("Pointer speed")
-            }
+            from: -100; to: 100
+            value: Math.round(Number(page.val("pointerAcceleration") || 0) * 100)
+            valueText: (value > 0 ? "+" : "") + Math.round(value) + " %"
+            onChanged: v => page.set("pointerAcceleration", Math.round(v) / 100)
         }
-        SettingCard {
+        SwitchCard {
+            objectName: "acceleration"
             visible: page.can("supportsPointerAccelerationProfileAdaptive") && page.can("supportsPointerAccelerationProfileFlat")
             iconName: "office-chart-line"
             title: i18n("Enhance pointer precision")
             subtitle: i18n("Fast movements take the pointer further (acceleration)")
-            chevron: false
-            onClicked: precision.toggle(), precision.toggled()
-            QQC2.Switch {
-                id: precision
-                checked: !!page.val("pointerAccelerationProfileAdaptive")
-                onToggled: {
-                    Pointer.set(page.kind, "pointerAccelerationProfileAdaptive", checked);
-                    Pointer.set(page.kind, "pointerAccelerationProfileFlat", !checked);
-                }
-                Accessible.name: i18n("Enhance pointer precision")
+            isOn: page.can("pointerAccelerationProfileAdaptive")
+            onSwitched: on => {
+                page.set("pointerAccelerationProfileAdaptive", on);
+                page.set("pointerAccelerationProfileFlat", !on);
             }
         }
+
+        // ---- Buttons ---------------------------------------------------
+        SectionLabel { visible: page.sys !== ""; text: i18n("Buttons") }
         SettingCard {
-            visible: page.kind === "mouse" && page.can("supportsLeftHanded")
+            objectName: "primary"
+            visible: page.can("supportsLeftHanded")
             iconName: "input-mouse-click-left"
-            title: i18n("Primary mouse button")
+            title: page.what === "touchpad" ? i18n("Primary button") : i18n("Primary mouse button")
             subtitle: i18n("Set it to right for left-handed use")
             chevron: false
             RowLayout {
@@ -133,134 +172,198 @@ QQC2.ScrollView {
                     checkable: true
                     checked: parent.leftPrimary
                     highlighted: checked
-                    onClicked: Pointer.set(page.kind, "leftHanded", false)
+                    onClicked: page.set("leftHanded", false)
                 }
                 QQC2.Button {
                     text: i18n("Right")
                     checkable: true
                     checked: !parent.leftPrimary
                     highlighted: checked
-                    onClicked: Pointer.set(page.kind, "leftHanded", true)
+                    onClicked: page.set("leftHanded", true)
                 }
             }
         }
+        SwitchCard {
+            objectName: "middleEmulation"
+            visible: page.what === "mouse" && page.can("supportsMiddleEmulation")
+            iconName: "input-mouse-click-middle"
+            title: i18n("Press left and right together for a middle click")
+            subtitle: i18n("Makes every click 50 ms slower")
+            isOn: page.can("middleEmulation")
+            onSwitched: on => page.set("middleEmulation", on)
+        }
         SettingCard {
-            visible: page.kind === "touchpad" && page.can("supportsDisableWhileTyping")
-            iconName: "input-keyboard"
-            title: i18n("Disable while typing")
-            subtitle: i18n("Ignores accidental touches with the palm")
-            chevron: false
-            onClicked: typing.toggle(), typing.toggled()
-            QQC2.Switch {
-                id: typing
-                checked: !!page.val("disableWhileTyping")
-                onToggled: Pointer.set(page.kind, "disableWhileTyping", checked)
-                Accessible.name: i18n("Disable while typing")
-            }
+            visible: page.what === "mouse" && page.extraButtons.length > 0
+            iconName: "input-mouse"
+            title: i18n("Extra mouse buttons")
+            subtitle: i18n("Let side buttons type keys or click")
+            onClicked: page.level = "buttons"
         }
 
-        // ---- Tapping and clicking (touchpad) -----------------------------
-        QQC2.Label {
-            visible: page.kind === "touchpad" && page.devices.length > 0
-            text: i18n("Tapping and clicking")
-            font.weight: Font.DemiBold
-            Layout.topMargin: Kirigami.Units.gridUnit
-            Layout.bottomMargin: Kirigami.Units.smallSpacing
+        // ---- Clicking (touchpad) ---------------------------------------
+        SectionLabel { visible: page.what === "touchpad" && page.sys !== ""; text: i18n("Clicking") }
+        RadioCard {
+            objectName: "rightClick"
+            visible: page.what === "touchpad" && page.can("supportsClickMethodAreas") && page.can("supportsClickMethodClickfinger")
+            iconName: "input-mouse-click-right"
+            title: i18n("Right-click by")
+            model: [
+                { value: "areas", text: i18n("Pressing the bottom right corner"),
+                  subtitle: page.can("middleEmulation") ? i18n("Middle click: press both bottom corners") : i18n("Middle click: press the bottom middle") },
+                { value: "fingers", text: i18n("Pressing with two fingers"),
+                  subtitle: i18n("Middle click: press with three fingers") }
+            ]
+            value: page.can("clickMethodClickfinger") ? "fingers" : "areas"
+            onActivated: v => {
+                page.set("clickMethodAreas", v === "areas");
+                page.set("clickMethodClickfinger", v === "fingers");
+            }
         }
-        SettingCard {
-            visible: page.kind === "touchpad" && Number(page.val("tapFingerCount") || 0) > 0
+        RadioCard {
+            visible: page.what === "touchpad" && page.can("clickMethodAreas") && page.can("supportsMiddleEmulation")
+            iconName: "input-mouse-click-middle"
+            title: i18n("Middle-click by")
+            model: [
+                { value: false, text: i18n("Pressing the bottom middle") },
+                { value: true, text: i18n("Pressing both bottom corners") }
+            ]
+            value: page.can("middleEmulation")
+            onActivated: v => page.set("middleEmulation", v)
+        }
+
+        // ---- Tapping (touchpad) ----------------------------------------
+        ExpanderCard {
+            visible: page.what === "touchpad" && Number(page.val("tapFingerCount") || 0) > 0
+            objectName: "tapping"
             iconName: "input-touchpad"
             title: i18n("Tap to click")
             subtitle: i18n("A light tap counts as a click")
-            chevron: false
-            onClicked: tap.toggle(), tap.toggled()
-            QQC2.Switch {
-                id: tap
-                checked: !!page.val("tapToClick")
-                onToggled: Pointer.set(page.kind, "tapToClick", checked)
-                Accessible.name: i18n("Tap to click")
+            switchable: true
+            isOn: page.can("tapToClick")
+            expanded: page.can("tapToClick")
+            onSwitched: on => { page.set("tapToClick", on); expanded = on; }
+            SwitchCard {
+                enabled: page.can("tapToClick")
+                title: i18n("Tap and drag")
+                subtitle: i18n("Tap, then touch again and move to drag")
+                isOn: page.can("tapAndDrag")
+                onSwitched: on => page.set("tapAndDrag", on)
             }
-        }
-        SettingCard {
-            visible: page.kind === "touchpad" && page.can("supportsClickMethodClickfinger")
-            iconName: "input-mouse-click-right"
-            title: i18n("Right-click with two fingers")
-            subtitle: i18n("Otherwise: press the bottom right corner")
-            chevron: false
-            onClicked: clickfinger.toggle(), clickfinger.toggled()
-            QQC2.Switch {
-                id: clickfinger
-                checked: !!page.val("clickMethodClickfinger")
-                onToggled: {
-                    Pointer.set(page.kind, "clickMethodClickfinger", checked);
-                    Pointer.set(page.kind, "clickMethodAreas", !checked);
-                }
-                Accessible.name: i18n("Right-click with two fingers")
+            SwitchCard {
+                enabled: page.can("tapToClick") && page.can("tapAndDrag")
+                title: i18n("Drag lock")
+                subtitle: i18n("Lifting the finger briefly does not end the drag")
+                isOn: page.can("tapDragLock")
+                onSwitched: on => page.set("tapDragLock", on)
+            }
+            RadioCard {
+                enabled: page.can("tapToClick")
+                visible: page.can("supportsLmrTapButtonMap") && Number(page.val("tapFingerCount") || 0) > 1
+                title: i18n("Two-finger tap")
+                model: [
+                    { value: false, text: Number(page.val("tapFingerCount") || 0) > 2 ? i18n("Right click (three fingers: middle click)") : i18n("Right click") },
+                    { value: true, text: Number(page.val("tapFingerCount") || 0) > 2 ? i18n("Middle click (three fingers: right click)") : i18n("Middle click") }
+                ]
+                value: page.can("lmrTapButtonMap")
+                onActivated: v => page.set("lmrTapButtonMap", v)
             }
         }
 
-        // ---- Scrolling ---------------------------------------------------
-        QQC2.Label {
-            visible: page.devices.length > 0
-            text: i18n("Scrolling")
-            font.weight: Font.DemiBold
-            Layout.topMargin: Kirigami.Units.gridUnit
-            Layout.bottomMargin: Kirigami.Units.smallSpacing
-        }
-        SettingCard {
-            visible: page.devices.length > 0
+        // ---- Scrolling -------------------------------------------------
+        SectionLabel { visible: page.sys !== ""; text: i18n("Scrolling") }
+        SliderCard {
+            objectName: "scrollSpeed"
+            visible: page.sys !== ""
             iconName: "transform-scale"
             title: i18n("Scrolling speed")
-            subtitle: page.kind === "mouse" ? i18n("Distance per notch of the wheel") : i18n("Distance per finger movement")
-            chevron: false
-            QQC2.Slider {
-                WheelGuard {}
-                width: Kirigami.Units.gridUnit * 11
-                from: 0.2; to: 3
-                value: Number(page.val("scrollFactor") || 1)
-                onMoved: Pointer.set(page.kind, "scrollFactor", Math.round(value * 10) / 10)
-                Accessible.name: i18n("Scrolling speed")
-            }
+            subtitle: page.what === "mouse" ? i18n("Distance per notch of the wheel") : i18n("Distance per finger movement")
+            from: 0; to: page.scrollSteps.length - 1; stepSize: 1
+            value: page.nearestStep(Number(page.val("scrollFactor") || 1))
+            valueText: "× " + page.scrollSteps[Math.round(value)]
+            fromText: i18n("Slower")
+            toText: i18n("Faster")
+            onChanged: v => page.set("scrollFactor", page.scrollSteps[Math.round(v)])
         }
-        SettingCard {
-            visible: page.kind === "touchpad" && page.can("supportsScrollTwoFinger")
-            iconName: "transform-move-vertical"
-            title: i18n("Scroll with two fingers")
-            chevron: false
-            onClicked: twoFinger.toggle(), twoFinger.toggled()
-            QQC2.Switch {
-                id: twoFinger
-                checked: !!page.val("scrollTwoFinger")
-                onToggled: {
-                    Pointer.set(page.kind, "scrollTwoFinger", checked);
-                    if (checked) Pointer.set(page.kind, "scrollEdge", false);
-                }
-                Accessible.name: i18n("Scroll with two fingers")
-            }
-        }
-        SettingCard {
+        SwitchCard {
+            objectName: "natural"
             visible: page.can("supportsNaturalScroll")
             iconName: "view-refresh"
             title: i18n("Natural scrolling")
             subtitle: i18n("The content follows the fingers, like on a phone")
-            chevron: false
-            onClicked: natural.toggle(), natural.toggled()
-            QQC2.Switch {
-                id: natural
-                checked: !!page.val("naturalScroll")
-                onToggled: Pointer.set(page.kind, "naturalScroll", checked)
-                Accessible.name: i18n("Natural scrolling")
+            isOn: page.can("naturalScroll")
+            onSwitched: on => page.set("naturalScroll", on)
+        }
+        RadioCard {
+            visible: page.what === "touchpad" && page.can("supportsScrollTwoFinger") && page.can("supportsScrollEdge")
+            iconName: "transform-move-vertical"
+            title: i18n("Scroll by")
+            model: [
+                { value: "two", text: i18n("Moving two fingers anywhere") },
+                { value: "edge", text: i18n("Moving one finger along the edge") }
+            ]
+            value: page.can("scrollEdge") ? "edge" : "two"
+            onActivated: v => {
+                page.set("scrollTwoFinger", v === "two");
+                page.set("scrollEdge", v === "edge");
+            }
+        }
+        ExpanderCard {
+            visible: page.what === "mouse" && page.can("supportsScrollOnButtonDown")
+            iconName: "input-mouse-click-middle"
+            title: i18n("Scroll by moving the mouse")
+            subtitle: i18n("With the middle button")
+            switchable: true
+            isOn: page.can("scrollOnButtonDown")
+            onSwitched: on => { page.set("scrollOnButtonDown", on); expanded = on; }
+            RadioCard {
+                enabled: page.can("scrollOnButtonDown")
+                title: i18n("When")
+                model: [
+                    { value: false, text: i18n("While the middle button is held"), subtitle: i18n("Gets in the way of apps that drag with the middle button") },
+                    { value: true, text: i18n("After a click on the middle button"), subtitle: i18n("Click it again to stop; middle clicks need a double click") }
+                ]
+                value: page.can("scrollButtonLock")
+                onActivated: v => page.set("scrollButtonLock", v)
             }
         }
 
-        // ---- The full KDE module -----------------------------------------
+        SectionLabel { text: i18n("More") }
         SettingCard {
-            Layout.topMargin: Kirigami.Units.gridUnit
-            iconName: "configure"
-            title: i18n("All settings")
-            subtitle: page.kind === "mouse" ? i18n("The complete KDE mouse module") : i18n("The complete KDE touchpad module")
-            onClicked: page.moduleClicked(page.kind === "mouse" ? "kcm_mouse" : "kcm_touchpad")
+            iconName: "preferences-desktop-cursors"
+            title: i18n("Pointer look")
+            subtitle: i18n("Pointer theme and size")
+            onClicked: page.moduleClicked("@themes")
         }
-        Item { implicitHeight: Kirigami.Units.gridUnit * 2 }
+        SettingCard {
+            iconName: "input-tablet"
+            title: i18n("Drawing tablet")
+            subtitle: i18n("Pen buttons, pressure, screen area")
+            onClicked: page.moduleClicked("@tablet")
+        }
+    }
+
+    // ---- Level: extra buttons ------------------------------------------
+    ColumnLayout {
+        visible: page.level === "buttons"
+        spacing: 4
+        Layout.fillWidth: true
+        QQC2.Label {
+            text: i18n("What the extra buttons of the mouse do. These settings apply to all mice.")
+            color: Style.subText
+            wrapMode: Text.Wrap
+            Layout.fillWidth: true
+            Layout.leftMargin: Kirigami.Units.smallSpacing
+            Layout.bottomMargin: Kirigami.Units.smallSpacing
+        }
+        Repeater {
+            model: page.level === "buttons" ? page.extraButtons : []
+            delegate: InputBindingCard {
+                required property int modelData
+                iconName: "input-mouse"
+                title: modelData === 1 ? i18n("Back button") : modelData === 2 ? i18n("Forward button") : i18n("Extra button %1", modelData)
+                group: "ButtonRebinds/Mouse"
+                key: "ExtraButton" + modelData
+            }
+        }
     }
 }

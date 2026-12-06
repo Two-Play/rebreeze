@@ -184,7 +184,7 @@ CategoryPage {
         }
         SettingCard {
             iconName: "audio-volume-high"
-            title: page.moduleName("kcm_soundtheme", i18n("System sounds"))
+            title: i18n("System sounds")
             subtitle: Desktop.soundTheme
             onClicked: page.moduleClicked("@sounds")
         }

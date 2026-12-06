@@ -30,11 +30,12 @@ QQC2.ScrollView {
                 out.push(e);
             }
         }
+        // the keywords of the KDE modules lead to the own pages too
         for (const m of Catalog.search(query)) {
-            const id = Nav.replaced[m.id] || m.id;
-            if (seen[id]) continue;
-            seen[id] = true;
-            out.push(Nav.entry(id));
+            const e = Nav.entry(m.id);
+            if (!e || seen[e.id]) continue;
+            seen[e.id] = true;
+            out.push(e);
         }
         return out.filter(e => e !== null);
     }
@@ -44,13 +45,33 @@ QQC2.ScrollView {
     implicitWidth: Kirigami.Units.gridUnit * 20
     implicitHeight: Kirigami.Units.gridUnit * 20
 
+    // the title stays at the top once it has scrolled away
+    PinnedHeader {
+        objectName: "pinnedHeader"
+        view: page
+        leftMargin: pageColumn.x
+        contentWidth: pageColumn.width
+        shown: page.contentItem.contentY > resultsTitle.y + resultsTitle.height - Kirigami.Units.largeSpacing
+        Kirigami.Heading {
+            text: resultsTitle.text
+            level: 2
+            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.25
+            font.weight: Font.DemiBold
+            elide: Text.ElideRight
+            Layout.fillWidth: true
+            Accessible.ignored: true
+        }
+    }
+
     ColumnLayout {
+        id: pageColumn
         width: Math.min(page.availableWidth - Kirigami.Units.gridUnit * 3, Kirigami.Units.gridUnit * 48)
         x: Kirigami.Units.gridUnit * 1.5
         spacing: 4
 
         Item { implicitHeight: Kirigami.Units.gridUnit * 1.2 }
         Kirigami.Heading {
+            id: resultsTitle
             text: i18n("Results for “%1”", page.query)
             level: 1
             font.pointSize: Style.titleSize

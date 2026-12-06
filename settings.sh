@@ -37,6 +37,7 @@ case "${1:-}" in
         # installing only copies files into ~/.local, no toolbox needed for that
         cmake --install "$BUILD" >/dev/null
         update-desktop-database "$PREFIX/share/applications" 2>/dev/null || true
+        kbuildsycoca6 >/dev/null 2>&1 || true
         echo "• ReBreeze settings installed: $PREFIX/bin/rebreeze-settings"
         ;;
     run)

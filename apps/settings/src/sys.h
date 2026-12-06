@@ -82,6 +82,18 @@ public:
     Q_INVOKABLE QVariantList lookAndFeels() const;
     // application (widget) styles Qt can load
     Q_INVOKABLE QStringList widgetStyles() const;
+    // GTK themes (with a GTK 3 or 4 part), by folder name
+    Q_INVOKABLE QStringList gtkThemes() const;
+    // makes a GTK theme reach the apps KDE's own setting does not: GTK 4 /
+    // libadwaita apps (through ~/.config/gtk-4.0/gtk.css) and, if flatpak
+    // is true, Flatpak apps (a global user override: theme folders read-only
+    // and GTK_THEME); the built-in themes take both back out
+    Q_INVOKABLE void applyGtkTheme(const QString &theme, bool flatpak);
+    // whether Flatpak apps get the GTK theme (see applyGtkTheme)
+    Q_INVOKABLE bool gtkThemeForFlatpak() const;
+    // the main colours of a GTK theme, read from its style sheet, for a
+    // small drawn preview: {bg, fg, base, text, accent, header, found}
+    Q_INVOKABLE QVariantMap gtkThemeColors(const QString &theme) const;
     // languages Plasma is translated into: [{value, text}] (text in that language)
     Q_INVOKABLE QVariantList languages() const;
     // regions (UTF-8 locales installed): [{value: "de_DE.UTF-8", text}]

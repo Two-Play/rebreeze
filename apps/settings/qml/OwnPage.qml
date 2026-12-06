@@ -1,6 +1,7 @@
 /*
     Frame of an own page: breadcrumb and title, then the content in a
-    column of fixed maximum width; scrolls as a whole.
+    column of fixed maximum width; scrolls as a whole. Once the title has
+    scrolled away, a smaller one stays at the top (PinnedHeader).
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -9,6 +10,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.Settings
+import ReBreeze.Ui
 
 QQC2.ScrollView {
     id: root
@@ -35,12 +37,31 @@ QQC2.ScrollView {
     implicitWidth: Kirigami.Units.gridUnit * 20
     implicitHeight: Kirigami.Units.gridUnit * 20
 
+    PinnedHeader {
+        objectName: "pinnedHeader"
+        view: root
+        leftMargin: pageColumn.x
+        contentWidth: pageColumn.width
+        shown: root.contentItem.contentY > fullHeader.y + fullHeader.height - Kirigami.Units.largeSpacing
+        PageHeader {
+            compact: true
+            category: root.area
+            title: root.title
+            crumb: !root.landing
+            trail: root.trail
+            onCategoryClicked: id => root.categoryClicked(id)
+            onLevelClicked: index => root.goToLevel(index)
+        }
+    }
+
     ColumnLayout {
+        id: pageColumn
         width: Math.min(root.availableWidth - Kirigami.Units.gridUnit * 3, Kirigami.Units.gridUnit * 48)
         x: Kirigami.Units.gridUnit * 1.5
         spacing: 4
 
         PageHeader {
+            id: fullHeader
             category: root.area
             title: root.title
             crumb: !root.landing
