@@ -13,6 +13,10 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/config" "$TMP/cache" "$TMP/state" "$TMP/runtime" "$TMP/data"
 chmod 700 "$TMP/runtime"
+# a private runtime folder and bus: a test bus with the real runtime folder
+# would start the document portal there and unmount the real one
+export XDG_RUNTIME_DIR="$TMP/runtime"
+unset DBUS_SESSION_BUS_ADDRESS
 for f in kdeglobals; do
     [ -f "$HOME/.config/$f" ] && cp "$HOME/.config/$f" "$TMP/config/"
 done

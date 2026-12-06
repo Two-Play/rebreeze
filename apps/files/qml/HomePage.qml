@@ -163,7 +163,6 @@ QQC2.ScrollView {
                                 : entry.down || entry.hovered ? Style.navHover : "transparent"
                             border.width: entry.current ? 1 : 0
                             border.color: Style.selectedBorder
-                            Behavior on color { ColorAnimation { duration: Style.fast } }
                         }
                         contentItem: RowLayout {
                             spacing: Kirigami.Units.smallSpacing * 2

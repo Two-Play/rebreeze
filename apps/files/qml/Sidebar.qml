@@ -186,6 +186,8 @@ Item {
                 anchors.rightMargin: Kirigami.Units.smallSpacing * 1.5
                 anchors.topMargin: 1
                 anchors.bottomMargin: 1
+                // the file manager shows hover at once (like Explorer)
+                animated: false
                 selected: item.current
                 hovered: item.hovered
                 focused: item.visualFocus

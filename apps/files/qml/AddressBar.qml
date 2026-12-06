@@ -178,7 +178,6 @@ Rectangle {
         background: Rectangle {
             radius: Style.radius - 2
             color: crumb.down ? Style.navSelected : crumb.hovered || drop.containsDrag ? Style.navHover : "transparent"
-            Behavior on color { ColorAnimation { duration: Style.fast } }
         }
         contentItem: Item {
             QQC2.Label {

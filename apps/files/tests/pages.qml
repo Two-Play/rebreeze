@@ -53,6 +53,27 @@ Item {
         }
         return null;
     }
+    // a left click on a row of the file list, as if the click before it
+    // was "ago" milliseconds earlier (the view's own press and release)
+    function clickRow(row, ago) {
+        const v = win.tab.view;
+        const mouse = { button: Qt.LeftButton, buttons: Qt.LeftButton, modifiers: 0, x: 4, y: 4, accepted: true };
+        v.lastPress = Date.now() - ago;
+        v.itemPressed(row, mouse, v);
+        v.itemReleased(row, mouse);
+    }
+    // a second later: renaming or not
+    Timer {
+        id: renameCheck
+        property string name
+        property bool expected
+        interval: 1000
+        onTriggered: {
+            const v = test.win.tab.view;
+            test.check(name, (v.renamingUrl !== "") === expected, v.renamingUrl);
+            if (v.renamingUrl !== "") test.key(Qt.Key_Escape);
+        }
+    }
     function names() {
         const m = win.tab.folder, out = [];
         for (let i = 0; i < m.count; ++i) out.push(m.get(i).name);
@@ -373,6 +394,30 @@ Item {
                 test.waited = 0;
                 check("extracted here", m.count === test.before + 1 && names().filter(n => n.startsWith("seite") && n.endsWith(".html")).length === 2, names());
                 break;
+            case 30: {
+                // click timing: a slow second click renames within a second
+                const v = t.view;
+                check("click timing below a second", v.slowClickGap <= 1000 && v.renameDelay <= 1000, v.slowClickGap + " " + v.renameDelay);
+                const r = m.indexOfName("seite.html");
+                test.clickRow(r, 100000);
+                check("click selects", m.isSelected(r) && m.selectionCount === 1, m.selectedRows());
+                test.clickRow(r, v.slowClickGap + 20);
+                renameCheck.name = "slow second click renames within a second";
+                renameCheck.expected = true;
+                renameCheck.restart();
+                break;
+            }
+            case 31: {
+                // two quick clicks are a double click, never a rename
+                const v = t.view;
+                const r = m.indexOfName("seite.html");
+                test.clickRow(r, 100000);
+                test.clickRow(r, Math.max(1, v.doubleClickTime - 150));
+                renameCheck.name = "quick second click does not rename";
+                renameCheck.expected = false;
+                renameCheck.restart();
+                break;
+            }
             default:
                 console.warn("RESULT", test.passed, "passed,", test.failed, "failed");
                 Qt.exit(test.failed ? 1 : 0);

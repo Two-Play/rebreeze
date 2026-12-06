@@ -131,7 +131,6 @@ Item {
         background: Rectangle {
             color: wb.danger && (wb.hovered || wb.down) ? (wb.down ? Qt.darker("#c42b1c", 1.15) : "#c42b1c")
                 : wb.down ? Style.cardPressed : wb.hovered ? Style.navHover : "transparent"
-            Behavior on color { ColorAnimation { duration: Style.fast } }
         }
         contentItem: Item {
             Kirigami.Icon {
@@ -232,7 +231,6 @@ Item {
                         radius: Style.radius * 1.4
                         color: Style.navHover
                         opacity: tabButton.current ? 0 : tabButton.hovered ? 1 : 0.65
-                        Behavior on opacity { NumberAnimation { duration: Style.fast } }
                     }
                     // the active tab grows out of the band below: one shape with
                     // round top corners and soft curves at its foot, filled
@@ -301,7 +299,6 @@ Item {
                         icon.height: Kirigami.Units.iconSizes.small
                         flat: true
                         opacity: tabButton.current || tabButton.hovered ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: Style.fast } }
                         implicitWidth: Kirigami.Units.gridUnit * 1.4
                         implicitHeight: implicitWidth
                         Layout.rightMargin: Kirigami.Units.smallSpacing

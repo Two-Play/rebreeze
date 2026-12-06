@@ -130,13 +130,21 @@ Item {
     property bool wasOnlySelected: false
     property bool doubleClicked: false  // the release of a double click must not start renaming
     property double lastPress: 0
+    // click timing: two presses closer than the double-click time are a
+    // double click (open); a second press on the only selected item that
+    // comes later than slowClickGap is a slow click and renames after
+    // renameDelay (a third press within the double-click time opens
+    // instead). Both stay below a second, also with a long system setting.
+    readonly property int doubleClickTime: Qt.styleHints.mouseDoubleClickInterval
+    readonly property int slowClickGap: Math.min(doubleClickTime + 100, 900)
+    readonly property int renameDelay: Math.min(doubleClickTime + 50, 900)
 
     function itemPressed(row, mouse, item) {
         fv.forceActiveFocus();
         // a second press soon after the first one is a double click, not a slow click
         const now = Date.now();
         const gap = now - lastPress;
-        const quick = gap < Qt.styleHints.mouseDoubleClickInterval && pressRow === row;
+        const quick = gap < doubleClickTime && pressRow === row;
         lastPress = now;
         // any press cancels a rename that is about to start
         renameTimer.stop();
@@ -144,9 +152,9 @@ Item {
         pressPos = item.mapToItem(fv, mouse.x, mouse.y);
         dragging = false;
         pendingRow = -1;
-        // a slow second click renames; two taps a little slower than a
-        // double click (touchpads) must not, so it has to be clearly slower
-        wasOnlySelected = !quick && gap > Qt.styleHints.mouseDoubleClickInterval * 2 && model.isSelected(row) && model.selectionCount === 1;
+        // a slow second click renames; two taps just a little slower than
+        // a double click (touchpads) must not, so it has to be a bit slower
+        wasOnlySelected = !quick && gap >= slowClickGap && model.isSelected(row) && model.selectionCount === 1;
         if (mouse.button === Qt.RightButton) {
             if (!model.isSelected(row)) {
                 model.select(row);
@@ -228,7 +236,7 @@ Item {
     Timer {
         id: renameTimer
         property int row: -1
-        interval: Math.max(600, Qt.styleHints.mouseDoubleClickInterval + 100)
+        interval: fv.renameDelay
         onTriggered: {
             // not when the window lost the focus meanwhile (an app was opened)
             if (fv.activeFocus && fv.Window.active && !fv.dragging && fv.model.isSelected(row) && fv.model.selectionCount === 1) fv.startRename();
@@ -695,7 +703,6 @@ Item {
                         : mouse.containsMouse ? Style.navHover : "transparent"
                     border.width: fv.activeFocus && fv.currentIndex === row.index ? 1 : 0
                     border.color: Style.selectedBorder
-                    Behavior on color { ColorAnimation { duration: Style.fast } }
                 }
 
                 MouseArea {
@@ -821,7 +828,6 @@ Item {
                         : cellMouse.containsMouse ? Style.navHover : "transparent"
                     border.width: fv.activeFocus && fv.currentIndex === cell.index ? 1 : 0
                     border.color: Style.selectedBorder
-                    Behavior on color { ColorAnimation { duration: Style.fast } }
                 }
 
                 MouseArea {
