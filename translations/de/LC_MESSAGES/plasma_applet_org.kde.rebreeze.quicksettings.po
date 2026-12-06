@@ -1,0 +1,173 @@
+# German translation of the ReBreeze quick settings.
+# SPDX-License-Identifier: LGPL-2.1-or-later
+msgid ""
+msgstr ""
+"Project-Id-Version: plasma_applet_org.kde.rebreeze.quicksettings\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "%1%"
+msgstr "%1 %"
+
+msgid "%1 h %2 min remaining"
+msgstr "Noch %1 h %2 min"
+
+msgid "Add device"
+msgstr "Gerät hinzufügen"
+
+msgid "Airplane mode"
+msgstr "Flugmodus"
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Balanced"
+msgstr "Ausbalanciert"
+
+msgid "Battery: %1%"
+msgstr "Akku: %1 %"
+
+msgid "Best performance"
+msgstr "Beste Leistung"
+
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+msgid "Bluetooth is off"
+msgstr "Bluetooth ist aus"
+
+msgid "Brightness of %1"
+msgstr "Helligkeit von %1"
+
+msgid "Charging"
+msgstr "Wird geladen"
+
+msgid "Choose output"
+msgstr "Ausgabe wählen"
+
+msgid "Connect"
+msgstr "Verbinden"
+
+msgid "Connected"
+msgstr "Verbunden"
+
+msgid "Connecting…"
+msgstr "Verbindung wird hergestellt …"
+
+msgid "Do not disturb"
+msgstr "Nicht stören"
+
+msgid "In use"
+msgstr "In Verwendung"
+
+msgid "Longer battery life, less performance"
+msgstr "Längere Akkulaufzeit, weniger Leistung"
+
+msgid "More network settings"
+msgstr "Weitere Netzwerkeinstellungen"
+
+msgid "More options for %1"
+msgstr "Weitere Optionen für %1"
+
+msgid "More power settings"
+msgstr "Weitere Energieeinstellungen"
+
+msgid "More settings"
+msgstr "Weitere Einstellungen"
+
+msgid "More sound settings"
+msgstr "Weitere Soundeinstellungen"
+
+msgid "Mute"
+msgstr "Stummschalten"
+
+msgid "Network"
+msgstr "Netzwerk"
+
+msgid "Night light"
+msgstr "Nachtlicht"
+
+msgid "No networks found"
+msgstr "Keine Netzwerke gefunden"
+
+msgid "No output devices"
+msgstr "Keine Ausgabegeräte"
+
+msgid "No paired devices"
+msgstr "Keine gekoppelten Geräte"
+
+msgid "Not connected"
+msgstr "Nicht verbunden"
+
+msgid "On battery"
+msgstr "Akkubetrieb"
+
+msgid "Open"
+msgstr "Offen"
+
+msgid "Paired"
+msgstr "Gekoppelt"
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "Performance and energy in balance"
+msgstr "Leistung und Energie im Gleichgewicht"
+
+msgid "Plugged in"
+msgstr "Angeschlossen"
+
+msgid "Power mode"
+msgstr "Energiemodus"
+
+msgid "Power saver"
+msgstr "Energiesparen"
+
+msgid "Quick settings"
+msgstr "Schnelleinstellungen"
+
+msgid "Secured"
+msgstr "Gesichert"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Sound output"
+msgstr "Soundausgabe"
+
+msgid "Unmute"
+msgstr "Stummschaltung aufheben"
+
+msgid "Uses more energy"
+msgstr "Verbraucht mehr Energie"
+
+msgid "Volume"
+msgstr "Lautstärke"
+
+msgid "Volume: %1%"
+msgstr "Lautstärke: %1 %"
+
+msgid "Volume: muted"
+msgstr "Lautstärke: stumm"
+
+msgid "Wi-Fi"
+msgstr "WLAN"
+
+msgid "Wi-Fi is off"
+msgstr "WLAN ist aus"
+
+msgid "Previous"
+msgstr "Zurück"
+
+msgid "Next"
+msgstr "Weiter"
+
+msgid "Play"
+msgstr "Abspielen"
+
+msgid "Pause"
+msgstr "Pause"
+

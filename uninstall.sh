@@ -40,8 +40,14 @@ rmdir "$CONF/systemd/user/plasma-plasmashell.service.d" 2>/dev/null || true
 systemctl --user daemon-reload 2>/dev/null || true
 # ReBreeze taskbar: the panel configuration above is restored from the backup
 kpackagetool6 --type Plasma/Applet --remove org.kde.rebreeze.tasks >/dev/null 2>&1 || true
+# Quick settings (./tray.sh quick): its widget goes with the restored panel configuration
+kpackagetool6 --type Plasma/Applet --remove org.kde.rebreeze.quicksettings >/dev/null 2>&1 || true
+rm -f "$DATA/locale/de/LC_MESSAGES/plasma_applet_org.kde.rebreeze.quicksettings.mo"
 # Reset launch feedback to the KDE default if no klaunchrc existed before ReBreeze
 [[ -f "$BACKUP/klaunchrc" ]] || rm -f "$CONF/klaunchrc"
+# Store update watcher (./store.sh install): no longer start it with the session
+pkill -f "rebreeze-store --notifier" 2>/dev/null || true
+rm -f "$CONF/autostart/org.kde.rebreeze.store.notifier.desktop"
 rm -f "$DATA"/color-schemes/ReBreeze*.colors
 rm -rf "$DATA/icons/ReBreeze" "$DATA/icons/ReBreezeFluent"
 rm -rf "$DATA/sounds/ReBreeze" "$DATA/sounds/ReBreezeTiefe" "$DATA/sounds/ReBreezeAura"

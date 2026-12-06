@@ -1,0 +1,124 @@
+/*
+    Slider row: icon button (e.g. mute), slider, value, optional chevron.
+    The slider is drawn like in Windows 11: a thin track filled with the
+    accent, a round thumb with an accent dot that grows on hover and
+    shrinks while dragging.
+    SPDX-License-Identifier: LGPL-2.1-or-later
+*/
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Templates as T
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.components as PlasmaComponents3
+
+RowLayout {
+    id: row
+
+    property string iconName
+    property string iconToolTip
+    property real value
+    property real to: 100
+    property bool hasDetails
+    property string detailsToolTip
+    property string accessibleName
+    signal moved(real value)
+    signal iconClicked()
+    signal detailsRequested()
+
+    spacing: Kirigami.Units.smallSpacing
+
+    PlasmaComponents3.ToolButton {
+        icon.name: row.iconName
+        display: PlasmaComponents3.AbstractButton.IconOnly
+        text: row.iconToolTip
+        PlasmaComponents3.ToolTip.text: row.iconToolTip
+        PlasmaComponents3.ToolTip.visible: hovered && row.iconToolTip !== ""
+        onClicked: row.iconClicked()
+    }
+
+    T.Slider {
+        id: slider
+        Layout.fillWidth: true
+        implicitHeight: Kirigami.Units.gridUnit * 1.6
+        from: 0
+        to: row.to
+        stepSize: 1
+        focusPolicy: Qt.StrongFocus
+        Accessible.name: row.accessibleName
+        // follow the system without fighting the user's drag
+        Binding on value { value: row.value; when: !slider.pressed }
+        onMoved: row.moved(value)
+
+        readonly property real thumb: Kirigami.Units.gridUnit * 1.1
+
+        background: Item {
+            x: slider.leftPadding
+            y: slider.topPadding + (slider.availableHeight - height) / 2
+            width: slider.availableWidth
+            height: 4
+            Rectangle {
+                anchors.fill: parent
+                radius: 2
+                color: Qt.alpha(Kirigami.Theme.textColor, 0.22)
+            }
+            Rectangle {
+                width: slider.handle.x - slider.leftPadding + slider.thumb / 2
+                height: parent.height
+                radius: 2
+                color: root.accent
+            }
+        }
+
+        handle: Rectangle {
+            x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
+            y: slider.topPadding + (slider.availableHeight - height) / 2
+            width: slider.thumb
+            height: width
+            radius: width / 2
+            // the thumb ring: popup colour with a hairline, like Windows 11
+            color: Qt.lighter(Kirigami.Theme.backgroundColor, 1.35)
+            border.width: 1
+            border.color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
+            Rectangle {
+                anchors.centerIn: parent
+                width: parent.width * (slider.pressed ? 0.42 : slider.hovered || slider.visualFocus ? 0.66 : 0.52)
+                height: width
+                radius: width / 2
+                color: root.accent
+                Behavior on width { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
+            }
+        }
+
+        leftPadding: thumb / 2 - 2
+        rightPadding: thumb / 2 - 2
+
+        // scrolling changes in steps of 5 % (like the panel button)
+        WheelHandler {
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: event => {
+                const step = row.to / 20 * (event.angleDelta.y > 0 ? 1 : -1);
+                row.moved(Math.max(0, Math.min(row.to, slider.value + step)));
+            }
+        }
+    }
+
+    PlasmaComponents3.Label {
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 1.6
+        horizontalAlignment: Text.AlignRight
+        text: Math.round(slider.value / row.to * 100)
+        font.features: { "tnum": 1 }
+        opacity: 0.8
+    }
+
+    PlasmaComponents3.ToolButton {
+        // keeps its place without details, so all sliders line up
+        opacity: row.hasDetails ? 1 : 0
+        enabled: row.hasDetails
+        icon.name: "go-next-symbolic"
+        display: PlasmaComponents3.AbstractButton.IconOnly
+        text: row.detailsToolTip
+        PlasmaComponents3.ToolTip.text: row.detailsToolTip
+        PlasmaComponents3.ToolTip.visible: hovered
+        onClicked: row.detailsRequested()
+    }
+}
