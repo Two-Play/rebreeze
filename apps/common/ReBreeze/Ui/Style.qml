@@ -19,8 +19,10 @@ QtObject {
     // ---- text and accent ---------------------------------------------------
     readonly property color window: Kirigami.Theme.backgroundColor
     readonly property color text: Kirigami.Theme.textColor
-    readonly property color subText: Qt.rgba(text.r, text.g, text.b, 0.62)
-    readonly property color accent: Kirigami.Theme.focusColor
+    readonly property color subText: Qt.rgba(text.r, text.g, text.b, dark ? 0.62 : 0.7)
+    // the scheme's own accent (light on dark, deep on light, like Windows
+    // 11); Kirigami's focus colour is the selection colour instead
+    readonly property color accent: Palette.valid ? Palette.accent : Kirigami.Theme.focusColor
     readonly property color negative: Kirigami.Theme.negativeTextColor
     readonly property color neutral: Kirigami.Theme.neutralTextColor
     readonly property color positive: Kirigami.Theme.positiveTextColor
@@ -73,7 +75,7 @@ QtObject {
     readonly property color selectedBorder: alpha(accent, dark ? 0.45 : 0.4)
     readonly property color dropTarget: alpha(accent, 0.4)
     // round badges behind an initial or an app icon
-    readonly property color accentSoft: alpha(accent, 0.22)
+    readonly property color accentSoft: alpha(accent, dark ? 0.22 : 0.12)
     // text and symbols on a filled accent surface: dark on light accents,
     // white on dark ones (readable on every accent colour)
     readonly property color onAccent: luminance(accent) > 0.45 ? "#1a1a1a" : "#ffffff"

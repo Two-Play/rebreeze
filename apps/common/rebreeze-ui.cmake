@@ -10,7 +10,7 @@
 #
 # A small C++ part comes along (ReBreeze.Ui.Native): Glass, the shared
 # see-through/blur setting, and WindowGlass, which asks KWin to blur behind
-# a window, Icons, which tells single-colour icons from colourful ones, and
+# a window, Palette, the accent colour of the colour scheme, Icons, which tells single-colour icons from colourful ones, and
 # NativeMenu, the context and drop-down menu of all apps (a real QMenu: the
 # app needs a QApplication).
 #
@@ -50,6 +50,7 @@ function(rebreeze_add_ui target)
     )
     target_sources(${target} PRIVATE ${REBREEZE_UI_SRC}/glass.cpp ${REBREEZE_UI_SRC}/glass.h
                                      ${REBREEZE_UI_SRC}/icons.cpp ${REBREEZE_UI_SRC}/icons.h
+                                     ${REBREEZE_UI_SRC}/palette.cpp ${REBREEZE_UI_SRC}/palette.h
                                      ${REBREEZE_UI_SRC}/nativemenu.cpp ${REBREEZE_UI_SRC}/nativemenu.h)
     target_include_directories(${target} PRIVATE ${REBREEZE_UI_SRC})
     target_link_libraries(${target} PRIVATE Qt6::Quick Qt6::Widgets KF6::ConfigCore KF6::WindowSystem)
