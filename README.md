@@ -16,7 +16,7 @@ blue-grey, rounded corners, blur behind panels and popups, clearly graded contra
 
 | | |
 |---|---|
-| **Colours** | four accents: Platin, Petrol, Bernstein, Eisblau |
+| **Colours** | dark and light, four accents: Eisblau (Windows blue), Platin, Petrol, Bernstein |
 | **Windows** | Klassy decoration, full-height buttons, 12 px radius, translucent title bar |
 | **Controls** | Klassy style, 5 px radius, flat buttons, translucent menus, slim scroll bars |
 | **Panel & popups** | floating, acrylic blur, Windows 11 flyout header and footer |
@@ -31,8 +31,9 @@ Needs Plasma 6 and Klassy (`klassy-settings`). For the sounds also
 `python3-numpy` and `ffmpeg`. No compiling, no sudo.
 
 ```bash
-./install.sh                    # theme with Platin accent
-./install.sh --accent Petrol    # Platin | Petrol | Bernstein | Eisblau
+./install.sh                    # dark, Eisblau accent (Windows blue)
+./install.sh --light            # the light colour scheme
+./install.sh --accent Petrol    # Eisblau | Platin | Petrol | Bernstein
 ./install.sh --sound aura       # glas | tiefe | aura
 ./install.sh --layout           # centred floating panel – REPLACES all panels!
 ./uninstall.sh                  # restore the backup

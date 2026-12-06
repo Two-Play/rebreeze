@@ -6,48 +6,72 @@ All values are defined centrally here. After a change, simply run
 """
 from pathlib import Path
 
-# --- Base surfaces (neutral ReBreeze, no blue cast) -------------------
-WINDOW = "30,31,34"          # #1E1F22
-WINDOW_ALT = "38,39,43"      # #26272B
-VIEW = "22,22,24"            # #161618  lists, input fields
-VIEW_ALT = "25,25,28"        # #19191C  alternating rows (subtle)
-HEADER = "24,25,27"          # #18191B  title bar/toolbar
-HEADER_INACTIVE = "30,31,34"
-BUTTON = "42,43,47"          # #2A2B2F
-BUTTON_ALT = "58,59,64"      # #3A3B40  pressed/checked buttons
-TOOLTIP = "38,39,43"
-COMPLEMENTARY = "20,20,22"   # #141416  panel/lock screen
+# Each mode has its own surfaces and text colours; the accents below come in
+# a light shade for dark surfaces and a deep shade for light ones (like
+# Windows 11: #60CDFF on dark, #005FB8 on light), the selection is the same
+# strong shade in both modes, always with white text.
+MODES = {
+    "dark": {
+        "label": "dark",
+        "WINDOW": "20,20,22",          # #141416
+        "WINDOW_ALT": "28,28,31",      # #1C1C1F
+        "VIEW": "13,13,15",            # #0D0D0F  lists, input fields
+        "VIEW_ALT": "17,17,19",       # #111113  alternating rows (subtle)
+        "HEADER": "16,16,18",          # #101012  title bar/toolbar
+        "HEADER_INACTIVE": "20,20,22",
+        "BUTTON": "36,36,40",          # #242428
+        "BUTTON_ALT": "50,50,56",      # #323238  pressed/checked buttons
+        "TOOLTIP": "28,28,31",
+        "COMPLEMENTARY": "10,10,12",   # #0A0A0C  panel/lock screen
+        "FG": "237,237,239",           # #EDEDEF  16:1 on window
+        "FG_INACTIVE": "166,167,173",  # #A6A7AD   8:1 on window
+        "LINK": "96,205,255",          # #60CDFF
+        "VISITED": "195,166,255",      # #C3A6FF
+        "NEGATIVE": "255,107,107",     # #FF6B6B
+        "NEUTRAL": "240,180,90",       # #F0B45A
+        "POSITIVE": "95,211,141",      # #5FD38D
+        "DISABLED": "56,56,56",
+    },
+    "light": {
+        "label": "light",
+        "WINDOW": "243,243,243",       # #F3F3F3  like the Windows 11 window ground
+        "WINDOW_ALT": "235,235,235",   # #EBEBEB
+        "VIEW": "255,255,255",         # #FFFFFF
+        "VIEW_ALT": "249,249,249",     # #F9F9F9
+        "HEADER": "235,235,236",       # #EBEBEC  title bar/toolbar
+        "HEADER_INACTIVE": "243,243,243",
+        "BUTTON": "251,251,251",       # #FBFBFB
+        "BUTTON_ALT": "229,229,229",   # #E5E5E5
+        "TOOLTIP": "249,249,249",
+        "COMPLEMENTARY": "32,32,34",   # dark: lock screen and OSD stay dark
+        "FG": "27,27,31",              # #1B1B1F  16:1 on window
+        "FG_INACTIVE": "96,96,102",    # #606066   5.8:1 on window
+        "LINK": "0,95,184",            # #005FB8
+        "VISITED": "122,63,184",       # #7A3FB8
+        "NEGATIVE": "196,43,28",       # #C42B1C
+        "NEUTRAL": "138,80,0",         # #8A5000
+        "POSITIVE": "15,123,15",       # #0F7B0F
+        "DISABLED": "200,200,200",
+    },
+}
 
-# --- Text -----------------------------------------------------------------
-FG = "237,237,239"           # #EDEDEF  14.1:1 on window
-FG_INACTIVE = "166,167,173"  # #A6A7AD   6.9:1 on window
-LINK = "143,180,255"         # #8FB4FF
-VISITED = "195,166,255"      # #C3A6FF
-NEGATIVE = "255,107,107"     # #FF6B6B
-NEUTRAL = "240,180,90"       # #F0B45A
-POSITIVE = "95,211,141"      # #5FD38D
-
-# Selection: a vivid, saturated version of the accent (like Windows 11 and
-# macOS), not the muted accent mixed into the background. The text on it is
-# white on dark selections and dark on bright ones (amber, platinum). The
-# selection is darker and more saturated than the accent itself, so folder
-# icons in the accent colour stay visible on it.
-ON_LIGHT = ("27,27,29", "62,62,66")        # text, inactive text
-ON_DARK = ("255,255,255", "226,231,242")
-
+ON_SELECTION = ("255,255,255", "232,236,244")   # text, inactive text
 
 ACCENTS = {
-    # Name: (accent, muted accent for BackgroundAlternate, selection, text on it)
-    "Platin":    ("228,228,231", "92,92,98",   "218,218,224", ON_LIGHT),
-    "Petrol":    ("94,196,182",  "36,84,78",   "0,133,120",   ON_DARK),
-    "Bernstein": ("240,180,90",  "102,74,34",  "245,165,35",  ON_LIGHT),
-    "Eisblau":   ("143,180,255", "48,66,104",  "43,108,255",  ON_DARK),
+    # Name: (accent on dark, accent on light, selection, muted accent on dark, on light)
+    "Platin":    ("228,228,231", "68,68,74",   "92,92,100",  "92,92,98",   "214,214,220"),
+    "Petrol":    ("94,196,182",  "0,110,100",  "0,128,116",  "36,84,78",   "196,228,224"),
+    "Bernstein": ("240,180,90",  "138,80,0",   "164,100,0",  "102,74,34",  "240,222,192"),
+    "Eisblau":   ("96,205,255",  "0,95,184",   "0,120,212",  "28,70,110",  "204,228,247"),
 }
 
 
-def group(name, bg, bg_alt, accent, fg=FG, fg_inactive=FG_INACTIVE,
-          link=LINK, visited=VISITED, neg=NEGATIVE, neu=NEUTRAL, pos=POSITIVE,
-          active=None):
+def group(m, name, bg, bg_alt, accent, fg=None, fg_inactive=None, active=None,
+          link=None):
+    fg = fg or m["FG"]
+    fg_inactive = fg_inactive or m["FG_INACTIVE"]
+    link = link or m["LINK"]
+    visited, neg, neu, pos = m["VISITED"], m["NEGATIVE"], m["NEUTRAL"], m["POSITIVE"]
     return f"""[{name}]
 BackgroundAlternate={bg_alt}
 BackgroundNormal={bg}
@@ -64,19 +88,27 @@ ForegroundVisited={visited}
 """
 
 
-def scheme(accent_name, accent, accent_dim, selection, on_selection):
-    scheme_id = f"ReBreeze{accent_name}"
+def scheme(accent_name, mode, values):
+    dark_accent, light_accent, selection, dim_dark, dim_light = values
+    m = MODES[mode]
+    light = mode == "light"
+    accent = light_accent if light else dark_accent
+    accent_dim = dim_light if light else dim_dark
+    suffix = "Light" if light else ""
+    scheme_id = f"ReBreeze{accent_name}{suffix}"
+    # the complementary group (lock screen, OSD) is dark in both modes
+    comp = MODES["dark"]
     parts = [
-        "# ReBreeze – modern, neutral dark theme based on Breeze/Klassy",
+        f"# ReBreeze – modern, neutral {m['label']} theme based on Breeze/Klassy",
         "# Generated by tools/gen-colors.py – do not edit by hand.",
         "",
-        """[ColorEffects:Disabled]
-Color=56,56,56
+        f"""[ColorEffects:Disabled]
+Color={m["DISABLED"]}
 ColorAmount=0
 ColorEffect=0
-ContrastAmount=0.55
+ContrastAmount={0.4 if light else 0.55}
 ContrastEffect=1
-IntensityAmount=0.1
+IntensityAmount={-0.1 if light else 0.1}
 IntensityEffect=2
 
 [ColorEffects:Inactive]
@@ -90,31 +122,31 @@ Enable=false
 IntensityAmount=0
 IntensityEffect=0
 """,
-        group("Colors:Button", BUTTON, BUTTON_ALT, accent),
-        group("Colors:Complementary", COMPLEMENTARY, accent_dim, accent),
-        group("Colors:Header", HEADER, WINDOW, accent),
-        group("Colors:Header][Inactive", HEADER_INACTIVE, HEADER, accent),
-        group("Colors:Selection", selection, accent_dim, accent,
-              fg=on_selection[0], fg_inactive=on_selection[1],
-              active=on_selection[0]),
-        group("Colors:Tooltip", TOOLTIP, WINDOW, accent),
-        group("Colors:View", VIEW, VIEW_ALT, accent),
-        group("Colors:Window", WINDOW, WINDOW_ALT, accent),
+        group(m, "Colors:Button", m["BUTTON"], m["BUTTON_ALT"], accent),
+        group(comp, "Colors:Complementary", comp["COMPLEMENTARY"], dim_dark, dark_accent),
+        group(m, "Colors:Header", m["HEADER"], m["WINDOW"], accent),
+        group(m, "Colors:Header][Inactive", m["HEADER_INACTIVE"], m["HEADER"], accent),
+        group(m, "Colors:Selection", selection, accent_dim, accent,
+              fg=ON_SELECTION[0], fg_inactive=ON_SELECTION[1],
+              active=ON_SELECTION[0], link=ON_SELECTION[0]),
+        group(m, "Colors:Tooltip", m["TOOLTIP"], m["WINDOW"], accent),
+        group(m, "Colors:View", m["VIEW"], m["VIEW_ALT"], accent),
+        group(m, "Colors:Window", m["WINDOW"], m["WINDOW_ALT"], accent),
         f"""[General]
 ColorScheme={scheme_id}
-Name=ReBreeze ({accent_name})
+Name=ReBreeze ({accent_name}{", light" if light else ""})
 shadeSortColumn=true
 
 [KDE]
-contrast=6
+contrast={4 if light else 6}
 
 [WM]
-activeBackground={HEADER}
-activeBlend={FG}
-activeForeground={FG}
-inactiveBackground={HEADER_INACTIVE}
-inactiveBlend={FG_INACTIVE}
-inactiveForeground={FG_INACTIVE}
+activeBackground={m["HEADER"]}
+activeBlend={m["FG"]}
+activeForeground={m["FG"]}
+inactiveBackground={m["HEADER_INACTIVE"]}
+inactiveBlend={m["FG_INACTIVE"]}
+inactiveForeground={m["FG_INACTIVE"]}
 """,
     ]
     return scheme_id, "\n".join(parts)
@@ -124,9 +156,10 @@ def main():
     out = Path(__file__).resolve().parent.parent / "colors"
     out.mkdir(exist_ok=True)
     for name, values in ACCENTS.items():
-        scheme_id, text = scheme(name, *values)
-        (out / f"{scheme_id}.colors").write_text(text)
-        print(f"colors/{scheme_id}.colors")
+        for mode in MODES:
+            scheme_id, text = scheme(name, mode, values)
+            (out / f"{scheme_id}.colors").write_text(text)
+            print(f"colors/{scheme_id}.colors")
 
 
 if __name__ == "__main__":

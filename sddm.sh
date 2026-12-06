@@ -90,13 +90,14 @@ fi
 if [[ -z "$ACCENT" ]]; then
     SCHEME=$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null || true)
     ACCENT="${SCHEME#ReBreeze}"
-    [[ "$SCHEME" == ReBreeze* ]] || ACCENT=Platin
+    ACCENT="${ACCENT%Light}"
+    [[ "$SCHEME" == ReBreeze* ]] || ACCENT=Eisblau
 fi
 case "$ACCENT" in
     Platin) HEX="#e4e4e7" ;;
     Petrol) HEX="#5ec4b6" ;;
     Bernstein) HEX="#f0b45a" ;;
-    Eisblau) HEX="#8fb4ff" ;;
+    Eisblau) HEX="#60cdff" ;;
     *) echo "Unknown accent '$ACCENT'. Valid: Platin, Petrol, Bernstein, Eisblau" >&2; exit 1 ;;
 esac
 

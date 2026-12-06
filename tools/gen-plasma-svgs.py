@@ -41,7 +41,7 @@ EDGE = 10               # length of the tiled edge pieces
 
 STYLE = """<style type="text/css" id="current-color-scheme">
   .ColorScheme-Text { color:#fcfcfc; }
-  .ColorScheme-Background { color:#1e1f22; }
+  .ColorScheme-Background { color:#141416; }
 </style>"""
 
 
@@ -151,7 +151,10 @@ def build(radius, pad, variant):
     dim, opacity = variant
     bg = [f'class="ColorScheme-Background" fill="currentColor" fill-opacity="{opacity}"']
     if dim and opacity < 1:
-        bg.insert(0, f'fill="#000" fill-opacity="{dim}"')
+        # the backing is the window colour itself: dark under a dark scheme,
+        # light under a light one, so bright or dark windows behind only
+        # shine through muted in both modes
+        bg.insert(0, f'class="ColorScheme-Background" fill="currentColor" fill-opacity="{dim}"')
     border = (f'class="ColorScheme-Text" fill="currentColor" '
               f'fill-opacity="{BORDER_OPACITY}"')
     mask = 'fill="#000"'
@@ -169,7 +172,7 @@ def build(radius, pad, variant):
 
 HEADING_RADIUS = 12      # = radius of dialogs/background: the footer fills its corners
 HEADING_PAD = 6
-FOOTER_DIM = 0.20        # darkening of the footer strip
+FOOTER_DIM = 0.12        # darkening of the footer strip (mild enough for light schemes)
 
 
 def heading():

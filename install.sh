@@ -2,8 +2,9 @@
 # ReBreeze – installs and activates the theme for the current user.
 # No sudo needed, everything goes to ~/.local/share or ~/.config.
 #
-#   ./install.sh                  Platin accent, panels stay unchanged
-#   ./install.sh --accent Petrol  Accent: Platin | Petrol | Bernstein | Eisblau
+#   ./install.sh                  dark, Eisblau accent (Windows blue), panels stay unchanged
+#   ./install.sh --accent Petrol  Accent: Eisblau | Platin | Petrol | Bernstein
+#   ./install.sh --light          the light colour scheme instead of the dark one
 #   ./install.sh --layout         also create the centered panel (REPLACES
 #                                 all panels, pinned apps and widgets; asks first)
 #   ./install.sh --sound tiefe    Sounds: glas (bright, short) | tiefe (full, with bass) | aura (round and airy)
@@ -12,7 +13,8 @@ set -euo pipefail
 
 cd "$(dirname "$(readlink -f "$0")")"
 
-ACCENT="Platin"
+ACCENT="Eisblau"
+LIGHT=0
 APPLY_LAYOUT=0
 FILES_ONLY=0
 SOUND="glas"
@@ -20,16 +22,18 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --accent) ACCENT="${2:?Accent value missing}"; shift 2 ;;
         --layout) APPLY_LAYOUT=1; shift ;;
+        --light) LIGHT=1; shift ;;
         --files-only) FILES_ONLY=1; shift ;;
         --sound) SOUND="${2:?Variant value missing}"; shift 2 ;;
-        -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
         *) echo "Unknown option: $1" >&2; exit 1 ;;
     esac
 done
 
 SCHEME="ReBreeze${ACCENT}"
+[[ $LIGHT -eq 1 ]] && SCHEME="${SCHEME}Light"
 if [[ ! -f "colors/${SCHEME}.colors" ]]; then
-    echo "Unknown accent '${ACCENT}'. Valid: Platin, Petrol, Bernstein, Eisblau" >&2
+    echo "Unknown accent '${ACCENT}'. Valid: Eisblau, Platin, Petrol, Bernstein" >&2
     exit 1
 fi
 case "$SOUND" in
@@ -81,8 +85,10 @@ else
 fi
 cp -r "look-and-feel/$LNF_ID" "$DATA/plasma/look-and-feel/$LNF_ID"
 cp klassy/ReBreeze.klpw klassy/rebreeze.klassyrc "$DATA/rebreeze/"
-# Icon theme: Breeze Dark with folders in a strong accent color
-python3 tools/gen-icons.py --accent "$ACCENT" --out "$DATA/icons/ReBreeze" >/dev/null
+# Icon theme: Breeze Dark (Breeze when light) with folders in a strong accent color
+ICON_ARGS=()
+[[ $LIGHT -eq 1 ]] && ICON_ARGS=(--light)
+python3 tools/gen-icons.py --accent "$ACCENT" "${ICON_ARGS[@]}" --out "$DATA/icons/ReBreeze" >/dev/null
 # Keep the own icon theme (./icons.sh) if it is in use, with folders in the new accent
 ICON_THEME="ReBreeze"
 if [[ "$(kreadconfig6 --file kdeglobals --group Icons --key Theme 2>/dev/null)" == ReBreezeFluent \

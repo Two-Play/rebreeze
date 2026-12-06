@@ -22,7 +22,7 @@ FOLDER = {
     "Platin":    "#b4bccb",
     "Petrol":    "#26b2a0",
     "Bernstein": "#eca032",
-    "Eisblau":   "#5494fa",
+    "Eisblau":   "#3a9be6",
 }
 
 # Only these directories contain colored icons (16–24 px are monochrome symbols)
@@ -47,6 +47,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--accent", default="Platin", choices=FOLDER)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--light", action="store_true", help="for a light colour scheme: inherit Breeze instead of Breeze Dark")
     args = ap.parse_args()
     out = Path(args.out).expanduser()
     color = FOLDER[args.accent]
@@ -71,8 +72,10 @@ def main():
 
     index = (BREEZE / "index.theme").read_text()
     used = [d for d in DIRS if (out / d).is_dir()]
-    head = (f"[Icon Theme]\nName=ReBreeze\nComment=Breeze Dark with folders in {args.accent}\n"
-            f"Inherits=breeze-dark,breeze,hicolor\nDirectories={','.join(used)}\n\n")
+    inherits = "breeze,breeze-dark,hicolor" if args.light else "breeze-dark,breeze,hicolor"
+    base = "Breeze" if args.light else "Breeze Dark"
+    head = (f"[Icon Theme]\nName=ReBreeze\nComment={base} with folders in {args.accent}\n"
+            f"Inherits={inherits}\nDirectories={','.join(used)}\n\n")
     (out / "index.theme").write_text(head + "\n".join(section(index, d) for d in used))
     print(f"{count} folder icons in {color} written to {out}")
 
