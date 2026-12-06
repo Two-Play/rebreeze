@@ -1,7 +1,7 @@
 # ReBreeze.Ui
 
-The building blocks every ReBreeze app shares, so settings, task manager
-and file manager look like one family. Built on Qt Quick Controls and
+The building blocks every ReBreeze app shares, so settings, task manager,
+file manager and store look like one family. Built on Qt Quick Controls and
 Kirigami's units and colours, but with its own Windows-11-like surfaces
 instead of Kirigami's pages and cards.
 
@@ -35,13 +35,21 @@ No registration in C++ is needed: the files are put under
 | `ComboCard` | Card with a drop-down list |
 | `ExpanderCard` | Card that opens downwards with dependent rows |
 | `WheelGuard` | Keeps the mouse wheel from changing a slider while scrolling |
+| `ContentSurface` | The rounded page surface right of the navigation |
+| `ScrollPage` | Scrolling page with a centred column of limited width |
+| `Card` | Plain card with a column for own content |
+| `CardBackground` | Just the card background (hover, pressed, current), for own controls |
+| `InfoRow` | Label and value in a row, for facts in a card |
+| `UsageBar` | Fill bar (disk, memory) that grows in and turns red when nearly full |
+| `Tile` | Clickable tile with icon, name, detail and an optional usage bar |
+| `PreviewTile` | Clickable tile with a preview on top and a name below (themes, splash) |
 
 ### Style tokens
 
 - **Text:** `text`, `subText`, `accent`, `negative`, `neutral`, `positive`, `dark`
 - **Surfaces:** `window`, `content`, `card`, `cardHover`, `cardPressed`, `cardBorder`, `field`, `fieldBorder`, `separator`, `track`
 - **Navigation and selection:** `navHover`, `navSelected`, `selected`, `selectedHover`, `selectedBorder`, `dropTarget`, `accentSoft`
-- **Shapes and motion:** `radius`, `radiusSmall`, `pillWidth`, `titleSize`, `navHeight`, `rowHeight`, `animDuration`, `fast`
+- **Shapes and motion:** `radius`, `radiusSmall`, `radiusLarge`, `sidebarWidth`, `pillWidth`, `titleSize`, `navHeight`, `rowHeight`, `animDuration`, `fast`
 - **Helpers:** `alpha(colour, opacity)`, `navIcon(id)`
 
 Spacing and icon sizes still come from `Kirigami.Units`.

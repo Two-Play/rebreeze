@@ -18,3 +18,4 @@ UsageBar 1.0 UsageBar.qml
 InfoRow 1.0 InfoRow.qml
 Tile 1.0 Tile.qml
 PreviewTile 1.0 PreviewTile.qml
+ScrollPage 1.0 ScrollPage.qml

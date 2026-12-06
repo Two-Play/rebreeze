@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Store
+Name[de]=Store
+GenericName=Software Center
+GenericName[de]=Software-Center
+Comment=Find, install and update apps
+Comment[de]=Apps finden, installieren und aktualisieren
+Exec=rebreeze-store %U
+Icon=plasmadiscover
+Categories=Qt;KDE;System;PackageManager;
+Keywords=store;software;apps;install;update;flatpak;flathub;packages;
+Keywords[de]=Store;Software;Apps;installieren;aktualisieren;Updates;Flatpak;Flathub;Pakete;
+StartupNotify=true

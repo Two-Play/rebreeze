@@ -1,0 +1,34 @@
+#!/bin/bash
+# Runs tests/pages.qml in a throw-away session: a nested KWin without its
+# own window, a private D-Bus session bus, configuration and cache (so the
+# catalogue is read fresh). Nothing is installed or removed.
+#
+#   apps/store/tests/run.sh [path to rebreeze-store] [folder for screenshots]
+set -u
+APP=${1:-$HOME/.local/bin/rebreeze-store}
+SHOTS=${2:-}
+HERE=$(cd "$(dirname "$0")" && pwd)
+QML="$HERE/pages.qml"
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+mkdir -p "$TMP/config" "$TMP/cache" "$TMP/state" "$TMP/runtime"
+chmod 700 "$TMP/runtime"
+for f in kdeglobals; do
+    [ -f "$HOME/.config/$f" ] && cp "$HOME/.config/$f" "$TMP/config/"
+done
+
+dbus-run-session -- bash -c '
+    export XDG_CONFIG_HOME="$1/config" XDG_CACHE_HOME="$1/cache" XDG_STATE_HOME="$1/state"
+    export XDG_CURRENT_DESKTOP=KDE
+    kwin_wayland --virtual --width 1280 --height 800 --socket rbtest-store --no-lockscreen >"$1/kwin.log" 2>&1 &
+    K=$!
+    sleep 3
+    LANGUAGE=${REBREEZE_TEST_LANGUAGE:-en} QT_FORCE_STDERR_LOGGING=1 WAYLAND_DISPLAY=rbtest-store QT_QPA_PLATFORM=wayland \
+        REBREEZE_STORE_TEST="$2" REBREEZE_STORE_SHOTS="$4" timeout ${REBREEZE_TEST_TIMEOUT:-120} "$3" >"$1/app.log" 2>&1
+    echo $? >"$1/status"
+    kill $K; sleep 1; kill -9 $K 2>/dev/null
+' _ "$TMP" "$QML" "$APP" "$SHOTS" </dev/null >/dev/null 2>&1
+
+grep -E "PASS|FAIL|RESULT|SHOT" "$TMP/app.log" | sed -E 's/^.*(PASS|FAIL|RESULT|SHOT)/\1/'
+grep -E "qrc:|TypeError|ReferenceError|file:" "$TMP/app.log" | grep -v /usr/ | sort -u | head -20
+exit "$(cat "$TMP/status")"

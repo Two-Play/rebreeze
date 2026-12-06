@@ -243,7 +243,6 @@ on smoothly between two readings and the numbers glide to new values.
 window in a throw-away session and checks the process list (sorting,
 groups, search).
 
-## Uninstalling
 ## Files (optional, in progress)
 
 `apps/files` is a file manager in the look of the settings app, laid out
@@ -290,6 +289,45 @@ window in a throw-away session on a test folder and checks the list
 (sorting, hidden files, filter, selection, keyboard, new folder and
 renaming, copy and undo, views, tabs, search).
 
+## Store (optional, in progress)
+
+`apps/store` finds, installs and updates apps, like Discover but in the
+look of the settings app and the file manager. It reads the AppStream
+catalogues the system already has (Fedora and RPM Fusion packages, Flathub
+and the other Flatpak remotes), merges them by app and keeps the result in
+`~/.cache/rebreeze-store` so later starts are quick.
+
+- **Start page** with an app of the day, popular apps, the categories as
+  tiles and the newest releases.
+- **Categories and search** in the sidebar; results as cards with the
+  source (Fedora, Flathub …).
+- **App page** with screenshots (click for full size), the description,
+  version, developer, licence and website. When an app comes from several
+  sources you choose which one to install.
+- **Installed** lists the apps on this computer with their source, a
+  filter, Open and Remove (asks first).
+- **Updates** for Flatpaks (user and system) and system packages.
+  Flatpaks are updated right away; system packages are downloaded through
+  PackageKit and installed at the next restart, like Discover's offline
+  updates.
+- Jobs run one after another and show their progress in the sidebar.
+  Packages go through PackageKit with KDE's usual password prompt,
+  Flatpaks through the `flatpak` tool.
+
+```
+./store.sh install     # build in the toolbox and install to ~/.local
+./store.sh run         # build and start from the build folder
+./store.sh uninstall
+rebreeze-store --updates          # open on the updates page
+rebreeze-store org.kde.krita      # open one app
+```
+
+`apps/store/tests/run.sh [binary] [folder for screenshots]` opens the
+window in a throw-away session and walks through the pages (start page,
+a category, search, an app, installed, updates). It never installs or
+removes anything.
+
+## Uninstalling
 
 ```bash
 ./uninstall.sh

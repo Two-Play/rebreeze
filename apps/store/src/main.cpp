@@ -1,0 +1,106 @@
+/*
+    ReBreeze Store: find, install, update and remove apps (Flathub and the
+    distribution's packages) in the ReBreeze look.
+
+      rebreeze-store                 the window (a second start brings the
+                                     open window to the front)
+      rebreeze-store --updates       opens with the updates page
+
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+#include "store.h"
+
+#include <KAboutData>
+#include <KLocalizedQmlContext>
+#include <KLocalizedString>
+#include <KWindowSystem>
+
+#include <QApplication>
+#include <QCommandLineParser>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QIcon>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickStyle>
+#include <QQuickWindow>
+
+using namespace Qt::StringLiterals;
+
+namespace
+{
+const QString kService = u"org.kde.rebreeze.store"_s;
+
+// the open window, for a second start
+class Instance : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.kde.rebreeze.Store")
+public:
+    QQmlApplicationEngine *engine = nullptr;
+public Q_SLOTS:
+    Q_SCRIPTABLE void activate(const QString &token, const QString &page)
+    {
+        if (!engine || engine->rootObjects().isEmpty()) return;
+        auto *win = qobject_cast<QQuickWindow *>(engine->rootObjects().first());
+        if (!win) return;
+        if (!page.isEmpty()) QMetaObject::invokeMethod(win, "showPage", Q_ARG(QVariant, page));
+        if (!token.isEmpty()) KWindowSystem::setCurrentXdgActivationToken(token);
+        win->show();
+        win->raise();
+        win->requestActivate();
+        KWindowSystem::activateWindow(win);
+    }
+};
+}
+
+int main(int argc, char **argv)
+{
+    QApplication app(argc, argv);
+    KLocalizedString::setApplicationDomain("rebreeze-store");
+    app.setWindowIcon(QIcon::fromTheme(u"plasmadiscover"_s));
+    app.setDesktopFileName(u"org.kde.rebreeze.store"_s);
+
+    KAboutData about(u"rebreeze-store"_s, i18n("Store"), u"0.1"_s, i18n("Find, install and update apps in the ReBreeze style"), KAboutLicense::GPL);
+    about.setDesktopFileName(u"org.kde.rebreeze.store"_s);
+    KAboutData::setApplicationData(about);
+
+    QCommandLineParser parser;
+    parser.addOption({u"updates"_s, i18n("Open the updates page")});
+    parser.addPositionalArgument(u"app"_s, i18n("An app id to show (e.g. org.kde.krita)"), u"[app]"_s);
+    about.setupCommandLine(&parser);
+    parser.process(app);
+    about.processCommandLine(&parser);
+    const QString startPage = parser.isSet(u"updates"_s) ? u"updates"_s : parser.positionalArguments().value(0);
+
+    const QString test = qEnvironmentVariable("REBREEZE_STORE_TEST");
+    auto bus = QDBusConnection::sessionBus();
+    if (test.isEmpty() && !bus.registerService(kService)) {
+        QDBusMessage msg = QDBusMessage::createMethodCall(kService, u"/Store"_s, u"org.kde.rebreeze.Store"_s, u"activate"_s);
+        msg << qEnvironmentVariable("XDG_ACTIVATION_TOKEN") << startPage;
+        bus.call(msg, QDBus::Block, 3000);
+        return 0;
+    }
+    Instance instance;
+    bus.registerObject(u"/Store"_s, &instance, QDBusConnection::ExportScriptableSlots);
+
+    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
+        QQuickStyle::setStyle(u"org.kde.desktop"_s);
+    }
+
+    Store store;
+    QQmlApplicationEngine engine;
+    instance.engine = &engine;
+    KLocalization::setupLocalizedContext(&engine);
+    qmlRegisterSingletonInstance("ReBreeze.Store", 1, 0, "Store", &store);
+    qmlRegisterType<AppModel>("ReBreeze.Store", 1, 0, "AppModel");
+    engine.rootContext()->setContextProperty(u"startPage"_s, startPage);
+    engine.rootContext()->setContextProperty(u"testOutput"_s, qEnvironmentVariable("REBREEZE_STORE_SHOTS"));
+    engine.load(test.isEmpty() ? QUrl(u"qrc:/qml/Main.qml"_s) : QUrl::fromLocalFile(test));
+    if (engine.rootObjects().isEmpty()) {
+        return 1;
+    }
+    return app.exec();
+}
+
+#include "main.moc"

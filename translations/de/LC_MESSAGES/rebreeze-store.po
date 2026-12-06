@@ -1,0 +1,290 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rebreeze-store\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "Store"
+msgstr "Store"
+
+msgid "Find, install and update apps in the ReBreeze style"
+msgstr "Apps im ReBreeze-Stil finden, installieren und aktualisieren"
+
+msgid "Open the updates page"
+msgstr "Die Seite „Aktualisierungen“ öffnen"
+
+msgid "An app id to show (e.g. org.kde.krita)"
+msgstr "Die ID einer App, die gezeigt wird (z. B. org.kde.krita)"
+
+msgid "Looking up the package…"
+msgstr "Paket wird gesucht …"
+
+msgid "Preparing…"
+msgstr "Wird vorbereitet …"
+
+msgid "The package %1 was not found."
+msgstr "Das Paket %1 wurde nicht gefunden."
+
+msgid "Installing…"
+msgstr "Wird installiert …"
+
+msgid "Removing…"
+msgstr "Wird entfernt …"
+
+msgid "PackageKit did not say why."
+msgstr "PackageKit hat keinen Grund genannt."
+
+msgid "Downloading…"
+msgstr "Wird heruntergeladen …"
+
+msgid "Updating apps…"
+msgstr "Apps werden aktualisiert …"
+
+msgid "The flatpak tool could not be started."
+msgstr "Das Programm flatpak konnte nicht gestartet werden."
+
+msgid "Looking for system updates…"
+msgstr "Systemaktualisierungen werden gesucht …"
+
+msgid "Downloading system updates…"
+msgstr "Systemaktualisierungen werden heruntergeladen …"
+
+msgid "Other"
+msgstr "Sonstige"
+
+msgid "%1 (Flatpak)"
+msgstr "%1 (Flatpak)"
+
+msgid "%1 (package)"
+msgstr "%1 (Paket)"
+
+msgid "Internet"
+msgstr "Internet"
+
+msgid "Music & video"
+msgstr "Musik & Video"
+
+msgid "Graphics & photos"
+msgstr "Grafik & Fotos"
+
+msgid "Games"
+msgstr "Spiele"
+
+msgid "Office"
+msgstr "Büro"
+
+msgid "Development"
+msgstr "Entwicklung"
+
+msgid "Education"
+msgstr "Bildung"
+
+msgid "Science"
+msgstr "Wissenschaft"
+
+msgid "Utilities"
+msgstr "Dienstprogramme"
+
+msgid "System"
+msgstr "System"
+
+msgid "Waiting…"
+msgstr "Wartet …"
+
+msgid "Updates are ready. They are installed when you restart."
+msgstr "Die Aktualisierungen sind bereit. Sie werden beim Neustart installiert."
+
+msgid "Everything is up to date."
+msgstr "Alles ist auf dem neuesten Stand."
+
+msgid "%1 is installed."
+msgstr "%1 ist installiert."
+
+msgid "%1 was removed."
+msgstr "%1 wurde entfernt."
+
+msgid "%1 did not work."
+msgstr "%1 hat nicht geklappt."
+
+msgid "%1 could not be started."
+msgstr "%1 konnte nicht gestartet werden."
+
+msgid "Updates"
+msgstr "Aktualisierungen"
+
+msgctxt "percent"
+msgid "%1 %"
+msgstr "%1 %"
+
+msgid "Install"
+msgstr "Installieren"
+
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "Installed"
+msgstr "Installiert"
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Source"
+msgstr "Quelle"
+
+msgid "Screenshot %1"
+msgstr "Bildschirmfoto %1"
+
+msgid "About this app"
+msgstr "Über diese App"
+
+msgid "Show less"
+msgstr "Weniger anzeigen"
+
+msgid "Show more"
+msgstr "Mehr anzeigen"
+
+msgid "Information"
+msgstr "Informationen"
+
+msgid "Version"
+msgstr "Version"
+
+msgid "Unknown"
+msgstr "Unbekannt"
+
+msgid "Developer"
+msgstr "Entwickler"
+
+msgid "Licence"
+msgstr "Lizenz"
+
+msgid "Proprietary"
+msgstr "Proprietär"
+
+msgid "Released"
+msgstr "Veröffentlicht"
+
+msgid "Category"
+msgstr "Kategorie"
+
+msgid "Website"
+msgstr "Webseite"
+
+msgid "Previous"
+msgstr "Vorheriges"
+
+msgid "Next"
+msgstr "Nächstes"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Results for “%1”"
+msgstr "Ergebnisse für „%1“"
+
+msgid "%1 app"
+msgid_plural "%1 apps"
+msgstr[0] "%1 App"
+msgstr[1] "%1 Apps"
+
+msgid "No app found. Try another word."
+msgstr "Keine App gefunden. Versuch es mit einem anderen Wort."
+
+msgid "Home"
+msgstr "Start"
+
+msgid "Apps for this computer from Flathub and the system's own sources"
+msgstr "Apps für diesen Computer aus Flathub und den Quellen des Systems"
+
+msgid "Featured"
+msgstr "Empfohlen"
+
+msgid "Show"
+msgstr "Anzeigen"
+
+msgid "Popular apps"
+msgstr "Beliebte Apps"
+
+msgid "Categories"
+msgstr "Kategorien"
+
+msgid "New and updated"
+msgstr "Neu und aktualisiert"
+
+msgid "%1 app on this computer"
+msgid_plural "%1 apps on this computer"
+msgstr[0] "%1 App auf diesem Computer"
+msgstr[1] "%1 Apps auf diesem Computer"
+
+msgid "Filter"
+msgstr "Filtern"
+
+msgid "No installed app matches."
+msgstr "Keine installierte App passt."
+
+msgid "No apps from the store are installed."
+msgstr "Es sind keine Apps aus dem Store installiert."
+
+msgid "Reading the app catalogue…"
+msgstr "Der App-Katalog wird gelesen …"
+
+msgid "Remove %1?"
+msgstr "%1 entfernen?"
+
+msgid "The app is removed from this computer. Your own files stay."
+msgstr "Die App wird von diesem Computer entfernt. Deine eigenen Dateien bleiben erhalten."
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Reading the catalogue…"
+msgstr "Katalog wird gelesen …"
+
+msgid "Search apps"
+msgstr "Apps suchen"
+
+msgid "Looking for updates…"
+msgstr "Aktualisierungen werden gesucht …"
+
+msgid "%1 update available"
+msgid_plural "%1 updates available"
+msgstr[0] "%1 Aktualisierung verfügbar"
+msgstr[1] "%1 Aktualisierungen verfügbar"
+
+msgid "Everything is up to date"
+msgstr "Alles ist auf dem neuesten Stand"
+
+msgid "Check again"
+msgstr "Erneut prüfen"
+
+msgid "Update all"
+msgstr "Alle aktualisieren"
+
+msgid "Restart to finish the updates"
+msgstr "Neu starten, um die Aktualisierungen abzuschließen"
+
+msgid "The system updates are downloaded and are installed while the computer restarts."
+msgstr "Die Systemaktualisierungen sind heruntergeladen und werden beim Neustart des Computers installiert."
+
+msgid "Restart now"
+msgstr "Jetzt neu starten"
+
+msgid "All apps and the system are up to date."
+msgstr "Alle Apps und das System sind auf dem neuesten Stand."
+
+msgid "Apps"
+msgstr "Apps"
+
+msgid "%1 system package"
+msgid_plural "%1 system packages"
+msgstr[0] "%1 Systempaket"
+msgstr[1] "%1 Systempakete"
+
+msgid "Installed at the next restart"
+msgstr "Wird beim nächsten Neustart installiert"
