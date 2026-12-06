@@ -4,6 +4,7 @@
     every new value.
 
     UsageBar { value: 0.42 }    // 0 … 1
+    UsageBar { indeterminate: true }    // busy, how far is not known
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -19,6 +20,8 @@ Rectangle {
     // how long it takes to reach a new value
     property int duration: Style.animDuration * 2
     property int easing: Easing.OutCubic
+    // something is going on, but not how far: a piece glides across
+    property bool indeterminate: false
 
     // the shown value: starts at 0 and follows value smoothly
     property real shown: 0
@@ -30,11 +33,30 @@ Rectangle {
     radius: height / 2
     color: Style.track
 
+    clip: true
+
     Rectangle {
+        visible: !bar.indeterminate
         width: parent.width * bar.shown
         height: parent.height
         radius: height / 2
         color: bar.warn ? Style.negative : Style.accent
         Behavior on color { ColorAnimation { duration: Style.animDuration } }
+    }
+    Rectangle {
+        id: glider
+        visible: bar.indeterminate
+        width: parent.width * 0.3
+        height: parent.height
+        radius: height / 2
+        color: Style.accent
+        NumberAnimation on x {
+            running: bar.indeterminate && bar.visible
+            loops: Animation.Infinite
+            from: -glider.width
+            to: bar.width
+            duration: 1300
+            easing.type: Easing.InOutSine
+        }
     }
 }

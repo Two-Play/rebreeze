@@ -1,0 +1,59 @@
+/*
+    A short message inside a page: information, a warning or an error,
+    on a tinted card. An optional button acts on it.
+
+    Notice { type: "warning"; text: i18n("…"); actionText: i18n("Fix"); onAction: … }
+
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+
+Rectangle {
+    id: notice
+    // "info", "positive", "warning" or "error"
+    property string type: "info"
+    property string text
+    property string actionText
+    signal action()
+
+    readonly property color tone: type === "error" ? Style.negative
+                                : type === "warning" ? Style.neutral
+                                : type === "positive" ? Style.positive : Style.accent
+
+    Layout.fillWidth: true
+    implicitHeight: row.implicitHeight + Kirigami.Units.largeSpacing * 2
+    radius: Style.radius
+    color: Style.alpha(tone, Style.dark ? 0.16 : 0.1)
+    border.color: Style.alpha(tone, 0.35)
+
+    RowLayout {
+        id: row
+        anchors.fill: parent
+        anchors.margins: Kirigami.Units.largeSpacing
+        anchors.leftMargin: Kirigami.Units.gridUnit
+        spacing: Kirigami.Units.gridUnit * 0.8
+        Kirigami.Icon {
+            source: notice.type === "error" ? "dialog-error-symbolic"
+                  : notice.type === "warning" ? "dialog-warning-symbolic"
+                  : notice.type === "positive" ? "dialog-positive-symbolic" : "dialog-information-symbolic"
+            color: notice.tone
+            isMask: true
+            Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+            Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+        }
+        QQC2.Label {
+            text: notice.text
+            color: Style.text
+            wrapMode: Text.Wrap
+            Layout.fillWidth: true
+        }
+        QQC2.Button {
+            visible: notice.actionText !== ""
+            text: notice.actionText
+            onClicked: notice.action()
+        }
+    }
+}

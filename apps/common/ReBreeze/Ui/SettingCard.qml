@@ -8,6 +8,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import ReBreeze.Ui.Native
 
 QQC2.AbstractButton {
     id: card
@@ -63,9 +64,13 @@ QQC2.AbstractButton {
         spacing: Kirigami.Units.gridUnit * 0.8
 
         Kirigami.Icon {
-            source: card.iconName
+            // single-coloured like the other symbols where it can (the
+            // symbol of a coloured tile), the original colours otherwise
+            source: card.maskIcon ? Icons.symbolic(card.iconName) : card.iconName
             visible: card.iconName !== "" && !card.nested
-            isMask: card.maskIcon
+            // tinted only when it is a single-colour icon: a colourful one
+            // would become a filled square
+            isMask: card.maskIcon && Icons.monochrome(source)
             color: Style.text
             Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
             Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium

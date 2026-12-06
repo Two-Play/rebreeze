@@ -17,7 +17,8 @@ Rectangle {
 
     Layout.fillWidth: true
     Layout.fillHeight: true
-    color: Style.content
+    // solid, or see-through with glass on
+    color: Style.surfaceBackground
     radius: Style.radiusLarge
     border.color: Style.cardBorder
     // only the top-left corner shows rounded: extend past the other edges

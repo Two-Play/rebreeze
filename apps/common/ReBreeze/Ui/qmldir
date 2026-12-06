@@ -19,3 +19,14 @@ InfoRow 1.0 InfoRow.qml
 Tile 1.0 Tile.qml
 PreviewTile 1.0 PreviewTile.qml
 ScrollPage 1.0 ScrollPage.qml
+AccentButton 1.0 AccentButton.qml
+SliderCard 1.0 SliderCard.qml
+SpinCard 1.0 SpinCard.qml
+TextCard 1.0 TextCard.qml
+ColorCard 1.0 ColorCard.qml
+PathCard 1.0 PathCard.qml
+Notice 1.0 Notice.qml
+FormDialog 1.0 FormDialog.qml
+RadioCard 1.0 RadioCard.qml
+WindowGlass 1.0 WindowGlass.qml
+PinnedHeader 1.0 PinnedHeader.qml

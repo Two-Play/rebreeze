@@ -2,14 +2,13 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "nativemenu.h"
+#include "glass.h"
 
-#include <KFileItem>
-#include <KFileItemActions>
-#include <KFileItemListProperties>
 #include <KWindowEffects>
 
 #include <QActionGroup>
 #include <QApplication>
+#include <QCursor>
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QHash>
@@ -24,6 +23,7 @@
 #include <QPixmap>
 #include <QStandardPaths>
 #include <QQuickItem>
+#include <QQmlEngine>
 #include <QQuickWindow>
 #include <QTimer>
 #include <QToolButton>
@@ -31,6 +31,23 @@
 #include <QWindow>
 
 using namespace Qt::StringLiterals;
+
+static void registerTypes()
+{
+    qmlRegisterType<NativeMenu>("ReBreeze.Ui.Native", 1, 0, "NativeMenu");
+}
+Q_COREAPP_STARTUP_FUNCTION(registerTypes)
+
+static QList<NativeMenu::EntryHandler> &entryHandlers()
+{
+    static QList<NativeMenu::EntryHandler> handlers;
+    return handlers;
+}
+
+void NativeMenu::addEntryHandler(const EntryHandler &handler)
+{
+    entryHandlers().append(handler);
+}
 
 NativeMenu::NativeMenu(QObject *parent)
     : QObject(parent)
@@ -60,6 +77,19 @@ bool NativeMenu::saveImage(const QString &path, int submenu)
     menu->ensurePolished();
     menu->adjustSize();
     return menu->grab().save(path);
+}
+
+bool NativeMenu::translucent() const
+{
+    return m_translucentSet ? m_translucent : Glass::self()->blurActive();
+}
+
+void NativeMenu::setTranslucent(bool on)
+{
+    m_translucentSet = true;
+    if (on == m_translucent) return;
+    m_translucent = on;
+    Q_EMIT translucentChanged();
 }
 
 bool NativeMenu::opened() const
@@ -160,7 +190,7 @@ void NativeMenu::style(QMenu *menu)
         QToolButton { border: none; border-radius: 5px; padding: 6px; background: transparent; }
         QToolButton:hover { background: %3; }
         QToolButton:disabled { background: transparent; }
-    )"_s.arg(rgba(bg, m_translucent ? 0.78 : 1.0), rgba(fg, 0.12), rgba(fg, 0.09), fg.name(), rgba(fg, 0.38))
+    )"_s.arg(rgba(bg, translucent() ? 0.78 : 1.0), rgba(fg, 0.12), rgba(fg, 0.09), fg.name(), rgba(fg, 0.38))
         .arg(markImage(Mark::CheckOff, fg, accent, onAccent), markImage(Mark::CheckOn, fg, accent, onAccent),
              markImage(Mark::RadioOff, fg, accent, onAccent), markImage(Mark::RadioOn, fg, accent, onAccent)));
     menu->installEventFilter(this);
@@ -174,7 +204,7 @@ bool NativeMenu::eventFilter(QObject *watched, QEvent *event)
             // blur only inside the round corners
             QPainterPath path;
             path.addRoundedRect(QRectF(menu->rect()), 8, 8);
-            KWindowEffects::enableBlurBehind(menu->windowHandle(), m_translucent, QRegion(path.toFillPolygon().toPolygon()));
+            KWindowEffects::enableBlurBehind(menu->windowHandle(), translucent(), QRegion(path.toFillPolygon().toPolygon()));
         }
     }
     return QObject::eventFilter(watched, event);
@@ -190,29 +220,14 @@ void NativeMenu::fill(QMenu *menu, const QVariantList &entries)
             menu->addSeparator();
             continue;
         }
-        if (e.contains(u"fileActions"_s)) {
-            // what other apps add for these files (Ark's compress, …), like
-            // Dolphin's menu
-            KFileItemList items;
-            for (const QVariant &u : e.value(u"fileActions"_s).toList()) {
-                const QUrl url = u.toUrl().isValid() ? u.toUrl() : QUrl(u.toString());
-                KFileItem item(url);
-                item.determineMimeType();
-                items << item;
+        bool handled = false;
+        for (const EntryHandler &handler : std::as_const(entryHandlers())) {
+            if (handler(this, menu, e)) {
+                handled = true;
+                break;
             }
-            if (items.isEmpty()) continue;
-            auto *actions = new KFileItemActions(menu);
-            actions->setParentWidget(menu);
-            actions->setItemListProperties(KFileItemListProperties(items));
-            const int before = menu->actions().size();
-            actions->addActionsTo(menu);
-            const QList<QAction *> all = menu->actions();
-            for (int i = before; i < all.size(); ++i) {
-                if (QMenu *sub = all[i]->menu()) style(sub);
-                if (!all[i]->isSeparator()) m_lastIds << u"service:"_s + all[i]->text();
-            }
-            continue;
         }
+        if (handled) continue;
         if (e.contains(u"iconRow"_s)) {
             // the frequent actions as symbols on top, as in the Explorer
             auto *row = new QWidget(menu);
@@ -278,6 +293,7 @@ void NativeMenu::fill(QMenu *menu, const QVariantList &entries)
         }
         const QString id = e.value(u"id"_s).toString();
         m_lastIds << id;
+        if (!m_currentId.isEmpty() && id == m_currentId) m_currentAction = action;
         // after the menu is gone, so what it starts (rename, a dialog) gets
         // the focus
         connect(action, &QAction::triggered, this, [this, id] {
@@ -298,6 +314,17 @@ void NativeMenu::toggle(QQuickItem *item, qreal x, qreal y, const QVariantList &
 void NativeMenu::popup(QQuickItem *item, qreal x, qreal y, const QVariantList &entries)
 {
     if (!item || !item->window()) return;
+    show(item, item->mapToScene(QPointF(x, y)), entries);
+}
+
+void NativeMenu::popupAtCursor(QQuickItem *item, const QVariantList &entries)
+{
+    if (!item || !item->window()) return;
+    show(item, item->window()->mapFromGlobal(QCursor::pos()), entries);
+}
+
+void NativeMenu::show(QQuickItem *item, QPointF scenePoint, const QVariantList &entries)
+{
     if (m_menu) {
         m_menu->close();
         m_menu->deleteLater();
@@ -305,7 +332,8 @@ void NativeMenu::popup(QQuickItem *item, qreal x, qreal y, const QVariantList &e
     QQuickWindow *window = item->window();
     m_item = item;
     m_lastIds.clear();
-    m_lastPoint = item->mapToScene(QPointF(x, y));
+    m_currentAction = nullptr;
+    m_lastPoint = scenePoint;
 
     auto *menu = new QMenu;
     menu->setAttribute(Qt::WA_DeleteOnClose);
@@ -320,6 +348,13 @@ void NativeMenu::popup(QQuickItem *item, qreal x, qreal y, const QVariantList &e
     // a popup of the app window: Wayland places it relative to that window
     menu->winId();
     if (QWindow *handle = menu->windowHandle()) handle->setTransientParent(window);
-    menu->popup(window->mapToGlobal(m_lastPoint.toPoint()));
+    if (m_minimumWidth > 0) menu->setMinimumWidth(m_minimumWidth);
+    QPoint at = window->mapToGlobal(m_lastPoint.toPoint());
+    if (m_rightAligned) {
+        menu->ensurePolished();
+        at.rx() -= menu->sizeHint().width();
+    }
+    // a drop-down list opens with the chosen entry over the box
+    menu->popup(at, m_currentAction);
     Q_EMIT openedChanged();
 }

@@ -1,6 +1,7 @@
 /*
     Title of a page with a short line below and room for buttons on the
-    right.
+    right. In a ScrollPage the title stays at the top in a smaller size
+    (PinnedHeader) once it has scrolled away; pinned: false turns that off.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -14,6 +15,9 @@ RowLayout {
 
     property string title
     property string subtitle
+    property bool pinned: true
+    // ScrollPage finds its title by this
+    readonly property bool isPageTitle: true
     default property alias actions: actionRow.data
 
     spacing: Kirigami.Units.largeSpacing

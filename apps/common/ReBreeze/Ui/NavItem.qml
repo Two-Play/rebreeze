@@ -10,6 +10,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import ReBreeze.Ui.Native
 
 QQC2.AbstractButton {
     id: nav
@@ -36,8 +37,12 @@ QQC2.AbstractButton {
     contentItem: RowLayout {
         spacing: Kirigami.Units.largeSpacing
         Kirigami.Icon {
-            source: nav.iconName
-            isMask: nav.maskIcon
+            // single-coloured like the other symbols where it can (the
+            // symbol of a coloured tile), the original colours otherwise
+            source: nav.maskIcon ? Icons.symbolic(nav.iconName) : nav.iconName
+            // tinted only when it is a single-colour icon: a colourful one
+            // would become a filled square
+            isMask: nav.maskIcon && Icons.monochrome(source)
             color: nav.selected ? Style.accent : Style.text
             Layout.leftMargin: Kirigami.Units.largeSpacing
             Layout.preferredWidth: Kirigami.Units.iconSizes.small

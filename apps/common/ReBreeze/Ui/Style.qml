@@ -13,6 +13,7 @@
 pragma Singleton
 import QtQuick
 import org.kde.kirigami as Kirigami
+import ReBreeze.Ui.Native
 
 QtObject {
     // ---- text and accent ---------------------------------------------------
@@ -41,6 +42,28 @@ QtObject {
     // a quiet line or track (sliders, level meters, separators)
     readonly property color track: dark ? Qt.rgba(1, 1, 1, 0.025) : Qt.rgba(0, 0, 0, 0.04)
 
+    // ---- glass: see-through surfaces over the blurred desktop -------------
+    // on while the app has a WindowGlass and the shared setting is on;
+    // otherwise every token below is the plain, solid colour
+    readonly property bool glass: Glass.active
+    // KWin blurs behind the window
+    readonly property bool blur: Glass.blurActive
+    // how much of each layer stays: the window ground clearly see-through
+    // (navigation, tabs), raised bands and the content nearly solid, so
+    // text stays easy to read
+    readonly property real glassWindowOpacity: dark ? 0.5 : 0.58
+    readonly property real glassRaisedOpacity: 0.82
+    readonly property real glassContentOpacity: 0.82
+    // a colour with the given opacity while glass is on
+    function glassy(c, opacity) { return glass ? Qt.rgba(c.r, c.g, c.b, opacity) : c; }
+    // the window itself (behind navigation and tabs)
+    readonly property color windowBackground: glassy(window, glassWindowOpacity)
+    // a band raised above the window (toolbars, the active tab)
+    readonly property color raisedSolid: dark ? Qt.tint(window, Qt.rgba(1, 1, 1, 0.045)) : Qt.tint(window, Qt.rgba(1, 1, 1, 0.55))
+    readonly property color raised: glassy(dark ? Qt.tint(window, Qt.rgba(1, 1, 1, glass ? 0.07 : 0.045)) : raisedSolid, glassRaisedOpacity)
+    // the content surface next to the navigation (ContentSurface)
+    readonly property color surfaceBackground: glassy(content, glassContentOpacity)
+
     // ---- navigation and selection -----------------------------------------
     readonly property color navHover: dark ? Qt.rgba(1, 1, 1, 0.045) : Qt.rgba(0, 0, 0, 0.04)
     readonly property color navSelected: dark ? Qt.rgba(1, 1, 1, 0.075) : Qt.rgba(0, 0, 0, 0.06)
@@ -51,6 +74,14 @@ QtObject {
     readonly property color dropTarget: alpha(accent, 0.4)
     // round badges behind an initial or an app icon
     readonly property color accentSoft: alpha(accent, 0.22)
+    // text and symbols on a filled accent surface: dark on light accents,
+    // white on dark ones (readable on every accent colour)
+    readonly property color onAccent: luminance(accent) > 0.45 ? "#1a1a1a" : "#ffffff"
+    // chips and small toggles that are not chosen: clearly a surface of
+    // their own, also on the dark content area
+    readonly property color chip: dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.055)
+    readonly property color chipHover: dark ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(0, 0, 0, 0.09)
+    readonly property color chipBorder: dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.1)
 
     // ---- shapes, sizes, motion --------------------------------------------
     readonly property int radius: 6
@@ -69,6 +100,11 @@ QtObject {
 
     // a colour with another opacity
     function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a); }
+    // how light a colour looks (0 black … 1 white)
+    function luminance(c) {
+        const lin = v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+    }
 
     // calm, single-colour symbols for the navigation (instead of the
     // colourful category icons)
