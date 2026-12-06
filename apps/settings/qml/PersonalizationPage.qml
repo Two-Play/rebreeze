@@ -109,6 +109,28 @@ CategoryPage {
                 Layout.alignment: Qt.AlignTop
 
                 QQC2.Label {
+                    text: i18n("Mode")
+                    font.weight: Font.DemiBold
+                }
+                RowLayout {
+                    spacing: Kirigami.Units.smallSpacing
+                    Layout.bottomMargin: Kirigami.Units.largeSpacing
+                    QQC2.ButtonGroup { id: modeGroup }
+                    Repeater {
+                        model: [{ text: i18n("Dark"), icon: "weather-clear-night", light: false },
+                                { text: i18n("Light"), icon: "weather-clear", light: true }]
+                        delegate: QQC2.Button {
+                            required property var modelData
+                            text: modelData.text
+                            icon.name: modelData.icon
+                            checkable: true
+                            checked: Desktop.lightMode === modelData.light
+                            QQC2.ButtonGroup.group: modeGroup
+                            onClicked: Desktop.setLightMode(modelData.light)
+                        }
+                    }
+                }
+                QQC2.Label {
                     text: i18n("Accent colour")
                     font.weight: Font.DemiBold
                 }
@@ -127,7 +149,7 @@ CategoryPage {
                         delegate: QQC2.AbstractButton {
                             id: swatch
                             required property var modelData
-                            readonly property bool current: Desktop.colorScheme === modelData.id
+                            readonly property bool current: Desktop.colorScheme === modelData.id || Desktop.colorScheme === modelData.lightId
                             implicitWidth: Kirigami.Units.gridUnit * 2
                             implicitHeight: implicitWidth
                             hoverEnabled: true
@@ -136,7 +158,7 @@ CategoryPage {
                             QQC2.ToolTip.visible: hovered
                             QQC2.ToolTip.text: modelData.name
                             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-                            onClicked: Desktop.setColorScheme(modelData.id)
+                            onClicked: Desktop.setColorScheme(Desktop.lightMode ? modelData.lightId : modelData.id)
                             background: Item {
                                 Rectangle {
                                     anchors.centerIn: parent
@@ -152,7 +174,7 @@ CategoryPage {
                                     width: parent.width - 8
                                     height: width
                                     radius: width / 2
-                                    color: swatch.modelData.color
+                                    color: Desktop.lightMode ? swatch.modelData.lightColor || swatch.modelData.color : swatch.modelData.color
                                     scale: swatch.hovered ? 1.08 : 1
                                     Behavior on scale { NumberAnimation { duration: Style.animDuration / 2 } }
                                 }

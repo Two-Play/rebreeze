@@ -16,6 +16,7 @@ class Desktop : public QObject
     Q_PROPERTY(QString wallpaper READ wallpaper NOTIFY changed)
     Q_PROPERTY(QString colorScheme READ colorScheme NOTIFY changed)
     Q_PROPERTY(QVariantList accents READ accents CONSTANT)
+    Q_PROPERTY(bool lightMode READ lightMode NOTIFY changed)
     Q_PROPERTY(bool blur READ blur WRITE setBlur NOTIFY changed)
     Q_PROPERTY(QString iconTheme READ iconTheme NOTIFY changed)
     Q_PROPERTY(QString cursorTheme READ cursorTheme NOTIFY changed)
@@ -26,8 +27,11 @@ public:
 
     QString wallpaper() const;
     QString colorScheme() const;
-    // ReBreeze colour schemes: [{id, name, color}]
+    // ReBreeze colour schemes: [{id, lightId, name, color, lightColor}]
     QVariantList accents() const;
+    // a light colour scheme is active
+    bool lightMode() const;
+    Q_INVOKABLE void setLightMode(bool light);
     bool blur() const;
     void setBlur(bool on);
     QString iconTheme() const;

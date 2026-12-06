@@ -14,6 +14,7 @@
 #include <QDBusPendingCall>
 #include <QDir>
 #include <QFileInfo>
+#include <QMap>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QUrl>
@@ -33,8 +34,12 @@ KConfigGroup readGroup(const QString &file, const QString &name)
 Desktop::Desktop(QObject *parent)
     : QObject(parent)
 {
-    // ReBreeze colour schemes: the accent is DecorationFocus
+    // ReBreeze colour schemes: one entry per accent with its dark and its
+    // light scheme ("ReBreezeEisblau" and "ReBreezeEisblauLight"); the
+    // swatch shows the accent as it looks on dark (DecorationFocus)
     QStringList seen;
+    QMap<QString, QVariantMap> byBase;
+    QStringList order;
     const QStringList dirs = QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, u"color-schemes"_s, QStandardPaths::LocateDirectory);
     for (const QString &dir : dirs) {
         const QStringList files = QDir(dir).entryList({u"ReBreeze*.colors"_s}, QDir::Files, QDir::Name);
@@ -44,15 +49,39 @@ Desktop::Desktop(QObject *parent)
                 continue;
             }
             seen << id;
+            const bool light = id.endsWith(u"Light"_s);
+            const QString base = light ? id.chopped(5) : id;
             KConfig scheme(dir + u'/' + file, KConfig::SimpleConfig);
             const QList<int> rgb = scheme.group(u"Colors:View"_s).readEntry("DecorationFocus", QList<int>{});
-            QString name = scheme.group(u"General"_s).readEntry("Name", id);
-            // "ReBreeze (Ice blue)" → "Ice blue"
-            if (name.contains(u'(')) {
-                name = name.section(u'(', 1).chopped(1);
+            const QColor color = rgb.size() >= 3 ? QColor(rgb[0], rgb[1], rgb[2]) : QColor(Qt::gray);
+            QVariantMap &entry = byBase[base];
+            if (!order.contains(base)) {
+                order << base;
             }
-            m_accents << QVariantMap{{u"id"_s, id}, {u"name"_s, name}, {u"color"_s, rgb.size() >= 3 ? QColor(rgb[0], rgb[1], rgb[2]) : QColor(Qt::gray)}};
+            if (light) {
+                entry[u"lightId"_s] = id;
+                entry[u"lightColor"_s] = color;
+            } else {
+                QString name = scheme.group(u"General"_s).readEntry("Name", id);
+                // "ReBreeze (Ice blue)" → "Ice blue"
+                if (name.contains(u'(')) {
+                    name = name.section(u'(', 1).chopped(1);
+                }
+                entry[u"id"_s] = id;
+                entry[u"name"_s] = name;
+                entry[u"color"_s] = color;
+            }
         }
+    }
+    for (const QString &base : std::as_const(order)) {
+        QVariantMap entry = byBase.value(base);
+        if (!entry.contains(u"id"_s)) {
+            continue;
+        }
+        if (!entry.contains(u"lightId"_s)) {
+            entry[u"lightId"_s] = entry.value(u"id"_s);
+        }
+        m_accents << entry;
     }
 }
 
@@ -84,6 +113,25 @@ QString Desktop::wallpaper() const
 QString Desktop::colorScheme() const
 {
     return readGroup(u"kdeglobals"_s, u"General"_s).readEntry("ColorScheme");
+}
+
+bool Desktop::lightMode() const
+{
+    const QString id = colorScheme();
+    return id.startsWith(u"ReBreeze"_s) ? id.endsWith(u"Light"_s) : readGroup(u"kdeglobals"_s, u"Colors:Window"_s).readEntry("BackgroundNormal", QColor(Qt::white)).lightnessF() >= 0.5;
+}
+
+void Desktop::setLightMode(bool light)
+{
+    // the same accent in the other mode; from a foreign scheme: Eisblau
+    QString base = colorScheme();
+    if (!base.startsWith(u"ReBreeze"_s)) {
+        base = u"ReBreezeEisblau"_s;
+    }
+    if (base.endsWith(u"Light"_s)) {
+        base.chop(5);
+    }
+    setColorScheme(light ? base + u"Light"_s : base);
 }
 
 QVariantList Desktop::accents() const
