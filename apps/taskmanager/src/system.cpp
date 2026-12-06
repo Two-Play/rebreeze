@@ -18,6 +18,7 @@
 #include <QFile>
 #include <QGuiApplication>
 #include <QKeySequence>
+#include <QFileInfo>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QQuickWindow>
@@ -156,6 +157,32 @@ void System::setWarnEnabled(bool on)
     Q_EMIT settingsChanged();
 }
 
+bool System::sidebarCollapsed() const
+{
+    return settings().readEntry("SidebarCollapsed", false);
+}
+
+void System::setSidebarCollapsed(bool on)
+{
+    settings().writeEntry("SidebarCollapsed", on);
+    settings().sync();
+    Q_EMIT settingsChanged();
+}
+
+bool System::launchWatchEnabled() const
+{
+    return settings().readEntry("LaunchWatchEnabled", true);
+}
+
+void System::setLaunchWatchEnabled(bool on)
+{
+    settings().writeEntry("LaunchWatchEnabled", on);
+    settings().sync();
+    // the watcher reads the setting at every failed start
+    if (on) startWatcher();
+    Q_EMIT settingsChanged();
+}
+
 int System::warnThreshold() const
 {
     return std::clamp(settings().readEntry("WarnThreshold", 90), 50, 99);
@@ -175,7 +202,7 @@ QString System::formatBytes(double bytes) const
 
 void System::startWatcher()
 {
-    if (!warnEnabled() || m_watcherRunning) return;
+    if ((!warnEnabled() && !launchWatchEnabled()) || m_watcherRunning) return;
     QProcess::startDetached(QCoreApplication::applicationFilePath(), {u"--watch"_s});
 }
 
@@ -272,8 +299,12 @@ void System::activate(QWindow *window)
 
 void System::openSettings(const QString &module)
 {
-    if (!QStandardPaths::findExecutable(u"rebreeze-settings"_s).isEmpty()) {
-        QProcess::startDetached(u"rebreeze-settings"_s, {module});
+    // installed next to this program (~/.local/bin is often not in the
+    // session's PATH), else anywhere in PATH
+    const QString besides = QCoreApplication::applicationDirPath() + u"/rebreeze-settings"_s;
+    const QString settings = QFileInfo::exists(besides) ? besides : QStandardPaths::findExecutable(u"rebreeze-settings"_s);
+    if (!settings.isEmpty()) {
+        QProcess::startDetached(settings, {module});
     } else {
         QProcess::startDetached(u"systemsettings"_s, {module.startsWith(u'@') ? QString() : module});
     }

@@ -7,6 +7,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 import QtQuick
+import org.kde.kirigami as Kirigami
 import ReBreeze.TaskManager
 
 Item {
@@ -23,6 +24,15 @@ Item {
     function shot(name) {
         if (testOutput === "") return;
         console.warn("SHOT", name, TestTools.grab(win, testOutput + "/" + name + ".png"));
+    }
+    function find(item, name) {
+        if (!item) return null;
+        if (item.objectName === name) return item;
+        for (let i = 0; i < item.children.length; ++i) {
+            const f = find(item.children[i], name);
+            if (f) return f;
+        }
+        return null;
     }
     function rows() {
         const m = System.processes, out = [];
@@ -118,8 +128,18 @@ Item {
                 break;
             case 9:
                 test.shot("settings");
+                // the navigation folded to a strip of symbols
+                System.sidebarCollapsed = true;
+                test.win.page = "processes";
                 break;
-            case 10:
+            case 10: {
+                const nav = find(test.win.contentItem, "nav-processes");
+                check("navigation collapses", nav !== null && nav.width < Kirigami.Units.gridUnit * 3, nav ? nav.width : null);
+                test.shot("collapsed");
+                System.sidebarCollapsed = false;
+                break;
+            }
+            case 11:
                 console.warn("RESULT", test.passed, "passed,", test.failed, "failed");
                 Qt.exit(test.failed > 0 ? 1 : 0);
                 break;

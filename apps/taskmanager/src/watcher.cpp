@@ -44,9 +44,10 @@ void Watcher::check()
     config->reparseConfiguration();
     const KConfigGroup g = config->group(u"General"_s);
     if (!g.readEntry("WarnEnabled", true)) {
-        // switched off in the task manager: nothing to watch any more
         closeNotification();
-        QCoreApplication::quit();
+        m_warned = false;
+        // both warnings switched off in the task manager: nothing to watch
+        if (!g.readEntry("LaunchWatchEnabled", true)) QCoreApplication::quit();
         return;
     }
     const double limit = std::clamp(g.readEntry("WarnThreshold", 90), 50, 99);

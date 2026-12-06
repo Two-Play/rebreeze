@@ -3,11 +3,17 @@
 
       rebreeze-taskmanager           the window (a second start brings the
                                      open window to the front)
-      rebreeze-taskmanager --watch   the RAM watcher, without a window
+      rebreeze-taskmanager --watch   the RAM watcher and the warning about
+                                     apps that could not be started,
+                                     without a window
+      rebreeze-taskmanager --launch-details <unit> <title> <message> [<start µs> <exit µs>]
+                                     the journal of an app that could not
+                                     be started (from that warning)
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "hardware.h"
+#include "launchwatcher.h"
 #include "processmodel.h"
 #include "system.h"
 #include "watcher.h"
@@ -44,7 +50,23 @@ int runWatcher(int argc, char **argv)
         return 0; // already watching
     }
     Watcher watcher;
+    LaunchWatcher launches;
     return app.exec();
+}
+
+int runLaunchDetails(int argc, char **argv)
+{
+    QApplication app(argc, argv);
+    KLocalizedString::setApplicationDomain("rebreeze-taskmanager");
+    app.setApplicationName(u"rebreeze-taskmanager"_s);
+    app.setDesktopFileName(u"org.kde.rebreeze.taskmanager"_s);
+    const QStringList args = app.arguments();
+    const qsizetype i = args.indexOf(u"--launch-details"_s);
+    if (args.size() < i + 4) return 1;
+    LaunchFailure::Exit exit;
+    exit.startRealUs = args.value(i + 4).toULongLong();
+    exit.exitRealUs = args.value(i + 5).toULongLong();
+    return LaunchWatcher::showDetails(args.at(i + 1), args.at(i + 2), args.at(i + 3), exit);
 }
 }
 
@@ -52,6 +74,7 @@ int main(int argc, char **argv)
 {
     for (int i = 1; i < argc; ++i) {
         if (qstrcmp(argv[i], "--watch") == 0) return runWatcher(argc, argv);
+        if (qstrcmp(argv[i], "--launch-details") == 0) return runLaunchDetails(argc, argv);
     }
 
     QApplication app(argc, argv);
@@ -65,7 +88,7 @@ int main(int argc, char **argv)
     KAboutData::setApplicationData(about);
 
     QCommandLineParser parser;
-    parser.addOption({u"watch"_s, i18n("Only watch the memory and warn when it is almost full (no window)")});
+    parser.addOption({u"watch"_s, i18n("Only watch the memory and apps that could not be started, and warn (no window)")});
     about.setupCommandLine(&parser);
     parser.process(app);
     about.processCommandLine(&parser);
@@ -83,7 +106,8 @@ int main(int argc, char **argv)
     bus.registerObject(u"/TaskManager"_s, &instance, QDBusConnection::ExportScriptableSlots);
 
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
-        QQuickStyle::setStyle(u"org.kde.desktop"_s);
+        // ReBreeze.Style: KDE's desktop style with soft hover fills and native lists
+        QQuickStyle::setStyle(u"ReBreeze.Style"_s);
     }
 
     System system;

@@ -76,23 +76,10 @@ QQC2.ItemDelegate {
             spacing: Kirigami.Units.smallSpacing * 2
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.leftMargin: Kirigami.Units.largeSpacing + (row.depth > 0 ? Kirigami.Units.gridUnit * 2.2 : 0)
+            // single processes under the name of their app
+            Layout.leftMargin: Kirigami.Units.largeSpacing * 2
+                + (row.depth > 0 ? Kirigami.Units.iconSizes.smallMedium + Kirigami.Units.smallSpacing * 2 : 0)
 
-            QQC2.ToolButton {
-                visible: row.expandable
-                icon.name: row.expanded ? "go-down-symbolic" : "go-next-symbolic"
-                icon.width: Kirigami.Units.iconSizes.small
-                icon.height: Kirigami.Units.iconSizes.small
-                flat: true
-                padding: 2
-                onClicked: row.toggle()
-                Accessible.name: row.expanded ? i18n("Collapse") : i18n("Expand")
-            }
-            // keeps names in line whether or not there is an arrow
-            Item {
-                visible: !row.expandable && row.depth === 0
-                implicitWidth: Kirigami.Units.iconSizes.small + 4
-            }
             Kirigami.Icon {
                 visible: !row.isSection
                 source: row.iconName !== "" ? row.iconName : "window"
@@ -101,12 +88,20 @@ QQC2.ItemDelegate {
                 Layout.preferredHeight: Layout.preferredWidth
             }
             QQC2.Label {
-                text: row.isSection ? i18nc("section title and number of entries", "%1 (%2)", row.sectionTitle(), row.count)
-                    : row.kind === "group" && row.count > 1 ? i18nc("app name and number of processes", "%1 (%2)", row.name, row.count)
-                    : row.name
+                id: nameLabel
+                text: row.isSection ? i18nc("section title and number of entries", "%1 (%2)", row.sectionTitle(), row.count) : row.name
                 font.weight: row.isSection ? Font.DemiBold : Font.Normal
                 elide: Text.ElideRight
+                // as wide as the name (shorter only when the line is full),
+                // so the number of processes follows right after it
                 Layout.fillWidth: true
+                Layout.preferredWidth: Math.ceil(nameWidth.advanceWidth) + 1
+                Layout.maximumWidth: Layout.preferredWidth
+                TextMetrics {
+                    id: nameWidth
+                    font: nameLabel.font
+                    text: nameLabel.text
+                }
                 QQC2.ToolTip.text: row.detail
                 QQC2.ToolTip.visible: !row.isSection && row.detail !== "" && hoverArea.containsMouse
                 QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay * 3
@@ -116,6 +111,48 @@ QQC2.ItemDelegate {
                     hoverEnabled: true
                     acceptedButtons: Qt.NoButton
                 }
+            }
+            // a section folds like the accordions of the settings app
+            Chevron {
+                visible: row.isSection
+                open: row.expanded
+            }
+            // an app with several processes: their number, a click shows them
+            QQC2.AbstractButton {
+                id: countButton
+                objectName: "processCount"
+                visible: row.kind === "group" && row.count > 1
+                hoverEnabled: true
+                padding: 0
+                leftPadding: Kirigami.Units.smallSpacing * 2
+                rightPadding: Kirigami.Units.smallSpacing * 1.5
+                implicitHeight: Kirigami.Units.gridUnit * 1.2
+                onClicked: row.toggle()
+                Accessible.name: row.expanded ? i18n("Hide the single processes") : i18np("Show %1 process", "Show %1 processes", row.count)
+                QQC2.ToolTip.text: Accessible.name
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                background: Rectangle {
+                    radius: height / 2
+                    color: row.expanded ? Style.accentSoft : countButton.hovered ? Style.cardBorder : Style.navHover
+                    border.color: Style.cardBorder
+                }
+                contentItem: RowLayout {
+                    spacing: 2
+                    QQC2.Label {
+                        text: row.count
+                        color: row.expanded ? Style.text : Style.subText
+                        font: Kirigami.Theme.smallFont
+                    }
+                    Chevron {
+                        open: row.expanded
+                        color: row.expanded ? Style.accent : Style.subText
+                    }
+                }
+            }
+            Item {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 0
             }
             QQC2.Label {
                 visible: row.kind === "process"

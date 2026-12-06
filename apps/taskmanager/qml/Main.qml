@@ -1,6 +1,9 @@
 /*
-    Main window: navigation on the left, the page on the right on a
-    slightly darker, rounded surface – the same frame as the settings app.
+    Main window: a top bar (menu button that collapses the navigation,
+    app name, search in the middle, "always on top" pin), below it the
+    navigation on the left and the page on a slightly darker, rounded
+    surface – the frame of the settings app, laid out like the Windows 11
+    task manager.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -64,7 +67,7 @@ QQC2.ApplicationWindow {
         sequences: [StandardKey.Find]
         onActivated: {
             win.page = "processes";
-            sidebar.searchField.forceActiveFocus();
+            search.forceActiveFocus();
         }
     }
     Shortcut {
@@ -88,46 +91,114 @@ QQC2.ApplicationWindow {
         onActivated: win.close()
     }
 
-    RowLayout {
+    ColumnLayout {
         anchors.fill: parent
         spacing: 0
 
-        Sidebar {
-            id: sidebar
-            current: win.page
-            Layout.preferredWidth: Style.sidebarWidth
-            Layout.maximumWidth: Style.sidebarWidth
-            Layout.fillWidth: false
-            Layout.fillHeight: true
-            Layout.topMargin: Kirigami.Units.smallSpacing
-            onPageClicked: name => win.show(name)
-            onSearchChanged: text => {
-                System.processes.filter = text;
-                if (text !== "") win.page = "processes";
+        // ---- top bar ----------------------------------------------------------
+        Item {
+            id: topBar
+            Layout.fillWidth: true
+            implicitHeight: Kirigami.Units.gridUnit * 2.6
+
+            RowLayout {
+                id: titleRow
+                anchors.left: parent.left
+                anchors.leftMargin: Kirigami.Units.smallSpacing * 2
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Kirigami.Units.smallSpacing * 2
+
+                QQC2.ToolButton {
+                    objectName: "sidebarToggle"
+                    icon.name: "application-menu"
+                    onClicked: System.sidebarCollapsed = !System.sidebarCollapsed
+                    QQC2.ToolTip.text: System.sidebarCollapsed ? i18n("Show navigation") : i18n("Collapse navigation")
+                    QQC2.ToolTip.visible: hovered
+                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    Accessible.name: QQC2.ToolTip.text
+                }
+                Kirigami.Icon {
+                    source: "utilities-system-monitor"
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                }
+                QQC2.Label {
+                    text: i18n("Task Manager")
+                }
+            }
+
+            // in the middle of the window, as long as there is room beside the title
+            SearchField {
+                id: search
+                objectName: "search"
+                placeholderText: i18n("Find a process")
+                anchors.centerIn: parent
+                width: Math.min(Kirigami.Units.gridUnit * 22,
+                                parent.width - 2 * (Math.max(titleRow.width, pin.width) + Kirigami.Units.gridUnit * 1.5))
+                onTextChanged: {
+                    System.processes.filter = text;
+                    if (text !== "") win.page = "processes";
+                }
+            }
+
+            // always on top: pinned like a note on the screen
+            QQC2.ToolButton {
+                id: pin
+                objectName: "pin"
+                anchors.right: parent.right
+                anchors.rightMargin: Kirigami.Units.smallSpacing * 2
+                anchors.verticalCenter: parent.verticalCenter
+                icon.name: "window-pin"
+                checkable: true
+                checked: System.alwaysOnTop
+                onToggled: System.alwaysOnTop = checked
+                QQC2.ToolTip.text: System.alwaysOnTop ? i18n("Always on top: on (Ctrl+T)") : i18n("Always on top (Ctrl+T)")
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                Accessible.name: i18n("Always on top")
             }
         }
 
-        // content surface, rounded towards the window like Windows 11
-        ContentSurface {
-            Layout.topMargin: Kirigami.Units.smallSpacing
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: 0
 
-            Loader {
-                id: pageLoader
-                objectName: "pageLoader"
-                anchors.fill: parent
-                clip: true
-                sourceComponent: win.page === "performance" ? performancePage
-                    : win.page === "settings" ? settingsPage : processesPage
+            Sidebar {
+                id: sidebar
+                current: win.page
+                collapsed: System.sidebarCollapsed
+                readonly property int targetWidth: collapsed ? collapsedWidth : Style.sidebarWidth
+                Layout.preferredWidth: targetWidth
+                Layout.maximumWidth: targetWidth
+                Behavior on Layout.preferredWidth { NumberAnimation { duration: Style.animDuration; easing.type: Easing.OutCubic } }
+                Behavior on Layout.maximumWidth { NumberAnimation { duration: Style.animDuration; easing.type: Easing.OutCubic } }
+                Layout.fillWidth: false
+                Layout.fillHeight: true
+                onPageClicked: name => win.show(name)
+            }
 
-                transform: Translate { id: shift }
-                ParallelAnimation {
-                    id: enter
-                    NumberAnimation { target: pageLoader; property: "opacity"; from: 0; to: 1; duration: Style.animDuration; easing.type: Easing.OutCubic }
-                    NumberAnimation { target: shift; property: "y"; to: 0; duration: Style.animDuration; easing.type: Easing.OutCubic }
-                }
-                onLoaded: {
-                    shift.y = Kirigami.Units.gridUnit;
-                    enter.restart();
+            // content surface, rounded towards the window like Windows 11
+            ContentSurface {
+
+                Loader {
+                    id: pageLoader
+                    objectName: "pageLoader"
+                    anchors.fill: parent
+                    clip: true
+                    sourceComponent: win.page === "performance" ? performancePage
+                        : win.page === "settings" ? settingsPage : processesPage
+
+                    transform: Translate { id: shift }
+                    ParallelAnimation {
+                        id: enter
+                        NumberAnimation { target: pageLoader; property: "opacity"; from: 0; to: 1; duration: Style.animDuration; easing.type: Easing.OutCubic }
+                        NumberAnimation { target: shift; property: "y"; to: 0; duration: Style.animDuration; easing.type: Easing.OutCubic }
+                    }
+                    onLoaded: {
+                        shift.y = Kirigami.Units.gridUnit;
+                        enter.restart();
+                    }
                 }
             }
         }

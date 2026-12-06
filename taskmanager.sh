@@ -2,7 +2,8 @@
 # Build and install the ReBreeze task manager (apps/taskmanager).
 #
 #   ./taskmanager.sh install     build in the toolbox, install to ~/.local,
-#                                Ctrl+Shift+Esc and the RAM warning on
+#                                Ctrl+Shift+Esc, the RAM warning and the
+#                                warning about apps that do not start on
 #   ./taskmanager.sh run         build and start it from the build folder
 #   ./taskmanager.sh uninstall   remove it again
 #
@@ -32,7 +33,9 @@ case "${1:-}" in
         build
         cmake --install "$BUILD" >/dev/null
         mkdir -p "$CONF/autostart"
-        cp apps/taskmanager/org.kde.rebreeze.taskmanager.watcher.desktop "$CONF/autostart/"
+        # with the full path (~/.local/bin is often not in the session's PATH)
+        sed "s|^Exec=rebreeze-|Exec=$PREFIX/bin/rebreeze-|" apps/taskmanager/org.kde.rebreeze.taskmanager.watcher.desktop \
+            >"$CONF/autostart/org.kde.rebreeze.taskmanager.watcher.desktop"
         update-desktop-database "$PREFIX/share/applications" 2>/dev/null || true
         kbuildsycoca6 >/dev/null 2>&1 || true
         # Ctrl+Shift+Esc right away (kglobalaccel only reads its folder at login)
@@ -42,8 +45,11 @@ case "${1:-}" in
         gdbus call --session --dest org.kde.kglobalaccel --object-path /kglobalaccel \
             --method org.kde.KGlobalAccel.setForeignShortcut "['$DESKTOP', '_launch', '', '']" "[117440512]" >/dev/null 2>&1 || true
         kwriteconfig6 --file rebreeze-taskmanagerrc --group General --key ShortcutRegistered true
-        # the RAM watcher, now (later it starts with the session)
-        if [[ "$(kreadconfig6 --file rebreeze-taskmanagerrc --group General --key WarnEnabled --default true)" == true ]]; then
+        # the watcher (memory warning, apps that could not be started), now
+        # and with the new program (later it starts with the session)
+        pkill -u "$(id -u)" -f '^(\S*/)?rebreeze-taskmanager --watch' 2>/dev/null || true
+        if [[ "$(kreadconfig6 --file rebreeze-taskmanagerrc --group General --key WarnEnabled --default true)" == true ||
+              "$(kreadconfig6 --file rebreeze-taskmanagerrc --group General --key LaunchWatchEnabled --default true)" == true ]]; then
             (setsid "$PREFIX/bin/rebreeze-taskmanager" --watch >/dev/null 2>&1 &)
         fi
         echo "• ReBreeze task manager installed: $PREFIX/bin/rebreeze-taskmanager (Ctrl+Shift+Esc)"
@@ -53,7 +59,7 @@ case "${1:-}" in
         exec "$BUILD/rebreeze-taskmanager" "${@:2}"
         ;;
     uninstall)
-        pkill -u "$(id -u)" -f "rebreeze-taskmanager --watch" 2>/dev/null || true
+        pkill -u "$(id -u)" -f '^(\S*/)?rebreeze-taskmanager --watch' 2>/dev/null || true
         gdbus call --session --dest org.kde.kglobalaccel --object-path /kglobalaccel \
             --method org.kde.KGlobalAccel.unregister "$DESKTOP" "_launch" >/dev/null 2>&1 || true
         rm -f "$PREFIX/bin/rebreeze-taskmanager" \
@@ -64,5 +70,5 @@ case "${1:-}" in
         kwriteconfig6 --file rebreeze-taskmanagerrc --group General --key ShortcutRegistered --delete
         echo "• ReBreeze task manager removed"
         ;;
-    *) sed -n '2,7p' "$0"; exit 1 ;;
+    *) sed -n '2,8p' "$0"; exit 1 ;;
 esac

@@ -44,6 +44,8 @@ class System : public QObject
     Q_PROPERTY(bool alwaysOnTop READ alwaysOnTop WRITE setAlwaysOnTop NOTIFY settingsChanged)
     Q_PROPERTY(bool warnEnabled READ warnEnabled WRITE setWarnEnabled NOTIFY settingsChanged)
     Q_PROPERTY(int warnThreshold READ warnThreshold WRITE setWarnThreshold NOTIFY settingsChanged)
+    Q_PROPERTY(bool launchWatchEnabled READ launchWatchEnabled WRITE setLaunchWatchEnabled NOTIFY settingsChanged)
+    Q_PROPERTY(bool sidebarCollapsed READ sidebarCollapsed WRITE setSidebarCollapsed NOTIFY settingsChanged)
     Q_PROPERTY(bool watcherRunning READ watcherRunning NOTIFY watcherChanged)
     Q_PROPERTY(QString shortcut READ shortcut NOTIFY shortcutChanged)
     Q_PROPERTY(bool defaultShortcut READ defaultShortcut NOTIFY shortcutChanged)
@@ -78,12 +80,17 @@ public:
     void setWarnEnabled(bool on);
     int warnThreshold() const;
     void setWarnThreshold(int percent);
+    bool launchWatchEnabled() const;
+    void setLaunchWatchEnabled(bool on);
+    bool sidebarCollapsed() const;
+    void setSidebarCollapsed(bool on);
     bool watcherRunning() const { return m_watcherRunning; }
     QString shortcut() const;
     bool defaultShortcut() const;
 
     Q_INVOKABLE QString formatBytes(double bytes) const;
-    // the RAM watcher (rebreeze-taskmanager --watch) in the background
+    // the watcher (rebreeze-taskmanager --watch) in the background: memory
+    // warning and apps that could not be started
     Q_INVOKABLE void startWatcher();
     // registers Ctrl+Shift+Esc for the task manager (again)
     Q_INVOKABLE bool registerShortcut();

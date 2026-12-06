@@ -74,8 +74,20 @@ QQC2.ScrollView {
             value: System.warnThreshold
             onActivated: v => System.warnThreshold = v
         }
+        SectionLabel { text: i18n("Apps that do not start") }
+        SwitchCard {
+            objectName: "launchWatchEnabled"
+            iconName: "dialog-error"
+            title: i18n("Tell me when an app could not be started")
+            subtitle: System.launchWatchEnabled
+                ? (System.watcherRunning ? i18n("For example when the program of a start menu entry is missing")
+                                         : i18n("The watcher is not running yet"))
+                : i18n("Off")
+            isOn: System.launchWatchEnabled
+            onSwitched: on => System.launchWatchEnabled = on
+        }
         SettingCard {
-            visible: System.warnEnabled && !System.watcherRunning
+            visible: (System.warnEnabled || System.launchWatchEnabled) && !System.watcherRunning
             iconName: "media-playback-start"
             title: i18n("Start the watcher")
             subtitle: i18n("It normally starts with the session")

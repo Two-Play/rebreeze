@@ -1,11 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Task Manager memory warning
-Name[de]=Task-Manager Speicherwarnung
-Comment=Warns when the memory is almost full
-Comment[de]=Warnt, wenn der Arbeitsspeicher fast voll ist
+Name=Task Manager warnings
+Name[de]=Task-Manager-Warnungen
+Comment=Warns when the memory is almost full or an app could not be started
+Comment[de]=Warnt, wenn der Arbeitsspeicher fast voll ist oder eine App nicht gestartet werden konnte
 Exec=rebreeze-taskmanager --watch
 Icon=utilities-system-monitor
 NoDisplay=true
-X-KDE-autostart-condition=rebreeze-taskmanagerrc:General:WarnEnabled:true
 X-KDE-autostart-phase=2

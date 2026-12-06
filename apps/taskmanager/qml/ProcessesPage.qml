@@ -10,6 +10,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.TaskManager
 import ReBreeze.Ui
+import ReBreeze.Ui.Native
 
 Item {
     id: page
@@ -232,9 +233,14 @@ Item {
                         onMenu: {
                             page.select(this);
                             if (isSection) return;
-                            contextMenu.expandable = expandable;
-                            contextMenu.expanded = expanded;
-                            contextMenu.popup();
+                            const entries = [
+                                { id: "end", text: i18n("End task"), icon: "process-stop", enabled: page.canEnd },
+                                { id: "force", text: i18n("End immediately"), icon: "edit-bomb", enabled: page.canEnd }
+                            ];
+                            if (expandable)
+                                entries.push({ separator: true },
+                                             { id: "expand", text: expanded ? i18n("Collapse") : i18n("Show single processes") });
+                            contextMenu.popupAtCursor(this, entries);
                         }
                     }
 
@@ -256,28 +262,12 @@ Item {
         }
     }
 
-    QQC2.Menu {
+    NativeMenu {
         id: contextMenu
-        property bool expandable
-        property bool expanded
-        QQC2.MenuItem {
-            text: i18n("End task")
-            icon.name: "process-stop"
-            enabled: page.canEnd
-            onTriggered: page.endSelected()
-        }
-        QQC2.MenuItem {
-            text: i18n("End immediately")
-            icon.name: "edit-bomb"
-            enabled: page.canEnd
-            onTriggered: page.forceSelected()
-        }
-        QQC2.MenuSeparator { visible: contextMenu.expandable }
-        QQC2.MenuItem {
-            visible: contextMenu.expandable
-            height: visible ? implicitHeight : 0
-            text: contextMenu.expanded ? i18n("Collapse") : i18n("Show single processes")
-            onTriggered: page.model.toggleExpanded(page.selectedKey)
+        onTriggered: id => {
+            if (id === "end") page.endSelected();
+            else if (id === "force") page.forceSelected();
+            else if (id === "expand") page.model.toggleExpanded(page.selectedKey);
         }
     }
 

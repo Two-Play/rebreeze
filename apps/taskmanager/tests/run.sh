@@ -1,7 +1,10 @@
 #!/bin/bash
 # Runs tests/pages.qml in a throw-away session: a nested KWin without its
-# own window, a private D-Bus session bus and a private configuration, so
-# the real shortcuts and settings are not touched.
+# own window, a private D-Bus session bus, a private configuration and a
+# private runtime folder, so the real shortcuts and settings are not
+# touched. The runtime folder matters: a service started on the test bus
+# (e.g. xdg-document-portal) would otherwise take over /run/user/<uid>/doc
+# of the real session and break its Flatpak apps.
 #
 #   apps/taskmanager/tests/run.sh [path to rebreeze-taskmanager] [folder for screenshots]
 set -u
@@ -16,6 +19,9 @@ chmod 700 "$TMP/runtime"
 for f in kdeglobals; do
     [ -f "$HOME/.config/$f" ] && cp "$HOME/.config/$f" "$TMP/config/"
 done
+
+export XDG_RUNTIME_DIR="$TMP/runtime"
+unset DBUS_SESSION_BUS_ADDRESS
 
 dbus-run-session -- bash -c '
     export XDG_CONFIG_HOME="$1/config" XDG_CACHE_HOME="$1/cache" XDG_STATE_HOME="$1/state"

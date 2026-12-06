@@ -34,8 +34,8 @@ msgstr "Task-Manager"
 msgid "Running apps, processor and memory in the ReBreeze style"
 msgstr "Laufende Apps, Prozessor und Arbeitsspeicher im ReBreeze-Stil"
 
-msgid "Only watch the memory and warn when it is almost full (no window)"
-msgstr ""
+msgid "Only watch the memory and apps that could not be started, and warn (no window)"
+msgstr "Nur Arbeitsspeicher und nicht startende Apps überwachen und warnen (ohne Fenster)"
 "Nur den Arbeitsspeicher überwachen und warnen, wenn er fast voll ist (ohne "
 "Fenster)"
 
@@ -450,3 +450,71 @@ msgstr "Immer im Vordergrund (Strg+T)"
 
 msgid "Find a process"
 msgstr "Prozess suchen"
+
+msgid "%1 could not be started"
+msgstr "%1 konnte nicht gestartet werden"
+
+msgid "The program was not found or could not be run."
+msgstr "Das Programm wurde nicht gefunden oder konnte nicht ausgeführt werden."
+
+msgid "The program file is not executable."
+msgstr "Die Programmdatei ist nicht ausführbar."
+
+msgid "The folder it should start in does not exist."
+msgstr "Der Ordner, in dem es starten soll, existiert nicht."
+
+msgid "It quit right after starting (error code %1)."
+msgstr "Es wurde direkt nach dem Start beendet (Fehlercode %1)."
+
+msgid "The system could not start it (error code %1)."
+msgstr "Das System konnte es nicht starten (Fehlercode %1)."
+
+msgid "Details"
+msgstr "Details"
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "The journal has no entries for %1."
+msgstr "Das Systemprotokoll hat keine Einträge zu %1."
+
+msgid "Last entries in the system journal (%1):"
+msgstr "Letzte Einträge im Systemprotokoll (%1):"
+
+msgid "Apps that do not start"
+msgstr "Apps, die nicht starten"
+
+msgid "Tell me when an app could not be started"
+msgstr "Melden, wenn eine App nicht gestartet werden konnte"
+
+msgid "For example when the program of a start menu entry is missing"
+msgstr "Zum Beispiel, wenn das Programm eines Startmenü-Eintrags fehlt"
+
+msgid "The document portal for Flatpak apps is not working. Restarting it usually helps."
+msgstr "Das Dokumentportal für Flatpak-Apps funktioniert nicht. Ein Neustart des Portals hilft meistens."
+
+msgid "Restart portal and open app"
+msgstr "Portal neu starten und App öffnen"
+
+msgid "The document portal could not be restarted"
+msgstr "Das Dokumentportal konnte nicht neu gestartet werden"
+
+msgid "The document portal was restarted"
+msgstr "Das Dokumentportal wurde neu gestartet"
+
+msgid "Start the app again."
+msgstr "Starte die App noch einmal."
+
+msgid "Show navigation"
+msgstr "Navigation einblenden"
+
+msgid "Collapse navigation"
+msgstr "Navigation einklappen"
+
+msgid "Hide the single processes"
+msgstr "Einzelne Prozesse ausblenden"
+
+msgid "Show %1 process"
+msgid_plural "Show %1 processes"
+msgstr[0] "%1 Prozess anzeigen"
+msgstr[1] "%1 Prozesse anzeigen"

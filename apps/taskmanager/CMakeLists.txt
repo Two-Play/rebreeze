@@ -28,6 +28,8 @@ qt_add_executable(rebreeze-taskmanager
     src/processmodel.cpp src/processmodel.h
     src/system.cpp src/system.h
     src/watcher.cpp src/watcher.h
+    src/launchfailure.cpp src/launchfailure.h
+    src/launchwatcher.cpp src/launchwatcher.h
     src/hardware.cpp src/hardware.h
 )
 
@@ -38,6 +40,7 @@ qt_add_resources(rebreeze-taskmanager "qml"
         qml/Sidebar.qml
         qml/ProcessesPage.qml
         qml/ProcessRow.qml
+        qml/Chevron.qml
         qml/PerformancePage.qml
         qml/SettingsPage.qml
         qml/Graph.qml
@@ -56,10 +59,27 @@ target_link_libraries(rebreeze-taskmanager PRIVATE
 )
 
 install(TARGETS rebreeze-taskmanager ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
-install(FILES org.kde.rebreeze.taskmanager.desktop DESTINATION ${KDE_INSTALL_APPDIR})
+# the launcher with the full path: ~/.local/bin is often not in the
+# session's PATH, and the start menu would not find the program
+file(READ ${CMAKE_CURRENT_SOURCE_DIR}/org.kde.rebreeze.taskmanager.desktop _desktop)
+string(REGEX REPLACE "\nExec=([^\n/])" "\nExec=${KDE_INSTALL_FULL_BINDIR}/\\1" _desktop "${_desktop}")
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.taskmanager.desktop "${_desktop}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/org.kde.rebreeze.taskmanager.desktop)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.taskmanager.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 # Ctrl+Shift+Esc as the default shortcut (kglobalaccel reads this folder)
-install(FILES org.kde.rebreeze.taskmanager.desktop DESTINATION ${KDE_INSTALL_DATADIR}/kglobalaccel)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.taskmanager.desktop DESTINATION ${KDE_INSTALL_DATADIR}/kglobalaccel)
 # the RAM watcher's autostart entry goes to ~/.config/autostart (taskmanager.sh)
+
+# tests: ctest --test-dir <build folder>
+if(BUILD_TESTING)
+    find_package(Qt6 COMPONENTS Test)
+    if(Qt6Test_FOUND)
+        add_executable(launchfailuretest tests/launchfailuretest.cpp src/launchfailure.cpp)
+        target_include_directories(launchfailuretest PRIVATE src)
+        target_link_libraries(launchfailuretest PRIVATE Qt6::Core Qt6::Test KF6::I18n)
+        add_test(NAME launchfailure COMMAND launchfailuretest)
+    endif()
+endif()
 
 # German translation (source strings are English)
 find_program(MSGFMT msgfmt)
