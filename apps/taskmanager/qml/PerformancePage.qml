@@ -4,14 +4,21 @@
     graphics card, each with a small live graph), the chosen one in detail
     on the right. Graphs scroll on smoothly, numbers glide to new values.
 
+    The categories on the left can be reordered by dragging them, with
+    Alt+Up/Alt+Down or from the context menu (also Menu key / Shift+F10),
+    which also changes the colour of their graphs. Order and colours are
+    saved by System (rebreeze-taskmanagerrc, [Performance]).
+
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 import QtQuick
 import QtQuick.Controls as QQC2
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.TaskManager
 import ReBreeze.Ui
+import ReBreeze.Ui.Native
 
 Item {
     id: page
@@ -23,9 +30,72 @@ Item {
     readonly property var hw: System.hardware
     readonly property bool memWarn: System.warnEnabled && System.memPercent >= System.warnThreshold
     readonly property real seconds: System.historyLength * System.interval / 1000
-    readonly property color secondColor: Style.positive
-    readonly property color netColor: "#d08bd8"
-    readonly property color gpuColor: "#6fb7e8"
+    readonly property GraphColors colors: GraphColors {}
+    // the order of the categories on the left
+    readonly property var order: System.performanceOrder
+
+    // ---- reordering ---------------------------------------------------------
+    // categories without a device (no graphics card) are not shown
+    function hasDevices(kind) {
+        if (kind === "disk") return hw.disks.length > 0;
+        if (kind === "net") return hw.networks.length > 0;
+        if (kind === "gpu") return hw.gpus.length > 0;
+        return true;
+    }
+    // the shown neighbour above (-1) or below (+1), or ""
+    function neighbour(kind, direction) {
+        const shown = order.filter(k => hasDevices(k));
+        const i = shown.indexOf(kind) + direction;
+        return i >= 0 && i < shown.length ? shown[i] : "";
+    }
+    function move(kind, direction) {
+        const other = neighbour(kind, direction);
+        if (other === "") return;
+        const next = order.slice();
+        const a = next.indexOf(kind), b = next.indexOf(other);
+        next[a] = other;
+        next[b] = kind;
+        System.performanceOrder = next;
+        focusLater(kind);
+    }
+    // the dragged category goes to place "to" among the others
+    function moveTo(kind, to) {
+        const next = order.filter(k => k !== kind);
+        next.splice(to, 0, kind);
+        if (next.join() !== order.join()) System.performanceOrder = next;
+    }
+    // the blocks are made new after a move: the keyboard focus follows
+    function focusLater(kind) {
+        Qt.callLater(() => {
+            const b = blockOf(kind);
+            if (b) b.focusFirst();
+        });
+    }
+    function blockOf(kind) {
+        for (let i = 0; i < blocks.count; ++i) {
+            const b = blocks.itemAt(i);
+            if (b && b.kind === kind) return b;
+        }
+        return null;
+    }
+    function openMenu(block, atCursor) {
+        menuKind = block.kind;
+        const entries = [
+            { id: "up", text: i18n("Move up"), icon: "go-up", enabled: neighbour(block.kind, -1) !== "", shortcut: "Alt+Up" },
+            { id: "down", text: i18n("Move down"), icon: "go-down", enabled: neighbour(block.kind, 1) !== "", shortcut: "Alt+Down" },
+            { separator: true },
+            { id: "color", text: i18n("Change graph colour…"), icon: "color-management" },
+            { id: "defaultColor", text: i18n("Default colour"), icon: "edit-undo", enabled: colors.isOwn(block.kind) },
+            { separator: true },
+            { id: "reset", text: i18n("Restore default order and colours"), icon: "edit-reset", enabled: System.performanceCustomized }
+        ];
+        if (atCursor) categoryMenu.popupAtCursor(block, entries);
+        else categoryMenu.popup(block, Kirigami.Units.gridUnit, Kirigami.Units.gridUnit * 2, entries);
+    }
+    property string menuKind: ""
+    // dragging: the category and where it would land (index among the others), -1: nowhere
+    property string dragKind: ""
+    property int dropIndex: -1
 
     function pct(v) { return i18nc("percent", "%1 %", Math.round(v)); }
     function find(list, id) {
@@ -140,76 +210,141 @@ Item {
                 Layout.fillHeight: true
                 contentWidth: availableWidth
                 QQC2.ScrollBar.horizontal.policy: QQC2.ScrollBar.AlwaysOff
+                // a mouse drag moves a category, it does not scroll the list
+                // (the wheel, the scroll bar and touch still do)
+                Binding {
+                    target: tabScroll.contentItem
+                    property: "acceptedButtons"
+                    value: Qt.NoButton
+                }
 
-                ColumnLayout {
+                Item {
+                    id: tabHost
                     width: tabScroll.availableWidth
-                    spacing: 2
+                    implicitHeight: tabColumn.implicitHeight + Kirigami.Units.gridUnit
 
-                    DeviceTab {
-                        objectName: "tab-cpu"
-                        title: i18n("Processor")
-                        subtitle: page.hw.cpuClock > 0 ? i18n("%1  %2 GHz", page.pct(System.cpu), page.hw.cpuClock.toLocaleString(Qt.locale(), "f", 2))
-                                                       : page.pct(System.cpu)
-                        values: System.cpuHistory
-                        selected: page.current === "cpu"
-                        onClicked: page.current = "cpu"
-                    }
-                    DeviceTab {
-                        objectName: "tab-memory"
-                        title: i18n("Memory")
-                        subtitle: i18n("%1 of %2 (%3)", System.formatBytes(System.memUsed), System.formatBytes(System.memTotal), page.pct(System.memPercent))
-                        values: System.memHistory
-                        lineColor: page.memWarn ? Style.negative : Style.accent
-                        selected: page.current === "memory"
-                        onClicked: page.current = "memory"
-                    }
-                    // Repeaters over the count: the items stay, only their values change
-                    Repeater {
-                        model: page.hw.disks.length
-                        delegate: DeviceTab {
-                            required property int index
-                            readonly property var d: page.hw.disks[index] || ({})
-                            objectName: "tab-disk-" + index
-                            title: page.diskTitle(index, d)
-                            subtitle: i18n("%1  %2", page.diskKind(d), page.pct(d.active || 0))
-                            values: d.activeHistory || []
-                            lineColor: page.secondColor
-                            selected: page.current === "disk:" + d.id
-                            onClicked: page.current = "disk:" + d.id
+                    ColumnLayout {
+                        id: tabColumn
+                        width: parent.width
+                        spacing: 2
+
+                        // one block per category, in the saved order
+                        Repeater {
+                            id: blocks
+                            model: page.order
+                            delegate: Item {
+                                id: block
+                                required property string modelData
+                                required property int index
+                                readonly property string kind: modelData
+                                readonly property bool dragging: dragHandler.active
+                                objectName: "category-" + kind
+                                Layout.fillWidth: true
+                                implicitHeight: content.item ? content.item.implicitHeight : 0
+                                visible: page.hasDevices(kind)
+                                z: dragging ? 2 : 0
+                                Accessible.name: page.colors.title(kind)
+                                Accessible.description: i18n("Alt+Up and Alt+Down move it, the menu key opens its menu")
+
+                                function focusFirst() {
+                                    for (const c of (content.item ? content.item.children : [])) {
+                                        if (c.activeFocusOnTab && c.visible) {
+                                            c.forceActiveFocus(Qt.TabFocusReason);
+                                            return;
+                                        }
+                                    }
+                                }
+                                // the pointer → the new place among the others: above
+                                // every block whose middle is below it
+                                function dropPlace() {
+                                    const centre = y + dragHandler.centroid.position.y;
+                                    let place = 0;
+                                    for (const k of page.order) {
+                                        if (k === kind) continue;
+                                        const b = page.blockOf(k);
+                                        if (b && b.visible && b.y + b.height / 2 < centre) place = page.order.filter(x => x !== kind).indexOf(k) + 1;
+                                    }
+                                    return place;
+                                }
+
+                                Loader {
+                                    id: content
+                                    width: parent.width
+                                    opacity: block.dragging ? 0.85 : 1
+                                    transform: Translate { y: block.dragging ? dragHandler.activeTranslation.y : 0 }
+                                    sourceComponent: block.kind === "memory" ? memoryTabs : block.kind === "disk" ? diskTabs
+                                        : block.kind === "net" ? netTabs : block.kind === "gpu" ? gpuTabs : cpuTabs
+                                }
+                                // a raised card under the dragged block
+                                Rectangle {
+                                    anchors.fill: content
+                                    transform: Translate { y: block.dragging ? dragHandler.activeTranslation.y : 0 }
+                                    z: -1
+                                    visible: block.dragging
+                                    radius: Style.radius
+                                    color: Style.raisedSolid
+                                    border.color: Style.cardBorder
+                                }
+
+                                DragHandler {
+                                    id: dragHandler
+                                    target: null
+                                    xAxis.enabled: false
+                                    // the list must not scroll away under the pointer
+                                    grabPermissions: PointerHandler.CanTakeOverFromAnything
+                                    cursorShape: active ? Qt.ClosedHandCursor : undefined
+                                    property bool canceled: false
+                                    onActiveChanged: {
+                                        if (active) {
+                                            canceled = false;
+                                            page.dragKind = block.kind;
+                                            page.dropIndex = block.dropPlace();
+                                        } else {
+                                            // a cancelled drag (another item took the pointer,
+                                            // Escape) is told right after: decide a moment later
+                                            const to = page.dropIndex;
+                                            Qt.callLater(() => {
+                                                page.dragKind = "";
+                                                page.dropIndex = -1;
+                                                if (to >= 0 && !canceled) page.moveTo(block.kind, to);
+                                            });
+                                        }
+                                    }
+                                    onCanceled: canceled = true
+                                    onActiveTranslationChanged: if (active) page.dropIndex = block.dropPlace()
+                                }
+                                TapHandler {
+                                    acceptedButtons: Qt.RightButton
+                                    onTapped: page.openMenu(block, true)
+                                }
+                                Keys.onPressed: event => {
+                                    if ((event.modifiers & Qt.AltModifier) && (event.key === Qt.Key_Up || event.key === Qt.Key_Down)) {
+                                        page.move(block.kind, event.key === Qt.Key_Up ? -1 : 1);
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
+                                        page.openMenu(block, false);
+                                        event.accepted = true;
+                                    }
+                                }
+                            }
                         }
                     }
-                    Repeater {
-                        model: page.hw.networks.length
-                        delegate: DeviceTab {
-                            required property int index
-                            readonly property var n: page.hw.networks[index] || ({})
-                            objectName: "tab-net-" + index
-                            title: page.netKind(n)
-                            subtitle: i18n("%1  ↓ %2  ↑ %3", n.name || "", page.hw.formatBits(n.receive || 0), page.hw.formatBits(n.send || 0))
-                            values: n.receiveHistory || []
-                            values2: n.sendHistory || []
-                            autoScale: true
-                            minimumTop: 12500 // 100 Kbit/s
-                            lineColor: page.netColor
-                            selected: page.current === "net:" + n.id
-                            onClicked: page.current = "net:" + n.id
-                        }
+
+                    // where the dragged category would land
+                    Rectangle {
+                        id: dropLine
+                        objectName: "dropLine"
+                        readonly property var others: page.order.filter(k => k !== page.dragKind && page.hasDevices(k))
+                        readonly property var below: page.dropIndex >= 0 ? page.blockOf(page.order.filter(k => k !== page.dragKind)[page.dropIndex] || "") : null
+                        readonly property var last: others.length > 0 ? page.blockOf(others[others.length - 1]) : null
+                        visible: page.dragKind !== "" && page.dropIndex >= 0
+                        x: Kirigami.Units.smallSpacing
+                        width: parent.width - 2 * x
+                        height: 2
+                        radius: 1
+                        color: Style.accent
+                        y: below && below.visible ? below.y - height : (last ? last.y + last.height : 0)
                     }
-                    Repeater {
-                        model: page.hw.gpus.length
-                        delegate: DeviceTab {
-                            required property int index
-                            readonly property var g: page.hw.gpus[index] || ({})
-                            objectName: "tab-gpu-" + index
-                            title: page.gpuTitle(index)
-                            subtitle: (g.usage >= 0 ? page.pct(g.usage) + "  " : "") + (g.name || "")
-                            values: g.usageHistory || []
-                            lineColor: page.gpuColor
-                            selected: page.current === "gpu:" + g.id
-                            onClicked: page.current = "gpu:" + g.id
-                        }
-                    }
-                    Item { implicitHeight: Kirigami.Units.gridUnit }
                 }
             }
 
@@ -248,6 +383,124 @@ Item {
         Item { implicitHeight: Kirigami.Units.gridUnit * 0.5 }
     }
 
+    // ---- the tabs of each category ---------------------------------------------
+    Component {
+        id: cpuTabs
+        ColumnLayout {
+            spacing: 2
+            DeviceTab {
+                objectName: "tab-cpu"
+                title: i18n("Processor")
+                subtitle: page.hw.cpuClock > 0 ? i18n("%1  %2 GHz", page.pct(System.cpu), page.hw.cpuClock.toLocaleString(Qt.locale(), "f", 2))
+                                               : page.pct(System.cpu)
+                values: System.cpuHistory
+                lineColor: page.colors.cpu
+                selected: page.current === "cpu"
+                onClicked: page.current = "cpu"
+            }
+        }
+    }
+    Component {
+        id: memoryTabs
+        ColumnLayout {
+            spacing: 2
+            DeviceTab {
+                objectName: "tab-memory"
+                title: i18n("Memory")
+                subtitle: i18n("%1 of %2 (%3)", System.formatBytes(System.memUsed), System.formatBytes(System.memTotal), page.pct(System.memPercent))
+                values: System.memHistory
+                lineColor: page.memWarn ? Style.negative : page.colors.memory
+                selected: page.current === "memory"
+                onClicked: page.current = "memory"
+            }
+        }
+    }
+    // Repeaters over the count: the items stay, only their values change
+    Component {
+        id: diskTabs
+        ColumnLayout {
+            spacing: 2
+            Repeater {
+                model: page.hw.disks.length
+                delegate: DeviceTab {
+                    required property int index
+                    readonly property var d: page.hw.disks[index] || ({})
+                    objectName: "tab-disk-" + index
+                    title: page.diskTitle(index, d)
+                    subtitle: i18n("%1  %2", page.diskKind(d), page.pct(d.active || 0))
+                    values: d.activeHistory || []
+                    lineColor: page.colors.disk
+                    selected: page.current === "disk:" + d.id
+                    onClicked: page.current = "disk:" + d.id
+                }
+            }
+        }
+    }
+    Component {
+        id: netTabs
+        ColumnLayout {
+            spacing: 2
+            Repeater {
+                model: page.hw.networks.length
+                delegate: DeviceTab {
+                    required property int index
+                    readonly property var n: page.hw.networks[index] || ({})
+                    objectName: "tab-net-" + index
+                    title: page.netKind(n)
+                    subtitle: i18n("%1  ↓ %2  ↑ %3", n.name || "", page.hw.formatBits(n.receive || 0), page.hw.formatBits(n.send || 0))
+                    values: n.receiveHistory || []
+                    values2: n.sendHistory || []
+                    autoScale: true
+                    minimumTop: 12500 // 100 Kbit/s
+                    lineColor: page.colors.net
+                    selected: page.current === "net:" + n.id
+                    onClicked: page.current = "net:" + n.id
+                }
+            }
+        }
+    }
+    Component {
+        id: gpuTabs
+        ColumnLayout {
+            spacing: 2
+            Repeater {
+                model: page.hw.gpus.length
+                delegate: DeviceTab {
+                    required property int index
+                    readonly property var g: page.hw.gpus[index] || ({})
+                    objectName: "tab-gpu-" + index
+                    title: page.gpuTitle(index)
+                    subtitle: (g.usage >= 0 ? page.pct(g.usage) + "  " : "") + (g.name || "")
+                    values: g.usageHistory || []
+                    lineColor: page.colors.gpu
+                    selected: page.current === "gpu:" + g.id
+                    onClicked: page.current = "gpu:" + g.id
+                }
+            }
+        }
+    }
+
+    NativeMenu {
+        id: categoryMenu
+        onTriggered: id => {
+            const kind = page.menuKind;
+            if (id === "up") page.move(kind, -1);
+            else if (id === "down") page.move(kind, 1);
+            else if (id === "color") {
+                colorDialog.kind = kind;
+                colorDialog.selectedColor = page.colors.of(kind);
+                colorDialog.open();
+            } else if (id === "defaultColor") System.setGraphColor(kind, "");
+            else if (id === "reset") System.resetPerformanceLayout();
+        }
+    }
+    ColorDialog {
+        id: colorDialog
+        property string kind
+        title: i18n("Colour of the %1 graphs", page.colors.title(kind))
+        onAccepted: System.setGraphColor(kind, selectedColor)
+    }
+
     // ---- processor ----------------------------------------------------------
     Component {
         id: cpuDetail
@@ -264,6 +517,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Kirigami.Units.gridUnit * 9
                     values: System.cpuHistory
+                    lineColor: page.colors.cpu
                 }
                 Caption { text: i18n("Cores") }
                 // one bar per core; the count stays, so the bars only move
@@ -289,7 +543,7 @@ Item {
                                 width: parent.width
                                 height: parent.height * Math.max(0, Math.min(1, core.shown / 100))
                                 radius: 3
-                                color: Style.alpha(Style.accent, 0.35 + 0.4 * core.shown / 100)
+                                color: Style.alpha(page.colors.cpu, 0.35 + 0.4 * core.shown / 100)
                             }
                             QQC2.ToolTip.text: i18n("Core %1: %2 %", index + 1, Math.round(load))
                             QQC2.ToolTip.visible: coreHover.containsMouse
@@ -329,7 +583,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Kirigami.Units.gridUnit * 9
                     values: System.memHistory
-                    lineColor: page.memWarn ? Style.negative : Style.accent
+                    lineColor: page.memWarn ? Style.negative : page.colors.memory
                     limit: System.warnEnabled ? System.warnThreshold : -1
                 }
                 Caption { text: i18n("Composition") }
@@ -350,18 +604,18 @@ Item {
                         Rectangle {
                             width: parent.width * bar.used
                             height: parent.height
-                            color: page.memWarn ? Style.negative : Style.accent
+                            color: page.memWarn ? Style.negative : page.colors.memory
                         }
                         Rectangle {
                             width: parent.width * bar.cache
                             height: parent.height
-                            color: Style.alpha(Style.accent, 0.3)
+                            color: Style.alpha(page.colors.memory, 0.3)
                         }
                     }
                 }
                 Facts {
-                    Fact { label: i18n("In use"); value: System.formatBytes(System.memUsed); mark: page.memWarn ? Style.negative : Style.accent }
-                    Fact { label: i18n("Cached"); value: System.formatBytes(System.memCached); mark: Style.alpha(Style.accent, 0.45) }
+                    Fact { label: i18n("In use"); value: System.formatBytes(System.memUsed); mark: page.memWarn ? Style.negative : page.colors.memory }
+                    Fact { label: i18n("Cached"); value: System.formatBytes(System.memCached); mark: Style.alpha(page.colors.memory, 0.45) }
                     Fact { label: i18n("Available"); value: System.formatBytes(System.memAvailable) }
                     Fact { label: i18n("Total"); value: System.formatBytes(System.memTotal) }
                     Fact {
@@ -392,7 +646,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Kirigami.Units.gridUnit * 7
                     values: dd.d.activeHistory || []
-                    lineColor: page.secondColor
+                    lineColor: page.colors.disk
                 }
                 Caption { text: i18n("Transfer rate") }
                 Graph {
@@ -400,14 +654,14 @@ Item {
                     Layout.preferredHeight: Kirigami.Units.gridUnit * 5.5
                     values: dd.d.readHistory || []
                     values2: dd.d.writeHistory || []
-                    lineColor: page.secondColor
+                    lineColor: page.colors.disk
                     autoScale: true
                     minimumTop: 1024 * 1024
                     format: v => page.hw.formatRate(v)
                 }
                 Facts {
                     Fact { label: i18n("Active time"); value: page.pct(dd.d.active || 0) }
-                    Fact { label: i18n("Read"); value: page.hw.formatRate(dd.d.read || 0); mark: page.secondColor }
+                    Fact { label: i18n("Read"); value: page.hw.formatRate(dd.d.read || 0); mark: page.colors.disk }
                     Fact { label: i18n("Write"); value: page.hw.formatRate(dd.d.write || 0); mark: Style.text; dashed: true }
                     Fact { label: i18n("Capacity"); value: System.formatBytes(dd.d.size || 0) }
                     Fact { label: i18n("Type"); value: page.diskKind(dd.d) }
@@ -440,13 +694,13 @@ Item {
                     Layout.preferredHeight: Kirigami.Units.gridUnit * 10
                     values: nd.n.receiveHistory || []
                     values2: nd.n.sendHistory || []
-                    lineColor: page.netColor
+                    lineColor: page.colors.net
                     autoScale: true
                     minimumTop: 12500
                     format: v => page.hw.formatBits(v)
                 }
                 Facts {
-                    Fact { label: i18n("Receive"); value: page.hw.formatBits(nd.n.receive || 0); mark: page.netColor }
+                    Fact { label: i18n("Receive"); value: page.hw.formatBits(nd.n.receive || 0); mark: page.colors.net }
                     Fact { label: i18n("Send"); value: page.hw.formatBits(nd.n.send || 0); mark: Style.text; dashed: true }
                     Fact { label: i18n("IPv4 address"); value: nd.n.address || "–" }
                     Fact { label: i18n("Link speed"); value: nd.n.speed > 0 ? i18n("%1 Mbit/s", nd.n.speed) : "–" }
@@ -477,7 +731,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Kirigami.Units.gridUnit * 8
                     values: gd.g.usageHistory || []
-                    lineColor: page.gpuColor
+                    lineColor: page.colors.gpu
                 }
                 Caption { visible: gd.g.memTotal > 0; text: i18n("Dedicated graphics memory") }
                 Graph {
@@ -485,7 +739,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Kirigami.Units.gridUnit * 4
                     values: gd.g.memHistory || []
-                    lineColor: page.gpuColor
+                    lineColor: page.colors.gpu
                 }
                 Facts {
                     Fact { label: i18n("Usage"); value: gd.g.usage >= 0 ? page.pct(gd.g.usage) : "–" }

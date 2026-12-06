@@ -1,6 +1,6 @@
 /*
     Settings of the task manager: always on top, the memory warning, the
-    update speed and the shortcut.
+    update speed, the shortcut and the colours of the performance graphs.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -17,6 +17,8 @@ QQC2.ScrollView {
     contentWidth: availableWidth
     implicitWidth: Kirigami.Units.gridUnit * 20
     implicitHeight: Kirigami.Units.gridUnit * 20
+
+    readonly property GraphColors colors: GraphColors {}
 
     ColumnLayout {
         width: Math.min(page.availableWidth - Kirigami.Units.gridUnit * 3, Kirigami.Units.gridUnit * 48)
@@ -112,6 +114,32 @@ QQC2.ScrollView {
             title: i18n("Apps that start with the session")
             subtitle: i18n("Open the autostart settings")
             onClicked: System.openSettings("@autostart")
+        }
+
+        SectionLabel { text: i18n("Performance graphs") }
+        Repeater {
+            model: page.colors.categories
+            delegate: ColorCard {
+                required property string modelData
+                objectName: "graphColor-" + modelData
+                iconName: "color-management"
+                title: page.colors.title(modelData)
+                subtitle: page.colors.isOwn(modelData) ? i18n("Own colour") : i18n("Default colour")
+                color: page.colors.of(modelData)
+                onPicked: c => System.setGraphColor(modelData, c)
+            }
+        }
+        SettingCard {
+            objectName: "resetPerformance"
+            iconName: "edit-reset"
+            title: i18n("Restore default order and colours")
+            subtitle: i18n("Drag the categories on the performance page to reorder them")
+            chevron: false
+            QQC2.Button {
+                text: i18n("Restore")
+                enabled: System.performanceCustomized
+                onClicked: System.resetPerformanceLayout()
+            }
         }
         Item { implicitHeight: Kirigami.Units.gridUnit * 2 }
     }

@@ -518,3 +518,61 @@ msgid "Show %1 process"
 msgid_plural "Show %1 processes"
 msgstr[0] "%1 Prozess anzeigen"
 msgstr[1] "%1 Prozesse anzeigen"
+
+msgid "Disk"
+msgstr "Datenträger"
+
+msgctxt "graphics card, column title"
+msgid "GPU"
+msgstr "GPU"
+
+msgid "Not measurable: the process belongs to another user or does not allow reading its disk use"
+msgstr "Nicht messbar: Der Prozess gehört einem anderen Benutzer oder erlaubt nicht, seine Datenträgernutzung zu lesen"
+
+msgid "Not measurable: the process belongs to another user or does not allow reading its graphics card use"
+msgstr "Nicht messbar: Der Prozess gehört einem anderen Benutzer oder erlaubt nicht, seine Grafikkartennutzung zu lesen"
+
+msgid "The graphics driver does not report the use of single processes"
+msgstr "Der Grafiktreiber meldet die Nutzung einzelner Prozesse nicht"
+
+msgid "Alt+Up and Alt+Down move it, the menu key opens its menu"
+msgstr "Alt+Hoch und Alt+Runter verschieben es, die Menütaste öffnet sein Menü"
+
+msgid "Move up"
+msgstr "Nach oben verschieben"
+
+msgid "Move down"
+msgstr "Nach unten verschieben"
+
+msgid "Change graph colour…"
+msgstr "Farbe der Diagramme ändern …"
+
+msgid "Default colour"
+msgstr "Standardfarbe"
+
+msgid "Restore default order and colours"
+msgstr "Standardreihenfolge und -farben wiederherstellen"
+
+msgid "Colour of the %1 graphs"
+msgstr "Farbe der Diagramme: %1"
+
+msgid "Disks"
+msgstr "Datenträger"
+
+msgid "Network"
+msgstr "Netzwerk"
+
+msgid "Graphics cards"
+msgstr "Grafikkarten"
+
+msgid "Performance graphs"
+msgstr "Leistungsdiagramme"
+
+msgid "Own colour"
+msgstr "Eigene Farbe"
+
+msgid "Drag the categories on the performance page to reorder them"
+msgstr "Ziehe die Kategorien auf der Leistungsseite, um sie umzuordnen"
+
+msgid "Restore"
+msgstr "Wiederherstellen"

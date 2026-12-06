@@ -28,10 +28,17 @@ QQC2.ItemDelegate {
     required property string detail
     required property int pid
     required property string section
+    // bytes per second and percent; -1: not measurable
+    required property double disk
+    required property double gpu
 
     property bool selected: false
     property real cpuWidth
     property real memWidth
+    property real diskWidth
+    property real gpuWidth
+    property bool showDisk: true
+    property bool showGpu: true
     signal toggle()
     signal menu()
 
@@ -51,6 +58,9 @@ QQC2.ItemDelegate {
         if (section === "background") return i18n("Background processes");
         return i18n("Processes of other users");
     }
+    // "–" when a value cannot be measured (never a made-up 0)
+    function diskText(v) { return v < 0 ? "–" : System.hardware.formatRate(v); }
+    function gpuText(v) { return v < 0 ? "–" : i18nc("percent with one decimal", "%1 %", v.toLocaleString(Qt.locale(), "f", 1)); }
     function heatAlpha(fraction) {
         return fraction <= 0.001 ? 0 : 0.07 + Math.min(1, fraction) * 0.38;
     }
@@ -186,12 +196,69 @@ QQC2.ItemDelegate {
             color: row.isSection ? "transparent" : Qt.rgba(row.heat.r, row.heat.g, row.heat.b, row.heatAlpha(row.memory / Math.max(1, System.memTotal) * 8))
             QQC2.Label {
                 anchors.right: parent.right
-                anchors.rightMargin: Kirigami.Units.gridUnit
+                anchors.rightMargin: Kirigami.Units.largeSpacing
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !row.isSection
                 text: System.formatBytes(row.memory)
                 font.features: { "tnum": 1 }
             }
+        }
+        // ---- disk ----
+        Rectangle {
+            objectName: "diskCell"
+            visible: row.showDisk
+            Layout.preferredWidth: row.diskWidth
+            Layout.fillHeight: true
+            // 50 MB/s and more: the full tint
+            color: row.isSection ? "transparent" : Qt.rgba(row.heat.r, row.heat.g, row.heat.b, row.heatAlpha(row.disk / (50 * 1024 * 1024)))
+            QQC2.Label {
+                objectName: "diskText"
+                anchors.right: parent.right
+                anchors.rightMargin: Kirigami.Units.largeSpacing
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !row.isSection
+                text: row.diskText(row.disk)
+                color: row.disk < 0 ? Style.subText : Style.text
+                font.features: { "tnum": 1 }
+            }
+            MouseArea {
+                id: diskHover
+                anchors.fill: parent
+                hoverEnabled: row.disk < 0 && !row.isSection
+                acceptedButtons: Qt.NoButton
+            }
+            QQC2.ToolTip.text: i18n("Not measurable: the process belongs to another user or does not allow reading its disk use")
+            QQC2.ToolTip.visible: diskHover.containsMouse
+            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+        }
+        // ---- graphics card ----
+        Rectangle {
+            objectName: "gpuCell"
+            visible: row.showGpu
+            Layout.preferredWidth: row.gpuWidth
+            Layout.fillHeight: true
+            color: row.isSection ? "transparent" : Qt.rgba(row.heat.r, row.heat.g, row.heat.b, row.heatAlpha(row.gpu / 50))
+            QQC2.Label {
+                objectName: "gpuText"
+                anchors.right: parent.right
+                anchors.rightMargin: Kirigami.Units.gridUnit
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !row.isSection
+                text: row.gpuText(row.gpu)
+                color: row.gpu < 0 ? Style.subText : Style.text
+                font.features: { "tnum": 1 }
+            }
+            MouseArea {
+                id: gpuHover
+                anchors.fill: parent
+                hoverEnabled: row.gpu < 0 && !row.isSection
+                acceptedButtons: Qt.NoButton
+            }
+            QQC2.ToolTip.text: System.processGpuAvailable
+                ? i18n("Not measurable: the process belongs to another user or does not allow reading its graphics card use")
+                : i18n("The graphics driver does not report the use of single processes")
+            QQC2.ToolTip.visible: gpuHover.containsMouse
+            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
         }
     }
 

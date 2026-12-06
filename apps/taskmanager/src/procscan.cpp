@@ -57,6 +57,23 @@ QString unitFromCgroup(const QByteArray &cgroup)
     }
     return parts.isEmpty() ? QString() : unescape(parts.last());
 }
+
+
+// read_bytes + write_bytes of /proc/<pid>/io, -1 if it cannot be read
+qint64 readIo(const QString &path)
+{
+    const QByteArray io = readAll(path);
+    if (io.isEmpty()) return -1;
+    qint64 sum = 0;
+    int found = 0;
+    for (const QByteArray &l : io.split('\n')) {
+        if (l.startsWith("read_bytes:") || l.startsWith("write_bytes:")) {
+            sum += l.mid(l.indexOf(':') + 1).trimmed().toLongLong();
+            ++found;
+        }
+    }
+    return found == 2 ? sum : -1;
+}
 }
 
 MemInfo readMemInfo()
@@ -129,6 +146,8 @@ QList<Proc> ProcScanner::scan()
 {
     quint64 allDelta = 0;
     readCpu(allDelta);
+    const double seconds = m_clock.isValid() ? m_clock.restart() / 1000.0 : 0;
+    if (!m_clock.isValid()) m_clock.start();
 
     QList<Proc> out;
     QHash<int, Prev> next;
@@ -154,13 +173,25 @@ QList<Proc> ProcScanner::scan()
         const quint64 ticks = f.at(11).toULongLong() + f.at(12).toULongLong();
         const quint64 start = f.at(19).toULongLong();
         pr.threads = f.at(17).toInt();
+        pr.start = start;
 
         const auto it = m_prev.constFind(pid);
         if (it != m_prev.cend() && it->start == start && allDelta > 0 && ticks >= it->ticks) {
             // share of the whole machine (all cores together = 100 %)
             pr.cpu = std::min(100.0, 100.0 * double(ticks - it->ticks) / double(allDelta));
         }
-        next.insert(pid, {ticks, start});
+        Prev now{ticks, start, -1};
+        if (m_diskRates) {
+            // bytes that really went to or came from storage, not rchar/wchar:
+            // those also count pipes, sockets and reads served from the page
+            // cache, so they would show a busy "disk" for a chat app. Only
+            // the owner (or root) may read the file; otherwise it stays -1.
+            now.io = readIo(base + u"/io"_s);
+            if (now.io >= 0 && it != m_prev.cend() && it->start == start && it->io >= 0 && seconds > 0) {
+                pr.disk = double(std::max<qint64>(0, now.io - it->io)) / seconds;
+            }
+        }
+        next.insert(pid, now);
 
         const QList<QByteArray> status = readAll(base + u"/status"_s).split('\n');
         for (const QByteArray &l : status) {
