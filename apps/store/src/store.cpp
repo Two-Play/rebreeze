@@ -11,6 +11,7 @@
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusReply>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QLocale>
@@ -74,6 +75,8 @@ public:
         bus.connect(kPk, m_path, kPkTransaction, u"Package"_s, this, SLOT(onPackage(uint, QString, QString)));
         bus.connect(kPk, m_path, kPkTransaction, u"ErrorCode"_s, this, SLOT(onError(uint, QString)));
         bus.connect(kPk, m_path, kPkTransaction, u"Details"_s, this, SLOT(onDetails(QVariantMap)));
+        // twelve arguments: taken as the whole message
+        bus.connect(kPk, m_path, kPkTransaction, u"UpdateDetail"_s, this, SLOT(onUpdateDetail(QDBusMessage)));
         bus.connect(kPk, m_path, kPkTransaction, u"Finished"_s, this, SLOT(onFinished(uint, uint)));
         bus.connect(kPk, m_path, u"org.freedesktop.DBus.Properties"_s, u"PropertiesChanged"_s, this,
                     SLOT(onProperties(QString, QVariantMap, QStringList)));
@@ -101,12 +104,24 @@ Q_SIGNALS:
     void package(uint info, const QString &id, const QString &summary);
     void percentage(int p);
     void details(const QVariantMap &values);
+    // UpdateDetail as a map: updates, obsoletes, vendorUrls, bugUrls,
+    // cveUrls, restart, updateText, changelog, state, issued, updated
+    void updateDetail(const QString &id, const QVariantMap &values);
     void done(bool ok);
 
 private Q_SLOTS:
     void onPackage(uint info, const QString &id, const QString &summary) { Q_EMIT package(info, id, summary); }
     void onError(uint, const QString &details) { m_error = details; }
     void onDetails(const QVariantMap &values) { Q_EMIT details(values); }
+    void onUpdateDetail(const QDBusMessage &msg)
+    {
+        const QVariantList a = msg.arguments();
+        if (a.size() < 12) return;
+        static const char *names[] = {"", "updates", "obsoletes", "vendorUrls", "bugUrls", "cveUrls", "restart", "updateText", "changelog", "state", "issued", "updated"};
+        QVariantMap v;
+        for (int i = 1; i < 12; ++i) v.insert(QString::fromLatin1(names[i]), a.at(i));
+        Q_EMIT updateDetail(a.at(0).toString(), v);
+    }
     void onFinished(uint exit, uint) { Q_EMIT done(exit == kExitSuccess); }
     void onProperties(const QString &, const QVariantMap &changed, const QStringList &)
     {
@@ -129,6 +144,56 @@ QString pickPackage(const QStringList &ids)
         if (arch == "x86_64"_L1 || arch == "noarch"_L1) return id;
     }
     return ids.value(0);
+}
+
+// versions compared like rpm does: numbers as numbers, letters as text,
+// a number is newer than letters, more parts are newer; < 0, 0 or > 0
+int compareVersions(const QString &a, const QString &b)
+{
+    static const QRegularExpression part(u"(\\d+|[A-Za-z]+)"_s);
+    auto x = part.globalMatch(a), y = part.globalMatch(b);
+    while (x.hasNext() && y.hasNext()) {
+        const QString p = x.next().captured(1), q = y.next().captured(1);
+        const bool pn = p.at(0).isDigit(), qn = q.at(0).isDigit();
+        if (pn != qn) return pn ? 1 : -1;
+        if (pn) {
+            static const QRegularExpression zeros(u"^0+(?=.)"_s);
+            const QString ps = QString(p).remove(zeros), qs = QString(q).remove(zeros);
+            if (ps.size() != qs.size()) return ps.size() < qs.size() ? -1 : 1;
+            if (const int c = ps.compare(qs)) return c;
+        } else if (const int c = p.compare(q)) {
+            return c;
+        }
+    }
+    return x.hasNext() ? 1 : y.hasNext() ? -1 : 0;
+}
+
+// a package version without epoch and release ("1:5.2-3.fc45" → "5.2"),
+// to compare it with the versions of the app's release notes
+QString upstreamVersion(const QString &v)
+{
+    QString out = v.contains(u':') ? v.section(u':', 1) : v;
+    if (out.contains(u'-')) out = out.section(u'-', 0, -2);
+    return out;
+}
+
+// "269.1 MB" as flatpak writes it (C locale, powers of 1000) → bytes
+qint64 parseSize(const QString &text)
+{
+    static const QRegularExpression re(u"([\\d.]+)\\s*([kMGT]?)B"_s);
+    const auto m = re.match(text);
+    if (!m.hasMatch()) return 0;
+    const double n = m.captured(1).toDouble();
+    const QString unit = m.captured(2);
+    const double f = unit == "k"_L1 ? 1e3 : unit == "M"_L1 ? 1e6 : unit == "G"_L1 ? 1e9 : unit == "T"_L1 ? 1e12 : 1;
+    return qint64(n * f);
+}
+
+QProcessEnvironment cLocale()
+{
+    auto env = QProcessEnvironment::systemEnvironment();
+    env.insert(u"LC_ALL"_s, u"C"_s);
+    return env;
 }
 
 
@@ -364,6 +429,16 @@ QString sizeText(qint64 bytes)
     return bytes > 0 ? QLocale().formattedDataSize(bytes) : QString();
 }
 
+// asks PackageKit to install the downloaded updates while the computer
+// restarts; the error, or "" when it worked
+QString triggerOffline()
+{
+    auto msg = QDBusMessage::createMethodCall(kPk, kPkPath, u"org.freedesktop.PackageKit.Offline"_s, u"Trigger"_s);
+    msg << u"reboot"_s;
+    const QDBusMessage r = QDBusConnection::systemBus().call(msg, QDBus::Block, 120000);
+    return r.type() == QDBusMessage::ErrorMessage ? (r.errorMessage().isEmpty() ? r.errorName() : r.errorMessage()) : QString();
+}
+
 // ------------------------------------------------------------------------
 // install or remove a distribution package
 class PackageJob : public Job
@@ -417,7 +492,10 @@ public:
     QStringList arguments;
     void start() override
     {
-        status = action == "install"_L1 ? i18n("Downloading…") : action == "remove"_L1 ? i18n("Removing…") : i18n("Updating apps…");
+        status = action == "install"_L1 ? i18n("Downloading…")
+            : action == "remove"_L1     ? i18n("Removing…")
+            : keys.size() == 1          ? i18n("Updating…")
+                                        : i18n("Updating apps…");
         Q_EMIT changed();
         connect(&m_proc, &QProcess::readyReadStandardOutput, this, [this] { read(m_proc.readAllStandardOutput()); });
         connect(&m_proc, &QProcess::readyReadStandardError, this, [this] { m_err += QString::fromUtf8(m_proc.readAllStandardError()); });
@@ -470,7 +548,9 @@ public:
     // the Flatpaks to update, per installation ("--user", "--system")
     QHash<QString, QStringList> flatpaks;
     bool packages = false;
-    bool restartNeeded = false;
+    // the update keys of each step ("--user", "--system", "packages"), so a
+    // step that fails marks only its own updates as failed
+    QHash<QString, QStringList> stepKeys;
     void start() override
     {
         m_steps.clear();
@@ -499,12 +579,18 @@ private:
         job->action = u"update"_s;
         job->arguments = QStringList{u"update"_s, s, u"-y"_s, u"--noninteractive"_s} + flatpaks.value(s);
         connect(job, &Job::changed, this, [this, job] { part(job->progress); });
-        connect(job, &Job::finished, this, [this, job](bool ok, const QString &msg) {
+        connect(job, &Job::finished, this, [this, job, s](bool ok, const QString &msg) {
             job->deleteLater();
-            if (!ok && !msg.isEmpty()) m_errors.append(msg);
+            if (!ok) failStep(s, msg);
             step();
         });
         job->start();
+    }
+    void failStep(const QString &s, const QString &msg)
+    {
+        const QString text = msg.isEmpty() ? i18n("The update did not work.") : msg;
+        m_errors.append(text);
+        for (const QString &k : stepKeys.value(s)) keyErrors.insert(k, text);
     }
     // a step's own progress as part of the whole
     void part(int p)
@@ -519,14 +605,14 @@ private:
         Q_EMIT changed();
         auto *t = new PkTransaction(this);
         if (!t->valid()) {
-            m_errors.append(t->error());
+            failStep(u"packages"_s, t->error());
             return step();
         }
         auto ids = std::make_shared<QStringList>();
         connect(t, &PkTransaction::package, this, [ids](uint, const QString &id, const QString &) { ids->append(id); });
         connect(t, &PkTransaction::done, this, [this, t, ids](bool ok) {
             t->deleteLater();
-            if (!ok) m_errors.append(t->error());
+            if (!ok) failStep(u"packages"_s, t->error());
             if (!ok || ids->isEmpty()) return step();
             download(*ids);
         });
@@ -541,14 +627,12 @@ private:
         connect(t, &PkTransaction::done, this, [this, t](bool ok) {
             t->deleteLater();
             if (!ok) {
-                m_errors.append(t->error());
+                failStep(u"packages"_s, t->error());
                 return step();
             }
             // install them while the computer restarts
-            auto msg = QDBusMessage::createMethodCall(kPk, kPkPath, u"org.freedesktop.PackageKit.Offline"_s, u"Trigger"_s);
-            msg << u"reboot"_s;
-            const QDBusMessage r = QDBusConnection::systemBus().call(msg, QDBus::Block, 120000);
-            if (r.type() == QDBusMessage::ErrorMessage) m_errors.append(r.errorMessage());
+            const QString error = triggerOffline();
+            if (!error.isEmpty()) failStep(u"packages"_s, error);
             else restartNeeded = true;
             step();
         });
@@ -556,6 +640,52 @@ private:
     }
     QStringList m_steps;
     QStringList m_errors;
+};
+
+// ------------------------------------------------------------------------
+// one system package, in the same way as all updates: downloaded now and
+// installed while the computer restarts (PackageKit's offline update).
+// PackageKit installs at the restart what was prepared last, so the
+// packages that were already prepared (and still are updates) are
+// downloaded again with it – they come from the cache – and stay part of
+// the update.
+class OfflinePackageJob : public Job
+{
+    Q_OBJECT
+public:
+    QString packageId; // name;version;arch;repo
+    QStringList stillUpdates; // ids of all current updates
+    void start() override
+    {
+        status = i18n("Downloading…");
+        Q_EMIT changed();
+        QStringList ids{packageId};
+        auto msg = QDBusMessage::createMethodCall(kPk, kPkPath, u"org.freedesktop.PackageKit.Offline"_s, u"GetPrepared"_s);
+        const QDBusReply<QStringList> prepared = QDBusConnection::systemBus().call(msg, QDBus::Block, 10000);
+        if (prepared.isValid()) {
+            for (const QString &id : prepared.value())
+                if (id != packageId && stillUpdates.contains(id)) ids.append(id);
+        }
+        auto *t = new PkTransaction(this);
+        if (!t->valid()) return fail(t->error());
+        connect(t, &PkTransaction::percentage, this, [this](int p) { advance(p); });
+        // done() can come twice (a D-Bus error, then Finished)
+        auto over = std::make_shared<bool>(false);
+        connect(t, &PkTransaction::done, this, [this, t, over](bool ok) {
+            t->deleteLater();
+            if (*over) return;
+            *over = true;
+            if (!ok) return fail(t->error());
+            const QString error = triggerOffline();
+            if (!error.isEmpty()) return fail(error);
+            restartNeeded = true;
+            Q_EMIT finished(true, {});
+        });
+        t->call(u"UpdatePackages"_s, {QVariant::fromValue(kFlagOnlyTrusted | kFlagOnlyDownload), ids});
+    }
+
+private:
+    void fail(const QString &message) { Q_EMIT finished(false, message.isEmpty() ? i18n("PackageKit did not say why.") : message); }
 };
 }
 
@@ -570,6 +700,7 @@ Store::Store(QObject *parent, bool catalogue)
     : QObject(parent)
 {
     s_instance = this;
+    m_test = catalogue && !qEnvironmentVariableIsEmpty("REBREEZE_STORE_TEST");
     if (!catalogue) {
         m_loading = false;
         return;
@@ -938,6 +1069,7 @@ QVariantList Store::jobs() const
             {u"progress"_s, j->progress},
             {u"status"_s, running ? j->status : i18n("Waiting…")},
             {u"running"_s, running},
+            {u"keys"_s, j->keys},
         });
     };
     if (m_running) add(m_running, true);
@@ -961,15 +1093,33 @@ void Store::next()
     connect(job, &Job::changed, this, &Store::jobsChanged);
     connect(job, &Job::finished, this, [this, job](bool ok, const QString &msg) {
         const QString name = job->title;
-        if (auto *u = qobject_cast<UpdateJob *>(job); u && u->restartNeeded) m_restartPending = true;
+        if (job->restartNeeded && !m_restartPending) {
+            m_restartPending = true;
+            Q_EMIT restartPendingChanged();
+        }
         m_running = nullptr;
         job->deleteLater();
         readInstalled();
         if (job->action == "update"_L1) {
-            m_updates.clear();
-            m_updatesChecked = false;
-            Q_EMIT updatesChanged();
-            if (ok) Q_EMIT message(m_restartPending ? i18n("Updates are ready. They are installed when you restart.") : i18n("Everything is up to date."), false);
+            // every update of the job: done, waiting for the restart, or
+            // failed with why (the list stays until it is checked again)
+            for (const QString &key : std::as_const(job->keys)) {
+                const bool single = job->keys.size() == 1;
+                const bool good = single ? ok : !job->keyErrors.contains(key);
+                const bool package = updateEntry(key).value(u"kind"_s) == "package"_L1;
+                m_updateResults.insert(key, QVariantMap{
+                    {u"ok"_s, good},
+                    {u"error"_s, good ? QString() : single ? (msg.isEmpty() ? i18n("The update did not work.") : msg) : job->keyErrors.value(key)},
+                    {u"atRestart"_s, good && package},
+                });
+            }
+            // (the list itself stays as it is: opened rows stay open)
+            Q_EMIT updateResultsChanged();
+            if (ok && job->keys.size() == 1) {
+                Q_EMIT message(job->restartNeeded ? i18n("%1 is ready. It is installed when you restart.", name) : i18n("%1 is up to date.", name), false);
+            } else if (ok) {
+                Q_EMIT message(job->restartNeeded ? i18n("Updates are ready. They are installed when you restart.") : i18n("Everything is up to date."), false);
+            }
         } else if (ok) {
             Q_EMIT message(job->action == "install"_L1 ? i18n("%1 is installed.", name) : i18n("%1 was removed.", name), false);
         }
@@ -978,7 +1128,35 @@ void Store::next()
         next();
     });
     Q_EMIT jobsChanged();
-    job->start();
+    if (m_test) simulate(job);
+    else job->start();
+}
+
+// tests: a job that only pretends, so nothing is ever installed, updated
+// or removed while the pages are tried out
+void Store::simulate(Job *job)
+{
+    job->status = i18n("Downloading…");
+    Q_EMIT job->changed();
+    auto *tick = new QTimer(job);
+    tick->setInterval(150);
+    connect(tick, &QTimer::timeout, job, [job, tick] {
+        const int p = std::max(0, job->progress) + 20;
+        if (!job->testError.isEmpty() && p >= 60) {
+            tick->stop();
+            for (const QString &k : std::as_const(job->keys)) job->keyErrors.insert(k, job->testError);
+            Q_EMIT job->finished(false, job->testError);
+            return;
+        }
+        if (p >= 100) {
+            tick->stop();
+            job->restartNeeded = std::any_of(job->keys.begin(), job->keys.end(), [](const QString &k) { return k.startsWith("package|"_L1); });
+            Q_EMIT job->finished(true, {});
+            return;
+        }
+        job->advance(p);
+    });
+    tick->start();
 }
 
 void Store::install(const QString &id, int offerIndex)
@@ -1057,14 +1235,64 @@ void Store::launch(const QString &id)
 
 // ---- updates -------------------------------------------------------------
 
+namespace
+{
+// PackageKit's kind of an update (its info enum) in words; "" when it does
+// not say (plain "available": repositories without update information)
+QString updateType(uint info)
+{
+    switch (info) {
+    case 3:
+        return i18n("Low priority");
+    case 4:
+        return i18n("Enhancement");
+    case 5:
+        return i18n("Normal");
+    case 6:
+        return i18n("Bug fix");
+    case 7:
+        return i18n("Important");
+    case 8:
+        return i18n("Security update");
+    case 26:
+        return i18n("Critical");
+    }
+    return {};
+}
+}
+
+QVariantMap Store::updateEntry(const QString &key) const
+{
+    for (const QVariant &v : m_updates)
+        if (v.toMap().value(u"key"_s).toString() == key) return v.toMap();
+    return {};
+}
+
+bool Store::coveredByJob(const QString &key) const
+{
+    if (m_running && m_running->keys.contains(key)) return true;
+    return std::any_of(m_queue.begin(), m_queue.end(), [&key](const Job *j) { return j->keys.contains(key); });
+}
+
+int Store::pendingUpdates() const
+{
+    return std::count_if(m_updates.begin(), m_updates.end(), [this](const QVariant &v) {
+        return !m_updateResults.value(v.toMap().value(u"key"_s).toString()).toMap().value(u"ok"_s).toBool();
+    });
+}
+
 void Store::checkUpdates()
 {
     if (m_checking > 0) return;
     m_updates.clear();
-    m_checking = 3;
+    m_updateResults.clear();
+    m_updateDetails.clear();
+    m_flatpakInstalled.clear();
+    m_checking = 5;
     Q_EMIT updatesChanged();
+    Q_EMIT updateResultsChanged();
     auto done = [this] {
-        if (--m_checking == 0) m_updatesChecked = true;
+        if (--m_checking == 0) finishCheck();
         Q_EMIT updatesChanged();
     };
 
@@ -1072,31 +1300,47 @@ void Store::checkUpdates()
     // cannot be listed must not hide the updates of the others
     auto list = [this, done](const QString &where, const QString &remote) {
         auto *p = new QProcess(this);
+        p->setProcessEnvironment(cLocale());
         connect(p, &QProcess::finished, this, [this, p, where, done] {
             const auto lines = QString::fromUtf8(p->readAllStandardOutput()).split(u'\n', Qt::SkipEmptyParts);
             for (const QString &line : lines) {
                 const QStringList f = line.split(u'\t');
                 const QString id = f.value(0).trimmed();
+                const QString ref = f.value(8).trimmed();
                 if (id.isEmpty()) continue;
-                const bool known = std::any_of(m_updates.begin(), m_updates.end(), [&id](const QVariant &v) {
-                    return v.toMap().value(u"id"_s).toString() == id;
+                const QString key = u"flatpak|"_s + where + u'|' + (ref.isEmpty() ? id : ref);
+                const bool known = std::any_of(m_updates.begin(), m_updates.end(), [&key](const QVariant &v) {
+                    return v.toMap().value(u"key"_s).toString() == key;
                 });
                 if (known) continue;
                 const int i = indexOf(id);
+                const QString origin = f.value(2).trimmed();
+                const qint64 download = parseSize(f.value(6)), size = parseSize(f.value(7));
                 m_updates.append(QVariantMap{
+                    {u"key"_s, key},
                     {u"kind"_s, u"flatpak"_s},
                     {u"id"_s, id},
+                    {u"appId"_s, i < 0 ? QString() : m_apps.at(i).id},
                     {u"name"_s, i < 0 ? id : m_apps.at(i).name},
                     {u"icon"_s, i < 0 ? u"application-x-executable"_s : m_apps.at(i).icon},
                     {u"version"_s, f.value(1).trimmed()},
-                    {u"detail"_s, i18n("%1 (Flatpak)", sourceName(f.value(2).trimmed()))},
+                    {u"origin"_s, origin},
+                    {u"source"_s, sourceName(origin)},
+                    {u"detail"_s, i18n("%1 (Flatpak)", sourceName(origin))},
                     {u"installation"_s, where},
+                    {u"branch"_s, f.value(3).trimmed()},
+                    {u"arch"_s, f.value(4).trimmed()},
+                    {u"runtime"_s, f.value(5).trimmed()},
+                    {u"downloadSize"_s, sizeText(download)},
+                    {u"installedSize"_s, sizeText(size)},
+                    {u"ref"_s, ref},
                 });
             }
             p->deleteLater();
             done();
         });
-        p->start(u"flatpak"_s, {u"remote-ls"_s, where, u"--updates"_s, u"--app"_s, u"--columns=application,version,origin"_s, remote});
+        p->start(u"flatpak"_s, {u"remote-ls"_s, where, u"--updates"_s, u"--app"_s,
+                                u"--columns=application,version,origin,branch,arch,runtime,download-size,installed-size,ref"_s, remote});
     };
     for (const QString &where : {u"--user"_s, u"--system"_s}) {
         auto *p = new QProcess(this);
@@ -1113,6 +1357,20 @@ void Store::checkUpdates()
             done();
         });
         p->start(u"flatpak"_s, {u"remotes"_s, where, u"--columns=name,options"_s});
+
+        // the versions that are installed now
+        auto *installed = new QProcess(this);
+        connect(installed, &QProcess::finished, this, [this, installed, where, done] {
+            const auto lines = QString::fromUtf8(installed->readAllStandardOutput()).split(u'\n', Qt::SkipEmptyParts);
+            for (const QString &line : lines) {
+                const QStringList f = line.split(u'\t');
+                if (f.size() < 3) continue;
+                m_flatpakInstalled.insert(where + u'|' + f.at(0).trimmed() + u'|' + f.at(1).trimmed(), f.at(2).trimmed());
+            }
+            installed->deleteLater();
+            done();
+        });
+        installed->start(u"flatpak"_s, {u"list"_s, where, u"--app"_s, u"--columns=application,branch,version"_s});
     }
 
     // distribution packages
@@ -1122,32 +1380,132 @@ void Store::checkUpdates()
         done();
         return;
     }
-    connect(t, &PkTransaction::package, this, [this](uint, const QString &pid, const QString &summary) {
+    connect(t, &PkTransaction::package, this, [this](uint info, const QString &pid, const QString &summary) {
         const QString pkg = pid.section(u';', 0, 0);
         // the app that comes with this package, if there is one
-        QString name = pkg, icon = u"package-x-generic"_s;
+        QString name = pkg, icon = u"package-x-generic"_s, appId;
         for (const App &a : std::as_const(m_apps)) {
             const bool match = std::any_of(a.offers.begin(), a.offers.end(), [&](const Offer &o) { return o.kind == "package"_L1 && o.ref == pkg; });
             if (match) {
                 name = a.name;
                 icon = a.icon;
+                appId = a.id;
                 break;
             }
         }
+        const QString repo = pid.section(u';', 3, 3);
         m_updates.append(QVariantMap{
+            {u"key"_s, u"package|"_s + pid},
             {u"kind"_s, u"package"_s},
             {u"id"_s, pkg},
+            {u"appId"_s, appId},
             {u"name"_s, name},
             {u"icon"_s, icon},
             {u"version"_s, pid.section(u';', 1, 1)},
             {u"detail"_s, summary},
+            {u"summary"_s, summary},
+            {u"packageId"_s, pid},
+            {u"arch"_s, pid.section(u';', 2, 2)},
+            {u"repo"_s, repo},
+            {u"source"_s, repo.startsWith("rpmfusion"_L1) ? u"RPM Fusion"_s : repo.startsWith("copr:"_L1) ? u"Copr"_s : u"Fedora"_s},
+            {u"type"_s, updateType(info)},
+            {u"security"_s, info == 8},
         });
     });
-    connect(t, &PkTransaction::done, this, [t, done](bool) {
+    // done() can come twice (a D-Bus error, then Finished): once
+    auto over = std::make_shared<bool>(false);
+    connect(t, &PkTransaction::done, this, [this, t, done, over](bool) {
         t->deleteLater();
-        done();
+        if (*over) return;
+        *over = true;
+        // the installed versions of these packages, from rpm
+        QStringList names;
+        for (const QVariant &v : std::as_const(m_updates)) {
+            const QVariantMap u = v.toMap();
+            if (u.value(u"kind"_s) == "package"_L1 && !names.contains(u.value(u"id"_s).toString())) names.append(u.value(u"id"_s).toString());
+        }
+        if (names.isEmpty()) return done();
+        auto *rpm = new QProcess(this);
+        connect(rpm, &QProcess::finished, this, [this, rpm, done] {
+            QHash<QString, QString> versions; // name;arch → newest installed
+            const auto lines = QString::fromUtf8(rpm->readAllStandardOutput()).split(u'\n', Qt::SkipEmptyParts);
+            for (const QString &line : lines) {
+                const QStringList f = line.split(u'\t');
+                if (f.size() < 3) continue;
+                const QString k = f.at(0) + u';' + f.at(1);
+                if (compareVersions(f.at(2), versions.value(k)) > 0) versions.insert(k, f.at(2));
+            }
+            for (QVariant &v : m_updates) {
+                QVariantMap u = v.toMap();
+                if (u.value(u"kind"_s) != "package"_L1) continue;
+                const QString installed = versions.value(u.value(u"id"_s).toString() + u';' + u.value(u"arch"_s).toString());
+                if (installed.isEmpty()) continue;
+                u.insert(u"installedVersion"_s, installed);
+                v = u;
+            }
+            rpm->deleteLater();
+            done();
+        });
+        connect(rpm, &QProcess::errorOccurred, this, [rpm](QProcess::ProcessError e) {
+            if (e == QProcess::FailedToStart) Q_EMIT rpm->finished(1, QProcess::CrashExit);
+        });
+        rpm->start(u"rpm"_s, QStringList{u"-q"_s, u"--qf"_s, u"%{NAME}\\t%{ARCH}\\t%{VERSION}-%{RELEASE}\\n"_s} + names);
     });
     t->call(u"GetUpdates"_s, {QVariant::fromValue(quint64(0))});
+}
+
+void Store::finishCheck()
+{
+    m_updatesChecked = true;
+    // what was prepared for the restart already (by this store, Discover
+    // or pkcon) waits for it: those packages are not to do again
+    auto offline = QDBusMessage::createMethodCall(kPk, kPkPath, u"org.freedesktop.DBus.Properties"_s, u"Get"_s);
+    offline << u"org.freedesktop.PackageKit.Offline"_s << u"UpdateTriggered"_s;
+    const QDBusReply<QVariant> triggered = QDBusConnection::systemBus().call(offline, QDBus::Block, 5000);
+    QStringList prepared;
+    if (triggered.isValid() && triggered.value().toBool()) {
+        if (!m_restartPending) {
+            m_restartPending = true;
+            Q_EMIT restartPendingChanged();
+        }
+        auto msg = QDBusMessage::createMethodCall(kPk, kPkPath, u"org.freedesktop.PackageKit.Offline"_s, u"GetPrepared"_s);
+        const QDBusReply<QStringList> ids = QDBusConnection::systemBus().call(msg, QDBus::Block, 5000);
+        if (ids.isValid()) prepared = ids.value();
+    }
+
+    for (QVariant &v : m_updates) {
+        QVariantMap u = v.toMap();
+        const bool flatpak = u.value(u"kind"_s) == "flatpak"_L1;
+        if (flatpak) {
+            const QString installed = m_flatpakInstalled.value(u.value(u"installation"_s).toString() + u'|' + u.value(u"id"_s).toString() + u'|'
+                                                               + u.value(u"branch"_s).toString());
+            if (!installed.isEmpty()) u.insert(u"installedVersion"_s, installed);
+        } else if (prepared.contains(u.value(u"packageId"_s).toString())) {
+            m_updateResults.insert(u.value(u"key"_s).toString(), QVariantMap{{u"ok"_s, true}, {u"atRestart"_s, true}});
+        }
+        // the app's own release notes (AppStream) since the installed version
+        const int i = indexOf(u.value(u"appId"_s).toString());
+        if (i >= 0) {
+            const QString now = flatpak ? u.value(u"version"_s).toString() : upstreamVersion(u.value(u"version"_s).toString());
+            const QString before = flatpak ? u.value(u"installedVersion"_s).toString() : upstreamVersion(u.value(u"installedVersion"_s).toString());
+            QVariantList notes;
+            for (const Release &r : m_apps.at(i).releases) {
+                if (r.version.isEmpty() || now.isEmpty()) continue;
+                const bool upTo = compareVersions(r.version, now) <= 0;
+                const bool since = before.isEmpty() ? compareVersions(r.version, now) == 0 : compareVersions(r.version, before) > 0;
+                if (!upTo || !since) continue;
+                notes.append(QVariantMap{
+                    {u"version"_s, r.version},
+                    {u"date"_s, r.timestamp ? QDateTime::fromSecsSinceEpoch(r.timestamp) : QVariant()},
+                    {u"description"_s, r.description},
+                    {u"url"_s, r.url},
+                });
+            }
+            u.insert(u"releases"_s, notes);
+        }
+        v = u;
+    }
+    Q_EMIT updateResultsChanged();
 }
 
 void Store::refreshAndCheckUpdates()
@@ -1176,13 +1534,227 @@ void Store::updateAll()
     auto *job = new UpdateJob;
     for (const QVariant &v : std::as_const(m_updates)) {
         const QVariantMap u = v.toMap();
-        if (u.value(u"kind"_s) == "flatpak"_L1) job->flatpaks[u.value(u"installation"_s).toString()].append(u.value(u"id"_s).toString());
-        else job->packages = true;
+        const QString key = u.value(u"key"_s).toString();
+        // done, waiting for the restart or on its way already
+        if (m_updateResults.value(key).toMap().value(u"ok"_s).toBool() || coveredByJob(key)) continue;
+        if (u.value(u"kind"_s) == "flatpak"_L1) {
+            const QString where = u.value(u"installation"_s).toString();
+            const QString ref = u.value(u"ref"_s).toString();
+            job->flatpaks[where].append(ref.isEmpty() ? u.value(u"id"_s).toString() : ref);
+            job->stepKeys[where].append(key);
+        } else {
+            job->packages = true;
+            job->stepKeys[u"packages"_s].append(key);
+        }
+        job->keys.append(key);
+        m_updateResults.remove(key);
+    }
+    if (job->keys.isEmpty()) {
+        delete job;
+        return;
     }
     job->action = u"update"_s;
     job->title = i18n("Updates");
     job->icon = u"update-none"_s;
+    Q_EMIT updateResultsChanged();
     enqueue(job);
+}
+
+void Store::update(const QString &key)
+{
+    const QVariantMap u = updateEntry(key);
+    if (u.isEmpty() || coveredByJob(key) || m_updateResults.value(key).toMap().value(u"ok"_s).toBool()) return;
+    const QString appId = u.value(u"appId"_s).toString();
+    // the app's page shows it, too; without an app the key keeps it apart
+    const QString jobId = appId.isEmpty() ? key : appId;
+    if (jobFor(jobId)) return;
+    Job *job;
+    if (u.value(u"kind"_s) == "flatpak"_L1) {
+        auto *f = new FlatpakJob;
+        const QString ref = u.value(u"ref"_s).toString();
+        f->arguments = {u"update"_s, u.value(u"installation"_s).toString(), u"-y"_s, u"--noninteractive"_s, ref.isEmpty() ? u.value(u"id"_s).toString() : ref};
+        job = f;
+    } else {
+        auto *p = new OfflinePackageJob;
+        p->packageId = u.value(u"packageId"_s).toString();
+        for (const QVariant &v : std::as_const(m_updates)) {
+            const QString id = v.toMap().value(u"packageId"_s).toString();
+            if (!id.isEmpty()) p->stillUpdates.append(id);
+        }
+        job = p;
+    }
+    job->appId = jobId;
+    job->action = u"update"_s;
+    job->title = u.value(u"kind"_s) == "package"_L1 && appId.isEmpty() ? u.value(u"id"_s).toString() : u.value(u"name"_s).toString();
+    job->icon = u.value(u"icon"_s).toString();
+    job->keys = {key};
+    job->testError = u.value(u"testError"_s).toString();
+    m_updateResults.remove(key);
+    Q_EMIT updateResultsChanged();
+    enqueue(job);
+}
+
+void Store::requestUpdateDetails(const QString &key)
+{
+    if (m_updateDetails.contains(key)) {
+        const QVariantMap known = m_updateDetails.value(key);
+        QTimer::singleShot(0, this, [this, key, known] { Q_EMIT updateDetailsReady(key, known); });
+        return;
+    }
+    const QVariantMap u = updateEntry(key);
+    if (u.isEmpty()) {
+        QTimer::singleShot(0, this, [this, key] { Q_EMIT updateDetailsReady(key, {}); });
+        return;
+    }
+    auto finish = [this, key](const QVariantMap &d) {
+        m_updateDetails.insert(key, d);
+        Q_EMIT updateDetailsReady(key, d);
+    };
+
+    if (u.value(u"kind"_s) == "flatpak"_L1) {
+        // when it was built and the builder's note on it
+        auto *p = new QProcess(this);
+        p->setProcessEnvironment(cLocale());
+        connect(p, &QProcess::finished, this, [p, finish] {
+            QVariantMap d;
+            const QString text = QString::fromUtf8(p->readAllStandardOutput());
+            static const QRegularExpression date(u"^\\s*Date:\\s*(\\d{4}-\\d{2}-\\d{2})"_s, QRegularExpression::MultilineOption),
+                subject(u"^\\s*Subject:\\s*(.+)$"_s, QRegularExpression::MultilineOption), commit(u"^\\s*Commit:\\s*(\\w+)"_s, QRegularExpression::MultilineOption);
+            if (auto m = date.match(text); m.hasMatch()) d.insert(u"built"_s, QDate::fromString(m.captured(1), Qt::ISODate));
+            if (auto m = subject.match(text); m.hasMatch()) d.insert(u"subject"_s, m.captured(1).trimmed());
+            if (auto m = commit.match(text); m.hasMatch()) d.insert(u"commit"_s, m.captured(1).left(12));
+            p->deleteLater();
+            finish(d);
+        });
+        connect(p, &QProcess::errorOccurred, this, [p](QProcess::ProcessError e) {
+            if (e == QProcess::FailedToStart) Q_EMIT p->finished(1, QProcess::CrashExit);
+        });
+        const QString ref = u.value(u"ref"_s).toString();
+        p->start(u"flatpak"_s, {u"remote-info"_s, u.value(u"installation"_s).toString(), u.value(u"origin"_s).toString(), ref.isEmpty() ? u.value(u"id"_s).toString() : ref});
+        return;
+    }
+
+    // a package: the advisory (GetUpdateDetail) and the sizes (GetDetails)
+    const QString pid = u.value(u"packageId"_s).toString();
+    auto result = std::make_shared<QVariantMap>();
+    auto open = std::make_shared<int>(2);
+    auto one = [finish, result, open] {
+        if (--*open == 0) finish(*result);
+    };
+    auto *detail = new PkTransaction(this, false);
+    auto *sizes = new PkTransaction(this, false);
+    for (PkTransaction *t : {detail, sizes}) {
+        if (!t->valid()) {
+            t->deleteLater();
+            QTimer::singleShot(0, this, one);
+            continue;
+        }
+        auto over = std::make_shared<bool>(false);
+        connect(t, &PkTransaction::done, this, [t, over, one](bool) {
+            t->deleteLater();
+            if (*over) return;
+            *over = true;
+            one();
+        });
+    }
+    connect(detail, &PkTransaction::updateDetail, this, [result](const QString &, const QVariantMap &v) {
+        const uint restart = v.value(u"restart"_s).toUInt();
+        // 0 unknown, 1 none: nothing to show
+        static const QHash<uint, QString> restarts = {
+            {2, i18n("The app has to be restarted")}, {3, i18n("Log out and in again")}, {4, i18n("The computer has to be restarted")},
+            {5, i18n("Log out and in again (security)")}, {6, i18n("The computer has to be restarted (security)")},
+        };
+        if (restarts.contains(restart)) result->insert(u"restart"_s, restarts.value(restart));
+        result->insert(u"restartNeeded"_s, restart >= 2);
+        static const QHash<uint, QString> states = {{1, i18n("Stable")}, {2, i18n("Unstable")}, {3, i18n("Testing")}};
+        if (states.contains(v.value(u"state"_s).toUInt())) result->insert(u"state"_s, states.value(v.value(u"state"_s).toUInt()));
+        result->insert(u"updateText"_s, v.value(u"updateText"_s).toString().trimmed());
+        result->insert(u"changelog"_s, v.value(u"changelog"_s).toString().trimmed());
+        // links with a short name: the CVE number, the bug number
+        auto links = [](const QStringList &urls, const QRegularExpression &re) {
+            QVariantList out;
+            for (const QString &url : urls) {
+                if (url.isEmpty()) continue;
+                const auto m = re.match(url);
+                out.append(QVariantMap{{u"url"_s, url}, {u"name"_s, m.hasMatch() ? m.captured(1) : QUrl(url).host()}});
+            }
+            return out;
+        };
+        static const QRegularExpression cve(u"(CVE-\\d+-\\d+)"_s, QRegularExpression::CaseInsensitiveOption), bug(u"(?:id=|/)(\\d{3,})\\b"_s),
+            advisory(u"(FEDORA-[\\w-]+)"_s);
+        result->insert(u"cves"_s, links(v.value(u"cveUrls"_s).toStringList(), cve));
+        result->insert(u"bugs"_s, links(v.value(u"bugUrls"_s).toStringList(), bug));
+        result->insert(u"advisories"_s, links(v.value(u"vendorUrls"_s).toStringList(), advisory));
+        for (const char *k : {"issued", "updated"}) {
+            const QDateTime when = QDateTime::fromString(v.value(QLatin1String(k)).toString(), Qt::ISODate);
+            if (when.isValid()) result->insert(QLatin1String(k), when);
+        }
+        QStringList replaces;
+        for (const QString &id : v.value(u"updates"_s).toStringList()) replaces.append(id.section(u';', 1, 1));
+        if (!replaces.isEmpty()) result->insert(u"replaces"_s, replaces.join(u", "_s));
+    });
+    connect(sizes, &PkTransaction::details, this, [result](const QVariantMap &v) {
+        const qint64 download = v.value(u"download-size"_s).toLongLong(), size = v.value(u"size"_s).toLongLong();
+        if (download > 0) result->insert(u"downloadSize"_s, sizeText(download));
+        if (size > 0) result->insert(u"installedSize"_s, sizeText(size));
+        if (!v.value(u"url"_s).toString().isEmpty()) result->insert(u"url"_s, v.value(u"url"_s));
+    });
+    if (detail->valid()) detail->call(u"GetUpdateDetail"_s, {QStringList{pid}});
+    if (sizes->valid()) sizes->call(u"GetDetails"_s, {QStringList{pid}});
+}
+
+// made-up updates for the tests: a Flatpak with real release notes from
+// the catalogue, one that fails, a system package with an advisory. In
+// test mode every job is only simulated (simulate()).
+void Store::showTestUpdates()
+{
+    if (!m_test) return;
+    m_updates.clear();
+    m_updateResults.clear();
+    m_updateDetails.clear();
+    auto flatpak = [this](const QString &id, int from, const QString &error) {
+        const int i = indexOf(id);
+        if (i < 0) return;
+        const App &a = m_apps.at(i);
+        const QString now = a.releases.value(0).version, before = a.releases.value(std::min<int>(from, a.releases.size() - 1)).version;
+        const QString ref = u"app/%1/x86_64/stable"_s.arg(a.id);
+        QVariantList notes;
+        for (int k = 0; k < std::min<int>(from, a.releases.size()); ++k) {
+            const Release &r = a.releases.at(k);
+            notes.append(QVariantMap{{u"version"_s, r.version}, {u"date"_s, r.timestamp ? QDateTime::fromSecsSinceEpoch(r.timestamp) : QVariant()},
+                                     {u"description"_s, r.description}, {u"url"_s, r.url}});
+        }
+        m_updates.append(QVariantMap{
+            {u"key"_s, u"flatpak|--user|"_s + ref}, {u"kind"_s, u"flatpak"_s}, {u"id"_s, a.id}, {u"appId"_s, a.id}, {u"name"_s, a.name},
+            {u"icon"_s, a.icon}, {u"version"_s, now}, {u"installedVersion"_s, before}, {u"origin"_s, u"flathub"_s}, {u"source"_s, u"Flathub"_s},
+            {u"detail"_s, i18n("%1 (Flatpak)", u"Flathub"_s)}, {u"installation"_s, u"--user"_s}, {u"branch"_s, u"stable"_s}, {u"arch"_s, u"x86_64"_s},
+            {u"runtime"_s, u"org.kde.Platform/x86_64/6.10"_s}, {u"downloadSize"_s, sizeText(48200000)}, {u"installedSize"_s, sizeText(643000000)},
+            {u"ref"_s, ref}, {u"releases"_s, notes}, {u"testError"_s, error},
+        });
+        m_updateDetails.insert(u"flatpak|--user|"_s + ref, QVariantMap{{u"built"_s, QDate(2026, 11, 30)}, {u"subject"_s, u"Update to %1"_s.arg(now)}});
+    };
+    flatpak(u"org.kde.krita"_s, 2, {});
+    flatpak(u"org.gimp.GIMP"_s, 1, u"Could not reach the server (simulated)"_s);
+    const QString pid = u"rebreeze-test-package;2.0-1.fc45;x86_64;updates"_s;
+    m_updates.append(QVariantMap{
+        {u"key"_s, u"package|"_s + pid}, {u"kind"_s, u"package"_s}, {u"id"_s, u"rebreeze-test-package"_s}, {u"appId"_s, QString()},
+        {u"name"_s, u"rebreeze-test-package"_s}, {u"icon"_s, u"package-x-generic"_s}, {u"version"_s, u"2.0-1.fc45"_s},
+        {u"installedVersion"_s, u"1.9-3.fc45"_s}, {u"detail"_s, u"A package that only exists in the tests"_s}, {u"packageId"_s, pid},
+        {u"arch"_s, u"x86_64"_s}, {u"repo"_s, u"updates"_s}, {u"source"_s, u"Fedora"_s}, {u"type"_s, updateType(8)}, {u"security"_s, true},
+    });
+    m_updateDetails.insert(u"package|"_s + pid, QVariantMap{
+        {u"updateText"_s, u"Fixes a **made-up** problem.\n\n- one fix\n- another fix"_s},
+        {u"changelog"_s, u"* Mon Nov 30 2026 Tester - 2.0-1\n- New version"_s},
+        {u"restart"_s, i18n("The computer has to be restarted")}, {u"restartNeeded"_s, true},
+        {u"state"_s, i18n("Stable")}, {u"issued"_s, QDateTime(QDate(2026, 11, 30), QTime(12, 0))},
+        {u"cves"_s, QVariantList{QVariantMap{{u"url"_s, u"https://www.cve.org/CVERecord?id=CVE-2026-0001"_s}, {u"name"_s, u"CVE-2026-0001"_s}}}},
+        {u"bugs"_s, QVariantList{QVariantMap{{u"url"_s, u"https://bugzilla.redhat.com/show_bug.cgi?id=1234567"_s}, {u"name"_s, u"1234567"_s}}}},
+        {u"downloadSize"_s, sizeText(1430000)}, {u"installedSize"_s, sizeText(4790000)},
+    });
+    m_checking = 0;
+    m_updatesChecked = true;
+    Q_EMIT updatesChanged();
+    Q_EMIT updateResultsChanged();
 }
 
 void Store::restart()

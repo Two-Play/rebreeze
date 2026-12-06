@@ -43,6 +43,7 @@ qt_add_resources(rebreeze-store "qml"
         qml/UpdatesPage.qml
         qml/AppCard.qml
         qml/AppRow.qml
+        qml/UpdateRow.qml
         qml/ActionButton.qml
 )
 

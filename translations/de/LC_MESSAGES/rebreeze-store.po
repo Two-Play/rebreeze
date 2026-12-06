@@ -1013,9 +1013,6 @@ msgstr[1] "%1 Systempakete"
 msgid "Installed at the next restart"
 msgstr "Wird beim nächsten Neustart installiert"
 
-#~ msgid "Runtime"
-#~ msgstr "Laufzeitumgebung"
-
 #~ msgid "Opens"
 #~ msgstr "Öffnet"
 
@@ -1043,3 +1040,166 @@ msgstr "OK"
 
 msgid "Change…"
 msgstr "Ändern …"
+
+# updates one by one, with their details
+msgid "Updating…"
+msgstr "Wird aktualisiert …"
+
+msgid "The update did not work."
+msgstr "Die Aktualisierung hat nicht geklappt."
+
+msgid "%1 is ready. It is installed when you restart."
+msgstr "%1 ist bereit. Es wird beim Neustart installiert."
+
+msgid "%1 is up to date."
+msgstr "%1 ist aktuell."
+
+msgid "Low priority"
+msgstr "Niedrige Priorität"
+
+msgid "Enhancement"
+msgstr "Verbesserung"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Bug fix"
+msgstr "Fehlerbehebung"
+
+msgid "Important"
+msgstr "Wichtig"
+
+msgid "Security update"
+msgstr "Sicherheitsaktualisierung"
+
+msgid "Critical"
+msgstr "Kritisch"
+
+msgid "The app has to be restarted"
+msgstr "Die App muss neu gestartet werden"
+
+msgid "Log out and in again"
+msgstr "Ab- und wieder anmelden"
+
+msgid "The computer has to be restarted"
+msgstr "Der Computer muss neu gestartet werden"
+
+msgid "Log out and in again (security)"
+msgstr "Ab- und wieder anmelden (Sicherheit)"
+
+msgid "The computer has to be restarted (security)"
+msgstr "Der Computer muss neu gestartet werden (Sicherheit)"
+
+msgid "Stable"
+msgstr "Stabil"
+
+msgid "Unstable"
+msgstr "Instabil"
+
+msgid "Testing"
+msgstr "Testphase"
+
+msgid "All updates are done"
+msgstr "Alle Aktualisierungen sind erledigt"
+
+msgctxt "installed version → new version"
+msgid "%1 → %2"
+msgstr "%1 → %2"
+
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+msgid "At the next restart"
+msgstr "Beim nächsten Neustart"
+
+msgid "Updated"
+msgstr "Aktualisiert"
+
+msgid "Try again"
+msgstr "Erneut versuchen"
+
+msgid "Update"
+msgstr "Aktualisieren"
+
+msgid "Update %1"
+msgstr "%1 aktualisieren"
+
+msgid "The update did not work"
+msgstr "Die Aktualisierung hat nicht geklappt"
+
+msgid "Change log"
+msgstr "Änderungsprotokoll"
+
+msgid "The source gives no release notes for this update."
+msgstr "Die Quelle liefert keine Versionshinweise zu dieser Aktualisierung."
+
+msgid "Installed version"
+msgstr "Installierte Version"
+
+msgid "New version"
+msgstr "Neue Version"
+
+msgid "Type"
+msgstr "Art"
+
+msgctxt "source · repository"
+msgid "%1 · %2"
+msgstr "%1 · %2"
+
+msgctxt "source (remote)"
+msgid "%1 (Flatpak, remote %2)"
+msgstr "%1 (Flatpak, Quelle %2)"
+
+msgid "Installation"
+msgstr "Installation"
+
+msgid "System package"
+msgstr "Systempaket"
+
+msgid "Just for you (user)"
+msgstr "Nur für dich (Benutzer)"
+
+msgid "For all users (system)"
+msgstr "Für alle Benutzer (System)"
+
+msgid "Branch"
+msgstr "Zweig"
+
+msgid "Runtime"
+msgstr "Laufzeitumgebung"
+
+msgid "When"
+msgstr "Wann"
+
+msgid "Downloaded now, installed while the computer restarts"
+msgstr "Jetzt heruntergeladen, beim Neustart des Computers installiert"
+
+msgid "Right away; an open app uses it after its next start"
+msgstr "Sofort; eine geöffnete App nutzt sie nach ihrem nächsten Start"
+
+msgid "Restart"
+msgstr "Neustart"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Published"
+msgstr "Veröffentlicht"
+
+msgid "Built"
+msgstr "Erstellt"
+
+msgid "Build note"
+msgstr "Hinweis zum Build"
+
+msgid "Advisory"
+msgstr "Sicherheitshinweis"
+
+msgid "Security issues"
+msgstr "Sicherheitslücken"
+
+msgid "Bug reports"
+msgstr "Fehlerberichte"
+
+msgid "Show the app"
+msgstr "App anzeigen"

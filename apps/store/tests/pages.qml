@@ -1,13 +1,16 @@
 /*
     Opens the store, waits for the catalogue and goes through its pages:
     home, a category with its pages and filters, all apps, a search, one app
-    with its permissions, installed apps and updates. It
-    never installs or removes anything. With REBREEZE_STORE_SHOTS=folder
+    with its permissions, installed apps and updates, then made-up updates
+    (Store.showTestUpdates) with their details and single updates. It
+    never installs, updates or removes anything: in the test every job is
+    only simulated by the store. With REBREEZE_STORE_SHOTS=folder
     it saves a picture of every page. Run it with tests/run.sh.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 import QtQuick
+import org.kde.kirigami as Kirigami
 import ReBreeze.Store
 
 Item {
@@ -48,6 +51,27 @@ Item {
         return null;
     }
     function page() { return find(win.contentItem, "pageLoader").item; }
+    // every item below root whose object name starts with prefix
+    function findAll(root, prefix, out, seen) {
+        out = out || [];
+        seen = seen || new Set();
+        if (!root || seen.has(root)) return out;
+        seen.add(root);
+        if (typeof root.objectName === "string" && root.objectName.startsWith(prefix)) out.push(root);
+        if (root.contentItem && root.contentItem !== root) findAll(root.contentItem, prefix, out, seen);
+        for (let i = 0; i < (root.children ? root.children.length : 0); ++i) findAll(root.children[i], prefix, out, seen);
+        return out;
+    }
+    // scrolls the page so the item is near the top
+    function scrollTo(item) {
+        const flick = page().contentItem;
+        const p = item.mapToItem(flick.contentItem, 0, 0);
+        flick.contentY = Math.max(0, Math.min(p.y - Kirigami.Units.gridUnit * 4, flick.contentHeight - flick.height));
+    }
+    property var krita: null
+    property var gimp: null
+    property var pkg: null
+    property int waited: 0
     function ids(model) {
         const out = [];
         for (let i = 0; i < model.count; ++i) out.push(model.idAt(i));
@@ -251,7 +275,7 @@ Item {
             case 117:
             case 118:
                 if (Store.checkingUpdates) break;
-                test.step = 119;
+                test.step = 120;
                 // fall through
             case 119:
                 check("updates were looked for", Store.updatesChecked || Store.checkingUpdates);
@@ -263,6 +287,92 @@ Item {
                     check("up to date sign is visible", p.y >= 0 && p.y + box.height <= page().height, [p.y, box.height, page().height]);
                 }
                 test.shot("updates");
+                {
+                    // the details of a real update, if there is one (read only)
+                    const real = findAll(page(), "updateRow:");
+                    const sys = find(page(), "systemPackages");
+                    if (sys && sys.visible) sys.expanded = true;
+                    if (real.length > 0) find(real[real.length - 1], "updateHead").clicked();
+                }
+                break;
+            case 120: {
+                const real = findAll(page(), "updateRow:");
+                if (real.length > 0) {
+                    const r = real[real.length - 1];
+                    check("real update details answered", r.detailsLoaded, r.entry.key);
+                    test.scrollTo(r);
+                    test.shot("updates-real");
+                }
+                // made-up updates from here on (nothing real is updated)
+                Store.showTestUpdates();
+                break;
+            }
+            case 121: {
+                const rows = findAll(page(), "updateRow:");
+                check("every update has a row", rows.length === Store.updates.length && rows.length >= 2, [rows.length, Store.updates.length]);
+                check("every update has its own button", rows.every(r => find(r, "updateOne") !== null && r.phase === "idle"), rows.map(r => r.phase));
+                check("update all is there", find(page(), "updateAll") !== null && find(page(), "updateAll").enabled);
+                find(page(), "systemPackages").expanded = true;
+                test.krita = find(page(), "updateRow:org.kde.krita");
+                test.gimp = find(page(), "updateRow:org.gimp.GIMP");
+                test.pkg = find(page(), "updateRow:rebreeze-test-package");
+                find(test.krita, "updateHead").clicked();
+                break;
+            }
+            case 122: {
+                const rows = findAll(page(), "updateRow:");
+                check("update buttons are visible", rows.every(r => find(r, "updateOne").visible), rows.map(r => find(r, "updateOne").visible));
+                const k = test.krita;
+                check("update details open", k.expanded && find(k, "updateDetails").visible && find(k, "updateDetails").height > 100,
+                      find(k, "updateDetails").height);
+                check("update details show the versions", find(k, "installedVersion").value === k.entry.installedVersion
+                      && find(k, "newVersion").value === k.entry.version && k.entry.version !== "",
+                      [find(k, "installedVersion").value, find(k, "newVersion").value]);
+                check("update details show release notes", k.releases.length > 0, k.releases.length);
+                test.shot("update-details");
+                find(test.pkg, "updateHead").clicked();
+                break;
+            }
+            case 123: {
+                const p = test.pkg;
+                check("package update details read", p.detailsLoaded && find(p, "updateText").text.indexOf("made-up") >= 0
+                      && (p.details.cves || []).length === 1, p.details);
+                check("security update is marked", find(p, "securityTag").visible);
+                test.scrollTo(p);
+                test.shot("update-package");
+                page().contentItem.contentY = 0;
+                // one by one: they wait in the queue and run in turn
+                find(test.krita, "updateOne").clicked();
+                if (test.gimp) find(test.gimp, "updateOne").clicked();
+                find(test.pkg, "updateOne").clicked();
+                check("single updates are queued", Store.jobs.length >= 2 && Store.jobs.some(j => j.keys.indexOf(test.krita.key) >= 0),
+                      Store.jobs.map(j => j.keys));
+                check("an update shows its progress", ["running", "queued"].indexOf(test.krita.phase) >= 0
+                      && test.pkg.phase === "queued", [test.krita.phase, test.pkg.phase]);
+                later.name = "update-progress";
+                later.interval = 350;
+                later.restart();
+                break;
+            }
+            case 124:
+                // every finished job reads the installed apps again (rpm):
+                // wait until the queue is empty
+                if (Store.jobs.length > 0 && test.waited++ < 15) test.step = 124;
+                break;
+            case 125: {
+                check("a single update ends done", test.krita.phase === "done", test.krita.phase);
+                if (test.gimp) check("a failed update shows why", test.gimp.phase === "failed" && test.gimp.result.error !== "", test.gimp.result);
+                check("a system package waits for the restart", test.pkg.phase === "restart" && Store.restartPending, [test.pkg.phase, Store.restartPending]);
+                check("done updates are not counted", Store.pendingUpdates === (test.gimp ? 1 : 0), Store.pendingUpdates);
+                if (test.gimp) {
+                    find(test.gimp, "updateHead").clicked();
+                    test.scrollTo(test.gimp);
+                }
+                later.name = "update-results";
+                later.restart();
+                break;
+            }
+            case 126:
                 console.warn("RESULT", passed, "passed,", failed, "failed");
                 Qt.exit(failed > 0 ? 1 : 0);
                 break;
