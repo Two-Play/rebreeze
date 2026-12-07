@@ -20,6 +20,8 @@
 | Sounds | three sound themes, fully synthesized by `tools/gen-sounds.py` (numpy, ffmpeg), D-major pentatonic: `ReBreeze` (glas: soft, glassy, short), `ReBreeze Tiefe` (tiefe: deep, one octave lower, warm mallet strike, sub-bass, wide chorus) and `ReBreeze Aura` (aura: in the style of the Windows 11 sounds – soft electric-piano/kalimba tone, its own melodies with open chords, airy pad at sign-in). Select with `--sound glas\|tiefe\|aura` |
 | Menu animation | KWin effect `kwin/rebreeze-menus`: context and drop-down menus (in all apps) roll out from the edge at the mouse pointer like Windows 11 (upward from the taskbar, otherwise downward); on close, a quick fade-out |
 | Center launcher | KWin script `kwin/rebreeze-center-launcher`: moves the start menu to exactly the horizontal center of the screen when it opens |
+| Glass in the apps | Settings, Files, Store and Task manager show the wallpaper under the window, strongly blurred and tinted (Mica, like Windows 11), never the windows behind. The app draws it itself; a small KWin script it loads tells it where its windows are. One switch in Settings › Personalization (`rebreezerc`, `[Glass]`) |
+| Colour chooser (GTK) | `gtk/gtk-{3,4}.0/rebreeze-colorchooser.css`, set up by `tools/gtk-colorchooser.sh`: separate tiles with 6 px radius, selected colour with an accent ring, hover ring in the swatch's contrast colour, dashed "+" tile, ring sliders, accent line under the hex field. See [Colour chooser](#colour-chooser) |
 | Start screen | after signing in, a ring of dots in the accent colour races round on black like the Windows 11 welcome, with "Welcome" below (`look-and-feel/…/contents/splash`) |
 
 ## Installing
@@ -45,3 +47,27 @@ panel configuration are backed up to `~/.local/share/rebreeze/backup`.
 - Control radius: `FrameCustomCornerRadius` in `klassy/rebreeze.klassyrc`
 - Dolphin: the keys in `dolphin/dolphinrc` (e.g. `IconSize` of the list)
 - Icons: see [icons.md](icons.md)
+- GTK colour chooser: `gtk/gtk-3.0/` and `gtk/gtk-4.0/rebreeze-colorchooser.css`, then `./install.sh`
+
+## Colour chooser
+
+Which dialog appears for a colour depends on the app's toolkit; there is no XDG
+portal for a colour *dialog* (only `org.freedesktop.portal.Screenshot.PickColor`,
+the screen pipette, which GTK 4's chooser uses and Plasma's portal provides).
+
+| Where | Dialog | ReBreeze |
+|---|---|---|
+| Firefox, Zen, Thunderbird (`<input type="color">`) | GTK 3 `GtkColorChooserDialog` | styled by the CSS |
+| GTK 3 / GTK 4 apps, `zenity --color-selection` | `GtkColorChooserDialog` / `GtkColorDialog` | styled by the CSS |
+| Chromium, Chrome, Electron | Blink's own popup drawn inside the page (`color_picker.js`), the same with `--ui-toolkit=qt` | not reachable; follows only the page's `color-scheme` |
+| Qt / KDE apps | `QColorDialog` (Plasma's platform theme wraps it, also for Qt Quick) | colours and controls from the colour scheme and Klassy; the layout itself would need an own Qt platform theme |
+
+`tools/gtk-colorchooser.sh install` writes the CSS into `~/.config/gtk-{3,4}.0`
+and adds one marked `@import` line to `gtk.css` (kde-gtk-config keeps foreign
+lines). There the colours point to the names Plasma writes to `colors.css`, so
+accent and light/dark follow a scheme change at once. Flatpak apps read their own
+`~/.var/app/<id>/config/gtk-{3,4}.0/gtk.css`: every app that already has such a
+folder gets a copy with the accent fixed from the installed scheme – run
+`./install.sh` again after changing the accent. Only the chooser's own nodes are
+styled; window frame and buttons stay with the GTK theme. `./uninstall.sh`
+removes the files and the import lines.

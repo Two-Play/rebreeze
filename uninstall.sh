@@ -49,6 +49,8 @@ rm -f "$DATA/locale/de/LC_MESSAGES/plasma_applet_org.kde.rebreeze.quicksettings.
 pkill -f "rebreeze-store --notifier" 2>/dev/null || true
 rm -f "$CONF/autostart/org.kde.rebreeze.store.notifier.desktop"
 rm -f "$DATA"/color-schemes/ReBreeze*.colors
+# GTK colour chooser style: our CSS file and its @import line in gtk.css (host and Flatpak apps)
+bash "$(dirname "$(readlink -f "$0")")/tools/gtk-colorchooser.sh" remove || true
 rm -rf "$DATA/icons/ReBreeze" "$DATA/icons/ReBreezeFluent"
 rm -rf "$DATA/sounds/ReBreeze" "$DATA/sounds/ReBreezeTiefe" "$DATA/sounds/ReBreezeAura"
 case "$(gsettings get org.gnome.desktop.sound theme-name 2>/dev/null)" in

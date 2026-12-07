@@ -1,0 +1,145 @@
+/* ReBreeze – colour chooser for GTK 4 apps (GtkColorChooserDialog,
+ * GtkColorDialog, GtkColorDialogButton, zenity --color-selection).
+ *
+ * Only the chooser's own nodes are touched; the dialog frame and buttons stay
+ * with the GTK theme. install.sh puts two colour definitions in front of this
+ * file and imports it from gtk.css:
+ *   @rebreeze_cc_accent  focus ring and selection (DecorationFocus)
+ *   @rebreeze_cc_gap     gap between swatch and ring (window background)
+ */
+
+/* --- Palette: separate, evenly rounded tiles like Windows 11 -------------- */
+colorchooser colorswatch,
+colorchooser colorswatch.top,
+colorchooser colorswatch.bottom,
+colorchooser colorswatch.left,
+colorchooser colorswatch.right,
+colorchooser colorswatch:first-child,
+colorchooser colorswatch:last-child {
+    margin: 3px;
+    border-style: none;
+    border-radius: 6px;
+    outline: 0 solid transparent;
+    box-shadow: none;
+}
+
+colorchooser colorswatch > overlay,
+colorchooser colorswatch.top > overlay,
+colorchooser colorswatch.bottom > overlay,
+colorchooser colorswatch.left > overlay,
+colorchooser colorswatch.right > overlay {
+    border-radius: 6px;
+    border-style: none;
+    background-color: transparent;
+    /* GTK 4 draws border and shadows of this node above the swatch colour */
+    box-shadow: inset 0 0 0 1px alpha(black, 0.12);
+    transition: box-shadow 120ms ease-out;
+}
+
+/* the check mark and hover ring contrast with the swatch colour */
+colorswatch.dark > overlay { color: white; }
+colorswatch.light > overlay { color: black; }
+
+colorswatch.activatable > overlay:hover {
+    box-shadow: inset 0 0 0 2px alpha(currentColor, 0.55);
+    background-color: transparent;
+}
+
+/* selected: accent ring with a small gap, the check mark stays */
+colorswatch:selected > overlay,
+colorswatch:selected > overlay:hover {
+    border: 2px solid @rebreeze_cc_accent;
+    box-shadow: inset 0 0 0 2px @rebreeze_cc_gap;
+}
+
+colorswatch:selected:backdrop > overlay {
+    border-color: alpha(@rebreeze_cc_accent, 0.6);
+}
+
+/* keyboard focus: accent outline outside the tile */
+colorswatch:focus:focus-visible {
+    outline: 2px solid @rebreeze_cc_accent;
+    outline-offset: 1px;
+}
+
+/* --- "Custom" plus tile ---------------------------------------------------- */
+colorswatch#add-color-button,
+colorswatch#add-color-button:only-child {
+    border-radius: 6px;
+    background-image: none;
+    background-color: alpha(currentColor, 0.06);
+}
+
+colorswatch#add-color-button > overlay,
+colorswatch#add-color-button > overlay:backdrop {
+    border-radius: 6px;
+    border: 1px dashed alpha(currentColor, 0.35);
+    box-shadow: none;
+    background-image: none;
+    background-color: transparent;
+}
+
+colorswatch#add-color-button > overlay:hover {
+    border: 1px solid @rebreeze_cc_accent;
+    background-color: alpha(currentColor, 0.06);
+}
+
+/* --- Editor (custom colour) ------------------------------------------------ */
+colorswatch#editor-color-sample,
+colorswatch#editor-color-sample > overlay {
+    border-radius: 6px;
+}
+
+colorswatch#editor-color-sample > overlay {
+    border: 1px solid alpha(currentColor, 0.15);
+    box-shadow: none;
+}
+
+colorchooser entry {
+    border-radius: 5px;
+}
+
+/* Windows 11 text box: accent line at the bottom when focused */
+colorchooser entry:focus-within {
+    box-shadow: inset 0 -2px @rebreeze_cc_accent;
+    outline-color: transparent;
+}
+
+colorchooser .popover.osd {
+    border-radius: 8px;
+}
+
+/* hue and alpha sliders: a white ring that lets the colour show through */
+scale.color > trough > slider,
+scale.color > trough > slider:hover,
+scale.color > trough > slider:active,
+scale.color > trough > slider:disabled,
+scale.color > trough > slider:backdrop {
+    min-width: 14px;
+    min-height: 14px;
+    border-radius: 50%;
+    border: 3px solid white;
+    background-image: none;
+    background-color: transparent;
+    box-shadow: 0 0 0 1px alpha(black, 0.45), inset 0 0 0 1px alpha(black, 0.45);
+    outline: 0 solid transparent;
+}
+
+scale.color > trough > slider:hover {
+    border-width: 2px;
+}
+
+scale.color:focus-visible > trough > slider {
+    box-shadow: 0 0 0 2px @rebreeze_cc_accent, inset 0 0 0 1px alpha(black, 0.45);
+}
+
+/* the pipette (screen colour picker via the XDG portal) */
+colorchooser button.circular {
+    border-radius: 50%;
+}
+
+/* --- Colour buttons in other dialogs (GtkColorDialogButton) ---------------- */
+button.color colorswatch:only-child,
+button.color colorswatch:only-child > overlay {
+    border-radius: 4px;
+}

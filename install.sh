@@ -126,6 +126,9 @@ plasma-apply-colorscheme "$SCHEME" >/dev/null
 /usr/libexec/plasma-changeicons "$ICON_THEME" >/dev/null 2>&1 \
     || kwriteconfig6 --file kdeglobals --group Icons --key Theme "$ICON_THEME"
 echo "• Color scheme $SCHEME and icon theme $ICON_THEME applied"
+# GTK colour chooser (<input type="color"> in Firefox/Zen, GTK colour dialogs):
+# rounded swatches and accent ring; also for Flatpak GTK apps
+bash tools/gtk-colorchooser.sh install "colors/${SCHEME}.colors" || echo "• GTK colour chooser style skipped"
 if [[ $SOUNDS -eq 1 ]]; then
     kwriteconfig6 --file kdeglobals --group Sounds --key Theme "$SOUND_THEME"
     # GTK apps (libcanberra) read the sound theme from their own setting
