@@ -14511,8 +14511,8 @@ msgstr "Hell"
 msgid "Blur in ReBreeze apps"
 msgstr "Unschärfe in ReBreeze-Apps"
 
-msgid "Settings, Files, Store and Task manager see-through with the desktop blurred behind"
-msgstr "Einstellungen, Dateien, Store und Task-Manager durchscheinend, mit unscharfem Desktop dahinter"
+msgid "Settings, Files, Store and Task manager show the desktop wallpaper blurred behind them (Mica), never the windows behind"
+msgstr "Einstellungen, Dateien, Store und Task-Manager zeigen das Hintergrundbild unscharf hinter sich (Mica), nie die Fenster dahinter"
 
 msgid "Needs the blur effect of the desktop (Transparency effects above)"
 msgstr "Braucht den Unschärfe-Effekt des Desktops (Transparenzeffekte oben)"

@@ -1,11 +1,19 @@
 /*
-    See-through ReBreeze windows with the desktop blurred behind them (like
-    the Mica/Acrylic look of Windows 11), shared by all apps:
+    See-through ReBreeze windows (like the Mica look of Windows 11),
+    shared by all apps:
 
       Glass         the setting, the same for every ReBreeze app
                     (rebreezerc, [Glass] Transparency and Blur), read live
-      WindowGlass   put into a window to take part: asks KWin to blur
-                    behind it while the setting is on
+      WindowGlass   put into a window to take part
+
+    Mica: only the desktop wallpaper shows through, blurred, never the
+    windows behind (a white page behind would wash the window out, and
+    KWin drops its blur in the overview and during some animations). The
+    window draws the wallpaper itself: Glass reads the wallpaper of every
+    screen from Plasma's configuration, and a small KWin script, loaded
+    by the app over D-Bus, tells it where its windows are on which screen
+    (on Wayland an app cannot know that itself). As long as no wallpaper
+    or no position is known, KWin blurs behind the window as before.
 
         import ReBreeze.Ui
         ApplicationWindow {
@@ -25,13 +33,20 @@
 #include <KConfigWatcher>
 #include <KSharedConfig>
 
+#include <QHash>
 #include <QObject>
 #include <QPointer>
+#include <QRect>
+#include <QUrl>
 #include <QWindow>
+
+class QFileSystemWatcher;
+class WindowGlass;
 
 class Glass : public QObject
 {
     Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.kde.rebreeze.Glass")
     // see-through surfaces
     Q_PROPERTY(bool transparency READ transparency WRITE setTransparency NOTIFY changed)
     // the desktop behind them blurred (only with transparency)
@@ -60,15 +75,38 @@ public:
 
     void use();
 
+    // ---- Mica ----
+    // the wallpaper picture of Plasma's screen number (KWin's order) in
+    // that activity, empty when it is no plain picture
+    QUrl wallpaper(int screen, const QString &activity) const;
+    void addWindow(WindowGlass *window);
+    void removeWindow(WindowGlass *window);
+
+public Q_SLOTS:
+    // from the KWin script: one line per window of this app,
+    // "x y width height screen ox oy owidth oheight activity" (client
+    // area and screen in KWin's logical coordinates)
+    Q_SCRIPTABLE void place(const QString &windows);
+
 Q_SIGNALS:
     void changed();
+    void wallpapersChanged();
 
 private:
     explicit Glass(QObject *parent = nullptr);
+    void readWallpapers();
+    void startScript();
+    void stopScript();
 
     KSharedConfig::Ptr m_config;
     KConfigWatcher::Ptr m_watcher;
     bool m_used = false;
+    // "screen|activity" -> picture
+    QHash<QString, QUrl> m_wallpapers;
+    QFileSystemWatcher *m_fileWatcher = nullptr;
+    QList<QPointer<WindowGlass>> m_windows;
+    QString m_scriptName;
+    QString m_lastPlace;
 };
 
 class WindowGlass : public QObject
@@ -77,6 +115,12 @@ class WindowGlass : public QObject
     Q_PROPERTY(QWindow *window READ window WRITE setWindow NOTIFY windowChanged)
     // off for a window that should stay solid (dialogs)
     Q_PROPERTY(bool enabled MEMBER m_enabled WRITE setEnabled NOTIFY enabledChanged)
+    // Mica: the wallpaper is drawn by the window (see above)
+    Q_PROPERTY(bool mica READ mica NOTIFY placeChanged)
+    Q_PROPERTY(QUrl wallpaper READ wallpaper NOTIFY placeChanged)
+    // the screen's size and where the window's content is on it
+    Q_PROPERTY(QSize screenSize READ screenSize NOTIFY placeChanged)
+    Q_PROPERTY(QPoint offset READ offset NOTIFY placeChanged)
 
 public:
     explicit WindowGlass(QObject *parent = nullptr);
@@ -85,10 +129,17 @@ public:
     QWindow *window() const { return m_window; }
     void setWindow(QWindow *window);
     void setEnabled(bool on);
+    bool mica() const;
+    QUrl wallpaper() const { return m_wallpaper; }
+    QSize screenSize() const { return m_screen.size(); }
+    QPoint offset() const { return m_client.topLeft() - m_screen.topLeft(); }
+    // from Glass: where KWin has the window
+    void setPlace(const QRect &client, const QRect &screen, const QUrl &wallpaper);
 
 Q_SIGNALS:
     void windowChanged();
     void enabledChanged();
+    void placeChanged();
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -98,4 +149,7 @@ private:
 
     QPointer<QWindow> m_window;
     bool m_enabled = true;
+    QRect m_client;
+    QRect m_screen;
+    QUrl m_wallpaper;
 };

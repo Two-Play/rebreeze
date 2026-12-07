@@ -231,7 +231,7 @@ CategoryPage {
             objectName: "appsGlass"
             iconName: "window"
             title: i18n("Blur in ReBreeze apps")
-            subtitle: Glass.available ? i18n("Settings, Files, Store and Task manager see-through with the desktop blurred behind")
+            subtitle: Glass.available ? i18n("Settings, Files, Store and Task manager show the desktop wallpaper blurred behind them (Mica), never the windows behind")
                                       : i18n("Needs the blur effect of the desktop (Transparency effects above)")
             isOn: Glass.enabled
             onSwitched: on => Glass.enabled = on
