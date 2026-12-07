@@ -2,6 +2,8 @@
     ReBreeze Files
 
       rebreeze-files [folder …]   one window, a tab for every folder given
+      rebreeze-files --portal     the file picker service for the desktop
+                                  portal (see picker.h), started by D-Bus
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -11,6 +13,7 @@
 #include "archives.h"
 #include "details.h"
 #include "filemenuentries.h"
+#include "picker.h"
 #include "properties.h"
 #include "thumbnails.h"
 
@@ -64,6 +67,8 @@ int main(int argc, char **argv)
     KAboutData::setApplicationData(about);
 
     QCommandLineParser parser;
+    const QCommandLineOption portalOption(u"portal"_s, i18n("Run as the file picker of the desktop portal"));
+    parser.addOption(portalOption);
     parser.addPositionalArgument(u"folders"_s, i18n("Folders to open, each in its own tab"), u"[folder…]"_s);
     about.setupCommandLine(&parser);
     parser.process(app);
@@ -107,6 +112,16 @@ int main(int argc, char **argv)
 
     const QString test = qEnvironmentVariable("REBREEZE_FILES_TEST");
     if (!test.isEmpty()) qmlRegisterSingletonInstance("ReBreeze.Files", 1, 0, "TestTools", &testTools);
+
+    if (parser.isSet(portalOption)) {
+        // no window of its own: a dialog per request, then quit when idle
+        app.setQuitOnLastWindowClosed(false);
+        PickerPortal portal(&engine);
+        if (!portal.start()) return 1;
+        if (!test.isEmpty()) new PickerTest(&portal);
+        return app.exec();
+    }
+
     engine.rootContext()->setContextProperty(u"startUrls"_s, start);
     engine.rootContext()->setContextProperty(u"testOutput"_s, qEnvironmentVariable("REBREEZE_FILES_SHOTS"));
     engine.rootContext()->setContextProperty(u"testDir"_s, QUrl::fromLocalFile(qEnvironmentVariable("REBREEZE_FILES_DIR")));

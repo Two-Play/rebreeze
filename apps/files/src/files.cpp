@@ -496,6 +496,11 @@ bool Files::isFolder(const QUrl &url) const
     return !url.isLocalFile() || QFileInfo(url.toLocalFile()).isDir();
 }
 
+bool Files::exists(const QUrl &url) const
+{
+    return url.isLocalFile() && QFileInfo::exists(url.toLocalFile());
+}
+
 QString Files::iconForUrl(const QUrl &url) const
 {
     if (url.isLocalFile() && QDir(url.toLocalFile()) == QDir::home()) return u"user-home"_s;

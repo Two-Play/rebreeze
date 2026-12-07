@@ -17,6 +17,9 @@ RowLayout {
     id: bar
 
     required property Item tab
+    // in the file picker: a new folder, sorting and view; the rest (cut,
+    // copy, delete, …) stays in the right-click menu
+    property bool picker: false
     readonly property var folder: tab.folder
     readonly property bool inFolder: !tab.isHome
     readonly property bool hasSelection: inFolder && folder.selectionCount > 0
@@ -121,6 +124,7 @@ RowLayout {
 
     BarButton {
         id: newButton
+        visible: !bar.picker
         icon.name: "list-add"
         text: i18n("New")
         showText: true
@@ -128,10 +132,20 @@ RowLayout {
         enabled: bar.inFolder && bar.folder.writable
         onClicked: menu.toggle(newButton, 0, newButton.height, bar.newEntries())
     }
+    BarButton {
+        visible: bar.picker
+        icon.name: "folder-new"
+        text: i18n("New folder")
+        shortcutText: "Ctrl+Shift+N"
+        showText: true
+        enabled: bar.inFolder && bar.folder.writable
+        onClicked: bar.tab.newFolder()
+    }
 
     Separator {}
 
     BarButton {
+        visible: !bar.picker
         icon.name: "edit-cut"
         text: i18n("Cut")
         shortcutText: "Ctrl+X"
@@ -139,6 +153,7 @@ RowLayout {
         onClicked: Files.cut(bar.folder.selectedUrls())
     }
     BarButton {
+        visible: !bar.picker
         icon.name: "edit-copy"
         text: i18n("Copy")
         shortcutText: "Ctrl+C"
@@ -146,6 +161,7 @@ RowLayout {
         onClicked: Files.copy(bar.folder.selectedUrls())
     }
     BarButton {
+        visible: !bar.picker
         icon.name: "edit-paste"
         text: i18n("Paste")
         shortcutText: "Ctrl+V"
@@ -153,6 +169,7 @@ RowLayout {
         onClicked: Files.paste(bar.folder.url)
     }
     BarButton {
+        visible: !bar.picker
         icon.name: "edit-rename"
         text: i18n("Rename")
         shortcutText: "F2"
@@ -160,6 +177,7 @@ RowLayout {
         onClicked: if (bar.tab.view) bar.tab.view.startRename()
     }
     BarButton {
+        visible: !bar.picker
         icon.name: bar.folder.isTrash ? "edit-delete-shred" : "edit-delete"
         text: bar.folder.isTrash ? i18n("Delete permanently") : i18n("Move to trash")
         shortcutText: i18nc("keyboard key", "Del")
@@ -167,7 +185,7 @@ RowLayout {
         onClicked: bar.folder.isTrash ? Files.remove(bar.folder.selectedUrls()) : Files.trash(bar.folder.selectedUrls())
     }
 
-    Separator {}
+    Separator { visible: !bar.picker }
 
     BarButton {
         id: sortButton
@@ -190,6 +208,7 @@ RowLayout {
 
     BarButton {
         id: more
+        visible: !bar.picker
         icon.name: "overflow-menu"
         text: i18n("See more")
         shortcutText: "F10"
@@ -200,7 +219,7 @@ RowLayout {
 
     // ---- archives ---------------------------------------------------------------
     BarButton {
-        visible: bar.archivesChosen || bar.insideArchive
+        visible: !bar.picker && (bar.archivesChosen || bar.insideArchive)
         icon.name: "archive-extract"
         text: i18n("Extract all")
         showText: true

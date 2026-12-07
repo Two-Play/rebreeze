@@ -20,6 +20,16 @@ Item {
     property bool active: false
     signal openInNewTab(url url, bool background)
 
+    // ---- as the file picker (Picker.qml) --------------------------------------
+    // files that are opened are handed to the picker instead of an app;
+    // the command bar keeps only what a dialog needs
+    property bool picker: false
+    signal picked(var urls)
+    property var nameFilters: []
+    property var mimeFilters: []
+    property bool foldersOnly: false
+    property bool singleSelection: false
+
     readonly property string url: history.length ? history[historyIndex] : ""
     readonly property bool isHome: url === "rebreeze:home"
     readonly property string title: isHome ? i18n("Home") : (folder.title || url)
@@ -92,6 +102,10 @@ Item {
             navigate(urls[0]);
             return;
         }
+        if (picker) {
+            browser.picked(urls);
+            return;
+        }
         // a zip, 7z or tar opens as a folder, like in the Explorer
         if (urls.length === 1 && mimes && Archives.canBrowse(mimes[0])) {
             const inside = Archives.browseUrl(urls[0], mimes[0]);
@@ -107,6 +121,11 @@ Item {
         }
         if (files.length) Files.open(files);
     }
+    // files from the start page (recent files)
+    function openFiles(urls) {
+        if (picker) browser.picked(urls);
+        else Files.open(urls);
+    }
 
     Component.onCompleted: navigate(initialUrl)
 
@@ -118,6 +137,10 @@ Item {
         descending: Files.descending
         showHidden: Files.showHidden
         filter: search.text.length && !isSearch ? search.text : ""
+        nameFilters: browser.nameFilters
+        mimeFilters: browser.mimeFilters
+        foldersOnly: browser.foldersOnly
+        singleSelection: browser.singleSelection
         onRedirected: u => {
             const h = browser.history.slice();
             h[browser.historyIndex] = u.toString();
@@ -239,6 +262,7 @@ Item {
                     Layout.rightMargin: Kirigami.Units.smallSpacing * 2
                     Layout.bottomMargin: Kirigami.Units.smallSpacing * 1.5
                     tab: browser
+                    picker: browser.picker
                 }
             }
             Rectangle {

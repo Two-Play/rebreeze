@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <!-- Panel button icon. Same key as Kickoff, so it survives a plugin swap. -->
+    <entry name="icon" type="String"><default>start-here-kde-symbolic</default></entry>
+    <!-- Pinned apps in their order: desktop file ids (e.g. org.kde.dolphin.desktop).
+         Apps that are not installed are dropped when the menu loads. -->
+    <entry name="pinned" type="StringList">
+      <default>firefox.desktop,org.kde.dolphin.desktop,systemsettings.desktop,org.kde.konsole.desktop,org.kde.discover.desktop,org.kde.kate.desktop,org.kde.kwrite.desktop,org.kde.kcalc.desktop,org.kde.gwenview.desktop,org.kde.okular.desktop,org.kde.elisa.desktop,org.kde.spectacle.desktop,org.kde.plasma-systemmonitor.desktop,org.kde.ark.desktop</default>
+    </entry>
+    <!-- Show recently used files in "Recommended" -->
+    <entry name="showRecommended" type="Bool"><default>true</default></entry>
+  </group>
+</kcfg>

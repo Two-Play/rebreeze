@@ -120,6 +120,9 @@ public:
     Q_INVOKABLE QUrl parentUrl(const QUrl &url) const;
     Q_INVOKABLE QString displayPath(const QUrl &url) const;
     Q_INVOKABLE bool isFolder(const QUrl &url) const;
+    // a local file or folder of this name is there (the picker asks
+    // before replacing it)
+    Q_INVOKABLE bool exists(const QUrl &url) const;
     Q_INVOKABLE QString iconForUrl(const QUrl &url) const;
     // without extension: the name part that is selected when renaming
     Q_INVOKABLE int baseNameLength(const QString &name, bool isDir) const;

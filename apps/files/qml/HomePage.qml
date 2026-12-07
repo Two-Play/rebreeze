@@ -137,10 +137,10 @@ QQC2.ScrollView {
                             home.recentCurrent = index;
                             forceActiveFocus();
                         }
-                        onDoubleClicked: Files.open([model.targetUrl])
-                        onClicked: if (Files.singleClick) Files.open([model.targetUrl])
-                        Keys.onReturnPressed: Files.open([model.targetUrl])
-                        Keys.onEnterPressed: Files.open([model.targetUrl])
+                        onDoubleClicked: home.tab.openFiles([model.targetUrl])
+                        onClicked: if (Files.singleClick) home.tab.openFiles([model.targetUrl])
+                        Keys.onReturnPressed: home.tab.openFiles([model.targetUrl])
+                        Keys.onEnterPressed: home.tab.openFiles([model.targetUrl])
                         Keys.onUpPressed: if (index > 0) { home.recentCurrent = index - 1; nextItemInFocusChain(false).forceActiveFocus(); }
                         Keys.onDownPressed: if (index < Math.min(recent.count, 20) - 1) { home.recentCurrent = index + 1; nextItemInFocusChain(true).forceActiveFocus(); }
                         Keys.onEscapePressed: home.recentCurrent = -1
@@ -207,7 +207,7 @@ QQC2.ScrollView {
         property url url
         onTriggered: id => {
             switch (id) {
-            case "open": return Files.open([url]);
+            case "open": return home.tab.openFiles([url]);
             case "location":
                 home.tab.folder.expectNew(url, false);
                 return home.tab.navigate(Files.parentUrl(url));

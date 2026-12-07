@@ -19,7 +19,7 @@ set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
 include(KDEInstallDirs)
 include(KDECMakeSettings)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControls2)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControls2 DBus)
 find_package(KF6 REQUIRED COMPONENTS CoreAddons Config I18n KIO Service Solid WindowSystem)
 # optional: what files say about themselves (picture size, camera, artist, …)
 # on the details page of the properties window
@@ -35,6 +35,7 @@ qt_add_executable(rebreeze-files
     src/details.cpp src/details.h
     src/filemenuentries.cpp src/filemenuentries.h
     src/archives.cpp src/archives.h
+    src/picker.cpp src/picker.h
 )
 if(KF6FileMetaData_FOUND)
     target_compile_definitions(rebreeze-files PRIVATE HAVE_FILEMETADATA=1)
@@ -62,6 +63,7 @@ qt_add_resources(rebreeze-files "qml"
         qml/FileIcon.qml
         qml/Look.qml
         qml/PropertiesWindow.qml
+        qml/Picker.qml
 )
 
 # ReBreeze.Ui: the building blocks shared by all ReBreeze apps
@@ -69,13 +71,22 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/../common/rebreeze-ui.cmake)
 rebreeze_add_ui(rebreeze-files)
 
 target_link_libraries(rebreeze-files PRIVATE
-    Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2
+    Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus
     KF6::CoreAddons KF6::ConfigCore KF6::I18n KF6::I18nQml KF6::Service
     KF6::KIOCore KF6::KIOGui KF6::KIOWidgets KF6::KIOFileWidgets KF6::Solid KF6::WindowSystem
 )
 
 install(TARGETS rebreeze-files ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
 install(FILES org.kde.rebreeze.files.desktop DESTINATION ${KDE_INSTALL_APPDIR})
+
+# the file picker for the desktop portal: D-Bus starts "rebreeze-files
+# --portal" when xdg-desktop-portal asks for it. Installing these changes
+# nothing yet: the portal only uses the picker once a portals.conf names it
+# for org.freedesktop.impl.portal.FileChooser (./files.sh picker on).
+configure_file(portal/org.freedesktop.impl.portal.desktop.rebreeze.service.in
+               ${CMAKE_CURRENT_BINARY_DIR}/org.freedesktop.impl.portal.desktop.rebreeze.service @ONLY)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.freedesktop.impl.portal.desktop.rebreeze.service DESTINATION ${KDE_INSTALL_DBUSSERVICEDIR})
+install(FILES portal/rebreeze.portal DESTINATION ${KDE_INSTALL_DATADIR}/xdg-desktop-portal/portals)
 
 # German translation (source strings are English)
 find_program(MSGFMT msgfmt)

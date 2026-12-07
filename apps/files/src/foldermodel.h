@@ -13,6 +13,7 @@
 #include <QAbstractListModel>
 #include <QCollator>
 #include <QPointer>
+#include <QRegularExpression>
 #include <QUrl>
 
 class KCoreDirLister;
@@ -41,6 +42,13 @@ class FolderModel : public QAbstractListModel
     Q_PROPERTY(bool isSearch READ isSearch NOTIFY urlChanged)
     Q_PROPERTY(bool isTrash READ isTrash NOTIFY urlChanged)
     Q_PROPERTY(bool writable READ writable NOTIFY writableChanged)
+    // the file picker: only files of the chosen type (shell globs like
+    // "*.png" and MIME types like "image/png" or "image/*", either matches;
+    // folders always show), only folders, or at most one selected item
+    Q_PROPERTY(QStringList nameFilters READ nameFilters WRITE setNameFilters NOTIFY typeFilterChanged)
+    Q_PROPERTY(QStringList mimeFilters READ mimeFilters WRITE setMimeFilters NOTIFY typeFilterChanged)
+    Q_PROPERTY(bool foldersOnly READ foldersOnly WRITE setFoldersOnly NOTIFY typeFilterChanged)
+    Q_PROPERTY(bool singleSelection READ singleSelection WRITE setSingleSelection NOTIFY singleSelectionChanged)
 
 public:
     enum Roles {
@@ -92,6 +100,14 @@ public:
     bool isSearch() const;
     bool isTrash() const;
     bool writable() const;
+    QStringList nameFilters() const { return m_nameFilters; }
+    void setNameFilters(const QStringList &globs);
+    QStringList mimeFilters() const { return m_mimeFilters; }
+    void setMimeFilters(const QStringList &types);
+    bool foldersOnly() const { return m_foldersOnly; }
+    void setFoldersOnly(bool only);
+    bool singleSelection() const { return m_singleSelection; }
+    void setSingleSelection(bool single);
 
     Q_INVOKABLE void reload();
     // selection: plain click, Ctrl+click, Shift+click (from anchor to row)
@@ -131,6 +147,8 @@ Q_SIGNALS:
     void countChanged();
     void selectionChanged();
     void writableChanged();
+    void typeFilterChanged();
+    void singleSelectionChanged();
     // the folder moved (e.g. a redirect); the view updates its history
     void redirected(const QUrl &url);
     // an item that was expected appeared at row
@@ -143,6 +161,9 @@ private:
     void onClear();
     void rebuild();
     bool accepts(const KFileItem &item) const;
+    bool matchesType(const KFileItem &item) const;
+    // with singleSelection: keep only the item at keepRow (or none)
+    void limitSelection(int keepRow);
     bool lessThan(const KFileItem &a, const KFileItem &b) const;
     // the group an item belongs to: its place among the groups and its name
     std::pair<int, QString> groupOf(const KFileItem &item) const;
@@ -163,6 +184,11 @@ private:
     bool m_descending = false;
     bool m_showHidden = false;
     QString m_filter;
+    QStringList m_nameFilters;
+    QList<QRegularExpression> m_nameRegexes;
+    QStringList m_mimeFilters;
+    bool m_foldersOnly = false;
+    bool m_singleSelection = false;
     QCollator m_collator;
     QUrl m_expected;
     bool m_expectedRename = false;
