@@ -10,9 +10,20 @@ SHOTS=${2:-}
 HERE=$(cd "$(dirname "$0")" && pwd)
 QML="$HERE/pages.qml"
 TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
+# SAFETY: a private D-Bus session can start its own xdg-document-portal,
+# which mounts a live view of the user's real files at
+# $XDG_RUNTIME_DIR/doc; deleting through that view deletes the real files.
+# A plain file "doc" keeps the portal from mounting there, and the clean-up
+# never crosses into another file system (rm --one-file-system), after
+# unmounting anything that got mounted anyway.
+cleanup() {
+    fusermount3 -u -z "$TMP/runtime/doc" 2>/dev/null
+    rm -rf --one-file-system "$TMP"
+}
+trap cleanup EXIT
 mkdir -p "$TMP/config" "$TMP/cache" "$TMP/state" "$TMP/runtime" "$TMP/data"
 chmod 700 "$TMP/runtime"
+: >"$TMP/runtime/doc"   # see SAFETY above
 # a private runtime folder and bus: a test bus with the real runtime folder
 # would start the document portal there and unmount the real one
 export XDG_RUNTIME_DIR="$TMP/runtime"
