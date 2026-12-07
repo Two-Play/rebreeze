@@ -56,7 +56,9 @@ Each script can undo itself (`disable`, `reset`, `uninstall`, `--remove`).
 
 Own apps in C++/QML, sharing one UI library (`apps/common`, `ReBreeze.Ui`).
 They are built in a Fedora toolbox (setup at the top of each script) and
-installed per user to `~/.local`, e.g. `./files.sh install`.
+installed per user to `~/.local`, e.g. `./files.sh install`. All four share
+one text field style and one glass switch (Mica: the blurred wallpaper
+behind the window, like Windows 11).
 
 | App | |
 |---|---|

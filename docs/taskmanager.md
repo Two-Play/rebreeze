@@ -9,7 +9,10 @@
 
 **Processes** lists the open apps, background processes and processes of
 other users, each app with all its processes in one group (found through the
-systemd unit the app runs in). Click a column to sort by name, CPU or memory,
+systemd unit the app runs in), with CPU, memory, disk (read + write, from
+`/proc/<pid>/io`) and GPU (DRM fdinfo, on NVIDIA `nvidia-smi pmon`); a
+dash where a value cannot be measured, e.g. for other users' processes.
+Click a column to sort,
 open a group to see its single processes, and end a task with the button, Del
 or the right-click menu (Shift+Del ends it immediately; if an app does not
 close by itself within 3 s it offers that too).
@@ -21,6 +24,9 @@ swap; active time and read/write rate of a disk; throughput, address and link
 speed of a connection; usage, graphics memory, temperature and power of a
 graphics card (NVIDIA through `nvidia-smi`, AMD through sysfs). The graphs
 scroll on smoothly between two readings and the numbers glide to new values.
+Drag a category (or Alt+Up/Down, right-click menu) to reorder the list, and
+give each graph its own colour (right-click or Settings); both are kept, and
+"Restore default order and colours" undoes them.
 
 - **Ctrl+Shift+Esc** opens it, or brings an open task manager to the front.
 - **Always on top**: the pin at the top left (or Ctrl+T) keeps the window

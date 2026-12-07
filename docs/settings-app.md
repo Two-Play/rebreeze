@@ -25,7 +25,9 @@ The important settings have own pages that apply changes at once:
 - **Personalization**: background (wallpapers, fit, lock screen), themes
   (colour scheme, icons, pointer and global theme as previews, Plasma style;
   application style, GTK theme and window frame with a picture of every
-  choice), fonts, lock screen, system sounds, start screen, day and night
+  choice), light or dark mode, the glass switch for all ReBreeze apps (Mica:
+  the blurred wallpaper behind the window, never the windows behind), fonts,
+  lock screen, system sounds, start screen, day and night
 - **Apps**: default apps, autostart, file types, keyboard shortcuts, window
   scripts, window rules, background services
 - **Accounts, time & language**: your account, sign in and out, date & time,
@@ -36,7 +38,8 @@ The important settings have own pages that apply changes at once:
 - **Network**: Wi-Fi, connections, airplane mode, proxy, remote desktop
 - **Accessibility, privacy, update**: zoom, colour filters, sticky/slow/bounce
   keys, pointer size; search, file search, activity history, web search
-  keywords, feedback; automatic and offline updates, reminders
+  keywords, feedback (the levels beside what each one sends, with the data
+  of the last real report); automatic and offline updates, reminders
 
 The style and frame pictures are drawn by a hidden second process of the app,
 so a plugin that crashes only costs its picture. The GTK theme also reaches
