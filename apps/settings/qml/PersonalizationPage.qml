@@ -236,6 +236,20 @@ CategoryPage {
             isOn: Glass.enabled
             onSwitched: on => Glass.enabled = on
         }
+        SliderCard {
+            objectName: "appsBlurStrength"
+            visible: Glass.enabled
+            iconName: "blurfx"
+            title: i18n("Blur strength")
+            from: 0
+            to: 100
+            stepSize: 1
+            value: Glass.blurStrength
+            valueText: i18n("%1 %", Math.round(value))
+            fromText: i18n("Weak")
+            toText: i18n("Strong")
+            onMoved: v => Glass.blurStrength = v
+        }
 
         QQC2.Label {
             text: i18n("More appearance settings")

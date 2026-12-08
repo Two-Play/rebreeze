@@ -214,7 +214,7 @@ OwnPage {
             QQC2.Button {
                 visible: !!calib.state.tool && !!page.device && (page.device.kind === "display" || page.device.kind === "printer")
                 text: i18n("Open DisplayCAL")
-                icon.name: "displaycal"
+                icon.name: "color-management"
                 onClicked: Sys.start(calib.state.tool)
             }
         }

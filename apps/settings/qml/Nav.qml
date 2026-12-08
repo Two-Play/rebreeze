@@ -66,7 +66,7 @@ QtObject {
         "@filesearch": [i18n("File search"), i18n("Index files and their contents"), "edit-find", "kcm_baloofile", "FileSearchPage"],
         "@tablet": [i18n("Drawing tablet"), i18n("Pen buttons, pressure, screen area"), "input-tablet", "kcm_tablet", "TabletPage"],
         "@touchscreen": [i18n("Touch screen"), i18n("Which screen a touch screen belongs to"), "input-touchscreen", "kcm_touchscreen", "TouchscreenPage"],
-        "@thunderbolt": [i18n("Thunderbolt"), i18n("Allow Thunderbolt devices"), "drive-removable-media", "kcm_bolt", "ThunderboltPage"],
+        "@thunderbolt": [i18n("Thunderbolt"), i18n("Allow Thunderbolt devices"), "preferences-desktop-thunderbolt", "kcm_bolt", "ThunderboltPage"],
         "@cameras": [i18n("Cameras"), i18n("Digital cameras on USB"), "camera-photo", "kcm_kamera", "CamerasPage"],
         "@colorprofiles": [i18n("Colour profiles"), i18n("Colour calibration of screens and printers"), "color-management", "kcm_colord", "ColorProfilesPage"],
         "@disks": [i18n("Drive health"), i18n("Warnings when a drive is about to fail"), "drive-harddisk", "kcm_disks", "DisksPage"],

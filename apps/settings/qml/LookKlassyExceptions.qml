@@ -109,7 +109,7 @@ ColumnLayout {
     }
     SwitchCard {
         objectName: "klassyBuiltInRule"
-        iconName: "virtualbox"
+        iconName: "window"
         title: i18n("Built-in rule: VirtualBox")
         subtitle: i18n("An opaque header for VirtualBox, which draws wrongly otherwise")
         isOn: root.builtInOn

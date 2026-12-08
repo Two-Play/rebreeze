@@ -30,6 +30,26 @@ QQC2.ScrollView {
     function goToLevel(index) {}
     readonly property bool innerBack: trail.length > 0
     function goBack() { goToLevel(trail.length - 1); }
+    // a deeper level starts at its top, going back returns to the place left
+    property var levelScroll: []
+    property int depth: 0
+    onTrailChanged: {
+        const d = trail.length;
+        if (d > depth) {
+            levelScroll[depth] = contentItem.contentY;
+            contentItem.contentY = 0;
+        } else if (d < depth) {
+            backScroll.target = levelScroll[d] || 0;
+            backScroll.restart();
+        }
+        depth = d;
+    }
+    Timer {
+        id: backScroll
+        property real target
+        interval: 60
+        onTriggered: root.contentItem.contentY = Math.max(0, Math.min(target, root.contentItem.contentHeight - root.contentItem.height))
+    }
 
     contentWidth: availableWidth
     // fixed implicit size: the page is sized by the window, this breaks the

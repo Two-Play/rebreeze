@@ -14516,3 +14516,6 @@ msgstr "Einstellungen, Dateien, Store und Task-Manager zeigen das Hintergrundbil
 
 msgid "Needs the blur effect of the desktop (Transparency effects above)"
 msgstr "Braucht den Unschärfe-Effekt des Desktops (Transparenzeffekte oben)"
+
+msgid "Weak"
+msgstr "Schwach"
