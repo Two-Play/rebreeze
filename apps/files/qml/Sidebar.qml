@@ -166,7 +166,10 @@ Item {
             id: drop
             anchors.fill: parent
             enabled: item.placeUrl !== ""
+            onEntered: d => { if (d.hasUrls) Files.dragOver(d.urls, item.placeUrl); }
+            onExited: Files.dragEnd()
             onDropped: d => {
+                Files.dragEnd();
                 if (!d.hasUrls) return;
                 Files.drop(d.urls, item.placeUrl, "");
                 d.accept(Qt.CopyAction);

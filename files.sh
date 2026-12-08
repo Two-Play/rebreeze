@@ -48,6 +48,8 @@ portal_conf() { echo "${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal/$(por
 portal_restart() {
     # tests set REBREEZE_PICKER_NO_RESTART: never touch the real session
     [ -n "${REBREEZE_PICKER_NO_RESTART:-}" ] && return 0
+    # the session bus learns of the new picker service (else only at next login)
+    busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig >/dev/null 2>&1 || true
     # the portal reads its settings once; apps already running reconnect
     systemctl --user try-restart xdg-desktop-portal.service 2>/dev/null || true
 }
@@ -118,12 +120,20 @@ build() {
               -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX='$PREFIX' >'$BUILD.log' 2>&1 &&
         cmake --build '$BUILD'"
 }
+# installing only copies files into ~/.local: with the host's cmake, or (the
+# toolbox shares the home folder) with the toolbox's when the host has none
+install_build() {
+    if command -v cmake >/dev/null; then
+        cmake --install "$BUILD" >/dev/null
+    else
+        toolbox run -c "$TOOLBOX" cmake --install "$BUILD" >/dev/null
+    fi
+}
 
 case "${1:-}" in
     install)
         build
-        # installing only copies files into ~/.local, no toolbox needed for that
-        cmake --install "$BUILD" >/dev/null
+        install_build
         update-desktop-database "$PREFIX/share/applications" 2>/dev/null || true
         echo "• ReBreeze Files installed: $PREFIX/bin/rebreeze-files"
         echo "  its file picker for other apps: ./files.sh picker on (now $(picker_status))"
@@ -132,7 +142,7 @@ case "${1:-}" in
         build
         # installed too: the desktop portal only accepts the app with its
         # .desktop file (else "Could not register app ID")
-        cmake --install "$BUILD" >/dev/null
+        install_build
         update-desktop-database "$PREFIX/share/applications" 2>/dev/null || true
         exec "$PREFIX/bin/rebreeze-files" "${@:2}"
         ;;

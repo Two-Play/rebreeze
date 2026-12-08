@@ -12,11 +12,15 @@
 #include <KConfigGroup>
 
 #include <QObject>
+#include <QSet>
 #include <QWindow>
 #include <QUrl>
 #include <QVariant>
 
+#include <functional>
+
 class QQuickItem;
+class KJob;
 
 class Files : public QObject
 {
@@ -28,6 +32,11 @@ class Files : public QObject
     Q_PROPERTY(QString undoText READ undoText NOTIFY undoChanged)
     Q_PROPERTY(bool singleClick READ singleClick NOTIFY settingsChanged)
     Q_PROPERTY(QUrl homeUrl READ homeUrl CONSTANT)
+    // what a drag over a folder would do ("Move to “Music”"), "" without one
+    Q_PROPERTY(QString dragHint READ dragHint NOTIFY dragHintChanged)
+    // the last copies, moves and deletions, newest first:
+    // {title, time, state: running/done/partial/failed/cancelled, error, done: [path], open: [path]}
+    Q_PROPERTY(QVariantList operations READ operations NOTIFY operationsChanged)
 
     // the app's own settings, kept in rebreeze-filesrc
     Q_PROPERTY(QString viewMode READ viewMode WRITE setViewMode NOTIFY settingsChanged)  // details, icons, tiles
@@ -101,8 +110,19 @@ public:
     Q_INVOKABLE void remove(const QList<QUrl> &urls);
     Q_INVOKABLE void emptyTrash();
     Q_INVOKABLE void restore(const QList<QUrl> &urls);
+    // why this name cannot be used, "" when it can
+    Q_INVOKABLE QString renameError(const QUrl &url, const QString &newName) const;
     // "" when it worked, otherwise why not
     Q_INVOKABLE QString rename(const QUrl &url, const QString &newName);
+    // renaming many at once. rule: {mode: "number", name, start, digits, before}
+    // or {mode: "replace", find, replace, matchCase}; the extensions stay.
+    // Gives [{name, newName, error}] in the order of the urls, error "" when
+    // it can be done; taken: the names in the folder (for remote places)
+    Q_INVOKABLE QVariantList renamePreview(const QList<QUrl> &urls, const QVariantList &dirs, const QVariantMap &rule,
+                                           const QStringList &taken) const;
+    // does what the preview shows, as one step for Undo; "" or why not
+    Q_INVOKABLE QString renameMany(const QList<QUrl> &urls, const QVariantList &dirs, const QVariantMap &rule,
+                                   const QStringList &taken);
     Q_INVOKABLE QUrl newFolder(const QUrl &folder);
     Q_INVOKABLE QUrl newTextFile(const QUrl &folder);
     Q_INVOKABLE void undo();
@@ -113,7 +133,16 @@ public:
     Q_INVOKABLE bool sameDevice(const QList<QUrl> &urls, const QUrl &target) const;
     Q_INVOKABLE void startDrag(QQuickItem *source, const QList<QUrl> &urls, const QString &iconName);
 
+    // while files are dragged over a folder: keeps dragHint up to date
+    Q_INVOKABLE void dragOver(const QList<QUrl> &urls, const QUrl &target);
+    Q_INVOKABLE void dragEnd();
+    Q_INVOKABLE void refreshDragHint();
+    QString dragHint() const { return m_dragHint; }
+    QVariantList operations() const { return m_operations; }
+
     // navigation helpers
+    // why a typed local path cannot be opened, "" when it can
+    Q_INVOKABLE QString pathError(const QUrl &url) const;
     Q_INVOKABLE QVariantList subfolders(const QUrl &url, bool hidden) const;
     Q_INVOKABLE QUrl urlFromText(const QString &text, const QUrl &base) const;
     Q_INVOKABLE QUrl searchUrl(const QUrl &folder, const QString &text) const;
@@ -134,8 +163,26 @@ Q_SIGNALS:
     // after a paste or drop: the views select what arrived
     void arrived(const QUrl &folder, const QList<QUrl> &urls);
     void propertiesRequested(const QList<QUrl> &urls);
+    void dragHintChanged();
+    void operationsChanged();
+    // an operation was cancelled, failed or left something out
+    void operationProblem(const QString &message);
 
 private:
+    // notes what a copy, move, trash or delete job really did
+    void track(KJob *job, const QString &title, const QList<QUrl> &sources, bool keepsSources);
+    void setOperation(int id, const QVariantMap &values);
+    // renames several in one KIO job (one step for KIO's Undo)
+    void renameStep(const QList<std::pair<QUrl, QUrl>> &steps, std::function<void(bool ok, const QList<QUrl> &)> then);
+
+    // batch renames made of two steps: Undo takes both back
+    QSet<quint64> m_twoSteps;
+
+    QString m_dragHint;
+    QList<QUrl> m_dragUrls;
+    QUrl m_dragTarget;
+    QVariantList m_operations;
+    int m_nextOperation = 0;
     KConfigGroup m_config;
     KConfigGroup m_kde;
 };

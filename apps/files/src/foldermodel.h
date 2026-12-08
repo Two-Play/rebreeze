@@ -110,6 +110,8 @@ public:
     void setSingleSelection(bool single);
 
     Q_INVOKABLE void reload();
+    // ends a listing or search that is still running, keeping what is there
+    Q_INVOKABLE void stop();
     // selection: plain click, Ctrl+click, Shift+click (from anchor to row)
     Q_INVOKABLE void select(int row);
     Q_INVOKABLE void toggle(int row);
@@ -120,6 +122,8 @@ public:
     Q_INVOKABLE void invertSelection();
     Q_INVOKABLE bool isSelected(int row) const;
     Q_INVOKABLE QList<QUrl> selectedUrls() const;
+    // every name in the folder, also hidden and filtered ones
+    Q_INVOKABLE QStringList allNames() const;
     Q_INVOKABLE QStringList selectedMimeTypes() const;
     Q_INVOKABLE QList<int> selectedRows() const;
     // one item as a map (details pane, context menu)
@@ -169,10 +173,13 @@ private:
     std::pair<int, QString> groupOf(const KFileItem &item) const;
     int insertPos(const KFileItem &item) const;
     void setLoading(bool l);
+    // the folder was deleted or its drive removed
+    void checkStillThere();
     void setError(const QString &e);
     void checkExpected();
 
     KCoreDirLister *m_lister;
+    QString m_mountRoot; // the drive the shown folder is on
     QUrl m_url;
     QList<KFileItem> m_all;  // everything the lister has
     QList<KFileItem> m_items; // what is shown, sorted

@@ -36,7 +36,9 @@ QQC2.ApplicationWindow {
     property int currentIndex: 0
     // the properties window opened last (tests)
     property var lastProperties: null
-    readonly property var tab: tabRepeater.count > currentIndex ? tabRepeater.itemAt(currentIndex) : null
+    readonly property var tabPage: tabRepeater.count > currentIndex ? tabRepeater.itemAt(currentIndex) : null
+    // the explorer the shortcuts work on: the side in use of a split view
+    readonly property var tab: tabPage ? tabPage.pane : null
     readonly property alias tabCount: tabRepeater.count
     function tabAt(i) { return tabRepeater.itemAt(i); }
 
@@ -177,6 +179,14 @@ QQC2.ApplicationWindow {
         onActivated: win.tab.zoom(-1)
     }
     Shortcut {
+        sequence: "Ctrl+Shift+S"
+        onActivated: win.tabPage.toggleSplit()
+    }
+    Shortcut {
+        sequence: "F6"
+        onActivated: win.tabPage.switchSide()
+    }
+    Shortcut {
         sequence: "F10"
         onActivated: win.tab.openMoreMenu()
     }
@@ -209,11 +219,11 @@ QQC2.ApplicationWindow {
             Repeater {
                 id: tabRepeater
                 model: tabModel
-                delegate: BrowserTab {
+                delegate: TabPage {
                     required property string startUrl
                     required property int index
                     initialUrl: startUrl
-                    active: index === win.currentIndex
+                    current: index === win.currentIndex
                     onOpenInNewTab: (url, background) => win.newTab(url, background)
                 }
             }

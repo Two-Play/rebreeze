@@ -12,6 +12,8 @@
 #include <QDir>
 #include <QLocale>
 #include <QMimeDatabase>
+#include <QStorageInfo>
+#include <QTimer>
 #include <QUrlQuery>
 
 #include <algorithm>
@@ -61,8 +63,13 @@ FolderModel::FolderModel(QObject *parent)
     connect(m_lister, &KCoreDirLister::started, this, [this] { setLoading(true); });
     connect(m_lister, qOverload<>(&KCoreDirLister::completed), this, [this] {
         setLoading(false);
+        if (m_url.isLocalFile()) m_mountRoot = QStorageInfo(m_url.toLocalFile()).rootPath();
         Q_EMIT writableChanged();
     });
+    auto *watch = new QTimer(this);
+    watch->setInterval(1500);
+    connect(watch, &QTimer::timeout, this, &FolderModel::checkStillThere);
+    watch->start();
     connect(m_lister, qOverload<>(&KCoreDirLister::canceled), this, [this] { setLoading(false); });
     connect(m_lister, qOverload<const QUrl &, const QUrl &>(&KCoreDirLister::redirection), this, [this](const QUrl &, const QUrl &to) {
         m_url = to;
@@ -164,6 +171,7 @@ void FolderModel::setUrl(const QUrl &url)
     }
     if (url == m_url) return;
     m_url = url;
+    m_mountRoot.clear();
     m_selected.clear();
     setError({});
     Q_EMIT urlChanged();
@@ -226,6 +234,25 @@ void FolderModel::reload()
     if (m_url.isEmpty() || m_url.scheme() == u"rebreeze"_s) return;
     setError({});
     m_lister->openUrl(m_url, KCoreDirLister::Reload);
+}
+
+void FolderModel::stop()
+{
+    m_lister->stop();
+    setLoading(false);
+}
+
+void FolderModel::checkStillThere()
+{
+    if (!m_url.isLocalFile() || m_loading || !m_error.isEmpty() || m_mountRoot.isEmpty()) return;
+    const QString path = m_url.toLocalFile();
+    if (QFileInfo(path).isDir() && QStorageInfo(path).rootPath() == m_mountRoot) return;
+    m_lister->stop();
+    m_mountRoot.clear();
+    m_selected.clear();
+    onClear();
+    setError(i18n("This folder is no longer available. Was it deleted, or its drive removed?"));
+    Q_EMIT selectionChanged();
 }
 
 void FolderModel::setSortKey(const QString &key)
@@ -668,6 +695,14 @@ QList<QUrl> FolderModel::selectedUrls() const
     for (const KFileItem &i : m_items) {
         if (m_selected.contains(i.url())) out.append(target(i));
     }
+    return out;
+}
+
+QStringList FolderModel::allNames() const
+{
+    QStringList out;
+    const KFileItemList items = m_lister->items(KCoreDirLister::AllItems);
+    for (const KFileItem &i : items) out.append(i.name());
     return out;
 }
 

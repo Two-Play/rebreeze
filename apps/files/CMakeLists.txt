@@ -20,7 +20,7 @@ include(KDEInstallDirs)
 include(KDECMakeSettings)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControls2 DBus)
-find_package(KF6 REQUIRED COMPONENTS CoreAddons Config I18n KIO Service Solid WindowSystem)
+find_package(KF6 6.16 REQUIRED COMPONENTS CoreAddons Config I18n KIO Service Solid WindowSystem)
 # optional: what files say about themselves (picture size, camera, artist, …)
 # on the details page of the properties window
 find_package(KF6FileMetaData QUIET)
@@ -51,6 +51,8 @@ qt_add_resources(rebreeze-files "qml"
         qml/Main.qml
         qml/TabStrip.qml
         qml/BrowserTab.qml
+        qml/TabPage.qml
+        qml/BatchRenameWindow.qml
         qml/AddressBar.qml
         qml/CommandBar.qml
         qml/BarButton.qml
@@ -63,6 +65,7 @@ qt_add_resources(rebreeze-files "qml"
         qml/FileIcon.qml
         qml/Look.qml
         qml/PropertiesWindow.qml
+        qml/OperationsDialog.qml
         qml/Picker.qml
 )
 
@@ -77,7 +80,12 @@ target_link_libraries(rebreeze-files PRIVATE
 )
 
 install(TARGETS rebreeze-files ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
-install(FILES org.kde.rebreeze.files.desktop DESTINATION ${KDE_INSTALL_APPDIR})
+# with the full path: ~/.local/bin is often not in the session's PATH
+file(READ ${CMAKE_CURRENT_SOURCE_DIR}/org.kde.rebreeze.files.desktop _desktop)
+string(REGEX REPLACE "\nExec=([^\n/])" "\nExec=${KDE_INSTALL_FULL_BINDIR}/\\1" _desktop "${_desktop}")
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.files.desktop "${_desktop}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/org.kde.rebreeze.files.desktop)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.files.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 
 # the file picker for the desktop portal: D-Bus starts "rebreeze-files
 # --portal" when xdg-desktop-portal asks for it. Installing these changes

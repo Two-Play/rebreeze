@@ -21,7 +21,10 @@
 #include <KLocalizedQmlContext>
 #include <KLocalizedString>
 
+#include <QAbstractButton>
 #include <QApplication>
+#include <QDialog>
+#include <QLabel>
 #include <QCommandLineParser>
 #include <QDir>
 #include <QIcon>
@@ -39,12 +42,52 @@ class TestTools : public QObject
     Q_OBJECT
 public:
     using QObject::QObject;
+    // KDE's question dialogs (widgets): their texts, and a way to close them
+    Q_INVOKABLE QString dialogText()
+    {
+        QStringList out;
+        for (QWidget *w : QApplication::topLevelWidgets()) {
+            if (!w->isVisible() || !qobject_cast<QDialog *>(w)) continue;
+            out.append(w->windowTitle());
+            for (QLabel *l : w->findChildren<QLabel *>()) out.append(l->text());
+            for (QAbstractButton *b : w->findChildren<QAbstractButton *>()) out.append(u'[' + b->text() + u']');
+        }
+        return out.join(u' ');
+    }
+    // press the button of an open dialog whose text holds this
+    Q_INVOKABLE bool press(const QString &text)
+    {
+        for (QWidget *w : QApplication::topLevelWidgets()) {
+            if (!w->isVisible() || !qobject_cast<QDialog *>(w)) continue;
+            for (QAbstractButton *b : w->findChildren<QAbstractButton *>()) {
+                if (QString(b->text()).remove(u'&').contains(text)) {
+                    b->click();
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+    Q_INVOKABLE void rejectDialogs()
+    {
+        for (QWidget *w : QApplication::topLevelWidgets()) {
+            if (auto *d = qobject_cast<QDialog *>(w); d && d->isVisible()) d->reject();
+        }
+    }
     Q_INVOKABLE bool grab(QWindow *window, const QString &path)
     {
         auto *quick = qobject_cast<QQuickWindow *>(window);
         return quick && quick->grabWindow().save(path);
     }
     // a key press as if typed (to the item with the keyboard focus)
+    Q_INVOKABLE void click(QWindow *window, qreal x, qreal y)
+    {
+        const QPointF at(x, y), global = window->mapToGlobal(at);
+        QMouseEvent press(QEvent::MouseButtonPress, at, global, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+        QMouseEvent release(QEvent::MouseButtonRelease, at, global, Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(window, &press);
+        QCoreApplication::sendEvent(window, &release);
+    }
     Q_INVOKABLE void key(QWindow *window, int key, int modifiers, const QString &text)
     {
         QKeyEvent press(QEvent::KeyPress, key, Qt::KeyboardModifiers(modifiers), text);
@@ -116,6 +159,9 @@ int main(int argc, char **argv)
     if (parser.isSet(portalOption)) {
         // no window of its own: a dialog per request, then quit when idle
         app.setQuitOnLastWindowClosed(false);
+        // else the app quits as soon as a KIO job (places, …) has finished
+        // while no dialog is open; only the portal's idle timer ends it
+        QCoreApplication::setQuitLockEnabled(false);
         PickerPortal portal(&engine);
         if (!portal.start()) return 1;
         if (!test.isEmpty()) new PickerTest(&portal);

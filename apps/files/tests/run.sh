@@ -17,6 +17,11 @@ TMP=$(mktemp -d)
 # never crosses into another file system (rm --one-file-system), after
 # unmounting anything that got mounted anyway.
 cleanup() {
+    # services the private bus started (secret store, portals, …) stay
+    # behind: end those with this test's runtime folder, nothing else
+    for p in $(pgrep -u "$(id -u)"); do
+        [ "$p" != $$ ] && (tr '\0' '\n' <"/proc/$p/environ") 2>/dev/null | grep -qxF "XDG_RUNTIME_DIR=$TMP/runtime" && kill "$p" 2>/dev/null
+    done
     fusermount3 -u -z "$TMP/runtime/doc" 2>/dev/null
     rm -rf --one-file-system "$TMP"
 }
@@ -37,6 +42,13 @@ if [ -f "$MO" ]; then
     mkdir -p "$TMP/data/locale/de/LC_MESSAGES"
     cp "$MO" "$TMP/data/locale/de/LC_MESSAGES/"
 fi
+# moving to the trash without KDE's question (the test cannot answer it)
+printf '[Confirmations]\nConfirmTrash=false\n' >"$TMP/config/kiorc"
+# files to rename many at once, next to the test folder
+S="$TMP/Stapel"
+mkdir -p "$S/ordner.v1"
+for f in "foto a.jpg" "foto b.jpg" "foto c.jpg" "Urlaub 2.jpg" "bericht.tar.gz"; do : >"$S/$f"; done
+echo eins >"$S/x 1.txt"; echo zwei >"$S/x 2.txt"
 # the folder the test looks at
 D="$TMP/Testordner"
 mkdir -p "$D/Bilder" "$D/Projekte/alt" "$D/.versteckt"
@@ -46,7 +58,18 @@ echo '<html></html>' >"$D/seite.html"
 touch -d '2024-01-01' "$D/notiz 1.txt"
 # a picture for the preview
 if command -v magick >/dev/null; then magick -size 640x400 gradient:'#3a7bd5-#00d2ff' "$D/Bilder/verlauf.png"; fi
+# a desktop wallpaper of its own, for the see-through windows (Mica)
+if command -v magick >/dev/null; then
+    magick -size 1400x900 gradient:'#d53a7b-#3ad57b' "$TMP/wallpaper.png"
+    printf '[Containments][1]\nlastScreen=0\nplugin=org.kde.plasma.folder\nwallpaperplugin=org.kde.image\n\n[Containments][1][Wallpaper][org.kde.image][General]\nImage=file://%s\n' \
+        "$TMP/wallpaper.png" >"$TMP/config/plasma-org.kde.plasma.desktop-appletsrc"
+fi
 
+# set before the private bus starts: services it starts on demand must find
+# the nested KWin. With the real session's WAYLAND_DISPLAY and a private
+# runtime folder they abort, and every crash is reported to the real session
+export WAYLAND_DISPLAY=rbtest-files QT_QPA_PLATFORM=wayland
+ulimit -c 0
 dbus-run-session -- bash -c '
     export XDG_CONFIG_HOME="$1/config" XDG_CACHE_HOME="$1/cache" XDG_STATE_HOME="$1/state"
     # own data home (places, trash), the real one still provides icon themes
@@ -55,9 +78,16 @@ dbus-run-session -- bash -c '
     kwin_wayland --virtual --width 1400 --height 900 --socket rbtest-files --no-lockscreen >"$1/kwin.log" 2>&1 &
     K=$!
     sleep 3
-    LANGUAGE=${REBREEZE_TEST_LANGUAGE:-en} QT_FORCE_STDERR_LOGGING=1 WAYLAND_DISPLAY=rbtest-files QT_QPA_PLATFORM=wayland \
-        REBREEZE_FILES_TEST="$2" REBREEZE_FILES_SHOTS="$4" REBREEZE_FILES_DIR="$5" timeout ${REBREEZE_TEST_TIMEOUT:-90} "$3" >"$1/app.log" 2>&1
+    QML_XHR_ALLOW_FILE_READ=1 LANGUAGE=${REBREEZE_TEST_LANGUAGE:-en} QT_FORCE_STDERR_LOGGING=1 WAYLAND_DISPLAY=rbtest-files QT_QPA_PLATFORM=wayland \
+        REBREEZE_FILES_TEST="$2" REBREEZE_FILES_SHOTS="$4" REBREEZE_FILES_DIR="$5" timeout ${REBREEZE_TEST_TIMEOUT:-150} "$3" >"$1/app.log" 2>&1
     echo $? >"$1/status"
+    # the services first, then KWin: else they abort, and every crash is
+    # reported to the real session
+    for p in $(pgrep -u "$(id -u)"); do
+        [ "$p" = $$ ] || [ "$p" = "$K" ] && continue
+        tr "\0" "\n" <"/proc/$p/environ" 2>/dev/null | grep -qxF "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS" && kill "$p" 2>/dev/null
+    done
+    sleep 1
     kill $K; sleep 1; kill -9 $K 2>/dev/null
 ' _ "$TMP" "$QML" "$APP" "$SHOTS" "$D" </dev/null >/dev/null 2>&1
 

@@ -5,8 +5,10 @@
 #include "archives.h"
 
 #include <KApplicationTrader>
+#include <KJob>
 #include <KFileUtils>
 #include <KIO/ApplicationLauncherJob>
+#include <KIO/BatchRenameJob>
 #include <KIO/CopyJob>
 #include <KIO/DeleteOrTrashJob>
 #include <KIO/FileUndoManager>
@@ -251,11 +253,106 @@ QStringList Files::cutUrls() const
     return out;
 }
 
+// the folder's name as people know it
+static QString placeName(const QUrl &url)
+{
+    if (url.isLocalFile() && QDir(url.toLocalFile()) == QDir::home()) return i18nc("the user's home folder", "Home");
+    const QString name = url.adjusted(QUrl::StripTrailingSlash).fileName();
+    return name.isEmpty() ? url.toDisplayString(QUrl::PreferLocalFile) : name;
+}
+
+void Files::setOperation(int id, const QVariantMap &values)
+{
+    for (QVariant &v : m_operations) {
+        QVariantMap m = v.toMap();
+        if (m.value(u"id"_s).toInt() != id) continue;
+        m.insert(values);
+        v = m;
+        Q_EMIT operationsChanged();
+        return;
+    }
+}
+
+void Files::track(KJob *job, const QString &title, const QList<QUrl> &sources, bool keepsSources)
+{
+    const int id = ++m_nextOperation;
+    m_operations.prepend(QVariantMap{{u"id"_s, id}, {u"title"_s, title}, {u"state"_s, u"running"_s},
+                                     {u"time"_s, QLocale().toString(QTime::currentTime(), QLocale::ShortFormat)}});
+    while (m_operations.size() > 30) m_operations.removeLast();
+    Q_EMIT operationsChanged();
+
+    // what arrived where (copy jobs say so file by file)
+    auto from = std::make_shared<QList<QUrl>>();
+    auto to = std::make_shared<QStringList>();
+    if (auto *copy = qobject_cast<KIO::CopyJob *>(job)) {
+        connect(copy, &KIO::CopyJob::copyingDone, this, [from, to](KIO::Job *, const QUrl &f, const QUrl &t) {
+            from->append(f);
+            to->append(t.toDisplayString(QUrl::PreferLocalFile));
+        });
+        connect(copy, &KIO::CopyJob::copyingLinkDone, this, [from, to](KIO::Job *, const QUrl &f, const QString &, const QUrl &t) {
+            from->append(f);
+            to->append(t.toDisplayString(QUrl::PreferLocalFile));
+        });
+    }
+    connect(job, &KJob::finished, this, [this, id, title, sources, keepsSources, from, to](KJob *j) {
+        const int error = j->error();
+        const bool cancelled = error == KJob::KilledJobError || error == KIO::ERR_USER_CANCELED;
+        QStringList done = *to, open;
+        for (const QUrl &source : sources) {
+            const bool touched = std::any_of(from->cbegin(), from->cend(), [&source](const QUrl &f) { return f == source || source.isParentOf(f); });
+            const QString path = source.toDisplayString(QUrl::PreferLocalFile);
+            if (!keepsSources) {
+                // moved, trashed or deleted: gone means done
+                const bool still = source.isLocalFile() ? QFileInfo::exists(source.toLocalFile()) : error != 0 && !touched;
+                if (still) open.append(path);
+                else if (!touched) done.append(path);
+            } else if (!touched || error) {
+                // skipped, never started, or a folder that is only partly there
+                if (!touched || QFileInfo(source.toLocalFile()).isDir()) open.append(path);
+            }
+        }
+        // cancelled in the question before anything happened: nothing to note
+        if (cancelled && done.isEmpty()) {
+            for (int i = 0; i < m_operations.size(); ++i) {
+                if (m_operations.at(i).toMap().value(u"id"_s).toInt() == id) m_operations.removeAt(i--);
+            }
+            Q_EMIT operationsChanged();
+            return;
+        }
+        const QString state = cancelled ? u"cancelled"_s : error ? u"failed"_s : !open.isEmpty() ? u"partial"_s : u"done"_s;
+        setOperation(id, {{u"state"_s, state}, {u"error"_s, error && !cancelled ? j->errorString() : QString()},
+                          {u"done"_s, done.mid(0, 500)}, {u"open"_s, open.mid(0, 500)},
+                          {u"doneCount"_s, int(done.size())}, {u"openCount"_s, int(open.size())}});
+        if (state != u"done"_s) {
+            const QString what = cancelled ? i18n("%1: cancelled.", title) : error ? i18n("%1: not everything worked.", title)
+                                                                                   : i18n("%1: something was left out.", title);
+            Q_EMIT operationProblem(what + u' ' + i18n("%1 done, %2 not done.", int(done.size()), int(open.size())));
+        }
+    });
+}
+
 void Files::paste(const QUrl &folder)
 {
     const QMimeData *mime = QGuiApplication::clipboard()->mimeData();
     if (!mime) return;
     const bool wasCut = KIO::isClipboardDataCut(mime);
+    // files: our own copy job, so we learn what happened to each of them
+    const QList<QUrl> urls = KUrlMimeData::urlsFromMimeData(mime, KUrlMimeData::PreferLocalUrls);
+    if (!urls.isEmpty()) {
+        KIO::CopyJob *job = wasCut ? KIO::move(urls, folder) : KIO::copy(urls, folder);
+        job->setUiDelegate(delegate());
+        KIO::FileUndoManager::self()->recordCopyJob(job);
+        track(job, wasCut ? i18n("Move to “%1”", placeName(folder)) : i18n("Copy to “%1”", placeName(folder)), urls, !wasCut);
+        auto created = std::make_shared<QList<QUrl>>();
+        connect(job, &KIO::CopyJob::copyingDone, this, [created, folder](KIO::Job *, const QUrl &, const QUrl &to) {
+            if (to.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash) == folder.adjusted(QUrl::StripTrailingSlash)) created->append(to);
+        });
+        connect(job, &KJob::result, this, [this, folder, created, wasCut](KJob *j) {
+            if (!j->error() && wasCut) QGuiApplication::clipboard()->clear();
+            if (!created->isEmpty()) Q_EMIT arrived(folder, *created);
+        });
+        return;
+    }
     KIO::Job *job = KIO::paste(mime, folder);
     if (!job) return;
     job->setUiDelegate(delegate());
@@ -276,6 +373,8 @@ void Files::trash(const QList<QUrl> &urls)
 {
     if (urls.isEmpty()) return;
     auto *job = new KIO::DeleteOrTrashJob(urls, KIO::AskUserActionInterface::Trash, KIO::AskUserActionInterface::DefaultConfirmation, this);
+    track(job, i18n("Move to trash"), urls, false);
+    // where there is no trash, KIO itself offers to delete for good
     job->start();
 }
 
@@ -283,6 +382,7 @@ void Files::remove(const QList<QUrl> &urls)
 {
     if (urls.isEmpty()) return;
     auto *job = new KIO::DeleteOrTrashJob(urls, KIO::AskUserActionInterface::Delete, KIO::AskUserActionInterface::DefaultConfirmation, this);
+    track(job, i18n("Delete permanently"), urls, false);
     job->start();
 }
 
@@ -299,7 +399,7 @@ void Files::restore(const QList<QUrl> &urls)
     job->setUiDelegate(delegate());
 }
 
-QString Files::rename(const QUrl &url, const QString &newName)
+QString Files::renameError(const QUrl &url, const QString &newName) const
 {
     const QString name = newName.trimmed();
     if (name.isEmpty()) return i18n("The name cannot be empty.");
@@ -312,10 +412,172 @@ QString Files::rename(const QUrl &url, const QString &newName)
     if (url.isLocalFile() && QFileInfo::exists(target.toLocalFile()) && url.fileName().compare(name, Qt::CaseInsensitive) != 0) {
         return i18n("There is already an item called “%1” here.", name);
     }
+    if (name.toUtf8().size() > 255) return i18n("This name is too long.");
+    return {};
+}
+
+QString Files::rename(const QUrl &url, const QString &newName)
+{
+    const QString error = renameError(url, newName);
+    if (!error.isEmpty()) return error;
+    const QString name = newName.trimmed();
+    const QUrl dest = url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
+    QUrl target = dest;
+    target.setPath(dest.path() + u'/' + name);
+    if (target == url) return {};
     KIO::CopyJob *job = KIO::moveAs(url, target, KIO::HideProgressInfo);
     job->setUiDelegate(delegate());
     KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Rename, {url}, target, job);
     return {};
+}
+
+static QUrl sibling(const QUrl &url, const QString &name)
+{
+    QUrl out = url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
+    out.setPath(out.path() + u'/' + name);
+    return out;
+}
+
+QVariantList Files::renamePreview(const QList<QUrl> &urls, const QVariantList &dirs, const QVariantMap &rule,
+                                  const QStringList &taken) const
+{
+    const bool number = rule.value(u"mode"_s).toString() == u"number"_s;
+    const QString base = rule.value(u"name"_s).toString().trimmed();
+    const QString find = rule.value(u"find"_s).toString();
+    const QString replace = rule.value(u"replace"_s).toString();
+    const Qt::CaseSensitivity cs = rule.value(u"matchCase"_s).toBool() ? Qt::CaseSensitive : Qt::CaseInsensitive;
+    const int digits = qBound(1, rule.value(u"digits"_s, 1).toInt(), 9);
+    int n = rule.value(u"start"_s, 1).toInt();
+
+    QStringList oldNames, newNames;
+    for (int i = 0; i < urls.size(); ++i) {
+        const QString old = urls[i].adjusted(QUrl::StripTrailingSlash).fileName();
+        const int cut = baseNameLength(old, dirs.value(i).toBool());
+        QString stem = old.left(cut);
+        if (number) {
+            const QString num = QString::number(n++).rightJustified(digits, u'0');
+            if (!base.isEmpty()) stem = base;
+            stem = rule.value(u"before"_s).toBool() ? num + u' ' + stem : stem + u' ' + num;
+        } else if (!find.isEmpty()) {
+            stem.replace(find, replace, cs);
+        }
+        oldNames.append(old);
+        newNames.append(stem == old.left(cut) ? old : stem + old.mid(cut));
+    }
+
+    // names that stay in use: everything in the folder that is not renamed away
+    QSet<QString> leaving;
+    for (int i = 0; i < urls.size(); ++i) {
+        if (oldNames[i] != newNames[i]) leaving.insert(oldNames[i]);
+    }
+    const QSet<QString> here(taken.cbegin(), taken.cend());
+    QHash<QString, int> wanted;
+    for (const QString &name : std::as_const(newNames)) ++wanted[name];
+
+    QVariantList out;
+    for (int i = 0; i < urls.size(); ++i) {
+        const QString &name = newNames[i];
+        QString error;
+        if (name != oldNames[i]) {
+            const bool dir = dirs.value(i).toBool();
+            if (name.trimmed().isEmpty() || (!dir && name.left(baseNameLength(name, dir)).trimmed().isEmpty())
+                || (name.startsWith(u'.') && !oldNames[i].startsWith(u'.'))) {
+                error = i18n("Nothing is left of the name");
+            } else if (name.contains(u'/')) {
+                error = i18n("The name cannot contain “/”.");
+            } else if (name.toUtf8().size() > 255) {
+                error = i18n("This name is too long.");
+            } else if (wanted.value(name) > 1) {
+                error = i18n("Two items would get this name");
+            } else if (!leaving.contains(name)) {
+                const QUrl to = sibling(urls[i], name);
+                const bool exists = to.isLocalFile() ? QFileInfo::exists(to.toLocalFile()) || QFileInfo(to.toLocalFile()).isSymLink()
+                                                     : here.contains(name);
+                if (exists) error = i18n("There is already an item with this name");
+            }
+        } else if (wanted.value(name) > 1) {
+            error = i18n("Two items would get this name");
+        }
+        out.append(QVariantMap{{u"name"_s, oldNames[i]}, {u"newName"_s, name}, {u"error"_s, error}});
+    }
+    return out;
+}
+
+QString Files::renameMany(const QList<QUrl> &urls, const QVariantList &dirs, const QVariantMap &rule, const QStringList &taken)
+{
+    // checked again: the folder may have changed since the preview
+    const QVariantList preview = renamePreview(urls, dirs, rule, taken);
+    QList<std::pair<QUrl, QUrl>> todo;
+    for (int i = 0; i < preview.size(); ++i) {
+        const QVariantMap row = preview[i].toMap();
+        const QString error = row.value(u"error"_s).toString();
+        if (!error.isEmpty()) return i18n("“%1”: %2", row.value(u"newName"_s).toString(), error);
+        if (row.value(u"name"_s) != row.value(u"newName"_s)) {
+            todo.append({urls[i], sibling(urls[i], row.value(u"newName"_s).toString())});
+        }
+    }
+    if (todo.isEmpty()) return {};
+
+    QSet<QUrl> sources;
+    for (const auto &t : std::as_const(todo)) sources.insert(t.first);
+    const bool inUse = std::any_of(todo.cbegin(), todo.cend(), [&](const auto &t) { return sources.contains(t.second); });
+    const QUrl folder = todo.first().first.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
+    const auto show = [this, folder](bool, const QList<QUrl> &renamed) {
+        if (!renamed.isEmpty()) Q_EMIT arrived(folder, renamed);
+    };
+    if (!inUse) {
+        renameStep(todo, show);
+        return {};
+    }
+
+    // some new names are still in use by others of the lot (renumbering,
+    // swapping): over spare names first. KIO takes a batch back in the order
+    // it was done, which only works when no name is used twice in it
+    QList<std::pair<QUrl, QUrl>> away, back;
+    for (int i = 0; i < todo.size(); ++i) {
+        const QString name = todo[i].first.fileName();
+        const int cut = baseNameLength(name, false);
+        const QUrl spare = sibling(todo[i].first, u"%1~renaming%2%3"_s.arg(name.left(cut)).arg(i + 1).arg(name.mid(cut)));
+        away.append({todo[i].first, spare});
+        back.append({spare, todo[i].second});
+    }
+    renameStep(away, [this, away, back, show](bool ok, const QList<QUrl> &moved) {
+        if (!ok) {
+            // not recorded for Undo: give the spare names back at once
+            for (const auto &[from, spare] : away) {
+                if (moved.contains(spare)) KIO::moveAs(spare, from, KIO::HideProgressInfo)->setUiDelegate(delegate());
+            }
+            return;
+        }
+        renameStep(back, [this, show](bool done, const QList<QUrl> &renamed) {
+            if (done) m_twoSteps.insert(KIO::FileUndoManager::self()->currentCommandSerialNumber());
+            show(done, renamed);
+        });
+    });
+    return {};
+}
+
+void Files::renameStep(const QList<std::pair<QUrl, QUrl>> &steps, std::function<void(bool, const QList<QUrl> &)> then)
+{
+    QList<QUrl> sources;
+    for (const auto &s : steps) sources.append(s.first);
+    // KIO hands over the name without what it takes for the extension and
+    // puts that back itself
+    auto next = std::make_shared<int>(0);
+    KIO::BatchRenameJob *job = KIO::batchRenameWithFunction(sources, [steps, next](QStringView stem) {
+        const auto &[from, to] = steps.at((*next)++);
+        const QString kept = from.fileName().mid(stem.size());
+        const QString name = to.fileName();
+        return name.endsWith(kept) ? name.chopped(kept.size()) : name;
+    });
+    job->setUiDelegate(delegate());
+    KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::BatchRename, sources, steps.first().second, job);
+    auto renamed = std::make_shared<QList<QUrl>>();
+    connect(job, &KIO::BatchRenameJob::fileRenamed, this, [renamed](const QUrl &, const QUrl &to) { renamed->append(to); });
+    connect(job, &KJob::result, this, [this, renamed, then = std::move(then)](KJob *j) {
+        if (j->error()) Q_EMIT operationProblem(i18n("Not all items were renamed: %1", j->errorString()));
+        then(!j->error(), *renamed);
+    });
 }
 
 // "New folder", or "New folder (1)" when that exists already
@@ -358,7 +620,13 @@ QString Files::undoText() const
 
 void Files::undo()
 {
-    KIO::FileUndoManager::self()->undo();
+    auto *undo = KIO::FileUndoManager::self();
+    // the second half of a renumbering first, then the first one with it
+    if (m_twoSteps.remove(undo->currentCommandSerialNumber())) {
+        connect(undo, &KIO::FileUndoManager::undoJobFinished, this, [undo] { undo->undo(); },
+                Qt::ConnectionType(Qt::QueuedConnection | Qt::SingleShotConnection));
+    }
+    undo->undo();
 }
 
 // ---- drag and drop ----------------------------------------------------------
@@ -397,6 +665,7 @@ void Files::drop(const QList<QUrl> &urls, const QUrl &target, const QString &act
     KIO::CopyJob *job = move ? KIO::move(list, target) : KIO::copy(list, target);
     job->setUiDelegate(delegate());
     KIO::FileUndoManager::self()->recordCopyJob(job);
+    track(job, move ? i18n("Move to “%1”", placeName(target)) : i18n("Copy to “%1”", placeName(target)), list, !move);
     auto created = std::make_shared<QList<QUrl>>();
     connect(job, &KIO::CopyJob::copyingDone, this, [created, target](KIO::Job *, const QUrl &, const QUrl &to) {
         // only the items that land directly in the folder
@@ -421,9 +690,51 @@ void Files::startDrag(QQuickItem *source, const QList<QUrl> &urls, const QString
     drag->setHotSpot(QPoint(24, 24));
     drag->exec(Qt::CopyAction | Qt::MoveAction | Qt::LinkAction, Qt::MoveAction);
     drag->deleteLater();
+    dragEnd();
+}
+
+void Files::dragOver(const QList<QUrl> &urls, const QUrl &target)
+{
+    m_dragUrls = urls;
+    m_dragTarget = target;
+    refreshDragHint();
+}
+
+void Files::dragEnd()
+{
+    dragOver({}, {});
+}
+
+void Files::refreshDragHint()
+{
+    QString hint;
+    const QUrl t = m_dragTarget.adjusted(QUrl::StripTrailingSlash);
+    const Qt::KeyboardModifiers mods = QGuiApplication::queryKeyboardModifiers();
+    const bool copyKey = mods & Qt::ControlModifier;
+    // the same rules as drop()
+    const bool useful = !t.isEmpty() && std::any_of(m_dragUrls.cbegin(), m_dragUrls.cend(), [&](const QUrl &u) {
+        return u.adjusted(QUrl::StripTrailingSlash) != t && (copyKey || u.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash) != t);
+    });
+    if (useful) {
+        if (t.scheme() == u"trash"_s) hint = i18n("Move to trash");
+        else if (!copyKey && (mods & Qt::ShiftModifier || sameDevice(m_dragUrls, t))) hint = i18n("Move to “%1”", placeName(t));
+        else hint = i18n("Copy to “%1”", placeName(t));
+    }
+    if (hint == m_dragHint) return;
+    m_dragHint = hint;
+    Q_EMIT dragHintChanged();
 }
 
 // ---- navigation -------------------------------------------------------------
+
+QString Files::pathError(const QUrl &url) const
+{
+    if (!url.isLocalFile()) return {};
+    const QFileInfo info(url.toLocalFile());
+    if (!info.exists()) return i18n("“%1” does not exist. Check the path.", url.toLocalFile());
+    if (info.isDir() && (!info.isReadable() || !info.isExecutable())) return i18n("You are not allowed to open “%1”.", url.toLocalFile());
+    return {};
+}
 
 QVariantList Files::subfolders(const QUrl &url, bool hidden) const
 {

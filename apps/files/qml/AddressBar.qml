@@ -24,6 +24,10 @@ Rectangle {
     property bool editing: false
     signal navigateRequested(url url)
     signal newTabRequested(url url)
+    // a typed path: not there, a file, or fine
+    signal invalid(string message)
+    signal fileRequested(url url)
+    signal accepted()
 
     implicitHeight: Look.barHeight
     radius: Style.radius
@@ -154,8 +158,17 @@ Rectangle {
         Accessible.name: i18n("Address")
         onAccepted: {
             const u = Files.urlFromText(text, bar.isHome ? Files.homeUrl : bar.url);
+            // a wrong path stays in the field to be corrected, the view stays
+            const error = u.toString() !== "" ? Files.pathError(u) : "";
+            if (error !== "") {
+                bar.invalid(error);
+                return;
+            }
             bar.editing = false;
-            if (u.toString() !== "") bar.navigateRequested(u);
+            bar.accepted();
+            if (u.toString() === "") return;
+            if (Files.isFolder(u)) bar.navigateRequested(u);
+            else bar.fileRequested(u);
         }
         Keys.onEscapePressed: bar.editing = false
         onActiveFocusChanged: if (!activeFocus) bar.editing = false
@@ -203,7 +216,10 @@ Rectangle {
             id: drop
             anchors.fill: parent
             enabled: crumb.dropUrl !== "" && crumb.dropUrl.startsWith("file:")
+            onEntered: d => { if (d.hasUrls) Files.dragOver(d.urls, crumb.dropUrl); }
+            onExited: Files.dragEnd()
             onDropped: d => {
+                Files.dragEnd();
                 if (d.hasUrls) {
                     Files.drop(d.urls, crumb.dropUrl, "");
                     d.accept(Qt.CopyAction);

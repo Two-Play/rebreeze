@@ -36,6 +36,43 @@ conflicts get KDE's usual dialogs, and the Ctrl+Z undo is shared with Dolphin.
 - **Details pane** (Alt+P) with a large preview and the facts of a file.
 - Hidden items (Ctrl+H), file name extensions, single or double click as
   set in KDE.
+- **File operations** ("…" menu): the last copies, moves and deletions, and
+  after a cancel, an error or skipped conflicts which files were done and
+  which were not.
+- While dragging, a label says what letting go does ("Move to …", "Copy to …").
+- A typed path that does not exist, or a name that is taken, is reported
+  and stays there to be corrected.
+
+- **Split view** (Ctrl+Shift+S, or the View menu): two folders side by side
+  in one tab, to move files between them. The places on the left, the
+  details pane and the shortcuts work on the side in use (marked with a
+  line; a click or F6 changes it). Drag files across, or use "Copy/Move to
+  the other side" in the context menu. The line between the sides can be
+  dragged.
+- **Renaming many files** (select several, F2): number them or replace text
+  in the names. Every new name is shown first, with what stands in the way
+  (taken, twice, empty); nothing happens until all of them work. Extensions
+  stay, names may be swapped or moved on by a number, and one Undo takes it
+  all back.
+
+## File picker
+
+"Open file…" and "Save as…" of apps that ask the desktop portal (Firefox,
+Chromium, Flatpak apps …) can come from Files: the same address bar, places and
+views, with a bar for the name, the file type and the app's own choices.
+Installing changes nothing yet; it is switched on and off separately, and KDE's
+dialog stays as the fallback.
+
+```bash
+./files.sh picker on       # use the picker of Files
+./files.sh picker off      # KDE's dialog again
+./files.sh picker status
+```
+
+`apps/files/tests/picker.sh [binary] [folder for screenshots]` calls the picker
+as the portal does, in a throw-away session, and checks the answers.
+
+## Build
 
 ```bash
 ./files.sh install     # build in the toolbox and install to ~/.local

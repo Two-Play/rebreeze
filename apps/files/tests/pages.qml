@@ -53,6 +53,11 @@ Item {
         }
         return null;
     }
+    // the WindowGlass of the window (it hangs under the window's root)
+    function glassItem() {
+        const root = win.contentItem.parent || win.contentItem;
+        return findItem(root, c => c.mica !== undefined && c.wallpaper !== undefined);
+    }
     // a left click on a row of the file list, as if the click before it
     // was "ago" milliseconds earlier (the view's own press and release)
     function clickRow(row, ago) {
@@ -74,6 +79,32 @@ Item {
             if (v.renamingUrl !== "") test.key(Qt.Key_Escape);
         }
     }
+    // a dialog or menu (not an item) by its objectName, below an item
+    function findObject(o, name) {
+        const d = o.data;
+        for (let i = 0; d && i < d.length; ++i) {
+            const c = d[i];
+            if (c && c.objectName === name) return c;
+            const r = c && c.data ? findObject(c, name) : null;
+            if (r) return r;
+        }
+        return null;
+    }
+    function select(wanted) {
+        const m = win.tab.folder, rows = [];
+        for (let i = 0; i < m.count; ++i) if (wanted.indexOf(m.get(i).name) >= 0) rows.push(i);
+        m.setSelected(rows, false);
+        win.tab.view.currentIndex = rows[0];
+        win.tab.view.forceActiveFocus();
+    }
+    function field(dialog, name) { return findItem(dialog.contentItem, c => c.objectName === name); }
+    function read(url) {
+        const r = new XMLHttpRequest();
+        r.open("GET", url, false);
+        r.send();
+        return r.responseText.trim();
+    }
+    readonly property string stapel: testDir + "/../Stapel"
     function names() {
         const m = win.tab.folder, out = [];
         for (let i = 0; i < m.count; ++i) out.push(m.get(i).name);
@@ -418,6 +449,318 @@ Item {
                 renameCheck.restart();
                 break;
             }
+            case 32: {
+                // Mica: KWin told where the window is, it draws the wallpaper
+                const g = test.glassItem();
+                check("window takes part in glass", g !== null);
+                if (!g) break;
+                if (!g.mica && test.waited++ < 10) { test.step--; break; }
+                test.waited = 0;
+                check("mica active", g.mica && Glass.blurActive, [g.mica, Glass.blurActive]);
+                check("mica shows the desktop wallpaper", g.wallpaper.toString().endsWith("/wallpaper.png"), g.wallpaper.toString());
+                check("window is on the screen", g.offset.x >= 0 && g.offset.y >= 0 && g.offset.x + win.width <= 1400, [g.offset.x, g.offset.y, win.width]);
+                test.before = win.width;
+                test.shot("mica");
+                win.showMaximized();
+                break;
+            }
+            case 33: {
+                const g = test.glassItem();
+                if (!g) break;
+                if ((win.width === test.before || g.offset.x !== 0) && test.waited++ < 10) { test.step--; break; }
+                test.waited = 0;
+                check("mica follows a maximized window", g.mica && g.offset.x === 0, [g.offset.x, g.offset.y, win.width]);
+                win.showNormal();
+                Glass.enabled = false;
+                break;
+            }
+            case 34: {
+                const g = test.glassItem();
+                if (!g) break;
+                check("glass off: solid, no wallpaper", !g.mica && !g.visible, [g.mica, g.visible]);
+                Glass.enabled = true;
+                break;
+            }
+            case 35: {
+                const g = test.glassItem();
+                if (!g) break;
+                check("glass on again: mica", g.mica && g.visible, [g.mica, g.visible]);
+                break;
+            }
+            // ---- what the requirements ask for -------------------------------
+            case 36:
+                win.tab.navigate(testDir);
+                break;
+            case 37: {
+                const bar = test.findItem(win.contentItem, c => c.visible && c.fileRequested !== undefined);
+                const before = win.tab.url;
+                bar.edit();
+                const field = test.findItem(bar, c => c.selectAll !== undefined && c.cursorPosition !== undefined);
+                field.text = "/nicht/vorhanden";
+                field.accepted();
+                const banner = test.findItem(win.contentItem, c => c.objectName === "banner" && c.visible);
+                check("wrong path: message, view and text stay", win.tab.url === before && bar.editing && field.text === "/nicht/vorhanden"
+                      && banner !== null && banner.text.indexOf("does not exist") >= 0, [win.tab.url, bar.editing, banner ? banner.text : null]);
+                test.shot("wrong-path");
+                field.text = testDir.toString().replace("file://", "") + "/seite.html";
+                field.accepted();
+                break;
+            }
+            case 38: {
+                const f = win.tab.folder, rows = f.selectedRows();
+                check("typed file path selects the file", rows.length === 1 && f.get(rows[0]).name === "seite.html", rows);
+                f.select(f.indexOfName("notiz 1.txt"));
+                win.tab.view.currentIndex = f.indexOfName("notiz 1.txt");
+                win.tab.view.forceActiveFocus();
+                win.tab.view.startRename();
+                break;
+            }
+            case 39:
+                win.activeFocusItem.text = "notiz 2.txt";
+                test.key(Qt.Key_Return);
+                break;
+            case 40:
+                check("taken name: still editing, text kept", win.tab.view.renamingUrl !== "" && win.activeFocusItem.text === "notiz 2.txt",
+                      [win.tab.view.renamingUrl, win.activeFocusItem.text]);
+                test.shot("name-taken");
+                test.key(Qt.Key_Escape);
+                break;
+            case 41: {
+                const note = testDir + "/notiz 1.txt";
+                Files.dragOver([note], testDir + "/Bilder");
+                const over = Files.dragHint;
+                Files.dragOver([note], testDir);
+                check("drag says what it will do", over === "Move to “Bilder”" && Files.dragHint === "", [over, Files.dragHint]);
+                Files.dragOver([note], testDir + "/Bilder");
+                test.shot("drag-hint");
+                Files.dragEnd();
+                Files.copy([note]);
+                Files.paste(testDir + "/Bilder");
+                break;
+            }
+            case 42: {
+                const op = Files.operations[0];
+                check("operation noted with its files", op && op.state === "done" && op.doneCount === 1, op);
+                Files.copy([testDir + "/notiz 2.txt", testDir + "/gibt-es-nicht.txt"]);
+                Files.paste(testDir + "/Bilder");
+                break;
+            }
+            case 43: {
+                const op = Files.operations[0];
+                if (op.state === "running" && test.waited++ < 10) { test.step--; break; }
+                test.waited = 0;
+                check("failed operation lists what was not done", op.state === "failed" && op.openCount >= 1, op);
+                win.tab.showOperations();
+                break;
+            }
+            case 44:
+                test.shot("operations");
+                test.key(Qt.Key_Escape);
+                win.tab.navigate(testDir + "/Projekte/alt");
+                break;
+            case 45:
+                TestTools.rejectDialogs();
+                // /tmp is on the system drive: no trash can be made there
+                Files.trash([testDir + "/Projekte/alt"]);
+                break;
+            case 46: {
+                const asked = TestTools.dialogText();
+                check("no trash: deleting for good is offered and confirmed", asked.indexOf("trash is not available") >= 0
+                      && TestTools.press("Delete Permanently"), asked);
+                break;
+            }
+            case 47: {
+                const f = win.tab.folder;
+                if (f.error === "" && test.waited++ < 8) { test.step--; break; }
+                test.waited = 0;
+                check("removed folder is reported", f.error.indexOf("no longer available") >= 0, f.error);
+                check("deleting noted", Files.operations[0].state === "done", Files.operations[0]);
+                test.shot("folder-gone");
+                win.tab.back();
+                break;
+            }
+            case 48: {
+                check("other folders still open", win.tab.folder.error === "" && win.tab.folder.count > 0, win.tab.folder.error);
+                win.tab.navigate(Files.searchUrl(testDir, "notiz"));
+                win.tab.folder.stop();
+                check("search can be stopped", !win.tab.folder.loading);
+                break;
+            }
+            // name conflicts: notiz 1 is in Bilder already
+            case 49:
+                TestTools.rejectDialogs();
+                Files.copy([testDir + "/notiz 1.txt", testDir + "/notiz 2.txt", testDir + "/seite.html"]);
+                Files.paste(testDir + "/Bilder");
+                break;
+            case 50: {
+                const asked = TestTools.dialogText().replace(/&/g, "");
+                check("conflict offers replace, skip, rename, for all", ["Overwrite", "Skip", "Rename", "All"].every(w => asked.indexOf(w) >= 0), asked);
+                TestTools.press("Skip");
+                break;
+            }
+            case 51: {
+                const op = Files.operations[0];
+                if (op.state === "running" && test.waited++ < 8) { TestTools.press("Skip"); test.step--; break; }
+                test.waited = 0;
+                check("skipped files are listed", op.state === "partial" && op.openCount >= 1 && op.doneCount >= 1, op);
+                break;
+            }
+            // ---- renaming many at once ----
+            case 52:
+                TestTools.rejectDialogs();
+                win.tab.navigate(Files.urlFromText(test.stapel, testDir));
+                break;
+            case 53: {
+                select(["foto a.jpg", "foto b.jpg", "foto c.jpg"]);
+                key(Qt.Key_F2);
+                const d = t.renameWindow;
+                check("F2 on several items asks how to rename them", d && d.visible && d !== win && d.urls.length === 3, d && d.urls);
+                field(d, "batchName").text = "Urlaub";
+                check("preview numbers and keeps the extension", d.preview.map(r => r.newName).join("|") === "Urlaub 1.jpg|Urlaub 2.jpg|Urlaub 3.jpg",
+                      d.preview);
+                check("a name that is taken is shown and blocks", d.problems === 1 && d.preview[1].error !== "" && !d.ready, d.preview);
+                break;
+            }
+            case 54: {
+                const d = t.renameWindow;
+                if (testOutput !== "") TestTools.grab(d, testOutput + "/batch-conflict.png");
+                d.apply();
+                check("nothing happens while there is a conflict", d.visible && names().indexOf("foto a.jpg") >= 0, names());
+                field(d, "batchStart").value = 3;
+                check("another start number solves it", d.problems === 0 && d.ready, d.preview);
+                d.apply();
+                check("dialog closes", d.failure === "", d.failure);
+                break;
+            }
+            case 55:
+                check("renamed", ["Urlaub 3.jpg", "Urlaub 4.jpg", "Urlaub 5.jpg"].every(n => names().indexOf(n) >= 0)
+                      && names().indexOf("foto a.jpg") < 0, names());
+                check("renamed items stay selected", m.selectionCount === 3, m.selectionCount);
+                Files.undo();
+                break;
+            case 56: {
+                check("one undo takes all of it back", ["foto a.jpg", "foto b.jpg", "foto c.jpg", "Urlaub 2.jpg"].every(n => names().indexOf(n) >= 0)
+                      && names().indexOf("Urlaub 3.jpg") < 0, names());
+                select(["bericht.tar.gz", "ordner.v1"]);
+                win.tab.view.startRename();
+                const d = t.renameWindow;
+                d.mode = "replace";
+                field(d, "batchFind").text = "R";
+                field(d, "batchReplace").text = "r-";
+                check("replacing ignores case unless asked", d.preview.map(r => r.newName).sort().join("|") === "ber-icht.tar.gz|or-dner-.v1", d.preview);
+                field(d, "batchCase").checked = true;
+                check("match case", d.changes === 0 && !d.ready, d.preview);
+                field(d, "batchFind").text = "r";
+                break;
+            }
+            case 57: {
+                const d = t.renameWindow;
+                if (testOutput !== "") TestTools.grab(d, testOutput + "/batch-replace.png");
+                d.apply();
+                break;
+            }
+            case 58: {
+                check("text replaced in files and folders", names().indexOf("ber-icht.tar.gz") >= 0 && names().indexOf("or-dner-.v1") >= 0, names());
+                const url = n => Files.urlFromText(test.stapel + "/" + n, testDir);
+                const empty = Files.renamePreview([url("x 1.txt"), url("x 2.txt")], [false, false],
+                                                  { mode: "replace", find: "x 1", replace: "" }, []);
+                check("a name that would be empty is refused", empty[0].error !== "" && empty[1].error === "", empty);
+                const same = Files.renamePreview([url("x 1.txt"), url("x 2.txt")], [false, false],
+                                                 { mode: "replace", find: "1", replace: "2" }, []);
+                check("two equal names are refused", same[0].error !== "" && same[1].error !== "", same);
+                Files.descending = true;
+                break;
+            }
+            case 59: {
+                // from the bottom up: the two swap their names
+                select(["x 1.txt", "x 2.txt"]);
+                const failure = Files.renameMany(m.selectedUrls(), [false, false], { mode: "number", name: "x", start: 1, digits: 1 }, m.allNames());
+                check("swapping names is accepted", failure === "", failure);
+                break;
+            }
+            case 60:
+                check("names swapped", read(m.url + "/x 1.txt") === "zwei" && read(m.url + "/x 2.txt") === "eins" && !names().some(n => n.indexOf("~") >= 0),
+                      names());
+                Files.undo();
+                break;
+            case 61:
+                check("one undo takes a swap back", read(m.url + "/x 1.txt") === "eins" && read(m.url + "/x 2.txt") === "zwei"
+                      && !names().some(n => n.indexOf("~") >= 0), [read(m.url + "/x 1.txt"), read(m.url + "/x 2.txt"), names()]);
+                Files.descending = false;
+                break;
+            case 62: {
+                select(["x 1.txt", "x 2.txt"]);
+                const failure = Files.renameMany(m.selectedUrls(), [false, false], { mode: "number", name: "x", start: 2, digits: 1 }, m.allNames());
+                check("moving numbers on is accepted", failure === "", failure);
+                break;
+            }
+            case 63:
+                check("numbers moved on", names().indexOf("x 1.txt") < 0 && read(m.url + "/x 2.txt") === "eins" && read(m.url + "/x 3.txt") === "zwei", names());
+                Files.undo();
+                break;
+            case 64:
+                check("one undo takes that back too", read(m.url + "/x 1.txt") === "eins" && read(m.url + "/x 2.txt") === "zwei"
+                      && names().indexOf("x 3.txt") < 0 && !names().some(n => n.indexOf("~") >= 0), names());
+                win.tab.navigate(testDir);
+                break;
+            // ---- split view ----
+            case 65:
+                win.tabPage.toggleSplit();
+                check("the tab splits in two", win.tabPage.split && win.tabPage.rightPane !== null);
+                check("the new side shows the same folder and is in use", win.tab === win.tabPage.rightPane && win.tab.url === win.tabPage.leftPane.url,
+                      win.tab.url);
+                break;
+            case 66:
+                // the list of operations is still open from further up
+                findObject(win.tabPage.leftPane, "operations").close();
+                win.tab.navigate(testDir + "/Projekte");
+                check("sides navigate on their own", win.tabPage.leftPane.url !== win.tabPage.rightPane.url);
+                check("tab named after the side in use", win.tabPage.title === "Projekte", win.tabPage.title);
+                break;
+            case 67:
+                test.shot("split");
+                win.tabPage.switchSide();
+                check("changing sides", win.tab === win.tabPage.leftPane);
+                win.tabPage.rightPane.editAddress();
+                check("typing into a side picks it", win.tab === win.tabPage.rightPane);
+                key(Qt.Key_Escape);
+                win.tabPage.switchSide();
+                select(["seite.html"]);
+                {
+                    const menu = findObject(win.tab.view, "fileMenu");
+                    menu.openFor(win.tab.view.currentIndex, Qt.point(40, 40));
+                    check("menu offers the other side", menu.itemEntries().some(e => e.id === "copyOther" && e.enabled)
+                          && menu.itemEntries().some(e => e.id === "moveOther" && e.enabled));
+                    menu.run("copyOther");
+                }
+                break;
+            case 68:
+                check("copied to the other side", win.tabPage.rightPane.folder.indexOfName("seite.html") >= 0
+                      && win.tabPage.leftPane.folder.indexOfName("seite.html") >= 0);
+                // a real click: on the first file of the left list, then right
+                {
+                    const left = win.tabPage.leftPane, right = win.tabPage.rightPane;
+                    left.folder.clearSelection();
+                    const a = left.view.mapToItem(null, 60, left.view.menuPointFor(0).y - 10);
+                    TestTools.click(win, a.x, a.y);
+                    check("a click picks the side and reaches the file", win.tab === left && left.folder.selectionCount === 1,
+                          [win.tab === left, left.folder.selectionCount]);
+                    const b = right.view.mapToItem(null, right.view.width / 2, right.view.height - 40);
+                    TestTools.click(win, b.x, b.y);
+                    check("a click on the free space of the other side picks that", win.tab === right);
+                    left.folder.clearSelection();
+                    left.folder.select(left.folder.indexOfName("seite.html"));
+                }
+                break;
+            case 69:
+                Files.showDetailsPane = true;
+                break;
+            case 70:
+                test.shot("split-details");
+                Files.showDetailsPane = false;
+                win.tabPage.toggleSplit();
+                check("closing the split keeps the side in use", !win.tabPage.split && win.tab.url.indexOf("Projekte") >= 0, win.tab.url);
+                break;
             default:
                 console.warn("RESULT", test.passed, "passed,", test.failed, "failed");
                 Qt.exit(test.failed ? 1 : 0);
