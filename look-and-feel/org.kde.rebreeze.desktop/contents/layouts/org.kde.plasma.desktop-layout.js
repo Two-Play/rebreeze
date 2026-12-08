@@ -1,4 +1,4 @@
-// ReBreeze: floating panel at the bottom, launcher + task manager centered (Windows 11 style),
+// ReBreeze: panel at the bottom, launcher + task manager centered (Windows 11 style),
 // system tray and clock on the right. Kickoff thereby opens centered above the launcher.
 
 var desktopsArray = desktopsForActivity(currentActivity());
@@ -9,7 +9,10 @@ for (var j = 0; j < desktopsArray.length; j++) {
 var panel = new Panel;
 panel.location = "bottom";
 panel.height = 2 * Math.ceil(gridUnit * 2.75 / 2);
-panel.floating = true;
+// Docked bar with floating popups (start menu, tray, previews), like Windows 11:
+// a floating bar would attach its popups to itself under a maximized window
+panel.floating = false;
+panel.floatingApplets = true;
 
 // Flexible spacer on the left pushes launcher + task manager into the center
 var leftSpacer = panel.addWidget("org.kde.plasma.panelspacer");

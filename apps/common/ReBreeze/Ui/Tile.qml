@@ -11,6 +11,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import ReBreeze.Ui.Native
 
 QQC2.AbstractButton {
     id: tile
@@ -20,6 +21,8 @@ QQC2.AbstractButton {
     property string detail
     property bool big: false
     property bool current: false
+    // the single-colour symbol instead of the original colours
+    property bool maskIcon: false
     // how full (0 … 1), hidden when below 0
     property real usage: -1
 
@@ -33,7 +36,9 @@ QQC2.AbstractButton {
     contentItem: RowLayout {
         spacing: Kirigami.Units.largeSpacing
         Kirigami.Icon {
-            source: tile.iconName
+            source: tile.maskIcon ? Icons.symbolic(tile.iconName) : tile.iconName
+            isMask: tile.maskIcon && Icons.monochrome(source)
+            color: Style.text
             Layout.leftMargin: Kirigami.Units.largeSpacing
             Layout.preferredWidth: tile.big ? Kirigami.Units.iconSizes.large : Kirigami.Units.iconSizes.medium
             Layout.preferredHeight: Layout.preferredWidth

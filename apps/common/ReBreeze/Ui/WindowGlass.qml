@@ -10,6 +10,8 @@
     Until KWin has told where the window is (see glass.h), and when the
     wallpaper is no plain picture, KWin blurs the desktop behind instead.
 
+    Only the active window is see-through: an inactive one is solid.
+
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 import QtQuick
@@ -32,7 +34,7 @@ Item {
     Component.onCompleted: if (window) parent = window.contentItem.parent || window.contentItem
     anchors.fill: parent
     z: -1000
-    visible: native.mica
+    visible: Style.glass
     clip: true
 
     // the whole screen's wallpaper, placed so that the window shows its
@@ -45,12 +47,14 @@ Item {
         y: -native.offset.y
         width: native.screenSize.width
         height: native.screenSize.height
-        sourceSize.width: 96
+        // smaller = softer (96 pixels at the default strength)
+        sourceSize.width: Math.round(96 * Math.pow(8, 0.67 - Style.blurStrength))
         fillMode: Image.PreserveAspectCrop
         smooth: true
         asynchronous: true
     }
     MultiEffect {
+        visible: native.mica
         source: picture
         x: picture.x
         y: picture.y
@@ -58,13 +62,21 @@ Item {
         height: picture.height
         autoPaddingEnabled: false
         blurEnabled: true
-        blur: 1
+        blur: Math.min(1, Style.blurStrength * 1.5)
         blurMax: 48
         saturation: 0.15
     }
     // the window colour over it: calm, and text stays readable on any picture
     Rectangle {
         anchors.fill: parent
+        visible: native.mica
         color: Style.alpha(Style.window, Style.micaTint)
+    }
+    // inactive: solid, under all the see-through surfaces
+    Rectangle {
+        anchors.fill: parent
+        color: Style.window
+        opacity: glass.window && glass.window.active ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: Style.animDuration / 2 } }
     }
 }

@@ -66,6 +66,11 @@ ACCENTS = {
 }
 
 
+# hover frames and fills of KDE's styles: neutral, the accent only marks
+# the keyboard focus
+HOVER = "132,132,140"
+
+
 def group(m, name, bg, bg_alt, accent, fg=None, fg_inactive=None, active=None,
           link=None):
     fg = fg or m["FG"]
@@ -76,7 +81,7 @@ def group(m, name, bg, bg_alt, accent, fg=None, fg_inactive=None, active=None,
 BackgroundAlternate={bg_alt}
 BackgroundNormal={bg}
 DecorationFocus={accent}
-DecorationHover={accent}
+DecorationHover={HOVER}
 ForegroundActive={active or accent}
 ForegroundInactive={fg_inactive}
 ForegroundLink={link}

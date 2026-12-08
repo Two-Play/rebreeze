@@ -14,6 +14,8 @@ Rectangle {
     id: surface
 
     default property alias content: inner.data
+    // a PinnedHeader in the corner rounds itself like the surface
+    readonly property bool isContentSurface: true
 
     Layout.fillWidth: true
     Layout.fillHeight: true

@@ -264,6 +264,20 @@ void Glass::setBlur(bool on)
     Q_EMIT changed();
 }
 
+int Glass::blurStrength() const
+{
+    return qBound(0, m_config->group(QLatin1String(kGroup)).readEntry("BlurStrength", 67), 100);
+}
+
+void Glass::setBlurStrength(int strength)
+{
+    strength = qBound(0, strength, 100);
+    if (strength == blurStrength()) return;
+    m_config->group(QLatin1String(kGroup)).writeEntry("BlurStrength", strength, KConfig::Notify);
+    m_config->sync();
+    Q_EMIT changed();
+}
+
 void Glass::setEnabled(bool on)
 {
     if (on == enabled()) return;

@@ -51,6 +51,8 @@ class Glass : public QObject
     Q_PROPERTY(bool transparency READ transparency WRITE setTransparency NOTIFY changed)
     // the desktop behind them blurred (only with transparency)
     Q_PROPERTY(bool blur READ blur WRITE setBlur NOTIFY changed)
+    // how strongly it is blurred, 0 … 100 (rebreezerc, [Glass] BlurStrength)
+    Q_PROPERTY(int blurStrength READ blurStrength WRITE setBlurStrength NOTIFY changed)
     // the one switch of the settings app: see-through with blur, or solid
     // (writes both settings above, every ReBreeze app follows at once)
     Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY changed)
@@ -67,6 +69,8 @@ public:
     void setTransparency(bool on);
     bool blur() const;
     void setBlur(bool on);
+    int blurStrength() const;
+    void setBlurStrength(int strength);
     bool enabled() const { return transparency() && blur(); }
     void setEnabled(bool on);
     bool available() const;

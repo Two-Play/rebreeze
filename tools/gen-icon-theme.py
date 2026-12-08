@@ -326,9 +326,9 @@ sym("system-users user-group", s(circ(6, 5, 2.2)), s("M1.5 13c.4-2.4 2.2-3.7 4.5
     s("M10.3 3a2.2 2.2 0 1 1 .7 4.2M11.8 9.4c1.5.4 2.5 1.6 2.7 3.6"))
 sym("system-software-update update-low update-high", s("M13.5 8A5.5 5.5 0 1 1 11.9 4.1M12.5 1.5v3h-3"), s("M8 5.5v5M6 8.5l2 2 2-2"))
 sym("update-none", s("M13.5 8A5.5 5.5 0 1 1 11.9 4.1M12.5 1.5v3h-3"), s("M5.8 8.2 7.4 9.8 10.3 6.6"))
-sym("notifications preferences-desktop-notification-symbolic", s("M4 11.5v-4a4 4 0 0 1 8 0v4l1.5 1.5h-11zM6.5 13.5a1.5 1.5 0 0 0 3 0"))
+sym("notifications notification-inactive preferences-desktop-notification-symbolic", s("M4 11.5v-4a4 4 0 0 1 8 0v4l1.5 1.5h-11zM6.5 13.5a1.5 1.5 0 0 0 3 0"))
 sym("notification-active notifications-new", s("M4 11.5v-4a4 4 0 0 1 8 0v4l1.5 1.5h-11zM6.5 13.5a1.5 1.5 0 0 0 3 0"), f(circ(12.3, 3.7, 2.2), "a"))
-sym("notifications-disabled notification-inactive", s("M4 11.5v-4a4 4 0 0 1 8 0v4l1.5 1.5h-11zM6.5 13.5a1.5 1.5 0 0 0 3 0M2 2l12 12"))
+sym("notifications-disabled notification-disabled", s("M4 11.5v-4a4 4 0 0 1 8 0v4l1.5 1.5h-11zM6.5 13.5a1.5 1.5 0 0 0 3 0M2 2l12 12"))
 sym("wallet-open wallet-closed", s(rr(1.5, 3.5, 13, 10, 2)), s("M10.5 7h4v3.5h-4a1.75 1.75 0 0 1 0-3.5z"))
 sym("dialog-password-symbolic", s(circ(5.5, 10.5, 3)), s("M7.6 8.4 13.5 2.5M11 5l1.8 1.8M12.3 3.7l1.5 1.5"))
 
@@ -964,13 +964,55 @@ DEVICES = {
 SCREENS = {"computer": "monitor", "video-display": "monitor", "monitor": "monitor", "computer-laptop": "laptop",
            "smartphone": "phone", "phone": "phone"}
 
+# the single-colour symbol of every kind of drive and screen
+sym("_hdd", s(rr(1.5, 4, 13, 8, 2)), s("M4 9.5h4"), f(circ(11.8, 9.5, .9)))
+sym("_usb", s(rr(5, 6, 6, 8.5, 1.5)), s("M6.5 6V2h3v4"))
+sym("_sd", s("M4 3.5A2 2 0 0 1 6 1.5h4L13 4.5v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"), s("M7 4.5v2M9.5 4.5v2"))
+sym("_disc", s(circ(8, 8, 6.5)), s(circ(8, 8, 1.8)))
+DEVICE_SYMBOLS = {"hdd": "_hdd", "ssd": "_hdd", "encrypted": "_hdd", "usb": "_usb", "sd": "_sd",
+                  "optical": "_disc", "optical-drive": "_disc", "monitor": "_monitor", "laptop": "_monitor",
+                  "phone": "_phone"}
+
+# names whose picture elsewhere is coloured (Breeze drawings, our folders and
+# badges): lists that show one style ask for name-symbolic, drawn here
+sym("arrow-up-left", s("M11.5 11.5 4.5 4.5M4.5 10V4.5H10"))
+sym("arrow-up-right", s("M4.5 11.5l7-7M6 4.5h5.5V10"))
+sym("arrow-down-left", s("M11.5 4.5l-7 7M4.5 6v5.5H10"))
+sym("arrow-down-right", s("M4.5 4.5l7 7M11.5 6v5.5H6"))
+sym("_flask", s("M6 1.5h4M6.5 1.5V6L3 12.5a1.3 1.3 0 0 0 1.2 2h7.6a1.3 1.3 0 0 0 1.2-2L9.5 6V1.5M5 10h6"))
+sym("_cpu", s(rr(4, 4, 8, 8, 1)), s("M6.5 4V1.5M9.5 4V1.5M6.5 14.5V12M9.5 14.5V12M4 6.5H1.5M4 9.5H1.5M14.5 6.5H12M14.5 9.5H12"))
+sym("_netcard", s(rr(2.5, 4, 12, 7, 1)), s("M1.5 2v12M5 11v2.5h6V11"), s(rr(8, 6, 4, 3, .5)))
+sym("_server", s(rr(2.5, 2, 11, 5, 1.5)), s(rr(2.5, 9, 11, 5, 1.5)), f(circ(5, 4.5, .8)), f(circ(5, 11.5, .8)))
+TWINS = {
+    "applications-internet": "globe", "applications-multimedia": "_note", "applications-graphics": "_image",
+    "applications-games": "_gamepad", "applications-office": "document", "applications-development": "format-text-code",
+    "applications-education": "_books", "applications-science": "_flask", "applications-utilities": "_calc",
+    "applications-system": "configure",
+    "user-trash": "edit-delete", "internet-web-browser": "globe", "weather-clear-night": "system-suspend",
+    "folder": "_folder", "folder-open": "document-open", "folder-download": "download",
+    "folder-music": "_note", "folder-pictures": "_image", "folder-locked": "object-locked",
+    "system-file-manager": "_folder", "network-workgroup": "globe", "network-card": "_netcard",
+    "cpu": "_cpu", "preferences-system-network-server": "_server",
+    "preferences-desktop-text-to-speech": "audio-volume-high",
+    "preferences-system-windows-effect-flipswitch": "_windows",
+    "preferences-system-windows-effect-glide": "_sparkle",
+    "preferences-system-windows-effect-minimize": "window-minimize",
+    "org.kde.plasma.pager": "virtual-desktops", "security-medium": "_shield",
+    "application-pdf": "_pdf", "application-zip": "_box", "audio-x-generic": "_note", "audio-mpeg": "_note",
+    "input-keyboard-brightness": "_keyboard", "printer-group": "document-print",
+    "video-display-brightness": "brightness-high", "system-suspend-inhibited": "system-suspend",
+    "format-text-capitalize": "font", "format-text-uppercase": "font", "routeplanning": "globe",
+    "text-x-script": "_terminal", "package-x-generic": "_box", "snap": "_box", "application-x-desktop": "_gear",
+    "input-mouse-click-left": "_mouse", "input-mouse-click-middle": "_mouse", "input-mouse-click-right": "_mouse",
+}
+
 # device and settings tiles: name -> (glyph, color)
 DEVICE_TILES = {
     "input-keyboard": ("_keyboard", "graphite"), "input-keyboard-virtual": ("_keyboard", "slate"),
     "input-mouse": ("_mouse", "graphite"), "input-touchpad": ("_touchpad", "graphite"),
     "input-tablet": ("_tablet", "graphite"), "input-touchscreen": ("_tablet", "slate"),
     "input-gamepad": ("_gamepad", "green"), "input-gaming": ("_gamepad", "green"),
-    "printer": ("document-print", "slate"), "printer-laser": ("document-print", "slate"),
+    "printer": ("document-print", "slate"), "printer-group": ("document-print", "slate"), "printer-laser": ("document-print", "slate"),
     "scanner": ("_scanner", "slate"), "camera-photo": ("_camera", "graphite"),
     "camera-web": ("_camera", "graphite"), "camera-video": ("_film", "graphite"),
     "audio-headphones": ("_headphones", "graphite"), "audio-speakers": ("_speaker", "graphite"),
@@ -1233,7 +1275,16 @@ def main():
         d = "status/16" if name.startswith(status_prefixes) else "actions/16"
         put(d, name, symbolic_svg(SYM[name]))
         if not name.endswith("-symbolic"):
-            put(d, f"{name}-symbolic", link=name)
+            els = SYM[name]
+            # the -symbolic name is one colour: no accent parts (status icons
+            # keep theirs, the panel shows states with them)
+            if d == "actions/16" and any(r != "fg" for _, _, r, _ in els):
+                put(d, f"{name}-symbolic", symbolic_svg([(k, p, "fg", x) for k, p, _, x in els]))
+            else:
+                put(d, f"{name}-symbolic", link=name)
+    for n, g in TWINS.items():
+        if f"{n}-symbolic" not in written:
+            put("actions/16", f"{n}-symbolic", symbolic_svg(SYM[g]))
 
     # places: folders (all Breeze folder names, so nothing falls back to Breeze)
     if args.folders in FOLDERS:
@@ -1249,6 +1300,9 @@ def main():
     names = {n for n in breeze_names("places") if n.startswith("folder")} | {f"folder{k}" for k in FOLDER_GLYPHS}
     for n in sorted(names):
         if n in written:
+            continue
+        if n.endswith("-symbolic"):
+            put("actions/16", n, symbolic_svg(SYM["_folder"]))
             continue
         suffix = n[len("folder"):]
         g = FOLDER_GLYPHS.get(suffix)
@@ -1317,6 +1371,12 @@ def main():
             continue
         put("actions/16", twin, symbolic_svg(SYM[g]))
 
+    # drives, screens and the like are coloured drawings: their symbols
+    for n, kind in list(DEVICES.items()) + list(SCREENS.items()):
+        put_twin = f"{n}-symbolic"
+        if put_twin not in written:
+            put("actions/16", put_twin, symbolic_svg(SYM[DEVICE_SYMBOLS.get(kind, "_hdd")]))
+
     for n, (g, c) in EMBLEMS.items():
         put("emblems/16", n, emblem(g, c))
     for n, kind in STATUS.items():
@@ -1329,10 +1389,33 @@ def main():
         small.mkdir(parents=True, exist_ok=True)
         (small / f"{n}.svg").write_text(symbolic_svg(SYM[g]))
 
+    # Qt shortens a name it does not find in this theme ("input-mouse-click-left"
+    # becomes our "input-mouse") before it asks Breeze: so every Breeze name that
+    # we would hijack that way is taken over from Breeze unchanged
+    def hijacked(n):
+        parts = n.split("-")
+        return any("-".join(parts[:i]) in written for i in range(len(parts) - 1, 0, -1))
+
+    found = {}  # name -> (rank, file)
+    kinds = ["actions", "status", "devices", "places", "preferences", "applets", "apps", "emblems"]
+    for k, kind in enumerate(kinds):
+        for d in (BREEZE / kind).glob("*"):
+            if not (d.is_dir() and d.name.isdigit()):
+                continue
+            size = int(d.name)
+            rank = (k, size < 16, size)
+            for f_ in d.glob("*.svg"):
+                n = f_.name[:-4]
+                if n not in written and (n not in found or rank < found[n][0]):
+                    found[n] = (rank, f_)
+    taken = [n for n in sorted(found) if hijacked(n)]
+    for n in taken:
+        put("fallback/22", n, found[n][1].read_text())
+
     # index.theme
     dirs = sorted({d for d in written.values()} | ({"places/16"} if SMALL_PLACES else set()))
     ctx = {"actions": "Actions", "status": "Status", "places": "Places", "devices": "Devices",
-           "mimetypes": "MimeTypes", "apps": "Applications", "preferences": "Applications", "emblems": "Emblems"}
+           "mimetypes": "MimeTypes", "apps": "Applications", "preferences": "Applications", "emblems": "Emblems", "fallback": "Actions"}
     head = (
         "[Icon Theme]\nName=ReBreeze Fluent\nName[de]=ReBreeze Fluent\n"
         f"Comment=Own icons for system and KDE apps, folders in {args.folders}; everything else from Breeze Dark\n"

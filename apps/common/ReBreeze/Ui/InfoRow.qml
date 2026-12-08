@@ -19,6 +19,8 @@ RowLayout {
     property string label
     property string value
     property real labelWidth: Kirigami.Units.gridUnit * 8
+    // top for long values; centred next to a field
+    property int labelAlignment: Qt.AlignTop
 
     Layout.fillWidth: true
     spacing: Kirigami.Units.largeSpacing
@@ -28,7 +30,7 @@ RowLayout {
         color: Style.subText
         elide: Text.ElideRight
         Layout.preferredWidth: row.labelWidth
-        Layout.alignment: Qt.AlignTop
+        Layout.alignment: row.labelAlignment
     }
     QQC2.Label {
         visible: row.value !== ""

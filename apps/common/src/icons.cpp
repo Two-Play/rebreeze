@@ -42,9 +42,10 @@ bool Icons::exists(const QString &name) const
 
 QString Icons::symbolic(const QString &name)
 {
-    if (name.isEmpty() || monochrome(name)) return name;
+    if (name.isEmpty() || name.endsWith(QStringLiteral("-symbolic"))) return name;
+    // the theme's own symbol first, so all icons of a list are of one kind
     const QString twin = name + QStringLiteral("-symbolic");
-    if (!name.endsWith(QStringLiteral("-symbolic")) && QIcon::hasThemeIcon(twin) && monochrome(twin)) return twin;
+    if (QIcon::hasThemeIcon(twin) && monochrome(twin)) return twin;
     return name;
 }
 
@@ -81,8 +82,10 @@ bool Icons::monochrome(const QString &name)
                     if (std::abs(qRed(p) - r) + std::abs(qGreen(p) - g) + std::abs(qBlue(p) - b) > 60) ++off;
                 }
             }
-            // a few stray pixels (antialiasing, a tiny accent) are fine
-            mono = off <= n / 12;
+            // a few stray pixels (antialiasing, a tiny accent) are fine; but
+            // not on a filled area: a coloured tile with a small white glyph
+            // tinted as a symbol became a plain white square
+            mono = off <= n / 12 && !(off > 0 && n > img.width() * img.height() / 2);
         }
     }
     m_monochrome.insert(name, mono);

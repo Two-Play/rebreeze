@@ -50,6 +50,8 @@ QtObject {
     readonly property bool glass: Glass.active
     // KWin blurs behind the window
     readonly property bool blur: Glass.blurActive
+    // how strongly, 0 … 1 (the slider in the settings)
+    readonly property real blurStrength: Glass.blurStrength / 100
     // how much of each layer stays: the window ground clearly see-through
     // (navigation, tabs), raised bands and the content nearly solid, so
     // text stays easy to read

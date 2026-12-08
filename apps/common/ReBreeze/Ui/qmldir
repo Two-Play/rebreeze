@@ -30,5 +30,6 @@ FormDialog 1.0 FormDialog.qml
 RadioCard 1.0 RadioCard.qml
 WindowGlass 1.0 WindowGlass.qml
 PinnedHeader 1.0 PinnedHeader.qml
+PillTabs 1.0 PillTabs.qml
 Chevron 1.0 Chevron.qml
 ConfirmDialog 1.0 ConfirmDialog.qml
