@@ -10,6 +10,7 @@
 
 #include <QCoreApplication>
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QDBusServiceWatcher>
 #include <QMenu>
 
@@ -59,10 +60,30 @@ Notifier::Notifier(QObject *parent)
     m_soon.setSingleShot(true);
     m_soon.setInterval(5s);
     connect(&m_soon, &QTimer::timeout, this, &Notifier::check);
-    auto *watcher = new QDBusServiceWatcher(u"org.kde.rebreeze.store"_s, QDBusConnection::sessionBus(), QDBusServiceWatcher::WatchForUnregistration, this);
+    // While the store is open it shows the updates itself and may be
+    // installing them right now: no icon (it would pop up for a moment
+    // during the update and vanish again), a fresh look once it is closed.
+    auto *watcher = new QDBusServiceWatcher(u"org.kde.rebreeze.store"_s, QDBusConnection::sessionBus(),
+                                            QDBusServiceWatcher::WatchForRegistration | QDBusServiceWatcher::WatchForUnregistration, this);
+    connect(watcher, &QDBusServiceWatcher::serviceRegistered, this, &Notifier::show);
     connect(watcher, &QDBusServiceWatcher::serviceUnregistered, &m_soon, qOverload<>(&QTimer::start));
     QDBusConnection::systemBus().connect(u"org.freedesktop.PackageKit"_s, u"/org/freedesktop/PackageKit"_s, u"org.freedesktop.PackageKit"_s,
-                                         u"UpdatesChanged"_s, &m_soon, SLOT(start()));
+                                         u"UpdatesChanged"_s, this, SLOT(onUpdatesChanged()));
+}
+
+bool Notifier::storeOpen() const
+{
+    return QDBusConnection::sessionBus().interface()->isServiceRegistered(u"org.kde.rebreeze.store"_s);
+}
+
+void Notifier::onUpdatesChanged()
+{
+    // PackageKit says so after every refresh, our own included: that one
+    // (during the check or just after it) must not start the next check
+    if (m_store->checkingUpdates() || (m_since.isValid() && m_since.elapsed() < 30'000)) return;
+    // the store is open (updating, perhaps): when it is closed
+    if (storeOpen()) return;
+    m_soon.start();
 }
 
 void Notifier::check()
@@ -75,6 +96,14 @@ void Notifier::check()
 void Notifier::show()
 {
     if (m_store->checkingUpdates()) return;
+    m_since.start();
+    if (storeOpen()) {
+        m_item->setStatus(KStatusNotifierItem::Passive);
+        return;
+    }
+    // PackageKit gave no answer (busy with an update, not reachable): an
+    // empty list then does not mean "up to date", keep what is shown
+    if (m_store->updatesFailed()) return;
     const QVariantList updates = m_store->updates();
     if (updates.isEmpty()) {
         m_item->setStatus(KStatusNotifierItem::Passive);

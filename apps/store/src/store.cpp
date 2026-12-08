@@ -1288,6 +1288,7 @@ void Store::checkUpdates()
     m_updateResults.clear();
     m_updateDetails.clear();
     m_flatpakInstalled.clear();
+    m_updatesFailed = false;
     m_checking = 5;
     Q_EMIT updatesChanged();
     Q_EMIT updateResultsChanged();
@@ -1377,6 +1378,7 @@ void Store::checkUpdates()
     auto *t = new PkTransaction(this);
     if (!t->valid()) {
         t->deleteLater();
+        m_updatesFailed = true;
         done();
         return;
     }
@@ -1414,10 +1416,12 @@ void Store::checkUpdates()
     });
     // done() can come twice (a D-Bus error, then Finished): once
     auto over = std::make_shared<bool>(false);
-    connect(t, &PkTransaction::done, this, [this, t, done, over](bool) {
+    connect(t, &PkTransaction::done, this, [this, t, done, over](bool ok) {
         t->deleteLater();
         if (*over) return;
         *over = true;
+        // PackageKit busy or not reachable: no answer, not "no updates"
+        if (!ok) m_updatesFailed = true;
         // the installed versions of these packages, from rpm
         QStringList names;
         for (const QVariant &v : std::as_const(m_updates)) {
