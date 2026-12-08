@@ -13,6 +13,7 @@
 
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
+#include <QDBusServiceWatcher>
 #include <QDBusInterface>
 #include <QDBusReply>
 #include <QDir>
@@ -85,10 +86,8 @@ System::System(QObject *parent)
     QTimer::singleShot(400, this, &System::sample);
 
     // the watcher may start or end while the window is open
-    auto *watch = QDBusConnection::sessionBus().interface();
-    connect(watch, &QDBusConnectionInterface::serviceOwnerChanged, this, [this](const QString &name) {
-        if (name == kWatcherService) checkWatcher();
-    });
+    auto *watch = new QDBusServiceWatcher(kWatcherService, QDBusConnection::sessionBus(), QDBusServiceWatcher::WatchForOwnerChange, this);
+    connect(watch, &QDBusServiceWatcher::serviceOwnerChanged, this, &System::checkWatcher);
     checkWatcher();
 }
 

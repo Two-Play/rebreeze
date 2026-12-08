@@ -27,11 +27,20 @@ build() {
               -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX='$PREFIX' >'$BUILD.log' 2>&1 &&
         cmake --build '$BUILD'"
 }
+# installing only copies files into ~/.local: with the host's cmake, or (the
+# toolbox shares the home folder) with the toolbox's when the host has none
+install_build() {
+    if command -v cmake >/dev/null; then
+        cmake --install "$BUILD" >/dev/null
+    else
+        toolbox run -c "$TOOLBOX" cmake --install "$BUILD" >/dev/null
+    fi
+}
 
 case "${1:-}" in
     install)
         build
-        cmake --install "$BUILD" >/dev/null
+        install_build
         mkdir -p "$CONF/autostart"
         # with the full path (~/.local/bin is often not in the session's PATH)
         sed "s|^Exec=rebreeze-|Exec=$PREFIX/bin/rebreeze-|" apps/taskmanager/org.kde.rebreeze.taskmanager.watcher.desktop \

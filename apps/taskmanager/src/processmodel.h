@@ -61,7 +61,7 @@ public:
     void update(const QList<Proc> &procs);
 
     Q_INVOKABLE void toggleExpanded(const QString &key);
-    // ends all processes of a group ("app:…", "unit:…") or one process ("pid:…");
+    // ends all processes of a group ("app:…", "unit:…", "root:…") or one process ("pid:…");
     // force: SIGKILL instead of SIGTERM. Returns false if not all could be ended.
     Q_INVOKABLE bool end(const QString &key, bool force);
     // pids of a key (for the confirmation text)

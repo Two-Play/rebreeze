@@ -166,7 +166,10 @@ void ProcessModel::rebuild()
         QString section, key;
         if (!own) {
             section = u"system"_s;
-            key = looseUnit(p.unit) ? u"pid:%1"_s.arg(p.pid) : u"unit:"_s + p.unit;
+            // a unit may hold processes of the user and of others (dbus-broker,
+            // uresourced): not one group, or "End task" and the disk rate mix
+            // them (the prefix is as long as "unit:")
+            key = looseUnit(p.unit) ? u"pid:%1"_s.arg(p.pid) : u"root:"_s + p.unit;
         } else if (!p.appId.isEmpty()) {
             section = u"apps"_s;
             key = u"app:"_s + p.appId;
