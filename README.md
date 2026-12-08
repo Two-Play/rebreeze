@@ -35,7 +35,7 @@ Needs Plasma 6 and Klassy (`klassy-settings`). For the sounds also
 ./install.sh --light            # the light colour scheme
 ./install.sh --accent Petrol    # Eisblau | Platin | Petrol | Bernstein
 ./install.sh --sound aura       # glas | tiefe | aura
-./install.sh --layout           # centred floating panel – REPLACES all panels!
+./install.sh --layout           # centred panel – REPLACES all panels!
 ./uninstall.sh                  # restore the backup
 ```
 
@@ -47,6 +47,7 @@ The first run backs up the touched configuration to `~/.local/share/rebreeze/bac
 |---|---|---|
 | [Animated taskbar](docs/taskbar.md) | `./taskbar.sh enable` | gliding active pill, live window previews, jump lists, progress and badges |
 | [Quick settings](docs/quick-settings.md) | `./tray.sh quick` | one tray button for Wi-Fi, Bluetooth, volume, brightness, power … |
+| [Start menu](docs/start-menu.md) | `./startmenu.sh enable` | Windows 11 start menu: search, pinned apps, all apps, recent files, power |
 | [Icon theme](docs/icons.md) | `./icons.sh install` | **ReBreeze Fluent**: outline symbols, accent folders, file types, app tiles |
 | [Sign-in screen](docs/sign-in.md) | `./sddm.sh` | like the Windows 11 lock screen, `--test` to preview first |
 
