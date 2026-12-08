@@ -70,7 +70,8 @@ Rectangle {
         onNewData: sourceName => disconnectSource(sourceName)
     }
     function openAccountSettings() {
-        executable.connectSource("rebreeze-settings kcm_users || systemsettings kcm_users");
+        // the apps are in ~/.local/bin, often not in the PATH of Plasma
+        executable.connectSource("PATH=\"$HOME/.local/bin:$PATH\"; rebreeze-settings kcm_users || systemsettings kcm_users");
         root.expanded = false;
     }
 
@@ -136,8 +137,6 @@ Rectangle {
                     source: kuser.faceIconUrl
                     name: kuser.fullName || kuser.loginName
                     cache: false
-                    border.width: 1
-                    border.color: root.hairline
                 }
                 PlasmaComponents3.Label {
                     Layout.fillWidth: true

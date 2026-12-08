@@ -1,6 +1,8 @@
 /*
-    The search box: a pill with a hairline border (a bit stronger while it
-    has focus), a search icon and a clear button. Arrow keys, Enter and Escape are handled by
+    The search box, drawn like the text fields of the ReBreeze apps
+    (FieldFrame of ReBreeze.Style): a soft surface with a hairline; with the
+    keyboard focus the line turns accent and an accent bar grows in at the
+    bottom. With a search icon and a clear button. Arrow keys, Enter and Escape are handled by
     the menu (StartMenu.qml).
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
@@ -26,11 +28,21 @@ Rectangle {
         input.clear();
     }
 
-    implicitHeight: Kirigami.Units.gridUnit * 2.2
-    radius: height / 2
-    color: root.darkTheme ? Qt.alpha("black", 0.22) : Qt.alpha("white", 0.65)
+    implicitHeight: Kirigami.Units.gridUnit * 2
+    radius: 6
+    color: root.darkTheme ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(1, 1, 1, 0.85)
     border.width: 1
-    border.color: input.activeFocus ? Qt.alpha(Kirigami.Theme.textColor, 0.18) : root.hairline
+    border.color: input.activeFocus ? root.accent : root.darkTheme ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.09)
+
+    Rectangle {
+        anchors.bottom: parent.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: input.activeFocus ? parent.width - 2 * parent.radius : 0
+        height: 2
+        radius: 1
+        color: root.accent
+        Behavior on width { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
+    }
 
     RowLayout {
         anchors.fill: parent

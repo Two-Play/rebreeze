@@ -41,17 +41,27 @@ PlasmoidItem {
     }
     readonly property alias pinnedModel: pinnedModel
 
-    // All applications, flat and sorted by name
-    Kicker.AppsModel {
-        id: appsModel
-        autoPopulate: true
+    // All applications, flat and sorted by name: the "All Applications"
+    // entry of the launcher's root model (a plain AppsModel lists only the
+    // categories at its top)
+    Kicker.RootModel {
+        id: rootModel
+        appletInterface: root
+        autoPopulate: false
         flat: true
         sorted: true
         showSeparators: false
-        showTopLevelItems: true
-        appletInterface: root
+        showAllApps: true
+        showAllAppsCategorized: false
+        showRecentApps: false
+        showRecentDocs: false
+        showPowerSession: false
+        onRefreshed: root.appsModel = modelForRow(0)
+        Component.onCompleted: refresh()
     }
-    readonly property alias appsModel: appsModel
+    property var appsModel: null
+    // its other rows are the categories
+    readonly property alias rootModel: rootModel
 
     // Recently used files (KActivities statistics)
     Kicker.RecentUsageModel {
@@ -99,15 +109,23 @@ PlasmoidItem {
     function canPin(favoriteId) {
         return appId(favoriteId).endsWith(".desktop");
     }
+    // the model keeps its ids as "applications:x.desktop" even when added
+    // without the prefix: the entry of this app as the model has it
+    function pinnedEntry(favoriteId) {
+        const id = appId(favoriteId);
+        return Array.from(pinnedModel.favorites).map(String).find(f => appId(f) === id);
+    }
     function isPinned(favoriteId) {
-        return canPin(favoriteId) && pinnedModel.isFavorite(appId(favoriteId));
+        return canPin(favoriteId) && pinnedEntry(favoriteId) !== undefined;
     }
     function pin(favoriteId) {
         if (canPin(favoriteId) && !isPinned(favoriteId))
             pinnedModel.addFavorite(appId(favoriteId), -1);
     }
     function unpin(favoriteId) {
-        pinnedModel.removeFavorite(appId(favoriteId));
+        const entry = pinnedEntry(favoriteId);
+        if (entry !== undefined)
+            pinnedModel.removeFavorite(entry);
     }
 
     // ── colours ────────────────────────────────────────────────────────────

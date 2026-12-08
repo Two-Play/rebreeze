@@ -4,12 +4,14 @@
     item (jump list actions such as "New Window", "Edit Application…",
     "Open Containing Folder", "Forget" …).
 
-    A native menu (PlasmaExtras.Menu), so it gets the translucent ReBreeze
-    menu style and may extend beyond the popup.
+    A menu in a window of its own, so it may extend beyond the popup. Not
+    the native widget menu: that one marks the entry under the pointer in
+    the accent colour, this one in the soft grey of the Plasma theme.
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
 import QtQuick
-import org.kde.plasma.extras as PlasmaExtras
+import QtQuick.Controls as QQC2
+import org.kde.plasma.components as PlasmaComponents3
 
 Item {
     id: actionMenu
@@ -17,14 +19,21 @@ Item {
     // called with (actionId, actionArgument) for entries of the model
     property var modelHandler: null
 
+    // for tests
+    readonly property alias menu: menu
+
+    function clear() {
+        while (menu.count > 0)
+            menu.takeItem(0).destroy();
+    }
+
+    // at (x, y) of visualParent; a negative y opens upwards, ending there
     function show(visualParent, x, y, ownEntries, modelActions, handler) {
-        menu.clearMenuItems();
+        menu.close();
+        clear();
         modelHandler = handler;
         const own = ownEntries || [];
-        own.forEach(e => {
-            const item = ownItem.createObject(menu, { entry: e });
-            menu.addMenuItem(item);
-        });
+        own.forEach(e => menu.addItem(ownItem.createObject(null, { entry: e })));
         // separators only between entries, never doubled or at the ends
         let count = own.length;
         let pendingSeparator = own.length > 0;
@@ -36,18 +45,21 @@ Item {
                 return;
             }
             if (pendingSeparator)
-                menu.addMenuItem(separatorItem.createObject(menu));
+                menu.addItem(separatorItem.createObject(null));
             pendingSeparator = false;
             ++count;
             if (a.type === "title")
-                menu.addSection(a.text || "");
+                menu.addItem(titleItem.createObject(null, { text: a.text || "" }));
             else
-                menu.addMenuItem(modelItem.createObject(menu, { action: a }));
+                menu.addItem(modelItem.createObject(null, { action: a }));
         });
         if (count === 0)
             return false;
-        menu.visualParent = visualParent;
-        menu.open(x, y);
+        menu.parent = visualParent;
+        menu.atX = x;
+        menu.atY = y;
+        menu.currentIndex = -1;
+        menu.open();
         return true;
     }
 
@@ -55,40 +67,51 @@ Item {
         menu.close();
     }
 
-    PlasmaExtras.Menu {
+    PlasmaComponents3.Menu {
         id: menu
-        placement: PlasmaExtras.Menu.FloatingPopup
+        property real atX
+        property real atY
+        x: atX
+        y: atY < 0 ? atY - height : atY
+        popupType: QQC2.Popup.Window
+        focus: true
     }
 
     Component {
         id: separatorItem
-        PlasmaExtras.MenuItem {
-            separator: true
+        PlasmaComponents3.MenuSeparator {}
+    }
+
+    Component {
+        id: titleItem
+        PlasmaComponents3.MenuItem {
+            enabled: false
+            font.bold: true
         }
     }
 
     Component {
         id: ownItem
-        PlasmaExtras.MenuItem {
+        PlasmaComponents3.MenuItem {
             property var entry
             text: entry.text
-            icon: entry.icon
+            icon.name: typeof entry.icon === "string" ? entry.icon : ""
             onClicked: entry.run()
         }
     }
 
     Component {
         id: modelItem
-        PlasmaExtras.MenuItem {
-            property var action
-            text: action.text || ""
-            icon: action.icon || null
-            enabled: action.disabled !== true
-            checkable: action.checkable === true
-            checked: action.checked === true
+        PlasmaComponents3.MenuItem {
+            property var entry
+            text: entry.text || ""
+            icon.name: typeof entry.icon === "string" ? entry.icon : ""
+            enabled: entry.disabled !== true
+            checkable: entry.checkable === true
+            checked: entry.checked === true
             onClicked: {
                 if (actionMenu.modelHandler)
-                    actionMenu.modelHandler(action.actionId, action.actionArgument);
+                    actionMenu.modelHandler(entry.actionId, entry.actionArgument);
             }
         }
     }

@@ -49,11 +49,12 @@ RowLayout {
         Binding on value { value: row.value; when: !slider.pressed }
         onMoved: row.moved(value)
 
-        readonly property real thumb: Kirigami.Units.gridUnit * 1.1
+        // whole even pixels, like the 4 pixel track: both centre exactly
+        readonly property int thumb: 2 * Math.round(Kirigami.Units.gridUnit * 0.55)
 
         background: Item {
             x: slider.leftPadding
-            y: slider.topPadding + (slider.availableHeight - height) / 2
+            y: slider.topPadding + Math.round((slider.availableHeight - height) / 2)
             width: slider.availableWidth
             height: 4
             Rectangle {
@@ -71,7 +72,7 @@ RowLayout {
 
         handle: Rectangle {
             x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
-            y: slider.topPadding + (slider.availableHeight - height) / 2
+            y: slider.topPadding + Math.round((slider.availableHeight - height) / 2)
             width: slider.thumb
             height: width
             radius: width / 2
@@ -80,12 +81,13 @@ RowLayout {
             border.width: 1
             border.color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
             Rectangle {
-                anchors.centerIn: parent
-                width: parent.width * (slider.pressed ? 0.42 : slider.hovered || slider.visualFocus ? 0.66 : 0.52)
-                height: width
+                anchors.fill: parent
                 radius: width / 2
                 color: root.accent
-                Behavior on width { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
+                antialiasing: true
+                // not resized: that moved it by half pixels
+                scale: slider.pressed ? 0.42 : slider.hovered || slider.visualFocus ? 0.66 : 0.52
+                Behavior on scale { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
             }
         }
 

@@ -155,6 +155,8 @@ PlasmaExtras.Representation {
                 case Qt.Key_Escape:
                     if (searchField.text !== "")
                         searchField.clear();
+                    else if (menu.page === "all" && allAppsPage.goBack())
+                        ; // out of the category, still in "All apps"
                     else if (menu.page !== "home")
                         menu.page = "home";
                     else
@@ -200,6 +202,14 @@ PlasmaExtras.Representation {
             id: footer
             Layout.fillWidth: true
         }
+    }
+
+    // what "All apps" shows, set by the home page
+    function showAllApps() {
+        allAppsPage.showOverview();
+    }
+    function showCategory(row) {
+        allAppsPage.showFromHome(row);
     }
 
     function currentPage() {

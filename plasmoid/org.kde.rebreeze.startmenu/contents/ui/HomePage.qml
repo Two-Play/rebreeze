@@ -1,6 +1,7 @@
 /*
     Home page: pinned apps in a grid of six columns (drag to reorder, right
-    click to unpin), then "Recommended": recently used files in two columns.
+    click to unpin), the categories as blocks with a preview of their apps,
+    then "Recommended": recently used files in two columns.
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
 import QtCore
@@ -34,6 +35,77 @@ Item {
             pinnedHeader.button.forceActiveFocus();
         }
     }
+    // ── keyboard in the category blocks ──────────────────────────────────
+    readonly property int blockColumns: 5
+    function blocks() {
+        const list = [];
+        for (let i = 0; i < blockRepeater.count; ++i) {
+            const item = blockRepeater.itemAt(i);
+            if (item && item.isCategory)
+                list.push(item);
+        }
+        return list;
+    }
+    function focusBlock(i) {
+        const list = blocks();
+        if (list.length === 0)
+            return false;
+        const item = list[Math.max(0, Math.min(i, list.length - 1))];
+        item.forceActiveFocus();
+        ensureVisible(item);
+        return true;
+    }
+    function focusAfterBlocks() {
+        if (recentGrid.visible && recentGrid.count > 0)
+            recentGrid.forceActiveFocus();
+        else
+            footer.focusFirst();
+    }
+    function blockKey(block, event) {
+        const list = blocks();
+        const i = list.indexOf(block);
+        switch (event.key) {
+        case Qt.Key_Left:
+            focusBlock(i - 1);
+            break;
+        case Qt.Key_Right:
+            focusBlock(i + 1);
+            break;
+        case Qt.Key_Up:
+            if (i >= blockColumns)
+                focusBlock(i - blockColumns);
+            else if (pinnedGrid.count > 0)
+                pinnedGrid.forceActiveFocus();
+            else
+                menu.focusSearch();
+            break;
+        case Qt.Key_Down:
+            if (i + blockColumns < list.length)
+                focusBlock(i + blockColumns);
+            else
+                focusAfterBlocks();
+            break;
+        case Qt.Key_Tab:
+            focusAfterBlocks();
+            break;
+        case Qt.Key_Backtab:
+            pinnedGrid.forceActiveFocus();
+            break;
+        case Qt.Key_Return:
+        case Qt.Key_Enter:
+        case Qt.Key_Space:
+            block.opened();
+            break;
+        case Qt.Key_Escape:
+            menu.focusSearch();
+            break;
+        default:
+            if (!menu.typeToSearch(event))
+                return;
+        }
+        event.accepted = true;
+    }
+
     function ensureVisible(item) {
         if (!item)
             return;
@@ -71,6 +143,7 @@ Item {
                 buttonText: i18n("All apps")
                 buttonIcon: "go-next-symbolic"
                 onButtonClicked: {
+                    menu.showAllApps();
                     menu.page = "all";
                     menu.focusSearch();
                 }
@@ -97,12 +170,12 @@ Item {
                 readonly property bool reorderable: true
                 property int dragFrom: -1
                 property int dropIndex: -1
-                signal dragStarted(var iconSource)
-                signal dragMoved(point scenePos)
-                signal dragFinished()
-                onDragStarted: iconSource => menu.dragStarted(iconSource)
-                onDragMoved: scenePos => menu.dragMoved(scenePos)
-                onDragFinished: {
+                signal tileDragStarted(var iconSource)
+                signal tileDragMoved(point scenePos)
+                signal tileDragFinished()
+                onTileDragStarted: iconSource => menu.dragStarted(iconSource)
+                onTileDragMoved: scenePos => menu.dragMoved(scenePos)
+                onTileDragFinished: {
                     const from = dragFrom, to = dropIndex;
                     dragFrom = -1;
                     dropIndex = -1;
@@ -148,12 +221,8 @@ Item {
                         return;
                     case Qt.Key_Down:
                         if (row === lastRow) {
-                            if (recentGrid.visible && recentGrid.count > 0) {
-                                recentGrid.currentIndex = Math.min(Math.floor((currentIndex % home.columns) / 3), recentGrid.shown - 1);
-                                recentGrid.forceActiveFocus();
-                            } else {
-                                footer.focusFirst();
-                            }
+                            if (!home.focusBlock(0))
+                                home.focusAfterBlocks();
                             event.accepted = true;
                         } else if (currentIndex + home.columns >= count) {
                             // short last row: go to its last tile
@@ -176,10 +245,8 @@ Item {
                         event.accepted = true;
                         return;
                     case Qt.Key_Tab:
-                        if (recentGrid.visible && recentGrid.count > 0)
-                            recentGrid.forceActiveFocus();
-                        else
-                            footer.focusFirst();
+                        if (!home.focusBlock(0))
+                            home.focusAfterBlocks();
                         event.accepted = true;
                         return;
                     case Qt.Key_Backtab:
@@ -212,6 +279,47 @@ Item {
                 wrapMode: Text.Wrap
                 opacity: 0.65
                 text: i18n("Right-click an app in “All apps” or in the search results to pin it here.")
+            }
+
+            // ── categories ───────────────────────────────────────────────
+            SectionHeader {
+                Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.gridUnit
+                Layout.leftMargin: Kirigami.Units.largeSpacing * 2
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                title: i18n("Categories")
+            }
+            GridLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                columns: home.blockColumns
+                columnSpacing: Kirigami.Units.largeSpacing
+                rowSpacing: Kirigami.Units.largeSpacing
+                uniformCellWidths: true
+                Repeater {
+                    id: blockRepeater
+                    model: root.rootModel
+                    delegate: CategoryBlock {
+                        id: categoryBlock
+                        required property int index
+                        required property var model
+                        // row 0 is "All applications", then a nameless separator
+                        readonly property bool isCategory: index > 0 && !!model.display
+                        visible: isCategory
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        title: model.display || ""
+                        apps: isCategory ? root.rootModel.modelForRow(index) : null
+                        onOpened: {
+                            menu.showCategory(index);
+                            menu.page = "all";
+                            menu.focusSearch();
+                        }
+                        Keys.onPressed: event => home.blockKey(categoryBlock, event)
+                    }
+                }
             }
 
             // ── recommended: recently used files ─────────────────────────
@@ -268,7 +376,9 @@ Item {
                     switch (event.key) {
                     case Qt.Key_Up:
                         if (currentIndex < 2) {
-                            if (pinnedGrid.count > 0) {
+                            if (home.focusBlock(home.blocks().length - 1)) {
+                                // the categories are above
+                            } else if (pinnedGrid.count > 0) {
                                 pinnedGrid.currentIndex = Math.min(pinnedGrid.count - 1,
                                     Math.floor((pinnedGrid.count - 1) / home.columns) * home.columns + (currentIndex % 2) * 3);
                                 pinnedGrid.forceActiveFocus();
@@ -309,7 +419,8 @@ Item {
                         event.accepted = true;
                         return;
                     case Qt.Key_Backtab:
-                        pinnedGrid.forceActiveFocus();
+                        if (!home.focusBlock(0))
+                            pinnedGrid.forceActiveFocus();
                         event.accepted = true;
                         return;
                     }

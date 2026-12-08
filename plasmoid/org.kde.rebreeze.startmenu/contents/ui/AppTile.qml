@@ -99,25 +99,25 @@ Item {
             if (!dragging && Math.hypot(mouse.x - pressPos.x, mouse.y - pressPos.y) >= Qt.styleHints.startDragDistance) {
                 dragging = true;
                 tile.view.dragFrom = tile.index;
-                tile.view.dragStarted(tile.iconSource);
+                tile.view.tileDragStarted(tile.iconSource);
             }
             if (dragging) {
                 const target = tile.view.indexAt(p.x, p.y);
                 if (target !== -1)
                     tile.view.dropIndex = target;
-                tile.view.dragMoved(mapToItem(null, mouse.x, mouse.y));
+                tile.view.tileDragMoved(mapToItem(null, mouse.x, mouse.y));
             }
         }
         onReleased: mouse => {
             // "dragging" stays set until the next press, so the click that
             // follows the release does not launch the app
             if (dragging)
-                tile.view.dragFinished();
+                tile.view.tileDragFinished();
         }
         onCanceled: {
             if (dragging) {
                 tile.view.dropIndex = -1;
-                tile.view.dragFinished();
+                tile.view.tileDragFinished();
                 dragging = false;
             }
         }

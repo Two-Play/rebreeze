@@ -14,14 +14,16 @@ Rectangle {
     property string text
     property string iconName
     property bool iconFirst: false
+    // one of a switch: filled with the accent
+    property bool checked: false
     signal clicked()
 
     implicitWidth: row.implicitWidth + Kirigami.Units.largeSpacing * 2
     implicitHeight: Kirigami.Units.gridUnit * 1.5
     radius: Kirigami.Units.cornerRadius + 1
-    color: area.pressed ? root.pressFill : area.containsMouse ? Qt.alpha(Kirigami.Theme.textColor, 0.09) : root.hoverFill
+    color: checked ? root.accent : area.pressed ? root.pressFill : area.containsMouse ? Qt.alpha(Kirigami.Theme.textColor, 0.09) : root.hoverFill
     border.width: activeFocus ? 2 : 1
-    border.color: activeFocus ? root.accent : root.hairline
+    border.color: activeFocus ? (checked ? Kirigami.Theme.textColor : root.accent) : checked ? root.accent : root.hairline
 
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
@@ -41,6 +43,7 @@ Rectangle {
         PlasmaComponents3.Label {
             text: button.text
             font: Kirigami.Theme.smallFont
+            color: button.checked ? root.onAccent : Kirigami.Theme.textColor
         }
         Kirigami.Icon {
             visible: button.iconName !== ""
