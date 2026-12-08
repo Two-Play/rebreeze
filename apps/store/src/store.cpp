@@ -1885,12 +1885,14 @@ void AppModel::refilter()
         }
     } else {
         const QStringList words = m_search.toLower().split(u' ', Qt::SkipEmptyParts);
+        const QStringList wanted = m_subcategory.split(u',', Qt::SkipEmptyParts);
         for (int i = 0; i < apps.size(); ++i) {
             const App &a = apps.at(i);
             if (m_installedOnly && !a.installed()) continue;
             if (m_hideInstalled && a.installed()) continue;
             if (!m_kind.isEmpty() && std::none_of(a.offers.begin(), a.offers.end(), [this](const Offer &o) { return o.kind == m_kind; })) continue;
-            if (!m_subcategory.isEmpty() && !a.categories.contains(m_subcategory)) continue;
+            // several finer categories ("A,B"): an app of any of them
+            if (!wanted.isEmpty() && std::none_of(wanted.cbegin(), wanted.cend(), [&a](const QString &c) { return a.categories.contains(c); })) continue;
             if (!m_category.isEmpty() && m_category != "all"_L1
                 && std::none_of(a.categories.begin(), a.categories.end(), [this](const QString &c) { return Catalog::mainCategory(c) == m_category; }))
                 continue;

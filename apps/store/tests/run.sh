@@ -19,6 +19,11 @@ TMP=$(mktemp -d)
 # never crosses into another file system (rm --one-file-system), after
 # unmounting anything that got mounted anyway.
 cleanup() {
+    # services the private bus started (secret store, portals, …) stay
+    # behind: end those with this test's runtime folder, nothing else
+    for p in $(pgrep -u "$(id -u)"); do
+        [ "$p" != $$ ] && (tr '\0' '\n' <"/proc/$p/environ") 2>/dev/null | grep -qxF "XDG_RUNTIME_DIR=$TMP/runtime" && kill "$p" 2>/dev/null
+    done
     fusermount3 -u -z "$TMP/runtime/doc" 2>/dev/null
     rm -rf --one-file-system "$TMP"
 }
@@ -33,6 +38,11 @@ for f in kdeglobals; do
     [ -f "$HOME/.config/$f" ] && cp "$HOME/.config/$f" "$TMP/config/"
 done
 
+# set before the private bus starts: services it starts on demand must find
+# the nested KWin. With the real session's WAYLAND_DISPLAY and a private
+# runtime folder they abort, and every crash is reported to the real session
+export WAYLAND_DISPLAY=rbtest-store QT_QPA_PLATFORM=wayland
+ulimit -c 0
 dbus-run-session -- bash -c '
     export XDG_CONFIG_HOME="$1/config" XDG_CACHE_HOME="$1/cache" XDG_STATE_HOME="$1/state"
     export XDG_CURRENT_DESKTOP=KDE
@@ -42,6 +52,13 @@ dbus-run-session -- bash -c '
     LANGUAGE=${REBREEZE_TEST_LANGUAGE:-en} QT_FORCE_STDERR_LOGGING=1 WAYLAND_DISPLAY=rbtest-store QT_QPA_PLATFORM=wayland \
         REBREEZE_STORE_TEST="$2" REBREEZE_STORE_SHOTS="$4" timeout ${REBREEZE_TEST_TIMEOUT:-120} "$3" >"$1/app.log" 2>&1
     echo $? >"$1/status"
+    # the services first, then KWin: else they abort, and every crash is
+    # reported to the real session
+    for p in $(pgrep -u "$(id -u)"); do
+        [ "$p" = $$ ] || [ "$p" = "$K" ] && continue
+        tr "\0" "\n" <"/proc/$p/environ" 2>/dev/null | grep -qxF "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS" && kill "$p" 2>/dev/null
+    done
+    sleep 1
     kill $K; sleep 1; kill -9 $K 2>/dev/null
 ' _ "$TMP" "$QML" "$APP" "$SHOTS" </dev/null >/dev/null 2>&1
 

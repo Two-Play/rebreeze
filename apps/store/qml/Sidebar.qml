@@ -104,7 +104,6 @@ ColumnLayout {
                     required property var modelData
                     text: modelData.name
                     iconName: modelData.icon
-                    maskIcon: false
                     selected: side.current === "cat:" + modelData.id
                     onClicked: side.navigate("cat:" + modelData.id)
                 }

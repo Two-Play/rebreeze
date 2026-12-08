@@ -180,8 +180,36 @@ Item {
                 check("more finer categories in a menu", more && more.visible);
                 // one from far back: shown first in the line
                 win.subcategory = "CardGame";
+                const all = page();
                 later.name = "all";
-                later.then = () => win.go({ page: "browse", query: "krita" });
+                later.then = () => {
+                    // the "More" list: search, and choose a second one
+                    const list = find(all, "moreList");
+                    list.open();
+                    find(list.contentItem, "moreSearch").text = "board";
+                    later.name = "more-search";
+                    later.then = () => {
+                        const choices = find(list.contentItem, "moreChoices");
+                        check("search in the finer categories", choices.count > 0 && choices.count < Store.subcategories("all").length, choices.count);
+                        const model = find(all, "browseModel");
+                        const one = model.total;
+                        all.toggle("BoardGame");
+                        later.name = "more-two";
+                        later.then = () => {
+                            check("several finer categories at once", win.subcategory === "CardGame,BoardGame" && model.total > one, [win.subcategory, model.total, one]);
+                            list.close();
+                            later.name = "two-chips";
+                            later.then = () => win.go({ page: "browse", query: "krita" });
+                            later.interval = 300;
+                later.restart();
+                        };
+                        later.interval = 300;
+                later.restart();
+                    };
+                    later.interval = 300;
+                later.restart();
+                };
+                later.interval = 300;
                 later.restart();
                 break;
             }

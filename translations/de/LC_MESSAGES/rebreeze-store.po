@@ -1203,3 +1203,9 @@ msgstr "Fehlerberichte"
 
 msgid "Show the app"
 msgstr "App anzeigen"
+
+msgid "Search categories"
+msgstr "Kategorien suchen"
+
+msgid "Nothing found"
+msgstr "Nichts gefunden"

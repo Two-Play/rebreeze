@@ -74,6 +74,9 @@ string(REGEX REPLACE "\nExec=([^\n/])" "\nExec=${KDE_INSTALL_FULL_BINDIR}/\\1" _
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.store.notifier.desktop "${_desktop}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/org.kde.rebreeze.store.notifier.desktop)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.store.notifier.desktop DESTINATION ${KDE_INSTALL_AUTOSTARTDIR})
+# also as an application (hidden, NoDisplay): the desktop portal looks the
+# notifier up there by its name
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.store.notifier.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 
 # German translation (source strings are English)
 find_program(MSGFMT msgfmt)

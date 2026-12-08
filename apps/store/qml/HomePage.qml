@@ -145,6 +145,7 @@ ScrollPage {
                 required property var modelData
                 name: modelData.name
                 iconName: modelData.icon
+                maskIcon: true
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 onClicked: page.openCategory(modelData.id)
