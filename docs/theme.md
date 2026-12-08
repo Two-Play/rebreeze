@@ -21,6 +21,7 @@
 | Menu animation | KWin effect `kwin/rebreeze-menus`: context and drop-down menus (in all apps) roll out from the edge at the mouse pointer like Windows 11 (upward from the taskbar, otherwise downward); on close, a quick fade-out |
 | Center launcher | KWin script `kwin/rebreeze-center-launcher`: moves the start menu to exactly the horizontal center of the screen when it opens |
 | Glass in the apps | Settings, Files, Store and Task manager show the wallpaper under the window, strongly blurred and tinted (Mica, like Windows 11), never the windows behind. The app draws it itself; a small KWin script it loads tells it where its windows are. One switch in Settings › Personalization (`rebreezerc`, `[Glass]`) |
+| Corners | Settings › Personalization › Rounded corners (`rebreezerc`, `[Windows]`): off sets Klassy's window radius to 0, switches the Plasma style to `rebreeze-square` and squares ReBreeze windows with their own title bar. Applying a global theme brings the rounded Plasma style back |
 | Colour chooser (GTK) | `gtk/gtk-{3,4}.0/rebreeze-colorchooser.css`, set up by `tools/gtk-colorchooser.sh`: separate tiles with 6 px radius, selected colour with an accent ring, hover ring in the swatch's contrast colour, dashed "+" tile, ring sliders, accent line under the hex field. See [Colour chooser](#colour-chooser) |
 | Start screen | after signing in, a ring of dots in the accent colour races round on black like the Windows 11 welcome, with "Welcome" below (`look-and-feel/…/contents/splash`) |
 

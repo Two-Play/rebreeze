@@ -104,6 +104,8 @@ int main(int argc, char **argv)
     KLocalizedString::setApplicationDomain("rebreeze-files");
     app.setWindowIcon(QIcon::fromTheme(u"system-file-manager"_s));
     app.setDesktopFileName(u"org.kde.rebreeze.files"_s);
+    // for the rounded corners of a window with its own frame
+    QQuickWindow::setDefaultAlphaBuffer(true);
 
     KAboutData about(u"rebreeze-files"_s, i18n("Files"), u"0.1"_s, i18n("A file manager in the ReBreeze style"), KAboutLicense::GPL);
     about.setDesktopFileName(u"org.kde.rebreeze.files"_s);

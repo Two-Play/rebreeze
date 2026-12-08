@@ -14519,3 +14519,9 @@ msgstr "Braucht den Unschärfe-Effekt des Desktops (Transparenzeffekte oben)"
 
 msgid "Weak"
 msgstr "Schwach"
+
+msgid "Rounded corners"
+msgstr "Abgerundete Ecken"
+
+msgid "Windows, panel, start menu and popups"
+msgstr "Fenster, Leiste, Startmenü und Popups"

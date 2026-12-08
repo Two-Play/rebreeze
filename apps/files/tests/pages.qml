@@ -18,6 +18,7 @@ Item {
     property int step: 0
     property int waited: 0
     property int before: 0
+    property var reopened: null
 
     function check(name, ok, detail) {
         if (ok) { passed++; console.warn("PASS", name); }
@@ -364,7 +365,7 @@ Item {
                 Files.ownTitleBar = true;
                 break;
             case 22:
-                check("own title bar", (win.flags & Qt.FramelessWindowHint) !== 0 && win.visible, win.flags);
+                check("own title bar", (win.flags & Qt.FramelessWindowHint) !== 0 && win.visible && win.reframed === 1, [win.flags, win.reframed]);
                 test.shot("titlebar");
                 Files.ownTitleBar = false;
                 break;
@@ -761,6 +762,40 @@ Item {
                 win.tabPage.toggleSplit();
                 check("closing the split keeps the side in use", !win.tabPage.split && win.tab.url.indexOf("Projekte") >= 0, win.tab.url);
                 break;
+            // ---- the session ----
+            case 71:
+                win.tabPage.toggleSplit();
+                win.tab.navigate(testDir + "/Bilder");
+                win.tabPage.ratio = 0.4;
+                break;
+            case 72: {
+                win.saveSession();
+                const s = Files.session();
+                const page = s.tabs[win.currentIndex];
+                check("session notes the tabs and the split", s.tabs.length === win.tabCount && s.current === win.currentIndex && page.split
+                      && page.splitUrl.indexOf("Bilder") >= 0 && page.url.indexOf("Projekte") >= 0 && page.side === 1, s);
+                s.tabs.push({ url: testDir + "/gibt-es-nicht", split: false });
+                Files.saveSession(s);
+                const again = Qt.createComponent("qrc:/qml/Main.qml").createObject(null);
+                test.reopened = again;
+                break;
+            }
+            case 73: {
+                const again = test.reopened, page = again.tabAt(win.currentIndex);
+                check("a new window comes back with the same tabs", again.tabCount === win.tabCount + 1 && again.currentIndex === win.currentIndex,
+                      [again.tabCount, again.currentIndex]);
+                check("and the split view as it was", page.split && page.rightPane.url.indexOf("Bilder") >= 0 && page.ratio === 0.4
+                      && again.tab === page.rightPane, page.split && page.rightPane.url);
+                check("a folder that is gone opens as the start page", again.tabAt(again.tabCount - 1).url === "rebreeze:home",
+                      again.tabAt(again.tabCount - 1).url);
+                again.destroy();
+                Files.restoreTabs = false;
+                const fresh = Qt.createComponent("qrc:/qml/Main.qml").createObject(null);
+                check("switched off, a window starts fresh", fresh.tabCount === 1 && fresh.tab.isHome, fresh.tabCount);
+                fresh.destroy();
+                Files.restoreTabs = true;
+                break;
+            }
             default:
                 console.warn("RESULT", test.passed, "passed,", test.failed, "failed");
                 Qt.exit(test.failed ? 1 : 0);

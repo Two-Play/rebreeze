@@ -16,6 +16,8 @@
 #include <QFileInfo>
 #include <QFileSystemWatcher>
 #include <QGuiApplication>
+#include <QPainterPath>
+#include <QRegion>
 #include <QPlatformSurfaceEvent>
 #include <QStandardPaths>
 #include <QQmlEngine>
@@ -116,7 +118,7 @@ Glass::Glass(QObject *parent)
 {
     // switched in another ReBreeze app: follow at once
     connect(m_watcher.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &group) {
-        if (group.name() == QLatin1String(kGroup)) Q_EMIT changed();
+        if (group.name() == QLatin1String(kGroup) || group.name() == QLatin1String("Windows")) Q_EMIT changed();
     });
     // a new wallpaper: Plasma writes its file anew
     m_fileWatcher = new QFileSystemWatcher(this);
@@ -278,6 +280,24 @@ void Glass::setBlurStrength(int strength)
     Q_EMIT changed();
 }
 
+bool Glass::rounded() const
+{
+    return m_config->group(u"Windows"_s).readEntry("RoundedCorners", true);
+}
+
+void Glass::setRounded(bool on)
+{
+    if (on == rounded()) return;
+    m_config->group(u"Windows"_s).writeEntry("RoundedCorners", on, KConfig::Notify);
+    m_config->sync();
+    Q_EMIT changed();
+}
+
+int Glass::cornerRadius() const
+{
+    return rounded() ? qBound(0, m_config->group(u"Windows"_s).readEntry("CornerRadius", 12), 32) : 0;
+}
+
 void Glass::setEnabled(bool on)
 {
     if (on == enabled()) return;
@@ -354,19 +374,37 @@ void WindowGlass::setEnabled(bool on)
     Q_EMIT enabledChanged();
 }
 
+void WindowGlass::setRadius(int radius)
+{
+    if (radius == m_radius) return;
+    m_radius = radius;
+    apply();
+    Q_EMIT radiusChanged();
+}
+
+// the window's shape: its size with the corners cut off
+static QRegion rounded(const QSize &size, int radius)
+{
+    if (radius <= 0 || size.isEmpty()) return {};
+    QPainterPath path;
+    path.addRoundedRect(QRectF(QPointF(), QSizeF(size)), radius, radius);
+    return QRegion(path.toFillPolygon().toPolygon());
+}
+
 void WindowGlass::apply()
 {
     if (!m_window) return;
     // with Mica the window draws the wallpaper itself, KWin only blurs
     // the desktop behind while no wallpaper or position is known
-    KWindowEffects::enableBlurBehind(m_window, m_enabled && Glass::self()->blurActive() && !mica());
+    KWindowEffects::enableBlurBehind(m_window, m_enabled && Glass::self()->blurActive() && !mica(),
+                                     rounded(m_window->size(), m_radius));
 }
 
 bool WindowGlass::eventFilter(QObject *watched, QEvent *event)
 {
     const bool surface = event->type() == QEvent::PlatformSurface
         && static_cast<QPlatformSurfaceEvent *>(event)->surfaceEventType() == QPlatformSurfaceEvent::SurfaceCreated;
-    if (watched == m_window && (surface || event->type() == QEvent::Show)) {
+    if (watched == m_window && (surface || event->type() == QEvent::Show || (m_radius > 0 && event->type() == QEvent::Resize))) {
         QTimer::singleShot(0, this, &WindowGlass::apply);
     }
     return QObject::eventFilter(watched, event);

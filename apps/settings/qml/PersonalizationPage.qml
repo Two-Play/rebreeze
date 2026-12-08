@@ -24,6 +24,26 @@ CategoryPage {
         return Catalog.module(id).name || fallback;
     }
 
+    // ReBreeze's own windows follow Glass.rounded by themselves; the window
+    // decoration (Klassy) and the Plasma theme have to be told
+    function setRounded(on) {
+        Glass.rounded = on;
+        if (Sys.exists(Sys.configPath() + "/klassy/klassyrc")) {
+            const now = Number(Sys.read("klassy/klassyrc", "Windeco", "WindowCornerRadius", 12));
+            if (!on && now > 0) Sys.write("rebreezerc", "Windows", "KlassyRadius", now);
+            Sys.write("klassy/klassyrc", "Windeco", "WindowCornerRadius",
+                      on ? Number(Sys.read("rebreezerc", "Windows", "KlassyRadius", 12)) : 0);
+            Sys.emitSignal("/KlassyDecoration", "org.kde.Klassy.Style", "reparseConfiguration");
+            Sys.emitSignal("/KWin", "org.kde.KWin", "reloadConfig");
+        }
+        // only between ReBreeze's two themes; another theme stays as it is
+        const theme = Sys.read("plasmarc", "Theme", "name", "default");
+        const wanted = on ? "rebreeze" : "rebreeze-square";
+        if ((theme === "rebreeze" || theme === "rebreeze-square") && theme !== wanted
+                && Sys.hasData("plasma/desktoptheme/" + wanted + "/metadata.json"))
+            Sys.start("plasma-apply-desktoptheme", [wanted]);
+    }
+
     header: Component { ColumnLayout {
         spacing: 4
 
@@ -249,6 +269,17 @@ CategoryPage {
             fromText: i18n("Weak")
             toText: i18n("Strong")
             onMoved: v => Glass.blurStrength = v
+        }
+
+        // one switch for the corners everywhere: ReBreeze windows with their
+        // own frame, the window decoration (Klassy) and the Plasma theme
+        SwitchCard {
+            objectName: "roundedCorners"
+            iconName: "window"
+            title: i18n("Rounded corners")
+            subtitle: i18n("Windows, panel, start menu and popups")
+            isOn: Glass.rounded
+            onSwitched: on => page.setRounded(on)
         }
 
         QQC2.Label {

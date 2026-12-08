@@ -50,6 +50,8 @@ QtObject {
     readonly property bool glass: Glass.active
     // KWin blurs behind the window
     readonly property bool blur: Glass.blurActive
+    // corners of a window that draws its own frame (0: the switch is off)
+    readonly property int windowRadius: Glass.cornerRadius
     // how strongly, 0 … 1 (the slider in the settings)
     readonly property real blurStrength: Glass.blurStrength / 100
     // how much of each layer stays: the window ground clearly see-through

@@ -75,7 +75,8 @@ RowLayout {
             toggle("extensions", i18n("File name extensions"), "", Files.showExtensions),
             toggle("checkboxes", i18n("Item check boxes"), "", Files.checkboxes),
             sep(),
-            toggle("titleBar", i18n("Tabs in the title bar"), "window", Files.ownTitleBar)]
+            toggle("titleBar", i18n("Tabs in the title bar"), "window", Files.ownTitleBar),
+            toggle("restoreTabs", i18n("Reopen tabs on start"), "", Files.restoreTabs)]
             // two folders side by side; a dialog has no room for that
             .concat(picker ? [] : [toggle("split", i18n("Split view"), "", tab.splitPane,
                                           { shortcut: "Ctrl+Shift+S" })]);
@@ -116,8 +117,9 @@ RowLayout {
         case "hidden": return Files.showHidden = !Files.showHidden;
         case "extensions": return Files.showExtensions = !Files.showExtensions;
         case "checkboxes": return Files.checkboxes = !Files.checkboxes;
-        // the window is made anew with the other frame
+        // the window is shown anew with the other frame (Main.qml)
         case "titleBar": return Qt.callLater(() => Files.ownTitleBar = !Files.ownTitleBar);
+        case "restoreTabs": return Files.restoreTabs = !Files.restoreTabs;
         case "undo": return Files.undo();
         case "operations": return tab.showOperations();
         case "selectAll": return folder.selectAll();

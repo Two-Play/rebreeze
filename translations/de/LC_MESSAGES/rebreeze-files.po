@@ -903,3 +903,6 @@ msgid "%1 item gets a new name"
 msgid_plural "%1 items get a new name"
 msgstr[0] "%1 Element bekommt einen neuen Namen"
 msgstr[1] "%1 Elemente bekommen einen neuen Namen"
+
+msgid "Reopen tabs on start"
+msgstr "Tabs beim Start wieder öffnen"

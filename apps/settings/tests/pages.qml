@@ -962,6 +962,21 @@ QQC2.ApplicationWindow {
             win.main = null;
         },
 
+        // ---- Rounded corners: apps, window decoration ---------------------
+        () => {
+            Sys.write("klassy/klassyrc", "Windeco", "WindowCornerRadius", 10);
+            open("PersonalizationPage.qml").setRounded(false);
+        },
+        () => {
+            check("corners off: ReBreeze apps", Sys.read("rebreezerc", "Windows", "RoundedCorners", true) === false);
+            check("corners off: window decoration", Number(Sys.read("klassy/klassyrc", "Windeco", "WindowCornerRadius", -1)) === 0);
+            open("PersonalizationPage.qml").setRounded(true);
+        },
+        () => {
+            check("corners on again: ReBreeze apps", Sys.read("rebreezerc", "Windows", "RoundedCorners", false) === true);
+            check("corners on again: the radius from before", Number(Sys.read("klassy/klassyrc", "Windeco", "WindowCornerRadius", -1)) === 10);
+        },
+
         // ---- Every own page loads -----------------------------------------
         () => {
             for (const id in Nav.own)

@@ -49,6 +49,13 @@ Item {
             focusedSide = 1;
         }
     }
+    // as a session left it
+    function restoreSplit(url, share, side) {
+        splitUrl = url || initialUrl;
+        ratio = share;
+        split = true;
+        focusedSide = side;
+    }
     function switchSide() {
         if (split) focusedSide = 1 - focusedSide;
     }

@@ -56,6 +56,11 @@ class Glass : public QObject
     // the one switch of the settings app: see-through with blur, or solid
     // (writes both settings above, every ReBreeze app follows at once)
     Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY changed)
+    // rounded corners (rebreezerc, [Windows] RoundedCorners): the settings
+    // app also tells the window decoration and the Plasma theme
+    Q_PROPERTY(bool rounded READ rounded WRITE setRounded NOTIFY changed)
+    // for windows that draw their own frame; 0 when not rounded
+    Q_PROPERTY(int cornerRadius READ cornerRadius NOTIFY changed)
     // KWin can blur (the effect is on)
     Q_PROPERTY(bool available READ available CONSTANT)
     // this app takes part (it has a WindowGlass) and the setting is on
@@ -71,6 +76,9 @@ public:
     void setBlur(bool on);
     int blurStrength() const;
     void setBlurStrength(int strength);
+    bool rounded() const;
+    void setRounded(bool on);
+    int cornerRadius() const;
     bool enabled() const { return transparency() && blur(); }
     void setEnabled(bool on);
     bool available() const;
@@ -125,6 +133,8 @@ class WindowGlass : public QObject
     // the screen's size and where the window's content is on it
     Q_PROPERTY(QSize screenSize READ screenSize NOTIFY placeChanged)
     Q_PROPERTY(QPoint offset READ offset NOTIFY placeChanged)
+    // the corners of a window with its own frame: nothing is blurred outside
+    Q_PROPERTY(int radius MEMBER m_radius WRITE setRadius NOTIFY radiusChanged)
 
 public:
     explicit WindowGlass(QObject *parent = nullptr);
@@ -133,6 +143,7 @@ public:
     QWindow *window() const { return m_window; }
     void setWindow(QWindow *window);
     void setEnabled(bool on);
+    void setRadius(int radius);
     bool mica() const;
     QUrl wallpaper() const { return m_wallpaper; }
     QSize screenSize() const { return m_screen.size(); }
@@ -143,6 +154,7 @@ public:
 Q_SIGNALS:
     void windowChanged();
     void enabledChanged();
+    void radiusChanged();
     void placeChanged();
 
 protected:
@@ -153,6 +165,7 @@ private:
 
     QPointer<QWindow> m_window;
     bool m_enabled = true;
+    int m_radius = 0;
     QRect m_client;
     QRect m_screen;
     QUrl m_wallpaper;

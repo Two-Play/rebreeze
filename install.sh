@@ -83,6 +83,9 @@ else
     rm -rf "$THEME_DIR"
     mv -T "$THEME_DIR.new" "$THEME_DIR"
 fi
+# the same with square corners (Settings → Personalisation → Rounded corners)
+rm -rf "$DATA/plasma/desktoptheme/rebreeze-square"
+cp -r desktoptheme/rebreeze-square "$DATA/plasma/desktoptheme/rebreeze-square"
 cp -r "look-and-feel/$LNF_ID" "$DATA/plasma/look-and-feel/$LNF_ID"
 cp klassy/ReBreeze.klpw klassy/rebreeze.klassyrc "$DATA/rebreeze/"
 # Icon theme: Breeze Dark (Breeze when light) with folders in a strong accent color

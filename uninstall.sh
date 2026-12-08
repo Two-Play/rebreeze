@@ -64,7 +64,7 @@ done
 # Apply the icon theme from the restored kdeglobals right away
 ICONS=$(kreadconfig6 --file kdeglobals --group Icons --key Theme)
 /usr/libexec/plasma-changeicons "${ICONS:-breeze-dark}" >/dev/null 2>&1 || true
-rm -rf "$DATA/plasma/desktoptheme/rebreeze" "$DATA/plasma/look-and-feel/org.kde.rebreeze.desktop" "$DATA/rebreeze"
+rm -rf "$DATA/plasma/desktoptheme/rebreeze" "$DATA/plasma/desktoptheme/rebreeze-square" "$DATA/plasma/look-and-feel/org.kde.rebreeze.desktop" "$DATA/rebreeze"
 echo "• Theme files removed"
 
 dbus-send --session --type=method_call --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure 2>/dev/null || true

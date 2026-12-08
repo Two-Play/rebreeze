@@ -22,21 +22,45 @@ Item {
     id: glass
 
     required property Window window
+    // corners to cut off (a window with its own frame)
+    property int radius: 0
     // the part of the wallpaper under the window (for tests)
     readonly property bool mica: native.mica
     readonly property url wallpaper: native.wallpaper
     readonly property point offset: native.offset
 
-    Native.WindowGlass { id: native; window: glass.window }
+    Native.WindowGlass { id: native; window: glass.window; radius: glass.radius }
+    layer.enabled: radius > 0
+    layer.effect: MultiEffect {
+        maskEnabled: true
+        maskSource: shape
+        maskThresholdMin: 0.5
+        maskSpreadAtMin: 1.0
+    }
+    Rectangle {
+        id: shape
+        width: glass.width
+        height: glass.height
+        radius: glass.radius
+        visible: false
+        layer.enabled: glass.radius > 0
+    }
 
     // the window's own root, under everything the window shows
     parent: window ? (window.contentItem.parent || window.contentItem) : null
     Component.onCompleted: if (window) parent = window.contentItem.parent || window.contentItem
     anchors.fill: parent
     z: -1000
-    visible: Style.glass
+    visible: Style.glass || radius > 0
     clip: true
 
+    // with corners cut off, the window itself is see-through: its colour
+    // is painted here, at the very bottom, as the window would have
+    Rectangle {
+        anchors.fill: parent
+        visible: glass.radius > 0
+        color: Style.windowBackground
+    }
     // the whole screen's wallpaper, placed so that the window shows its
     // own part of it; a small picture (it is blurred anyway)
     Image {

@@ -13,7 +13,12 @@ deleting show their progress in the notifications and on the taskbar,
 conflicts get KDE's usual dialogs, and the Ctrl+Z undo is shared with Dolphin.
 
 - **Tabs** on top (Ctrl+T, Ctrl+W, middle click closes), the active tab
-  grows out of the raised band below like in the Explorer.
+  grows out of the raised band below like in the Explorer. Started without
+  a folder, the window opens the way it was last closed: tabs, split views,
+  size (View › Reopen tabs on start, on by default).
+- **Own title bar** (View menu): the tabs move into the window's top edge
+  and KDE's title bar goes away, at once; rounded corners as set in
+  Settings (such a window has no shadow).
 - **Address bar** with the path as clickable parts, starting at the place
   it lies in (Home, Documents, a drive); the arrow after a part lists its
   subfolders. A click on the free space (or Ctrl+L) lets you type a path.

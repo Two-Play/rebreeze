@@ -37,6 +37,8 @@
 #include <QDrag>
 #include <QGuiApplication>
 #include <QIcon>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QMimeData>
 #include <QMimeDatabase>
 #include <QProcess>
@@ -121,6 +123,18 @@ SETTING(int, iconSize, setIconSize, "IconSize", 96)
 SETTING(bool, showHidden, setShowHidden, "ShowHidden", false)
 SETTING(bool, showDetailsPane, setShowDetailsPane, "ShowDetailsPane", false)
 SETTING(bool, ownTitleBar, setOwnTitleBar, "OwnTitleBar", false)
+SETTING(bool, restoreTabs, setRestoreTabs, "RestoreTabs", true)
+
+QVariantMap Files::session() const
+{
+    return QJsonDocument::fromJson(m_config.readEntry("Session", QByteArray())).object().toVariantMap();
+}
+
+void Files::saveSession(const QVariantMap &session)
+{
+    m_config.writeEntry("Session", QJsonDocument(QJsonObject::fromVariantMap(session)).toJson(QJsonDocument::Compact));
+    m_config.sync();
+}
 
 SETTING(bool, showExtensions, setShowExtensions, "ShowExtensions", true)
 SETTING(bool, checkboxes, setCheckboxes, "Checkboxes", false)
@@ -365,6 +379,11 @@ void Files::paste(const QUrl &folder)
         if (!j->error() && wasCut) QGuiApplication::clipboard()->clear();
         if (!created->isEmpty()) Q_EMIT arrived(folder, *created);
     });
+}
+
+void Files::releaseWindow(QWindow *window)
+{
+    if (window) window->destroy();
 }
 
 // ---- changes ----------------------------------------------------------------

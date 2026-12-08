@@ -46,6 +46,8 @@ class Files : public QObject
     // the app draws its own title bar with the tabs in it (client side)
     // instead of KWin's (server side)
     Q_PROPERTY(bool ownTitleBar READ ownTitleBar WRITE setOwnTitleBar NOTIFY settingsChanged)
+    // start with the tabs the window was closed with
+    Q_PROPERTY(bool restoreTabs READ restoreTabs WRITE setRestoreTabs NOTIFY settingsChanged)
     Q_PROPERTY(bool showExtensions READ showExtensions WRITE setShowExtensions NOTIFY settingsChanged)
     Q_PROPERTY(bool checkboxes READ checkboxes WRITE setCheckboxes NOTIFY settingsChanged)
     Q_PROPERTY(QString sortKey READ sortKey WRITE setSortKey NOTIFY settingsChanged)
@@ -73,6 +75,11 @@ public:
     void setShowDetailsPane(bool s);
     bool ownTitleBar() const;
     void setOwnTitleBar(bool s);
+    bool restoreTabs() const;
+    void setRestoreTabs(bool s);
+    // the window as it was closed: {tabs: [{url, split, splitUrl, ratio, side}], current, width, height, maximized}
+    Q_INVOKABLE QVariantMap session() const;
+    Q_INVOKABLE void saveSession(const QVariantMap &session);
     bool showExtensions() const;
     void setShowExtensions(bool s);
     bool checkboxes() const;
@@ -98,6 +105,9 @@ public:
     // KDE's dialog, for what ours does not show (checksums, sharing …)
     Q_INVOKABLE void classicProperties(const QList<QUrl> &urls);
     Q_INVOKABLE void newWindow(const QUrl &url);
+    // gives up the window's surface: shown again it is a new one, with the
+    // frame its flags ask for then
+    Q_INVOKABLE void releaseWindow(QWindow *window);
 
     // clipboard
     Q_INVOKABLE void copy(const QList<QUrl> &urls);
