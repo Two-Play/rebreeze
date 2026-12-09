@@ -1,0 +1,124 @@
+# Builds the four apps in a Fedora container and runs the tests that need no
+# desktop. KDE Frameworks 6.16 or newer is required.
+name: Build
+
+# only for what goes into the build or the tests: documentation, the theme,
+# the plasmoids and the install scripts do not start it
+on:
+  push:
+    paths: &paths
+      - 'apps/**'
+      - '!apps/**/*.md'
+      - 'translations/**/rebreeze-*.po'
+      - '.github/workflows/build.yml'
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # a pull request from a branch of this repository was already checked by
+    # the push; only those from forks need a run of their own
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    runs-on: ubuntu-latest
+    container: registry.fedoraproject.org/fedora:45
+    timeout-minutes: 30
+    steps:
+      # the lists at the top of files.sh and settings.sh, and what the store
+      # needs on top (StatusNotifierItem, window system, zlib)
+      - name: Install build packages
+        run: >
+          dnf -y install --setopt=install_weak_deps=False
+          cmake ninja-build gcc-c++ extra-cmake-modules gettext
+          qt6-qtbase-devel qt6-qtdeclarative-devel
+          kf6-kcmutils-devel kf6-kconfig-devel kf6-kcoreaddons-devel
+          kf6-kfilemetadata-devel kf6-ki18n-devel kf6-kio-devel
+          kf6-kservice-devel kf6-kstatusnotifieritem-devel
+          kf6-kwindowsystem-devel kf6-solid-devel zlib-devel
+
+      - uses: actions/checkout@v7
+
+      # every app is built even if one before it fails
+      - name: Build files
+        run: |
+          cmake -S apps/files -B build/files -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/files
+
+      - name: Build settings
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/settings -B build/settings -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/settings
+
+      - name: Build store
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/store -B build/store -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/store
+
+      - name: Build task manager
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/taskmanager -B build/taskmanager -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/taskmanager
+
+      - name: Test task manager
+        if: ${{ !cancelled() }}
+        run: ctest --test-dir build/taskmanager --output-on-failure --no-tests=error
+
+      # runs offscreen, with its own configuration and no D-Bus
+      - name: Test ReBreeze.Ui
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/common/tests -B build/common -G Ninja
+          cmake --build build/common
+          build/common/glasstest
+
+  # The only test with a nested "kwin_wayland --virtual" that passes on a
+  # runner (32 of 32). The page tests (tests/run.sh) start there too, but
+  # expect more than a container has, so they stay local (first trial:
+  # https://github.com/Two-Play/rebreeze/actions/runs/48197659034):
+  #   files         108 of 110: sort order and a click timing check
+  #   settings      247 of 267: among others, QML modules not installed
+  #                 (BlueZ, NetworkManager, Prison)
+  #   store         46 of 52: sources, Flatpak and update checks
+  #   task manager  27 of 34: process groups, GPU, reordering, navigation
+  picker:
+    # skipped when the build fails or is skipped
+    needs: build
+    runs-on: ubuntu-latest
+    container:
+      image: registry.fedoraproject.org/fedora:45
+      # kwin_wayland has the file capability cap_sys_nice and does not start
+      # in a container that cannot grant it
+      options: --cap-add=SYS_NICE
+    timeout-minutes: 20
+    env:
+      LANG: C.UTF-8
+    steps:
+      - name: Install build and runtime packages
+        run: >
+          dnf -y install
+          cmake ninja-build gcc-c++ extra-cmake-modules gettext
+          qt6-qtbase-devel qt6-qtdeclarative-devel
+          kf6-kconfig-devel kf6-kcoreaddons-devel kf6-kfilemetadata-devel
+          kf6-ki18n-devel kf6-kio-devel kf6-kservice-devel
+          kf6-kwindowsystem-devel kf6-solid-devel
+          kwin dbus-daemon procps-ng fuse3 python3-gobject
+          kf6-kirigami kf6-qqc2-desktop-style plasma-integration breeze-icon-theme
+
+      - uses: actions/checkout@v7
+
+      - name: Build files
+        run: |
+          cmake -S apps/files -B build/files -G Ninja
+          cmake --build build/files
+
+      - name: Test the file picker
+        run: apps/files/tests/picker.sh "$PWD/build/files/rebreeze-files"
