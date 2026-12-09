@@ -100,7 +100,7 @@ void registerTypes()
         QQmlEngine::setObjectOwnership(Glass::self(), QQmlEngine::CppOwnership);
         return Glass::self();
     });
-    qmlRegisterType<WindowGlass>("ReBreeze.Ui.Native", 1, 0, "WindowGlass");
+    qmlRegisterType<WindowGlass>("ReBreeze.Ui.Native", 1, 0, "GlassRequest");
 }
 }
 // every app that has ReBreeze.Ui gets the types, no call needed
