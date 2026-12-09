@@ -1,0 +1,268 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rebreeze-terminal\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-09 03:00+0100\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "“%1” is still running in it and will be ended."
+msgstr "„%1“ läuft darin noch und wird beendet."
+
+msgid "Also Ctrl+Plus, Ctrl+Minus and Ctrl with the mouse wheel"
+msgstr "Auch Strg+Plus, Strg+Minus und Strg mit dem Mausrad"
+
+msgid "Appearance"
+msgstr "Darstellung"
+
+msgid "Ask before closing"
+msgstr "Vor dem Schließen fragen"
+
+msgid "A terminal with tabs in the ReBreeze style"
+msgstr "Ein Terminal mit Tabs im ReBreeze-Stil"
+
+msgid "Background opacity"
+msgstr "Deckkraft des Hintergrunds"
+
+msgid "Bar"
+msgstr "Strich"
+
+msgid "Behaviour"
+msgstr "Verhalten"
+
+msgid "Blinking cursor"
+msgstr "Blinkender Cursor"
+
+msgid "Block"
+msgstr "Block"
+
+msgid "Breeze"
+msgstr "Breeze"
+
+msgctxt "after the number of lines"
+msgid " lines"
+msgstr " Zeilen"
+
+msgctxt "font size in points"
+msgid "%1 pt"
+msgstr "%1 pt"
+
+msgid "Clear"
+msgstr "Leeren"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Close all"
+msgstr "Alle schließen"
+
+msgid "Close all tabs?"
+msgstr "Alle Tabs schließen?"
+
+msgid "Close (Esc)"
+msgstr "Schließen (Esc)"
+
+msgid "Close other tabs"
+msgstr "Andere Tabs schließen"
+
+msgid "Close tab"
+msgstr "Tab schließen"
+
+msgid "Close tab (Ctrl+Shift+W)"
+msgstr "Tab schließen (Strg+Umschalt+W)"
+
+msgid "Close this tab?"
+msgstr "Diesen Tab schließen?"
+
+msgctxt "match 3 of 12"
+msgid "%1/%2"
+msgstr "%1/%2"
+
+msgid "Colour scheme"
+msgstr "Farbschema"
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Copy and paste"
+msgstr "Kopieren und Einfügen"
+
+msgid "Copy on select"
+msgstr "Beim Markieren kopieren"
+
+msgctxt "percent"
+msgid "%1 %"
+msgstr "%1 %"
+
+msgctxt "shell name (default)"
+msgid "%1 (default)"
+msgstr "%1 (Standard)"
+
+msgid "Cursor"
+msgstr "Cursor"
+
+msgid "Duplicate tab"
+msgstr "Tab duplizieren"
+
+msgid "Find"
+msgstr "Suchen"
+
+msgid "Find…"
+msgstr "Suchen …"
+
+msgid "folder"
+msgstr "Ordner"
+
+msgid "Font"
+msgstr "Schrift"
+
+msgid "Font size"
+msgstr "Schriftgröße"
+
+msgid "Go to tab 1 … 9"
+msgstr "Zu Tab 1 … 9 wechseln"
+
+msgid "How many lines are kept above the screen"
+msgstr "Wie viele Zeilen oberhalb des Bildschirms erhalten bleiben"
+
+msgid "How much of the desktop shows through the terminal"
+msgstr "Wie viel vom Desktop durch das Terminal scheint"
+
+msgid "Keyboard shortcuts"
+msgstr "Tastenkürzel"
+
+msgid "Larger, smaller, normal text"
+msgstr "Text größer, kleiner, normal"
+
+msgid "Like the window"
+msgstr "Wie das Fenster"
+
+msgid "Match case"
+msgstr "Groß-/Kleinschreibung beachten"
+
+msgid "Only while windows are see-through"
+msgstr "Nur bei durchscheinenden Fenstern"
+
+msgid "New tab"
+msgstr "Neuer Tab"
+
+msgid "New tab (Ctrl+Shift+T)"
+msgstr "Neuer Tab (Strg+Umschalt+T)"
+
+msgid "New tab here"
+msgstr "Neuer Tab hier"
+
+msgid "New tab with"
+msgstr "Neuer Tab mit"
+
+msgid "Next and previous tab"
+msgstr "Nächster und vorheriger Tab"
+
+msgid "Next match"
+msgstr "Nächster Treffer"
+
+msgid "Next match (Shift+Enter)"
+msgstr "Nächster Treffer (Umschalt+Eingabe)"
+
+msgid "No results"
+msgstr "Keine Treffer"
+
+msgid "Only fonts with letters of equal width"
+msgstr "Nur Schriften mit gleich breiten Zeichen"
+
+msgid "Open a shell or the settings"
+msgstr "Eine Shell oder die Einstellungen öffnen"
+
+msgid "Paste"
+msgstr "Einfügen"
+
+msgid "Previous match"
+msgstr "Vorheriger Treffer"
+
+msgid "Previous match (Enter)"
+msgstr "Vorheriger Treffer (Eingabe)"
+
+msgid "Programs are still running in this window and will be ended."
+msgstr "In diesem Fenster laufen noch Programme, sie werden beendet."
+
+msgid "ReBreeze dark"
+msgstr "ReBreeze dunkel"
+
+msgid "ReBreeze light"
+msgstr "ReBreeze hell"
+
+msgid "Run this command (and the arguments after it) instead of the shell"
+msgstr "Diesen Befehl (mit den Argumenten danach) statt der Shell ausführen"
+
+msgid "Scroll back"
+msgstr "Zurückblättern"
+
+msgid "Scrollback"
+msgstr "Verlauf"
+
+msgid "Select all"
+msgstr "Alles markieren"
+
+msgid "Selected text goes to the clipboard at once"
+msgstr "Markierter Text kommt sofort in die Zwischenablage"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Shell"
+msgstr "Shell"
+
+msgid "Solarized dark"
+msgstr "Solarized dunkel"
+
+msgid "Solarized light"
+msgstr "Solarized hell"
+
+msgid "Start in this folder"
+msgstr "In diesem Ordner starten"
+
+msgid "Startup"
+msgstr "Start"
+
+msgid "Terminal"
+msgstr "Terminal"
+
+msgid "The colours of the text and the background"
+msgstr "Die Farben von Text und Hintergrund"
+
+msgid "[The program ended with code %1. Press Enter to close the tab.]"
+msgstr "[Das Programm wurde mit Code %1 beendet. Eingabe drücken, um den Tab zu schließen.]"
+
+msgid "Underline"
+msgstr "Unterstrich"
+
+msgid "What a new tab starts"
+msgstr "Was ein neuer Tab startet"
+
+msgid "When a program still runs in a tab, or several tabs are open"
+msgstr "Wenn in einem Tab noch ein Programm läuft oder mehrere Tabs offen sind"
+
+msgid "%1 tab is open."
+msgid_plural "%1 tabs are open."
+msgstr[0] "%1 Tab ist offen."
+msgstr[1] "%1 Tabs sind offen."
+msgid "Tabs in the title bar"
+msgstr "Tabs in der Titelleiste"
+
+msgid "The terminal draws its own title bar with rounded corners, instead of the system's"
+msgstr "Das Terminal zeichnet seine eigene Titelleiste mit runden Ecken statt der des Systems"
+
+msgid "Minimize"
+msgstr "Minimieren"
+
+msgid "Maximize"
+msgstr "Maximieren"
+
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+msgid "Close window"
+msgstr "Fenster schließen"

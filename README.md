@@ -71,6 +71,13 @@ behind the window, like Windows 11).
 | Notifications (`./notifications.sh install`) | the notification popups in the ReBreeze look, stacked bottom right like Windows 11 toasts, with actions, pictures and progress; replaces Plasma's popups (Plasma's history stays empty while it runs) |
 | Dialog style (`./widgetstyle.sh install`) | a Qt widget style over Breeze (or your current one): KDE input and password dialogs get 24 px margins, a footer band and an accent-filled default button |
 | Password prompt (`./polkitagent.sh install`) | the administrator password prompt (polkit) as a ReBreeze dialog, in place of KDE's |
+| [Terminal](docs/terminal.md) | tabs like Windows Terminal, several shells, find, colour schemes, own emulation without extra packages |
+
+The terminal (`./terminal.sh install`) works like Windows Terminal: tabs that
+grow out of the terminal below, a menu for the other shells, copy and paste
+with Ctrl+Shift+C/V, a find bar, zoom with Ctrl+Plus/Minus and a settings tab
+for shell, font, colour scheme and cursor. Its terminal emulation is its own,
+on `forkpty()`, so it needs no extra packages.
 
 Settings, Files and Store are still in progress. Each app has
 `apps/<app>/tests/run.sh`, which drives the UI in a throw-away session – the real
