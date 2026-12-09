@@ -61,8 +61,10 @@ QtObject {
     readonly property real glassRaisedOpacity: 0.82
     readonly property real glassContentOpacity: 0.82
     // Mica: how strongly the window colour covers the blurred wallpaper
-    // (WindowGlass)
-    readonly property real micaTint: dark ? 0.74 : 0.8
+    // (WindowGlass); light covers more: the light window colour over a
+    // dark or colourful wallpaper otherwise turns grey or tinted, and grey
+    // text loses contrast (light Mica of Windows 11 is nearly white too)
+    readonly property real micaTint: dark ? 0.74 : 0.92
     // a colour with the given opacity while glass is on
     function glassy(c, opacity) { return glass ? Qt.rgba(c.r, c.g, c.b, opacity) : c; }
     // the window itself (behind navigation and tabs)
