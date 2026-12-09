@@ -1,0 +1,59 @@
+/*
+    Sending notifications over D-Bus like any app does: for --demo (a few
+    samples to see the look) and for the tests, which also watch the
+    service's signals and take pictures of the popups.
+
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+#pragma once
+
+#include <QColor>
+#include <QObject>
+#include <QVariantMap>
+
+class Tools : public QObject
+{
+    Q_OBJECT
+    // what the service last told the apps
+    Q_PROPERTY(uint lastClosed MEMBER m_lastClosed NOTIFY signalled)
+    Q_PROPERTY(uint lastReason MEMBER m_lastReason NOTIFY signalled)
+    Q_PROPERTY(uint lastActionId MEMBER m_lastActionId NOTIFY signalled)
+    Q_PROPERTY(QString lastAction MEMBER m_lastAction NOTIFY signalled)
+public:
+    explicit Tools(QObject *parent = nullptr);
+
+    // Notify on the session bus; the id, or 0
+    Q_INVOKABLE uint notify(const QString &appName, const QString &appIcon, const QString &summary, const QString &body,
+                            const QStringList &actions = {}, const QVariantMap &hints = {}, int timeout = -1, uint replacesId = 0);
+    // the same with a picture as image-data (a gradient in two colours)
+    Q_INVOKABLE uint notifyWithImage(const QString &appName, const QString &summary, const QString &body, const QColor &from, const QColor &to);
+    Q_INVOKABLE void close(uint id);
+    Q_INVOKABLE QStringList capabilities();
+    Q_INVOKABLE QString serverName();
+    // every visible window as <folder>/<prefix>-<n>.png; how many
+    Q_INVOKABLE int grabWindows(const QString &folder, const QString &prefix);
+    // the geometry of the visible windows (tests)
+    Q_INVOKABLE QVariantList windows();
+    // holds the service name like Plasma does (no takeover allowed), and
+    // lets it go again (tests)
+    Q_INVOKABLE bool occupy();
+    Q_INVOKABLE void vacate();
+    // a top-level window by its objectName
+    Q_INVOKABLE QObject *window(const QString &objectName);
+
+    // a few samples (--demo)
+    static void demo();
+
+Q_SIGNALS:
+    void signalled();
+
+private Q_SLOTS:
+    void onClosed(uint id, uint reason);
+    void onAction(uint id, const QString &key);
+
+private:
+    uint m_lastClosed = 0;
+    uint m_lastReason = 0;
+    uint m_lastActionId = 0;
+    QString m_lastAction;
+};

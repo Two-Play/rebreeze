@@ -1,0 +1,18 @@
+# ReBreeze Notifications: takes org.freedesktop.Notifications before
+# plasmashell starts, so Plasma's own popups (and its history) stay off.
+# Installed and enabled by ./notifications.sh install.
+[Unit]
+Description=ReBreeze notification popups
+PartOf=graphical-session.target
+After=plasma-kwin_wayland.service
+Before=plasma-plasmashell.service
+
+[Service]
+# --replace: waits for the name if plasmashell already has it
+ExecStart=@BINDIR@/rebreeze-notifications --replace
+Type=simple
+Restart=on-failure
+Slice=session.slice
+
+[Install]
+WantedBy=plasma-core.target
