@@ -23,6 +23,7 @@
 | Glass in the apps | Settings, Files, Store and Task manager show the wallpaper under the window, strongly blurred and tinted (Mica, like Windows 11), never the windows behind. The app draws it itself; a small KWin script it loads tells it where its windows are. One switch in Settings › Personalization (`rebreezerc`, `[Glass]`) |
 | Corners | Settings › Personalization › Rounded corners (`rebreezerc`, `[Windows]`): off sets Klassy's window radius to 0, switches the Plasma style to `rebreeze-square` and squares ReBreeze windows with their own title bar. Applying a global theme brings the rounded Plasma style back |
 | Colour chooser (GTK) | `gtk/gtk-{3,4}.0/rebreeze-colorchooser.css`, set up by `tools/gtk-colorchooser.sh`: separate tiles with 6 px radius, selected colour with an accent ring, hover ring in the swatch's contrast colour, dashed "+" tile, ring sliders, accent line under the hex field. See [Colour chooser](#colour-chooser) |
+| Dialogs (Qt widgets) | optional widget style `ReBreeze` (`apps/widgetstyle`, `./widgetstyle.sh`): input and password dialogs, message boxes and other small dialogs with the buttons in a footer band and the main button in the accent colour, like Windows 11; everything else stays the base style. See [Widget style](#widget-style) |
 | Start screen | after signing in, a ring of dots in the accent colour races round on black like the Windows 11 welcome, with "Welcome" below (`look-and-feel/…/contents/splash`) |
 
 ## Installing
@@ -72,3 +73,63 @@ folder gets a copy with the accent fixed from the installed scheme – run
 `./install.sh` again after changing the accent. Only the chooser's own nodes are
 styled; window frame and buttons stay with the GTK theme. `./uninstall.sh`
 removes the files and the import lines.
+
+## Widget style
+
+`apps/widgetstyle` is a Qt widget style plugin (`rebreeze6.so`, key `ReBreeze`)
+that gives the dialogs of Qt widget apps the look of the ReBreeze apps'
+`FormDialog`: `QInputDialog`, KIO's rename and "New Folder" dialogs,
+`KPasswordDialog` (KWallet), `KNewPasswordDialog`, plasma-nm's network password
+dialog, `QMessageBox` – any `QDialog` whose `QDialogButtonBox` is the bottom row
+of its layout.
+
+- content 24 px from the edges, in the window colour
+- the button row in a full-width footer band with a 1 px line on top: a bit
+  darker than the window on light schemes, lighter on dark ones; 20 px padding
+- the main button (accept or yes role) filled with the scheme's accent
+  (`[Colors:View] DecorationFocus`), its text dark or white, whichever reads
+
+- at least 400 × 184 px at a 10 pt font (like a Windows 11 ContentDialog),
+  growing with the font; the width goes through the button box, so it also
+  holds for `QMessageBox`, which sizes itself
+- the controls inside drawn like `ReBreeze.Style` (QML): text fields, spin
+  boxes, editable combo boxes and text areas with the field surface of
+  `FieldFrame` (6 px radius, hairline, a stronger line on hover, accent line
+  and 2 px accent bar with keyboard focus, faded when disabled); push buttons
+  and drop-down boxes keep the base style's shape, with `HoverFill`'s soft
+  hover instead of the accent outline and the focus frame only for keyboard
+  focus; the main button like `AccentButton` (lighter on hover, darker when
+  pressed, faded when disabled, demi-bold label). Check boxes and radio
+  buttons have no look of their own in the library and stay the base style's
+
+It is a `QProxyStyle`: every other widget and every window that is not such a
+dialog is drawn by the base style, pixel for pixel. The controls are only
+restyled inside these dialogs, on purpose: Qt Quick apps with KDE's desktop
+style draw their controls through the application's widget style too, and
+main windows should stay exactly as the base style draws them. The base style is the one
+that was set before installing (`kdeglobals` `[ReBreeze] BaseWidgetStyle`, e.g.
+Klassy), otherwise Breeze, otherwise Fusion. File, colour, font and print
+dialogs, KDE's file dialog, dialogs with a translucent background and dialogs
+whose button box is not the last row stay as they are; an app can opt out a
+dialog with the property `_rebreeze_plain`.
+
+```bash
+./widgetstyle.sh build       # build in the toolbox (~/.cache/rebreeze/widgetstyle-build)
+./widgetstyle.sh install     # install to ~/.local, kdeglobals [KDE] widgetStyle=ReBreeze
+./widgetstyle.sh uninstall   # remove it, restore the previous widget style
+./widgetstyle.sh test [dir]  # apps/widgetstyle/tests/run.sh, screenshots into dir
+```
+
+Qt only loads plugins from its own folder and `QT_PLUGIN_PATH`, so `install`
+also writes `~/.config/environment.d/rebreeze-widgetstyle.conf`, which adds the
+plugin folder in `~/.local` to `QT_PLUGIN_PATH`; apps use the style after
+signing in again. Flatpak apps do not see it and keep their own style.
+
+The test (`apps/widgetstyle/tests/run.sh`) runs in a nested KWin with a private
+D-Bus session and private XDG folders, once per colour scheme (dark, light,
+amber light), opens the dialogs above plus a non-native file dialog and a plain
+main window, saves each as a PNG and checks the band, the accent button, the
+margins, the minimum size (also for kdialog-like password, input and text
+input dialogs), the controls in their states (focused, hovered, disabled,
+read-only), that the main window is identical to the base style and that
+switching the style back undoes everything.

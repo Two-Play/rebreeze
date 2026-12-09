@@ -69,6 +69,7 @@ behind the window, like Windows 11).
 | [Store](docs/store.md) | Fedora packages and Flatpaks: categories, search, app pages, updates with a tray notifier |
 | UI Gallery (`./gallery.sh run`) | every building block of `ReBreeze.Ui` and `ReBreeze.Style`, live, with its code and a search; shown in any colour scheme |
 | Notifications (`./notifications.sh install`) | the notification popups in the ReBreeze look, stacked bottom right like Windows 11 toasts, with actions, pictures and progress; replaces Plasma's popups (Plasma's history stays empty while it runs) |
+| Dialog style (`./widgetstyle.sh install`) | a Qt widget style over Breeze (or your current one): KDE input and password dialogs get 24 px margins, a footer band and an accent-filled default button |
 
 Settings, Files and Store are still in progress. Each app has
 `apps/<app>/tests/run.sh`, which drives the UI in a throw-away session – the real
