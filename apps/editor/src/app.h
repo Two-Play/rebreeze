@@ -60,16 +60,28 @@ public:
     // brings the window to the front (with the token of the starter)
     Q_INVOKABLE void activate(QWindow *window, const QString &token);
 
+    // while a menu of the menu bar is open: where the pointer moves (also
+    // outside the menu, which holds the pointer) and Left/Right in the
+    // menu, so the bar can go over to the next menu like a menu bar does
+    Q_INVOKABLE void trackMenuBar(bool on);
+
 public Q_SLOTS:
     // over D-Bus: another start's files
     Q_SCRIPTABLE void open(const QStringList &files, const QString &activationToken);
 
 Q_SIGNALS:
     void openRequested(const QStringList &files, const QString &activationToken);
+    void menuPointerMoved(const QPointF &globalPosition);
+    void menuStepRequested(int step);
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     QStringList m_files;
     int m_line = 0;
+    bool m_trackMenuBar = false;
+    QPointF m_menuPointer;
 };
 
 // the folder tree of the side panel: the workspace folder, folders first,

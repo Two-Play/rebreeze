@@ -43,7 +43,7 @@ Rectangle {
 
         PillTabs {
             objectName: "sideTabs"
-            Layout.alignment: Qt.AlignHCenter
+            Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
             model: [{ value: "folder", text: i18n("Folder") }, { value: "documents", text: i18n("Documents") }]
             value: panel.page
             onPicked: v => panel.page = v
@@ -119,6 +119,12 @@ Rectangle {
                     icon.name: "folder-open"
                     onClicked: panel.folderRequested()
                 }
+            }
+            // keeps the page filled without a folder; else the layout
+            // centres it and the page tabs above jump down
+            Item {
+                visible: Config.workspace === ""
+                Layout.fillHeight: true
             }
 
             TreeView {

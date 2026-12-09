@@ -13,7 +13,11 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QApplication>
 #include <QGuiApplication>
+#include <QKeyEvent>
+#include <QMenu>
+#include <QMouseEvent>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -36,6 +40,48 @@ App::App(const QStringList &files, int line, QObject *parent)
     , m_files(files)
     , m_line(line)
 {
+}
+
+void App::trackMenuBar(bool on)
+{
+    if (on == m_trackMenuBar) return;
+    m_trackMenuBar = on;
+    m_menuPointer = {};
+    if (on) qApp->installEventFilter(this);
+    else qApp->removeEventFilter(this);
+}
+
+bool App::eventFilter(QObject *watched, QEvent *event)
+{
+    if (!m_trackMenuBar) return false;
+    const auto type = event->type();
+    if (type != QEvent::MouseMove && type != QEvent::KeyPress) return false;
+    auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+    if (!menu) return false;
+    if (type == QEvent::MouseMove) {
+        // the same move reaches the popup's window and the menu itself
+        const QPointF at = static_cast<QMouseEvent *>(event)->globalPosition();
+        if (at != m_menuPointer) {
+            m_menuPointer = at;
+            Q_EMIT menuPointerMoved(at);
+        }
+        return false;
+    }
+    if (watched != menu) return false;
+    // only in the menu of the bar itself, not in one of its submenus, and
+    // Right only where it does not open a submenu
+    const int key = static_cast<QKeyEvent *>(event)->key();
+    const bool topLevel = !qobject_cast<QMenu *>(menu->parentWidget());
+    if (!topLevel) return false;
+    if (key == Qt::Key_Left) {
+        Q_EMIT menuStepRequested(-1);
+        return true;
+    }
+    if (key == Qt::Key_Right && !(menu->activeAction() && menu->activeAction()->menu())) {
+        Q_EMIT menuStepRequested(1);
+        return true;
+    }
+    return false;
 }
 
 QString App::homePath() const

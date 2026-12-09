@@ -20,6 +20,7 @@ Item {
     property int passed: 0
     property int step: 0
     property int waited: 0
+    property var sidePlaces: []
     property string home: TestTools.env("REBREEZE_TEST_HOME")
     property string proj: home + "/Projekt"
     property string enc: home + "/Kodierung"
@@ -329,7 +330,44 @@ Item {
                 Config.sidePanel = true;
                 break;
             case 17: {
-                check("side panel", win.side.visible && win.side.page === "folder");
+                // the menu bar: with a menu open, pointing at another name
+                // or Left/Right goes over to that menu
+                {
+                    const bar = win.menus;
+                    const w = test.waited++;
+                    if (w === 0) {
+                        bar.holdOpen = true;
+                        bar.openMenu("file");
+                        test.step--;
+                        break;
+                    }
+                    if (w === 1) {
+                        check("file menu open", bar.openName === "file", bar.openName);
+                        const edit = test.find(bar, "menu-edit");
+                        const g = edit.mapToGlobal(edit.width / 2, edit.height / 2);
+                        App.menuPointerMoved(Qt.point(g.x, g.y));
+                        test.step--;
+                        break;
+                    }
+                    if (w === 2) {
+                        check("pointing at Edit opens its menu", bar.openName === "edit"
+                              && bar.menu.lastIds.indexOf("undo") >= 0, [bar.openName, bar.menu.lastIds]);
+                        App.menuStepRequested(1);
+                        test.step--;
+                        break;
+                    }
+                    if (w === 3) {
+                        check("Right goes to the Search menu", bar.openName === "search", bar.openName);
+                        App.menuStepRequested(-2);
+                        test.step--;
+                        break;
+                    }
+                    test.waited = 0;
+                    check("Left goes back to File", bar.openName === "file" && bar.menu.lastIds.indexOf("saveAs") >= 0, bar.openName);
+                    bar.holdOpen = false;
+                    bar.closeMenu();
+                }
+                check("side panel",win.side.visible && win.side.page === "folder");
                 const tree = win.side.tree;
                 check("folder tree", tree.rows >= 4, tree.rows);
                 test.shot("side-panel");
@@ -337,7 +375,34 @@ Item {
                 break;
             }
             case 18: {
-                check("document list", win.side.documentList.count === win.tabs.count, [win.side.documentList.count, win.tabs.count]);
+                // switching tabs must not move the side panel (its page
+                // tabs and the list stay where they are)
+                {
+                    const pills = test.find(win.side, "sideTabs");
+                    const list = win.side.documentList;
+                    const at = pills.mapToItem(null, 0, 0).y + "/" + list.mapToItem(null, 0, 0).y + "/" + list.contentY;
+                    if (test.waited === 0) test.sidePlaces = [];
+                    test.sidePlaces.push(pills.mapToItem(null, 0, 0).y);
+                    if (win.side.page === "documents") test.sidePlaces.push(at);
+                    // with and without a folder, on both pages of the panel
+                    if (test.waited++ < 8) {
+                        win.activate(test.waited % win.tabs.count);
+                        win.side.page = test.waited % 2 ? "folder" : "documents";
+                        Config.workspace = test.waited < 4 ? "" : test.proj;
+                        test.step--;
+                        break;
+                    }
+                    test.waited = 0;
+                    win.side.page = "documents";
+                    test.sidePlaces = [test.sidePlaces.filter(p => typeof p === "number"),
+                                       test.sidePlaces.filter(p => typeof p === "string")];
+                    check("page tabs of the side panel stay put",
+                          test.sidePlaces[0].every(p => p === test.sidePlaces[0][0]), test.sidePlaces[0]);
+                    test.sidePlaces = test.sidePlaces[1];
+                    check("side panel stays put while switching tabs",
+                          test.sidePlaces.every(p => p === test.sidePlaces[0]), test.sidePlaces);
+                }
+                check("document list",win.side.documentList.count === win.tabs.count, [win.side.documentList.count, win.tabs.count]);
                 test.shot("side-documents");
                 // the session: saved and opened in a second window as next time
                 check("session saved", win.saveSession());
