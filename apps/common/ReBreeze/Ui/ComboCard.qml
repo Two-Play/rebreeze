@@ -1,6 +1,14 @@
 /*
-    A card with a drop-down list. model: [{text, value}], value: the
-    current value; activated(value) when the user picks another.
+    A card with a drop-down list. model: [{text, value, icon}], value: the
+    current value; activated(value) when the user picks another. icon
+    (optional): a theme icon's name or a picture file, shown in the list
+    and in the box.
+
+    ComboCard {
+        title: i18n("Web browser")
+        model: [{ text: "Firefox", value: "firefox", icon: "firefox" }, …]
+        value: x; onActivated: v => …
+    }
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -16,11 +24,14 @@ SettingCard {
     signal activated(var value)
     chevron: false
     QQC2.ComboBox {
+        id: combo
         wheelEnabled: false
         width: card.comboWidth
         model: card.model
         textRole: "text"
         valueRole: "value"
+        // icons in the list (ReBreeze.Style; other styles have no iconRole)
+        Component.onCompleted: if (combo.iconRole !== undefined) combo.iconRole = "icon"
         currentIndex: {
             for (let i = 0; i < card.model.length; ++i)
                 if (card.model[i].value === card.value) return i;

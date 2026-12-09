@@ -4,6 +4,8 @@
     describes it as a list of entries:
 
         { id, text, icon, enabled, checkable, checked, bold, shortcut }
+                                         icon: a theme icon's name, or a picture
+                                         file (absolute path or file:// address)
         { id, text, radio: "group", checked }                 one of a choice
         { separator: true }
         { fileActions: [ urls ] }        the service menus (compress, …), as in Dolphin

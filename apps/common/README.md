@@ -45,6 +45,19 @@ No registration in C++ is needed: the files are put under
 | `Tile` | Clickable tile with icon, name, detail and an optional usage bar |
 | `PreviewTile` | Clickable tile with a preview on top and a name below (themes, splash) |
 
+### Drop-down boxes with icons
+
+The `ReBreeze.Style` ComboBox shows its list as the shared `NativeMenu`.
+`iconRole` names the role with each entry's icon – a theme icon's name or
+a picture file (absolute path or `file://`). The list then shows the icons
+(the chosen entry in bold instead of a round mark), and the box the icon
+of the chosen entry. `ComboCard` does it by itself for entries with `icon`.
+
+```qml
+ComboBox { model: apps; textRole: "name"; valueRole: "id"; iconRole: "icon" }
+ComboCard { model: [{ text: "Firefox", value: "firefox", icon: "firefox" }, …] }
+```
+
 ### Style tokens
 
 - **Text:** `text`, `subText`, `accent`, `accentText` (text on the accent), `negative`, `neutral`, `positive`, `dark`

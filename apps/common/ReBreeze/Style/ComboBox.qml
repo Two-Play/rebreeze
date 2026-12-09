@@ -7,6 +7,12 @@
     ReBreeze.Style: KDE's desktop style file, changed only where marked
     "ReBreeze": hover fills softly (HoverFill) instead of an accent outline,
     the focus frame only shows for keyboard focus, and the list of a drop-down box is the shared NativeMenu.
+
+    ReBreeze: iconRole names the role with an icon for each entry (a theme
+    icon's name or a picture file); the list then shows the icons, and the
+    box the icon of the chosen entry:
+
+        ComboBox { model: apps; textRole: "name"; valueRole: "id"; iconRole: "icon" }
 */
 
 
@@ -36,6 +42,22 @@ T.ComboBox {
     hoverEnabled: true
     wheelEnabled: true
 
+    // ReBreeze: the role with each entry's icon ("" = no icons)
+    property string iconRole: ""
+    // the icon of entry i ("" when it has none)
+    function iconAt(i) {
+        if (iconRole === "" || i < 0 || i >= count) return "";
+        // arrays, ListModels and item models alike
+        const item = delegateModel ? delegateModel.items.get(i) : null;
+        const data = item ? item.model : null;
+        if (!data) return "";
+        const v = data[iconRole] !== undefined ? data[iconRole]
+                : data.modelData !== undefined && data.modelData !== null ? data.modelData[iconRole] : undefined;
+        return v === undefined || v === null ? "" : String(v);
+    }
+    // re-read when the entries change
+    readonly property string currentIcon: { count; model; return iconAt(currentIndex); }
+
     padding: 5
     leftPadding: editable && mirrored ? 24 : padding
     rightPadding: editable && !mirrored ? 24 : padding
@@ -55,7 +77,8 @@ T.ComboBox {
         for (let i = 0; i < count; ++i) {
             maxWidth = Math.max(maxWidth, fontMetrics.boundingRect(controlRoot.textAt(i)).width)
         }
-        styleitem.contentWidth = maxWidth
+        // ReBreeze: room for the icon in front of the text
+        styleitem.contentWidth = maxWidth + (iconRole !== "" ? Kirigami.Units.iconSizes.small + 4 : 0)
     }
 
     FontMetrics {
@@ -139,7 +162,8 @@ T.ComboBox {
         text: controlRoot.displayText
         properties: {
             "editable": controlRoot.editable,
-            "currentIcon": controlRoot.Kirigami.StyleHints.iconName || controlRoot.Kirigami.StyleHints.iconSource,
+            // ReBreeze: or the chosen entry's icon (iconRole)
+            "currentIcon": controlRoot.currentIcon || controlRoot.Kirigami.StyleHints.iconName || controlRoot.Kirigami.StyleHints.iconSource,
             "iconColor": controlRoot.Kirigami.Theme.textColor
         }
         // ReBreeze
@@ -196,8 +220,14 @@ T.ComboBox {
     }
     function openNativeList() {
         const entries = [];
+        const icons = [];
+        for (let i = 0; i < count; ++i) icons.push(iconAt(i));
+        // with icons the icon takes the place of the round mark (a menu
+        // shows one or the other); the chosen entry is bold instead
+        const withIcons = icons.some(icon => icon !== "");
         for (let i = 0; i < count; ++i)
-            entries.push({ id: String(i), text: textAt(i), radio: "choice", checked: i === currentIndex });
+            entries.push(withIcons ? { id: String(i), text: textAt(i), icon: icons[i], bold: i === currentIndex }
+                                   : { id: String(i), text: textAt(i), radio: "choice", checked: i === currentIndex });
         listMenu.currentId = String(currentIndex);
         // the chosen entry opens over the box (menu padding: 4 px)
         listMenu.popup(controlRoot, -4, -4, entries);

@@ -26,6 +26,7 @@
 #include <QQmlEngine>
 #include <QQuickWindow>
 #include <QTimer>
+#include <QUrl>
 #include <QToolButton>
 #include <QWidgetAction>
 #include <QWindow>
@@ -211,6 +212,17 @@ bool NativeMenu::eventFilter(QObject *watched, QEvent *event)
     return QObject::eventFilter(watched, event);
 }
 
+// an icon of the theme by name, or a picture file (an absolute path or a
+// file:// address, as some apps give in their .desktop file)
+static QIcon iconOf(const QVariant &value)
+{
+    const QString s = value.typeId() == QMetaType::QUrl ? value.toUrl().toString() : value.toString();
+    if (s.isEmpty()) return {};
+    if (s.startsWith(u"file://"_s)) return QIcon(QUrl(s).toLocalFile());
+    if (s.startsWith(u'/')) return QIcon(s);
+    return QIcon::fromTheme(s);
+}
+
 void NativeMenu::fill(QMenu *menu, const QVariantList &entries)
 {
     style(menu);
@@ -241,7 +253,7 @@ void NativeMenu::fill(QMenu *menu, const QVariantList &entries)
                 const QVariantMap m = b.toMap();
                 auto *button = new QToolButton(row);
                 button->setAutoRaise(true);
-                button->setIcon(QIcon::fromTheme(m.value(u"icon"_s).toString()));
+                button->setIcon(iconOf(m.value(u"icon"_s)));
                 button->setIconSize(QSize(22, 22));
                 button->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
                 // "label": a shorter name for under the symbol
@@ -278,7 +290,7 @@ void NativeMenu::fill(QMenu *menu, const QVariantList &entries)
         const QString text = e.value(u"text"_s).toString();
         // a check box or radio mark takes the place of the symbol
         const bool mark = e.value(u"checkable"_s).toBool() || !e.value(u"radio"_s).toString().isEmpty();
-        const QIcon icon = mark ? QIcon() : QIcon::fromTheme(e.value(u"icon"_s).toString());
+        const QIcon icon = mark ? QIcon() : iconOf(e.value(u"icon"_s));
         if (e.contains(u"items"_s)) {
             QMenu *sub = menu->addMenu(icon, text);
             sub->setEnabled(e.value(u"enabled"_s, true).toBool());
