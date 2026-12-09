@@ -1,0 +1,372 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rebreeze-mediaplayer\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-09 03:30+0100\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "Unknown album"
+msgstr "Unbekanntes Album"
+
+msgid "Unknown artist"
+msgstr "Unbekannter Interpret"
+
+msgid "Media Player"
+msgstr "Medienwiedergabe"
+
+msgid "Music and videos in the ReBreeze style"
+msgstr "Musik und Videos im ReBreeze-Stil"
+
+msgid "Files or folders to play"
+msgstr "Dateien oder Ordner zum Abspielen"
+
+msgid "Home"
+msgstr "Start"
+
+msgid "Open files"
+msgstr "Dateien öffnen"
+
+msgid "Open folder"
+msgstr "Ordner öffnen"
+
+msgid "Playing – open the playing view"
+msgstr "Wird abgespielt – Wiedergabeansicht öffnen"
+
+msgid "Paused – continue where you left off"
+msgstr "Angehalten – dort weitermachen, wo du aufgehört hast"
+
+msgid "Albums"
+msgstr "Alben"
+
+msgid "All music"
+msgstr "Alle Musik"
+
+msgid "Videos"
+msgstr "Videos"
+
+msgid "All videos"
+msgstr "Alle Videos"
+
+msgid "Your library is empty"
+msgstr "Deine Bibliothek ist leer"
+
+msgid "Put music and videos into your Music and Videos folders, or drop files here to play them."
+msgstr "Lege Musik und Videos in deine Ordner „Musik“ und „Videos“ oder zieh Dateien hierher, um sie abzuspielen."
+
+msgctxt "window title: what plays – app"
+msgid "%1 – Media Player"
+msgstr "%1 – Medienwiedergabe"
+
+msgid "Show navigation"
+msgstr "Navigation einblenden"
+
+msgid "Collapse navigation"
+msgstr "Navigation einklappen"
+
+msgid "Search the library"
+msgstr "Bibliothek durchsuchen"
+
+msgid "Play"
+msgstr "Abspielen"
+
+msgid "Play next"
+msgstr "Als Nächstes abspielen"
+
+msgid "Add to the play queue"
+msgstr "Zur Wiedergabeliste hinzufügen"
+
+msgid "Open the folder"
+msgstr "Ordner öffnen"
+
+msgid "Open media files"
+msgstr "Mediendateien öffnen"
+
+msgid "Audio and video (%1)"
+msgstr "Audio und Video (%1)"
+
+msgid "All files (*)"
+msgstr "Alle Dateien (*)"
+
+msgid "Open a folder"
+msgstr "Ordner öffnen"
+
+msgid "Drop to play"
+msgstr "Loslassen zum Abspielen"
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Music library"
+msgstr "Musikbibliothek"
+
+msgid "%1 song"
+msgid_plural "%1 songs"
+msgstr[0] "%1 Titel"
+msgstr[1] "%1 Titel"
+
+msgid "Looking for music…"
+msgstr "Musik wird gesucht …"
+
+msgid "%1 album"
+msgid_plural "%1 albums"
+msgstr[0] "%1 Album"
+msgstr[1] "%1 Alben"
+
+msgid "Play all"
+msgstr "Alle abspielen"
+
+msgid "Shuffle and play"
+msgstr "Zufällig abspielen"
+
+msgid "Add to queue"
+msgstr "Zur Wiedergabeliste"
+
+msgid "Songs"
+msgstr "Titel"
+
+msgid "Artists"
+msgstr "Interpreten"
+
+msgid "No music yet"
+msgstr "Noch keine Musik"
+
+msgid "Music in %1 shows here. Add more folders in the settings."
+msgstr "Musik aus %1 erscheint hier. Weitere Ordner kannst du in den Einstellungen hinzufügen."
+
+msgid "Nothing is playing"
+msgstr "Es wird nichts abgespielt"
+
+msgctxt "album · year"
+msgid "%1 · %2"
+msgstr "%1 · %2"
+
+msgid "Cannot play this file: %1"
+msgstr "Diese Datei kann nicht abgespielt werden: %1"
+
+msgid "Library"
+msgstr "Bibliothek"
+
+msgid "Back to the library"
+msgstr "Zurück zur Bibliothek"
+
+msgid "Position"
+msgstr "Position"
+
+msgid "Open the playing view"
+msgstr "Wiedergabeansicht öffnen"
+
+msgid "Video"
+msgstr "Video"
+
+msgid "Choose something in the library"
+msgstr "Wähle etwas in der Bibliothek"
+
+msgid "Shuffle: on"
+msgstr "Zufallswiedergabe: an"
+
+msgid "Shuffle: off"
+msgstr "Zufallswiedergabe: aus"
+
+msgid "Previous (Ctrl+Left)"
+msgstr "Zurück (Strg+Links)"
+
+msgid "Back %1 seconds (Left)"
+msgstr "%1 Sekunden zurück (Links)"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgctxt "key"
+msgid "(Space)"
+msgstr "(Leertaste)"
+
+msgid "Forward %1 seconds (Right)"
+msgstr "%1 Sekunden vor (Rechts)"
+
+msgid "Next (Ctrl+Right)"
+msgstr "Weiter (Strg+Rechts)"
+
+msgid "Repeat: this one"
+msgstr "Wiederholen: diesen Titel"
+
+msgid "Repeat: all"
+msgstr "Wiederholen: alle"
+
+msgid "Repeat: off"
+msgstr "Wiederholen: aus"
+
+msgid "Sound on (M)"
+msgstr "Ton an (M)"
+
+msgid "Mute (M)"
+msgstr "Stumm (M)"
+
+msgid "Volume"
+msgstr "Lautstärke"
+
+msgctxt "percent"
+msgid "%1 %"
+msgstr "%1 %"
+
+msgid "Leave full screen (Esc)"
+msgstr "Vollbild verlassen (Esc)"
+
+msgid "Full screen (F11)"
+msgstr "Vollbild (F11)"
+
+msgid "More options"
+msgstr "Weitere Optionen"
+
+msgid "Open files…"
+msgstr "Dateien öffnen …"
+
+msgid "Open folder…"
+msgstr "Ordner öffnen …"
+
+msgid "Playing view"
+msgstr "Wiedergabeansicht"
+
+msgid "Play queue"
+msgstr "Wiedergabeliste"
+
+msgid "Clear the queue"
+msgstr "Wiedergabeliste leeren"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Empty"
+msgstr "Leer"
+
+msgid "%1 item"
+msgid_plural "%1 items"
+msgstr[0] "%1 Eintrag"
+msgstr[1] "%1 Einträge"
+
+msgid "Add files"
+msgstr "Dateien hinzufügen"
+
+msgid "Clear"
+msgstr "Leeren"
+
+msgid "The queue is empty"
+msgstr "Die Wiedergabeliste ist leer"
+
+msgid "Play something from the library, or drop files and folders here."
+msgstr "Spiele etwas aus der Bibliothek ab oder zieh Dateien und Ordner hierher."
+
+msgid "Move up"
+msgstr "Nach oben"
+
+msgid "Move down"
+msgstr "Nach unten"
+
+msgid "Remove from the queue"
+msgstr "Aus der Wiedergabeliste entfernen"
+
+msgid "Remove “%1” from the library"
+msgstr "„%1“ aus der Bibliothek entfernen"
+
+msgid "Remove from the library"
+msgstr "Aus der Bibliothek entfernen"
+
+msgid "Music folders"
+msgstr "Musikordner"
+
+msgid "%1 folder"
+msgid_plural "%1 folders"
+msgstr[0] "%1 Ordner"
+msgstr[1] "%1 Ordner"
+
+msgid "Add a folder"
+msgstr "Ordner hinzufügen"
+
+msgid "Video folders"
+msgstr "Videoordner"
+
+msgid "Look for new files"
+msgstr "Nach neuen Dateien suchen"
+
+msgid "Looking…"
+msgstr "Suche läuft …"
+
+msgid "%1 video"
+msgid_plural "%1 videos"
+msgstr[0] "%1 Video"
+msgstr[1] "%1 Videos"
+
+msgid "%1 and %2 in the library"
+msgstr "%1 und %2 in der Bibliothek"
+
+msgid "Refresh"
+msgstr "Aktualisieren"
+
+msgid "Playback"
+msgstr "Wiedergabe"
+
+msgid "Skip back and forward"
+msgstr "Zurück- und vorspringen"
+
+msgid "The arrow keys and the skip buttons"
+msgstr "Pfeiltasten und Sprungtasten"
+
+msgid "%1 second"
+msgid_plural "%1 seconds"
+msgstr[0] "%1 Sekunde"
+msgstr[1] "%1 Sekunden"
+
+msgid "Show videos in the playing view"
+msgstr "Videos in der Wiedergabeansicht zeigen"
+
+msgid "A video that starts opens the big view"
+msgstr "Ein Video öffnet beim Start die große Ansicht"
+
+msgid "Keep the play queue"
+msgstr "Wiedergabeliste behalten"
+
+msgid "The next start continues with the same queue"
+msgstr "Beim nächsten Start geht es mit derselben Wiedergabeliste weiter"
+
+msgid "Media controls"
+msgstr "Mediensteuerung"
+
+msgid "Plasma media controls"
+msgstr "Plasma-Mediensteuerung"
+
+msgid "The tray, the lock screen and the media keys control the player"
+msgstr "Systemabschnitt, Sperrbildschirm und Medientasten steuern die Wiedergabe"
+
+msgid "Not connected to the session"
+msgstr "Nicht mit der Sitzung verbunden"
+
+msgid "About"
+msgstr "Über"
+
+msgid "Version %1 · plays with QtMultimedia"
+msgstr "Version %1 · spielt mit QtMultimedia"
+
+msgid "Add a music folder"
+msgstr "Musikordner hinzufügen"
+
+msgid "Add a video folder"
+msgstr "Videoordner hinzufügen"
+
+msgid "Video library"
+msgstr "Videobibliothek"
+
+msgid "Looking for videos…"
+msgstr "Videos werden gesucht …"
+
+msgid "No videos yet"
+msgstr "Noch keine Videos"
+
+msgid "Videos in %1 show here. Add more folders in the settings."
+msgstr "Videos aus %1 erscheinen hier. Weitere Ordner kannst du in den Einstellungen hinzufügen."
+
+msgctxt "video height"
+msgid "%1p"
+msgstr "%1p"

@@ -72,12 +72,18 @@ behind the window, like Windows 11).
 | Dialog style (`./widgetstyle.sh install`) | a Qt widget style over Breeze (or your current one): KDE input and password dialogs get 24 px margins, a footer band and an accent-filled default button |
 | Password prompt (`./polkitagent.sh install`) | the administrator password prompt (polkit) as a ReBreeze dialog, in place of KDE's |
 | [Terminal](docs/terminal.md) | tabs like Windows Terminal, several shells, find, colour schemes, own emulation without extra packages |
+| [Media player](docs/mediaplayer.md) | music and videos like the Windows 11 media player: library with albums and artists, play queue, full-screen video, Plasma media controls (MPRIS) |
 
 The terminal (`./terminal.sh install`) works like Windows Terminal: tabs that
 grow out of the terminal below, a menu for the other shells, copy and paste
 with Ctrl+Shift+C/V, a find bar, zoom with Ctrl+Plus/Minus and a settings tab
 for shell, font, colour scheme and cursor. Its terminal emulation is its own,
 on `forkpty()`, so it needs no extra packages.
+
+The media player (`./mediaplayer.sh install`) builds its library from the
+music and video folders, plays with QtMultimedia and shows up in Plasma's
+media controls; files open from the command line, by drag and drop or with
+*Open with*.
 
 Settings, Files and Store are still in progress. Each app has
 `apps/<app>/tests/run.sh`, which drives the UI in a throw-away session – the real
