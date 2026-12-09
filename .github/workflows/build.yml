@@ -80,10 +80,16 @@ jobs:
           cmake --build build/common
           build/common/glasstest
 
-  # Trial: do the page tests (nested "kwin_wayland --virtual") work on a
-  # runner without a GPU? Nothing here fails the workflow. After the first
-  # runs: make the reliable ones part of the check, remove the others.
-  ui-trial:
+  # The only test with a nested "kwin_wayland --virtual" that passes on a
+  # runner (32 of 32). The page tests (tests/run.sh) start there too, but
+  # expect more than a container has, so they stay local (first trial:
+  # https://github.com/Two-Play/rebreeze/actions/runs/48197659034):
+  #   files         108 of 110: sort order and a click timing check
+  #   settings      247 of 267: among others, QML modules not installed
+  #                 (BlueZ, NetworkManager, Prison)
+  #   store         46 of 52: sources, Flatpak and update checks
+  #   task manager  27 of 34: process groups, GPU, reordering, navigation
+  picker:
     # skipped when the build fails or is skipped
     needs: build
     runs-on: ubuntu-latest
@@ -92,8 +98,7 @@ jobs:
       # kwin_wayland has the file capability cap_sys_nice and does not start
       # in a container that cannot grant it
       options: --cap-add=SYS_NICE
-    continue-on-error: true
-    timeout-minutes: 45
+    timeout-minutes: 20
     env:
       LANG: C.UTF-8
     steps:
@@ -102,52 +107,18 @@ jobs:
           dnf -y install
           cmake ninja-build gcc-c++ extra-cmake-modules gettext
           qt6-qtbase-devel qt6-qtdeclarative-devel
-          kf6-kcmutils-devel kf6-kconfig-devel kf6-kcoreaddons-devel
-          kf6-kfilemetadata-devel kf6-ki18n-devel kf6-kio-devel
-          kf6-kservice-devel kf6-kstatusnotifieritem-devel
-          kf6-kwindowsystem-devel kf6-solid-devel zlib-devel
-          kwin dbus-daemon procps-ng fuse3 ImageMagick python3-gobject
+          kf6-kconfig-devel kf6-kcoreaddons-devel kf6-kfilemetadata-devel
+          kf6-ki18n-devel kf6-kio-devel kf6-kservice-devel
+          kf6-kwindowsystem-devel kf6-solid-devel
+          kwin dbus-daemon procps-ng fuse3 python3-gobject
           kf6-kirigami kf6-qqc2-desktop-style plasma-integration breeze-icon-theme
 
       - uses: actions/checkout@v7
 
-      - name: Build
+      - name: Build files
         run: |
-          for app in files settings store taskmanager; do
-              cmake -S "apps/$app" -B "build/$app" -G Ninja
-              cmake --build "build/$app"
-          done
+          cmake -S apps/files -B build/files -G Ninja
+          cmake --build build/files
 
-      - name: Does the nested KWin start?
-        run: |
-          export XDG_RUNTIME_DIR="$(mktemp -d)"
-          dbus-run-session -- sh -c '
-              kwin_wayland --virtual --socket ci-smoke --no-lockscreen >kwin.log 2>&1 &
-              sleep 5
-              test -S "$XDG_RUNTIME_DIR/ci-smoke"; started=$?
-              kill $! 2>/dev/null
-              exit $started' && started=0 || started=1
-          cat kwin.log
-          exit $started
-
-      - name: files
-        if: ${{ !cancelled() }}
-        run: apps/files/tests/run.sh "$PWD/build/files/rebreeze-files"
-
-      - name: files, file picker
-        if: ${{ !cancelled() }}
+      - name: Test the file picker
         run: apps/files/tests/picker.sh "$PWD/build/files/rebreeze-files"
-
-      - name: settings
-        if: ${{ !cancelled() }}
-        env:
-          REBREEZE_TEST_ISOLATED: 1
-        run: apps/settings/tests/run.sh "$PWD/build/settings/rebreeze-settings"
-
-      - name: store
-        if: ${{ !cancelled() }}
-        run: apps/store/tests/run.sh "$PWD/build/store/rebreeze-store"
-
-      - name: task manager
-        if: ${{ !cancelled() }}
-        run: apps/taskmanager/tests/run.sh "$PWD/build/taskmanager/rebreeze-taskmanager"
