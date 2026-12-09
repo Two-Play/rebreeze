@@ -74,6 +74,7 @@ behind the window, like Windows 11).
 | [Terminal](docs/terminal.md) | tabs like Windows Terminal, several shells, find, colour schemes, own emulation without extra packages |
 | [Media player](docs/mediaplayer.md) | music and videos like the Windows 11 media player: library with albums and artists, play queue, full-screen video, Plasma media controls (MPRIS) |
 | Photos (`./imageviewer.sh install`) | image viewer like the Windows 11 Photos app: film strip of the folder, zoom, turning, slide show, EXIF info pane |
+| [Editor](docs/editor.md) | text and code editor with tabs: highlighting for hundreds of languages, find and replace with regular expressions, find in files, encodings and line endings, column selection, folding, the tabs of last time |
 
 The terminal (`./terminal.sh install`) works like Windows Terminal: tabs that
 grow out of the terminal below, a menu for the other shells, copy and paste
