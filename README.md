@@ -73,6 +73,7 @@ behind the window, like Windows 11).
 | Password prompt (`./polkitagent.sh install`) | the administrator password prompt (polkit) as a ReBreeze dialog, in place of KDE's |
 | [Terminal](docs/terminal.md) | tabs like Windows Terminal, several shells, find, colour schemes, own emulation without extra packages |
 | [Media player](docs/mediaplayer.md) | music and videos like the Windows 11 media player: library with albums and artists, play queue, full-screen video, Plasma media controls (MPRIS) |
+| Photos (`./imageviewer.sh install`) | image viewer like the Windows 11 Photos app: film strip of the folder, zoom, turning, slide show, EXIF info pane |
 
 The terminal (`./terminal.sh install`) works like Windows Terminal: tabs that
 grow out of the terminal below, a menu for the other shells, copy and paste
@@ -84,6 +85,16 @@ The media player (`./mediaplayer.sh install`) builds its library from the
 music and video folders, plays with QtMultimedia and shows up in Plasma's
 media controls; files open from the command line, by drag and drop or with
 *Open with*.
+
+**Photos** (`./imageviewer.sh install`, program `rebreeze-imageviewer`) opens a
+picture from the command line, a drop or the file dialog and goes through
+the other pictures of its folder with the arrow keys or the film strip.
+Zoom with the wheel, Ctrl +/− or by dragging, fit or show at 100 %, turn
+in steps of 90° (only the view, the file stays as it is), full screen
+(F11) and a slide show (F5). The info pane (Ctrl+I) shows size,
+resolution, dates and – with KFileMetaData – the camera's EXIF facts.
+Delete moves the picture to the trash after asking; the right-click menu
+offers “Open with” and “Show in folder”.
 
 Settings, Files and Store are still in progress. Each app has
 `apps/<app>/tests/run.sh`, which drives the UI in a throw-away session – the real

@@ -1,0 +1,344 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rebreeze-imageviewer\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "Photos"
+msgstr "Fotos"
+
+msgid "Look at pictures in the ReBreeze style"
+msgstr "Bilder im ReBreeze-Stil ansehen"
+
+msgid "Pictures or folders to show"
+msgstr "Anzuzeigende Bilder oder Ordner"
+
+msgid "Only pictures on this computer can be shown: %1"
+msgstr "Nur Bilder auf diesem Computer können angezeigt werden: %1"
+
+msgid "“%1” does not exist."
+msgstr "„%1“ existiert nicht."
+
+msgid "There are no pictures in “%1”."
+msgstr "In „%1“ gibt es keine Bilder."
+
+msgid "This is not a picture the viewer can show."
+msgstr "Dies ist kein Bild, das angezeigt werden kann."
+
+msgid "Open a picture"
+msgstr "Bild öffnen"
+
+msgid "Pictures (%1)"
+msgstr "Bilder (%1)"
+
+msgid "All files (*)"
+msgstr "Alle Dateien (*)"
+
+msgctxt "info group"
+msgid "File"
+msgstr "Datei"
+
+msgctxt "info group"
+msgid "Picture"
+msgstr "Bild"
+
+msgctxt "info group"
+msgid "Camera"
+msgstr "Kamera"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Folder"
+msgstr "Ordner"
+
+msgid "Size"
+msgstr "Größe"
+
+msgid "Type"
+msgstr "Typ"
+
+msgid "Modified"
+msgstr "Geändert"
+
+msgid "Resolution"
+msgstr "Auflösung"
+
+msgctxt "width × height pixels"
+msgid "%1 × %2 pixels"
+msgstr "%1 × %2 Pixel"
+
+msgid "Megapixels"
+msgstr "Megapixel"
+
+msgctxt "megapixels"
+msgid "%1 MP"
+msgstr "%1 MP"
+
+msgid "Frames"
+msgstr "Einzelbilder"
+
+msgid "Author"
+msgstr "Autor"
+
+msgid "Title"
+msgstr "Titel"
+
+msgid "Comment"
+msgstr "Kommentar"
+
+msgid "Description"
+msgstr "Beschreibung"
+
+msgid "Camera"
+msgstr "Kamera"
+
+msgid "Taken"
+msgstr "Aufgenommen"
+
+msgid "Exposure time"
+msgstr "Belichtungszeit"
+
+msgid "Aperture"
+msgstr "Blende"
+
+msgid "ISO"
+msgstr "ISO"
+
+msgid "Focal length"
+msgstr "Brennweite"
+
+msgid "Focal length (35 mm)"
+msgstr "Brennweite (KB)"
+
+msgid "Exposure bias"
+msgstr "Belichtungskorrektur"
+
+msgid "Flash"
+msgstr "Blitz"
+
+msgid "White balance"
+msgstr "Weißabgleich"
+
+msgid "Location"
+msgstr "Ort"
+
+msgid "Artist"
+msgstr "Künstler"
+
+msgid "Copyright"
+msgstr "Urheberrecht"
+
+msgctxt "tool tip: action (key)"
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
+
+msgid "No picture open"
+msgstr "Kein Bild geöffnet"
+
+msgid "Open a picture, or drop one here."
+msgstr "Öffnen Sie ein Bild oder ziehen Sie eines hierher."
+
+msgid "Pictures in this folder"
+msgstr "Bilder in diesem Ordner"
+
+msgid "Info"
+msgstr "Info"
+
+msgid "Close info"
+msgstr "Info schließen"
+
+msgctxt "window title: file name – app"
+msgid "%1 – Photos"
+msgstr "%1 – Fotos"
+
+msgid "“%1” was moved to the trash."
+msgstr "„%1“ wurde in den Papierkorb verschoben."
+
+msgid "Open with"
+msgstr "Öffnen mit"
+
+msgid "Other app…"
+msgstr "Andere App …"
+
+msgid "Show in folder"
+msgstr "Im Ordner zeigen"
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Rotate left"
+msgstr "Nach links drehen"
+
+msgid "Rotate right"
+msgstr "Nach rechts drehen"
+
+msgid "Fit to window"
+msgstr "An Fenster anpassen"
+
+msgid "Actual size"
+msgstr "Originalgröße"
+
+msgid "Slide show"
+msgstr "Diashow"
+
+msgid "Leave full screen"
+msgstr "Vollbild verlassen"
+
+msgid "Full screen"
+msgstr "Vollbild"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Open…"
+msgstr "Öffnen …"
+
+msgid "Film strip"
+msgstr "Filmstreifen"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Copied."
+msgstr "Kopiert."
+
+msgid "Delete “%1”?"
+msgstr "„%1“ löschen?"
+
+msgid "The picture is moved to the trash, where it can be restored."
+msgstr "Das Bild wird in den Papierkorb verschoben und kann dort wiederhergestellt werden."
+
+msgctxt "picture n of m"
+msgid "%1 of %2"
+msgstr "%1 von %2"
+
+msgid "Zoom out"
+msgstr "Verkleinern"
+
+msgctxt "zoom level in percent"
+msgid "%1 %"
+msgstr "%1 %"
+
+msgid "Zoom"
+msgstr "Zoom"
+
+msgid "Zoom: %1"
+msgstr "Zoom: %1"
+
+msgid "Zoom in"
+msgstr "Vergrößern"
+
+msgid "More"
+msgstr "Mehr"
+
+msgid "This picture cannot be shown."
+msgstr "Dieses Bild kann nicht angezeigt werden."
+
+msgid "Previous picture"
+msgstr "Vorheriges Bild"
+
+msgid "Next picture"
+msgstr "Nächstes Bild"
+
+msgid "Continue"
+msgstr "Fortsetzen"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgctxt "key"
+msgid "Space"
+msgstr "Leertaste"
+
+msgid "End slide show"
+msgstr "Diashow beenden"
+
+msgctxt "key"
+msgid "Esc"
+msgstr "Esc"
+
+msgid "Drop to open"
+msgstr "Zum Öffnen loslassen"
+
+msgid "Back to the picture"
+msgstr "Zurück zum Bild"
+
+msgid "Viewing"
+msgstr "Anzeige"
+
+msgid "Mouse wheel"
+msgstr "Mausrad"
+
+msgid "Ctrl and the wheel always zoom"
+msgstr "Strg und Mausrad zoomen immer"
+
+msgid "Next or previous picture"
+msgstr "Nächstes oder vorheriges Bild"
+
+msgid "Enlarge small pictures"
+msgstr "Kleine Bilder vergrößern"
+
+msgid "Fill the window with pictures that are smaller than it"
+msgstr "Bilder, die kleiner als das Fenster sind, füllen es aus"
+
+msgid "Background"
+msgstr "Hintergrund"
+
+msgid "Behind the picture"
+msgstr "Hinter dem Bild"
+
+msgid "Like the window"
+msgstr "Wie das Fenster"
+
+msgid "Black"
+msgstr "Schwarz"
+
+msgid "Order of the pictures"
+msgstr "Reihenfolge der Bilder"
+
+msgid "Date modified"
+msgstr "Änderungsdatum"
+
+msgid "Start over after the last picture"
+msgstr "Nach dem letzten Bild von vorn beginnen"
+
+msgid "Going on from the last picture shows the first one"
+msgstr "Nach dem letzten Bild folgt wieder das erste"
+
+msgid "The pictures of the folder below the picture"
+msgstr "Die Bilder des Ordners unter dem Bild"
+
+msgid "Ask before deleting"
+msgstr "Vor dem Löschen fragen"
+
+msgid "Deleted pictures go to the trash"
+msgstr "Gelöschte Bilder kommen in den Papierkorb"
+
+msgid "Time per picture"
+msgstr "Zeit pro Bild"
+
+msgctxt "seconds"
+msgid "%1 s"
+msgstr "%1 s"
+
+msgid "About"
+msgstr "Über"
+
+msgid "Restore the default settings"
+msgstr "Standardeinstellungen wiederherstellen"
+
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+msgid "ReBreeze image viewer, version %1"
+msgstr "ReBreeze-Bildbetrachter, Version %1"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Cancel"
+msgstr "Abbrechen"
