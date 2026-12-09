@@ -45,11 +45,11 @@ Rectangle {
             spacing: Kirigami.Units.smallSpacing
             PillTabs {
                 objectName: "paneTabs"
-                Layout.fillWidth: true
                 model: [{ value: "scene", text: i18n("Scene") }, { value: "info", text: i18n("Info") }]
                 value: Viewer.pane
                 onPicked: v => Viewer.pane = v
             }
+            Item { Layout.fillWidth: true }
             BarButton {
                 objectName: "closePane"
                 icon.name: "window-close"

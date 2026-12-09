@@ -222,6 +222,11 @@ Item {
             case 15: {
                 const pane = test.find(w.contentItem, "sidePane");
                 check("scene pane", pane && pane.visible && test.find(pane, "scenePage") !== null);
+                const tabs = test.find(pane, "paneTabs"), close = test.find(pane, "closePane");
+                check("pane tabs hug their tabs, close button at the edge",
+                      Math.abs(tabs.width - tabs.implicitWidth) < 1
+                      && close.mapToItem(pane, close.width, 0).x > pane.width - 20,
+                      tabs.width + " / " + tabs.implicitWidth);
                 check("outdoor light chosen", test.find(pane, "light-outdoor").current && v.view.environment.lightProbe !== null);
                 check("light background", test.find(pane, "background-light").current);
                 test.shot("scene-outdoor-light");
