@@ -8,6 +8,7 @@
 */
 #pragma once
 
+#include <QElapsedTimer>
 #include <QObject>
 #include <QTimer>
 
@@ -26,12 +27,18 @@ public Q_SLOTS:
     // look for updates now (also "rebreeze-store --notifier" a second time)
     Q_SCRIPTABLE void check();
 
+private Q_SLOTS:
+    // PackageKit: the updates changed (also after our own refresh)
+    void onUpdatesChanged();
+
 private:
     void show();
     void openStore();
+    bool storeOpen() const;
 
     Store *m_store;
     KStatusNotifierItem *m_item;
     QTimer m_timer; // the next regular check
     QTimer m_soon; // a check shortly after something changed
+    QElapsedTimer m_since; // since the last check ended
 };
