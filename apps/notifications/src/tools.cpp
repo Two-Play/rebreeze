@@ -169,6 +169,23 @@ bool Tools::occupy()
     return reply.isValid() && reply.value() == QDBusConnectionInterface::ServiceRegistered;
 }
 
+uint Tools::inhibit(const QString &desktopEntry, const QString &reason)
+{
+    QDBusMessage msg = QDBusMessage::createMethodCall(u"org.freedesktop.Notifications"_s, u"/org/freedesktop/Notifications"_s,
+                                                      u"org.freedesktop.Notifications"_s, u"Inhibit"_s);
+    msg << desktopEntry << reason << QVariantMap();
+    const QDBusMessage reply = bus().call(msg, QDBus::BlockWithGui, 3000);
+    return reply.arguments().isEmpty() ? 0 : reply.arguments().first().toUInt();
+}
+
+void Tools::uninhibit(uint cookie)
+{
+    QDBusMessage msg = QDBusMessage::createMethodCall(u"org.freedesktop.Notifications"_s, u"/org/freedesktop/Notifications"_s,
+                                                      u"org.freedesktop.Notifications"_s, u"UnInhibit"_s);
+    msg << cookie;
+    bus().call(msg, QDBus::BlockWithGui, 3000);
+}
+
 void Tools::vacate()
 {
     bus().interface()->unregisterService(u"org.freedesktop.Notifications"_s);

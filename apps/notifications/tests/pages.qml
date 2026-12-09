@@ -154,6 +154,93 @@ QtObject {
                 break;
             case 15:
                 check("gets the name when it is free", Server.registered && !Server.waiting && Tools.serverName() === "ReBreeze Notifications", [Server.registered, Server.waiting]);
+                // ---- the history: popups whose time is over stay there ----
+                check("bell without notifications", Tray.iconName === "notifications" && Server.history.count === 0, [Tray.iconName, Server.history.count]);
+                test.ids.chat = Tools.notify("Chat", "im-user", "Test User", "Lunch at 12?", ["default", "Open", "reply", "Reply"], {}, -1);
+                test.ids.mail = Tools.notify("Mail", "mail-unread", "New mail", "Invoice for the test order", ["default", "Open"], {}, -1);
+                test.ids.chat2 = Tools.notify("Chat", "im-user", "Test User", "I booked a table.", ["default", "Open"], {}, -1);
+                test.ids.gone = Tools.notify("Clock", "chronometer", "Tick", "transient", [], { transient: true }, -1);
+                break;
+            case 16:
+                for (const k of ["chat", "mail", "chat2", "gone"]) Server.expire(test.ids[k]);
+                break;
+            case 17: {
+                const h = Server.history;
+                check("expired popups go into the history", h.count === 3 && Server.count === 0, [h.count, Server.count]);
+                check("transient ones are closed", Tools.lastClosed === test.ids.gone && Tools.lastReason === 1, [Tools.lastClosed, Tools.lastReason]);
+                const apps = [0, 1, 2].map(i => h.data(h.index(i, 0), 258));
+                check("grouped by app, newest app on top", apps.join() === "Chat,Chat,Mail" && h.data(h.index(0, 0), 257) === test.ids.chat2, apps);
+                check("unread counted, bell with a dot", Server.unread === 3 && Tray.iconName === "notifications-new", [Server.unread, Tray.iconName]);
+                check("tooltip says how many", Tray.toolTip.indexOf("3") >= 0, Tray.toolTip);
+                Tray.activate();
+                break;
+            }
+            case 18: {
+                const c = Tools.window("notificationCentre");
+                check("bell opens the centre", c !== null && c.visible && Tray.open, c ? c.visible : null);
+                check("opening marks all as seen", Server.unread === 0 && Tray.iconName === "notifications", [Server.unread, Tray.iconName]);
+                check("centre lists them", test.find(c.contentItem, "entry-" + test.ids.mail) !== null && test.find(c.contentItem, "entry-" + test.ids.chat2) !== null);
+                test.shot("centre");
+                test.find(c.contentItem, "entry-" + test.ids.chat2).clicked();
+                break;
+            }
+            case 19:
+                check("click runs the default action", Tools.lastAction === "default" && Tools.lastActionId === test.ids.chat2, [Tools.lastAction, Tools.lastActionId]);
+                check("and closes it", Tools.lastClosed === test.ids.chat2 && Tools.lastReason === 2 && Server.history.count === 2, [Tools.lastClosed, Server.history.count]);
+                // an update of one in the history: changed there, no popup
+                Tools.notify("Mail", "mail-unread", "New mail", "Invoice for the test order (2 attachments)", ["default", "Open"], { value: 50 }, -1, test.ids.mail);
+                break;
+            case 20: {
+                const h = Server.history;
+                const row = [0, 1].find(i => h.data(h.index(i, 0), 257) === test.ids.mail);
+                check("replaced in the history, no popup", Server.count === 0 && h.count === 2 && h.data(h.index(row, 0), 267) === 50, [Server.count, h.count]);
+                // ---- do not disturb ----
+                Server.doNotDisturb = true;
+                break;
+            }
+            case 21:
+                check("do not disturb on", Server.quiet && Tray.iconName === "notifications-disabled", [Server.quiet, Tray.iconName]);
+                test.ids.quiet = Tools.notify("Mail", "mail-unread", "Quiet mail", "Read it later", [], {}, -1);
+                test.ids.loud = Tools.notify("Updates", "system-software-update", "Battery low", "Plug in the test laptop", [], { urgency: 2 }, -1);
+                break;
+            case 22:
+                check("quiet: straight into the history", Server.history.count === 3 && test.find(test.stack().contentItem, "toast-" + test.ids.quiet) === null, Server.history.count);
+                check("critical ones still pop up", Server.count === 1 && test.find(test.stack().contentItem, "toast-" + test.ids.loud) !== null, Server.count);
+                test.shot("dnd");
+                Tools.close(test.ids.loud);
+                Server.doNotDisturb = false;
+                break;
+            case 23:
+                check("do not disturb off", !Server.quiet && Tray.iconName !== "notifications-disabled", Tray.iconName);
+                // an app asks for quiet (a video in full screen)
+                test.ids.cookie = Tools.inhibit("org.kde.test.player", "Watching a video");
+                break;
+            case 24:
+                check("an app can ask for quiet", test.ids.cookie > 0 && Server.inhibitedByApps && Server.quiet, [test.ids.cookie, Server.inhibitedByApps]);
+                Tools.uninhibit(test.ids.cookie);
+                break;
+            case 25: {
+                check("and end it", !Server.inhibitedByApps && !Server.quiet);
+                const c = Tools.window("notificationCentre");
+                test.find(c.contentItem, "clearGroup-Mail").clicked();
+                break;
+            }
+            case 26: {
+                check("clear one app's group", Server.history.count === 1 && Server.history.data(Server.history.index(0, 0), 258) === "Chat", Server.history.count);
+                const c = Tools.window("notificationCentre");
+                test.find(c.contentItem, "clearAll").clicked();
+                break;
+            }
+            case 27: {
+                const c = Tools.window("notificationCentre");
+                check("clear all", Server.history.count === 0 && Tools.lastClosed === test.ids.chat && Tools.lastReason === 2, [Server.history.count, Tools.lastClosed]);
+                check("empty centre says so", test.find(c.contentItem, "empty").visible);
+                test.shot("empty");
+                Tray.activate();
+                break;
+            }
+            case 28:
+                check("bell closes the centre", !Tray.open && !Tools.window("notificationCentre").visible);
                 console.warn("RESULT", test.passed, "passed,", test.failed, "failed");
                 Qt.exit(test.failed > 0 ? 1 : 0);
                 break;

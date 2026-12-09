@@ -30,7 +30,9 @@ cleanup() {
     rm -rf --one-file-system "$TMP"
 }
 trap cleanup EXIT
-mkdir -p "$TMP/config" "$TMP/cache" "$TMP/state" "$TMP/runtime"
+mkdir -p "$TMP/config" "$TMP/cache" "$TMP/state" "$TMP/share/icons" "$TMP/runtime"
+# the installed ReBreeze icons, read-only through a link (rm never follows it)
+[ -d "$HOME/.local/share/icons/ReBreezeFluent" ] && ln -s "$HOME/.local/share/icons/ReBreezeFluent" "$TMP/share/icons/ReBreezeFluent"
 chmod 700 "$TMP/runtime"
 : >"$TMP/runtime/doc"   # see SAFETY above
 for f in kdeglobals; do
@@ -39,6 +41,12 @@ done
 # REBREEZE_TEST_COLORS=colors/<scheme>.colors: in that colour scheme
 if [ -n "${REBREEZE_TEST_COLORS:-}" ]; then
     cp "$REBREEZE_TEST_COLORS" "$TMP/config/kdeglobals"
+fi
+
+# the German translation from the build folder (REBREEZE_TEST_LANGUAGE=de)
+if [ -f "$(dirname "$APP")/rebreeze-notifications.mo" ]; then
+    mkdir -p "$TMP/share/locale/de/LC_MESSAGES"
+    cp "$(dirname "$APP")/rebreeze-notifications.mo" "$TMP/share/locale/de/LC_MESSAGES/"
 fi
 
 export XDG_RUNTIME_DIR="$TMP/runtime"
@@ -50,7 +58,7 @@ unset DBUS_SESSION_BUS_ADDRESS
 export WAYLAND_DISPLAY=rbtest-ntf QT_QPA_PLATFORM=wayland
 ulimit -c 0
 dbus-run-session -- bash -c '
-    export XDG_CONFIG_HOME="$1/config" XDG_CACHE_HOME="$1/cache" XDG_STATE_HOME="$1/state"
+    export XDG_CONFIG_HOME="$1/config" XDG_CACHE_HOME="$1/cache" XDG_STATE_HOME="$1/state" XDG_DATA_HOME="$1/share"
     export XDG_CURRENT_DESKTOP=KDE
     kwin_wayland --virtual --width 1280 --height 800 --socket rbtest-ntf --no-lockscreen >"$1/kwin.log" 2>&1 &
     K=$!

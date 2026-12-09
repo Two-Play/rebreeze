@@ -18,7 +18,7 @@ set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
 QUICK="org.kde.rebreeze.quicksettings"
-SHOWN='["org.kde.plasma.networkmanagement","org.kde.plasma.volume","org.kde.plasma.battery","org.kde.plasma.notifications"]'
+SHOWN='["org.kde.plasma.networkmanagement","org.kde.plasma.volume","org.kde.plasma.battery","org.kde.plasma.notifications","rebreeze-notifications"]'
 HIDDEN='"org.kde.plasma.clipboard","org.kde.kdeconnect","org.kde.plasma.bluetooth","org.kde.kscreen","org.kde.plasma.brightness","org.kde.plasma.keyboardlayout","org.kde.plasma.manage-inputmethod","org.kde.plasma.dwellclicker","org.kde.plasma.vault"'
 # in the quick settings: network, volume, battery, media
 COVERED='"org.kde.plasma.networkmanagement","org.kde.plasma.volume","org.kde.plasma.battery","org.kde.plasma.mediacontroller"'
@@ -91,7 +91,7 @@ PY
 case "${1:-}" in
     quick)
         install_quick
-        tray_items '["org.kde.plasma.notifications"]' "[$COVERED,$HIDDEN]"
+        tray_items '["org.kde.plasma.notifications","rebreeze-notifications"]' "[$COVERED,$HIDDEN]"
         # button right of the tray, date below the time
         plasma_script "panels().forEach(function (p) {
           var trays = p.widgets('org.kde.plasma.systemtray');

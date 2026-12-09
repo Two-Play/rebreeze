@@ -16,6 +16,7 @@
 */
 #include "server.h"
 #include "tools.h"
+#include "tray.h"
 
 #include <KAboutData>
 #include <KLocalizedQmlContext>
@@ -76,6 +77,9 @@ int main(int argc, char **argv)
     KLocalization::setupLocalizedContext(&engine);
     engine.addImageProvider(u"notification"_s, new NotificationImages(&server));
     qmlRegisterSingletonInstance("ReBreeze.Notifications", 1, 0, "Server", &server);
+    qmlRegisterUncreatableType<NotificationList>("ReBreeze.Notifications", 1, 0, "NotificationList", u"from Server.history"_s);
+    Tray tray(&server);
+    qmlRegisterSingletonInstance("ReBreeze.Notifications", 1, 0, "Tray", &tray);
 
     const QString test = qEnvironmentVariable("REBREEZE_NOTIFICATIONS_TEST");
     Tools tools;
@@ -83,7 +87,8 @@ int main(int argc, char **argv)
     engine.rootContext()->setContextProperty(u"testOutput"_s, qEnvironmentVariable("REBREEZE_NOTIFICATIONS_SHOTS"));
 
     engine.load(QUrl(u"qrc:/qml/Main.qml"_s));
-    if (engine.rootObjects().isEmpty()) return 1;
+    engine.load(QUrl(u"qrc:/qml/Centre.qml"_s));
+    if (engine.rootObjects().size() < 2) return 1;
     if (!test.isEmpty()) engine.load(QUrl::fromLocalFile(test));
     return app.exec();
 }

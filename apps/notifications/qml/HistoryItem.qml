@@ -1,0 +1,169 @@
+/*
+    One notification in the notification centre: a card with the app's
+    icon, title, text, time and the app's actions. A click runs the default
+    action (and brings the app forward); the cross on hover closes it.
+
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import ReBreeze.Notifications
+import ReBreeze.Ui
+
+QQC2.AbstractButton {
+    id: item
+
+    required property int notificationId
+    required property string appIcon
+    required property string summary
+    required property string body
+    required property var actions
+    required property bool hasDefault
+    required property string image
+    required property int urgency
+    required property int progress
+    required property date time
+    property string when: ""
+
+    objectName: "entry-" + notificationId
+    hoverEnabled: true
+    padding: Kirigami.Units.largeSpacing
+    onClicked: if (hasDefault) Server.invoke(notificationId, "default", Window.window)
+    Accessible.name: summary
+
+    background: Rectangle {
+        radius: Style.radius
+        color: item.down && item.hasDefault ? Style.cardPressed : item.hovered ? Style.cardHover : Style.card
+        border.color: Style.cardBorder
+        // critical: the red line, like the popup
+        Rectangle {
+            visible: item.urgency === 2
+            anchors.verticalCenter: parent.verticalCenter
+            width: Style.pillWidth
+            height: parent.height - Style.radius * 2
+            radius: width / 2
+            color: Style.negative
+        }
+    }
+
+    contentItem: ColumnLayout {
+        spacing: Kirigami.Units.smallSpacing * 2
+        RowLayout {
+            spacing: Kirigami.Units.largeSpacing
+            Layout.fillWidth: true
+            // the picture, else the app's icon
+            Item {
+                Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+                Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                Layout.alignment: Qt.AlignTop
+                readonly property string picture: item.image !== "" ? item.image : item.appIcon !== "" ? item.appIcon : "preferences-desktop-notification"
+                readonly property bool isIcon: picture.indexOf(":") < 0
+                Kirigami.Icon {
+                    visible: parent.isIcon
+                    anchors.fill: parent
+                    source: parent.isIcon ? parent.picture : ""
+                }
+                Rectangle {
+                    visible: !parent.isIcon
+                    anchors.fill: parent
+                    radius: Style.radiusSmall
+                    clip: true
+                    color: "transparent"
+                    Image {
+                        anchors.fill: parent
+                        source: parent.parent.isIcon ? "" : parent.parent.picture
+                        sourceSize.width: width * 2
+                        sourceSize.height: height * 2
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                    }
+                }
+            }
+            ColumnLayout {
+                spacing: 2
+                Layout.fillWidth: true
+                RowLayout {
+                    Layout.fillWidth: true
+                    QQC2.Label {
+                        visible: text !== ""
+                        text: item.summary
+                        textFormat: Text.StyledText
+                        font.weight: Font.DemiBold
+                        color: Style.text
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+                    QQC2.Label {
+                        visible: !item.hovered
+                        text: item.when
+                        font: Kirigami.Theme.smallFont
+                        color: Style.subText
+                    }
+                    // the cross where the time was
+                    QQC2.AbstractButton {
+                        id: closeButton
+                        objectName: "close"
+                        visible: item.hovered
+                        hoverEnabled: true
+                        implicitWidth: Kirigami.Units.gridUnit * 1.2
+                        implicitHeight: implicitWidth
+                        onClicked: Server.dismiss(item.notificationId)
+                        Accessible.name: i18n("Close")
+                        background: Rectangle {
+                            radius: Style.radiusSmall
+                            color: closeButton.down ? Style.chip : closeButton.hovered ? Style.chipHover : "transparent"
+                        }
+                        contentItem: Item {
+                            Kirigami.Icon {
+                                anchors.centerIn: parent
+                                source: "window-close-symbolic"
+                                isMask: true
+                                color: Style.subText
+                                width: Math.round(Kirigami.Units.iconSizes.small * 0.7)
+                                height: width
+                            }
+                        }
+                    }
+                }
+                QQC2.Label {
+                    visible: text !== ""
+                    text: item.body
+                    textFormat: Text.StyledText
+                    color: Style.alpha(Style.text, 0.8)
+                    linkColor: Style.accent
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 3
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                    onLinkActivated: link => Qt.openUrlExternally(link)
+                }
+                UsageBar {
+                    visible: item.progress >= 0
+                    value: item.progress / 100
+                    warnAt: 2
+                    Layout.fillWidth: true
+                    Layout.topMargin: Kirigami.Units.smallSpacing
+                }
+            }
+        }
+        // the app's actions
+        RowLayout {
+            visible: item.actions.length > 0
+            spacing: Kirigami.Units.smallSpacing * 2
+            Layout.fillWidth: true
+            Repeater {
+                model: item.actions
+                delegate: QQC2.Button {
+                    required property var modelData
+                    objectName: "action-" + modelData.id
+                    text: modelData.text
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    onClicked: Server.invoke(item.notificationId, modelData.id, Window.window)
+                }
+            }
+        }
+    }
+}

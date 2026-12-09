@@ -68,7 +68,7 @@ behind the window, like Windows 11).
 | [Task manager](docs/taskmanager.md) | processes grouped by app, live graphs for CPU, memory, disks, network and GPU |
 | [Store](docs/store.md) | Fedora packages and Flatpaks: categories, search, app pages, updates with a tray notifier |
 | UI Gallery (`./gallery.sh run`) | every building block of `ReBreeze.Ui` and `ReBreeze.Style`, live, with its code and a search; shown in any colour scheme |
-| Notifications (`./notifications.sh install`) | the notification popups in the ReBreeze look, stacked bottom right like Windows 11 toasts, with actions, pictures and progress; replaces Plasma's popups (Plasma's history stays empty while it runs) |
+| Notifications (`./notifications.sh install`) | the notification popups in the ReBreeze look, stacked bottom right as toasts, with actions, pictures and progress; its own bell in the tray opens a notification centre with the missed ones grouped by app and do not disturb; replaces Plasma's popups and bell |
 | Dialog style (`./widgetstyle.sh install`) | a Qt widget style over Breeze (or your current one): KDE input and password dialogs get 24 px margins, a footer band and an accent-filled default button |
 | Password prompt (`./polkitagent.sh install`) | the administrator password prompt (polkit) as a ReBreeze dialog, in place of KDE's |
 | [Terminal](docs/terminal.md) | tabs like Windows Terminal, several shells, find, colour schemes, own emulation without extra packages |

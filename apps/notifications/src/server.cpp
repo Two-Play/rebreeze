@@ -3,7 +3,10 @@
 */
 #include "server.h"
 
+#include <KConfigGroup>
+#include <KConfigWatcher>
 #include <KService>
+#include <KSharedConfig>
 #include <KWaylandExtras>
 #include <KWindowSystem>
 
@@ -12,6 +15,7 @@
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDBusReply>
+#include <QDBusServiceWatcher>
 #include <QRegularExpression>
 #include <QTimer>
 #include <QUrl>
@@ -26,18 +30,155 @@ const QString kPath = u"/org/freedesktop/Notifications"_s;
 // how long a popup stays when the app leaves it to the server
 constexpr int kDefaultTimeout = 6500;
 constexpr int kLowTimeout = 4500;
+// the history keeps this many; older ones are closed
+constexpr int kHistoryMax = 50;
+
+KSharedConfig::Ptr notifyConfig()
+{
+    static KSharedConfig::Ptr config = KSharedConfig::openConfig(u"plasmanotifyrc"_s, KConfig::SimpleConfig);
+    return config;
+}
 }
 
 Server::Server(QObject *parent)
     : QAbstractListModel(parent)
 {
+    connect(&m_history, &NotificationList::countChanged, this, &Server::unreadChanged);
+    // Plasma's do not disturb: changed by the quick settings or Plasma, and
+    // its end passes without a change of the file
+    m_watcher = KConfigWatcher::create(notifyConfig());
+    connect(m_watcher.data(), &KConfigWatcher::configChanged, this, [this] { readDoNotDisturb(); });
+    auto *tick = new QTimer(this);
+    tick->setInterval(30000);
+    connect(tick, &QTimer::timeout, this, &Server::readDoNotDisturb);
+    tick->start();
+    readDoNotDisturb();
+}
+
+void Server::readDoNotDisturb()
+{
+    notifyConfig()->reparseConfiguration();
+    const QDateTime until = notifyConfig()->group(u"DoNotDisturb"_s).readEntry("Until", QDateTime());
+    const bool on = until.isValid() && until > QDateTime::currentDateTime();
+    if (on == m_dnd) return;
+    m_dnd = on;
+    Q_EMIT quietChanged();
+}
+
+void Server::setDoNotDisturb(bool on)
+{
+    KConfigGroup group = notifyConfig()->group(u"DoNotDisturb"_s);
+    // "until turned off", as Plasma writes it: a year ahead
+    if (on) group.writeEntry("Until", QDateTime::currentDateTime().addYears(1), KConfig::Notify);
+    else group.deleteEntry("Until", KConfig::Notify);
+    notifyConfig()->sync();
+    readDoNotDisturb();
+}
+
+uint Server::Inhibit(const QString &desktopEntry, const QString &reason, const QVariantMap &hints)
+{
+    Q_UNUSED(reason)
+    Q_UNUSED(hints)
+    const uint cookie = m_nextCookie++;
+    const bool was = quiet();
+    m_inhibitions.insert(cookie, desktopEntry);
+    // the inhibition ends with the app that asked for it
+    if (calledFromDBus()) {
+        const QString sender = message().service();
+        auto *watcher = new QDBusServiceWatcher(sender, connection(), QDBusServiceWatcher::WatchForUnregistration, this);
+        connect(watcher, &QDBusServiceWatcher::serviceUnregistered, this, [this, cookie, watcher] {
+            watcher->deleteLater();
+            UnInhibit(cookie);
+        });
+    }
+    if (was != quiet()) Q_EMIT quietChanged();
+    return cookie;
+}
+
+void Server::UnInhibit(uint cookie)
+{
+    const bool was = quiet();
+    if (!m_inhibitions.remove(cookie)) return;
+    if (was != quiet()) Q_EMIT quietChanged();
+}
+
+// ---- the history --------------------------------------------------------------
+
+QVariant NotificationList::data(const QModelIndex &index, int role) const
+{
+    if (!index.isValid() || index.row() >= m_items.size()) return {};
+    return notificationData(m_items.at(index.row()), role);
+}
+
+int NotificationList::rowOf(uint id) const
+{
+    for (int i = 0; i < m_items.size(); ++i)
+        if (m_items.at(i).id == id) return i;
+    return -1;
+}
+
+void NotificationList::add(const Notification &n)
+{
+    // newest on top, the app's group with it
+    beginResetModel();
+    m_items.prepend(n);
+    std::stable_partition(m_items.begin(), m_items.end(), [&n](const Notification &o) { return o.appName == n.appName; });
+    endResetModel();
+    Q_EMIT countChanged();
+}
+
+void NotificationList::replace(int row, const Notification &n)
+{
+    m_items[row] = n;
+    Q_EMIT dataChanged(index(row), index(row));
+}
+
+Notification NotificationList::take(int row)
+{
+    beginRemoveRows({}, row, row);
+    const Notification n = m_items.takeAt(row);
+    endRemoveRows();
+    Q_EMIT countChanged();
+    return n;
+}
+
+void NotificationList::markRead()
+{
+    for (Notification &n : m_items) n.read = true;
+    Q_EMIT countChanged();
+}
+
+int Server::unread() const
+{
+    return std::count_if(m_history.items().cbegin(), m_history.items().cend(), [](const Notification &n) { return !n.read; });
+}
+
+void Server::markRead()
+{
+    m_history.markRead();
+}
+
+void Server::clearHistory(const QString &appName)
+{
+    QList<uint> ids;
+    for (const Notification &n : m_history.items())
+        if (appName.isEmpty() || n.appName == appName) ids << n.id;
+    for (uint id : std::as_const(ids)) close(id, Dismissed);
+}
+
+void Server::toHistory(const Notification &n)
+{
+    m_history.add(n);
+    while (m_history.rowCount() > kHistoryMax) close(m_history.items().last().id, Expired);
 }
 
 bool Server::registerOn(bool replace)
 {
     auto bus = QDBusConnection::sessionBus();
     if (bus.objectRegisteredAt(kPath) != this
-        && !bus.registerObject(kPath, this, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals)) {
+        && !bus.registerObject(kPath, this,
+                               QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals
+                                   | QDBusConnection::ExportScriptableProperties)) {
         return false;
     }
     if (!m_watching) {
@@ -88,32 +229,43 @@ int Server::rowCount(const QModelIndex &parent) const
 QVariant Server::data(const QModelIndex &index, int role) const
 {
     if (!index.isValid() || index.row() >= m_shown.size()) return {};
-    const Notification &n = m_shown.at(index.row());
+    return notificationData(m_shown.at(index.row()), role);
+}
+
+QVariant notificationData(const Notification &n, int role)
+{
     switch (role) {
-    case IdRole: return n.id;
-    case AppNameRole: return n.appName;
-    case AppIconRole: return n.appIcon;
-    case SummaryRole: return n.summary;
-    case BodyRole: return n.body;
-    case ActionsRole: return n.actions;
-    case HasDefaultRole: return n.hasDefault;
-    case ImageRole: return n.image;
-    case UrgencyRole: return n.urgency;
-    case TimeoutRole: return n.timeout;
-    case ProgressRole: return n.progress;
-    case TimeRole: return n.time;
-    case SerialRole: return n.serial;
-    case ResidentRole: return n.resident;
+    case Server::IdRole: return n.id;
+    case Server::AppNameRole: return n.appName;
+    case Server::AppIconRole: return n.appIcon;
+    case Server::SummaryRole: return n.summary;
+    case Server::BodyRole: return n.body;
+    case Server::ActionsRole: return n.actions;
+    case Server::HasDefaultRole: return n.hasDefault;
+    case Server::ImageRole: return n.image;
+    case Server::UrgencyRole: return n.urgency;
+    case Server::TimeoutRole: return n.timeout;
+    case Server::ProgressRole: return n.progress;
+    case Server::TimeRole: return n.time;
+    case Server::SerialRole: return n.serial;
+    case Server::ResidentRole: return n.resident;
+    case Server::ReadRole: return n.read;
     }
     return {};
 }
 
 QHash<int, QByteArray> Server::roleNames() const
 {
-    return {{IdRole, "notificationId"}, {AppNameRole, "appName"}, {AppIconRole, "appIcon"}, {SummaryRole, "summary"},
-            {BodyRole, "body"}, {ActionsRole, "actions"}, {HasDefaultRole, "hasDefault"}, {ImageRole, "image"},
-            {UrgencyRole, "urgency"}, {TimeoutRole, "timeout"}, {ProgressRole, "progress"}, {TimeRole, "time"},
-            {SerialRole, "serial"}, {ResidentRole, "resident"}};
+    return notificationRoles();
+}
+
+QHash<int, QByteArray> notificationRoles()
+{
+    return {{Server::IdRole, "notificationId"}, {Server::AppNameRole, "appName"}, {Server::AppIconRole, "appIcon"},
+            {Server::SummaryRole, "summary"}, {Server::BodyRole, "body"}, {Server::ActionsRole, "actions"},
+            {Server::HasDefaultRole, "hasDefault"}, {Server::ImageRole, "image"}, {Server::UrgencyRole, "urgency"},
+            {Server::TimeoutRole, "timeout"}, {Server::ProgressRole, "progress"}, {Server::TimeRole, "time"},
+            {Server::SerialRole, "serial"}, {Server::ResidentRole, "resident"}, {Server::ReadRole, "read"}};
 }
 
 int Server::rowOf(uint id) const
@@ -200,9 +352,9 @@ uint Server::Notify(const QString &appName, uint replacesId, const QString &appI
                     const QStringList &actions, const QVariantMap &hints, int expireTimeout)
 {
     Notification n;
-    const bool replacing = replacesId > 0 && (rowOf(replacesId) >= 0 || std::any_of(m_queue.cbegin(), m_queue.cend(), [replacesId](const Notification &q) {
-                                                  return q.id == replacesId;
-                                              }));
+    const bool replacing = replacesId > 0
+        && (rowOf(replacesId) >= 0 || m_history.rowOf(replacesId) >= 0
+            || std::any_of(m_queue.cbegin(), m_queue.cend(), [replacesId](const Notification &q) { return q.id == replacesId; }));
     n.id = replacing ? replacesId : m_nextId++;
     n.appName = appName;
     n.appIcon = appIcon;
@@ -232,6 +384,7 @@ uint Server::Notify(const QString &appName, uint replacesId, const QString &appI
     n.progress = hints.contains(u"value"_s) ? qBound(0, hints.value(u"value"_s).toInt(), 100) : -1;
     if (expireTimeout > 0) {
         n.timeout = qMax(expireTimeout, 2000);
+        n.explicitTimeout = true;
     } else if (expireTimeout == 0 || n.urgency == 2 || n.resident) {
         n.timeout = 0; // stays until closed
     } else {
@@ -242,13 +395,25 @@ uint Server::Notify(const QString &appName, uint replacesId, const QString &appI
 
     if (replacing) {
         const int row = rowOf(n.id);
+        const int past = m_history.rowOf(n.id);
         if (row >= 0) {
             m_shown[row] = n;
             Q_EMIT dataChanged(index(row), index(row));
+        } else if (past >= 0) {
+            // already in the history (e.g. progress of a copy): updated there,
+            // without popping up again
+            n.read = m_history.items().at(past).read;
+            m_history.replace(past, n);
         } else {
             for (Notification &q : m_queue)
                 if (q.id == n.id) q = n;
         }
+        return n.id;
+    }
+    // quiet: straight into the history, only critical ones pop up
+    if (quiet() && n.urgency != 2) {
+        if (!n.transient) toHistory(n);
+        else Q_EMIT NotificationClosed(n.id, Expired);
         return n.id;
     }
     m_queue.append(n);
@@ -273,10 +438,13 @@ void Server::fillQueue()
 void Server::close(uint id, uint reason)
 {
     const int row = rowOf(id);
+    const int past = m_history.rowOf(id);
     if (row >= 0) {
         beginRemoveRows({}, row, row);
         m_shown.removeAt(row);
         endRemoveRows();
+    } else if (past >= 0) {
+        m_history.take(past);
     } else {
         const auto it = std::find_if(m_queue.begin(), m_queue.end(), [id](const Notification &q) { return q.id == id; });
         if (it == m_queue.end()) return;
@@ -298,7 +466,20 @@ void Server::CloseNotification(uint id)
 
 void Server::expire(uint id)
 {
-    close(id, Expired);
+    // the popup's time is over: into the history, unless the app chose the
+    // time or wants no trace (transient)
+    const int row = rowOf(id);
+    if (row < 0) return;
+    const Notification n = m_shown.at(row);
+    if (n.transient || n.explicitTimeout) {
+        close(id, Expired);
+        return;
+    }
+    beginRemoveRows({}, row, row);
+    m_shown.removeAt(row);
+    endRemoveRows();
+    toHistory(n);
+    fillQueue();
 }
 
 void Server::dismiss(uint id)
@@ -309,9 +490,11 @@ void Server::dismiss(uint id)
 void Server::invoke(uint id, const QString &action, QWindow *window)
 {
     const int row = rowOf(id);
-    if (row < 0) return;
-    const bool resident = m_shown.at(row).resident;
-    const QString desktopEntry = m_shown.at(row).desktopEntry;
+    const int past = m_history.rowOf(id);
+    if (row < 0 && past < 0) return;
+    const Notification &n = row >= 0 ? m_shown.at(row) : m_history.items().at(past);
+    const bool resident = n.resident;
+    const QString desktopEntry = n.desktopEntry;
     auto send = [this, id, action, resident](const QString &token) {
         if (!token.isEmpty()) Q_EMIT ActivationToken(id, token);
         Q_EMIT ActionInvoked(id, action);

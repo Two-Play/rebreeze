@@ -9,12 +9,21 @@
       ActivationToken(id, token)
 
     Plasma's own service must not hold the name: the service starts before
-    plasmashell (notifications.sh install), or --replace takes the name
-    over from a service that allows it.
+    plasmashell (notifications.sh install), or --replace waits for it.
+
+    A popup whose time ends goes into the history (the notification centre
+    behind the tray icon) and stays open there, its actions still usable,
+    unless the app gave it a time of its own or marked it transient. Do not
+    disturb is Plasma's setting (plasmanotifyrc, [DoNotDisturb] Until, the
+    quick settings tile switches it), and apps can ask for quiet with
+    Inhibit (Plasma's extension of the specification): then only critical
+    notifications pop up, the others go straight into the history.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #pragma once
+
+#include <KConfigWatcher>
 
 #include <QAbstractListModel>
 #include <QDateTime>
@@ -46,6 +55,40 @@ struct Notification {
     QString category;
     QDateTime time;
     int serial = 0;       // changes on every replace (popups restart their time)
+    bool explicitTimeout = false; // the app chose the time: it expires
+    bool read = false;    // seen in the notification centre
+};
+
+// the data of a notification for QML (the roles of both lists)
+QVariant notificationData(const Notification &n, int role);
+QHash<int, QByteArray> notificationRoles();
+
+// the notifications that left their popup but are not closed: the history
+// of the notification centre, newest first, grouped by app (the app with
+// the newest notification on top)
+class NotificationList : public QAbstractListModel
+{
+    Q_OBJECT
+    Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
+
+public:
+    using QAbstractListModel::QAbstractListModel;
+    int rowCount(const QModelIndex &parent = {}) const override { return parent.isValid() ? 0 : m_items.size(); }
+    QVariant data(const QModelIndex &index, int role) const override;
+    QHash<int, QByteArray> roleNames() const override { return notificationRoles(); }
+
+    const QList<Notification> &items() const { return m_items; }
+    int rowOf(uint id) const;
+    void add(const Notification &n);
+    void replace(int row, const Notification &n);
+    Notification take(int row);
+    void markRead();
+
+Q_SIGNALS:
+    void countChanged();
+
+private:
+    QList<Notification> m_items;
 };
 
 class Server : public QAbstractListModel, protected QDBusContext
@@ -61,6 +104,17 @@ class Server : public QAbstractListModel, protected QDBusContext
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
     // waiting for room
     Q_PROPERTY(int queued READ queued NOTIFY countChanged)
+    // the notification centre's list, and how many in it are not seen yet
+    Q_PROPERTY(NotificationList *history READ history CONSTANT)
+    Q_PROPERTY(int unread READ unread NOTIFY unreadChanged)
+    // Plasma's "do not disturb"
+    Q_PROPERTY(bool doNotDisturb READ doNotDisturb WRITE setDoNotDisturb NOTIFY quietChanged)
+    // an app asked for quiet (Inhibit, e.g. a video in full screen)
+    Q_PROPERTY(bool inhibitedByApps READ inhibitedByApps NOTIFY quietChanged)
+    // either: only critical notifications pop up
+    Q_PROPERTY(bool quiet READ quiet NOTIFY quietChanged)
+    // the extension of Plasma's server (org.freedesktop.Notifications)
+    Q_PROPERTY(bool Inhibited READ quiet NOTIFY quietChanged SCRIPTABLE true)
 
 public:
     enum Roles {
@@ -78,6 +132,7 @@ public:
         TimeRole,
         SerialRole,
         ResidentRole,
+        ReadRole,
     };
     enum CloseReason { Expired = 1, Dismissed = 2, ClosedByCall = 3, Undefined = 4 };
 
@@ -98,6 +153,18 @@ public:
 
     QImage image(const QString &key) const { return m_images.value(key); }
 
+    NotificationList *history() { return &m_history; }
+    int unread() const;
+    bool doNotDisturb() const { return m_dnd; }
+    void setDoNotDisturb(bool on);
+    bool inhibitedByApps() const { return !m_inhibitions.isEmpty(); }
+    bool quiet() const { return m_dnd || inhibitedByApps(); }
+
+    // the notification centre was opened: all seen
+    Q_INVOKABLE void markRead();
+    // closes every notification in the history (of one app)
+    Q_INVOKABLE void clearHistory(const QString &appName = {});
+
     // from the popups
     Q_INVOKABLE void expire(uint id);
     Q_INVOKABLE void dismiss(uint id);
@@ -112,6 +179,9 @@ public Q_SLOTS:
     Q_SCRIPTABLE void CloseNotification(uint id);
     Q_SCRIPTABLE QStringList GetCapabilities() const;
     Q_SCRIPTABLE QString GetServerInformation(QString &vendor, QString &version, QString &specVersion) const;
+    // Plasma's extension: quiet while an app needs it
+    Q_SCRIPTABLE uint Inhibit(const QString &desktopEntry, const QString &reason, const QVariantMap &hints);
+    Q_SCRIPTABLE void UnInhibit(uint cookie);
 
 Q_SIGNALS:
     Q_SCRIPTABLE void NotificationClosed(uint id, uint reason);
@@ -121,9 +191,13 @@ Q_SIGNALS:
     void registeredChanged();
     void layoutChanged();
     void countChanged();
+    void unreadChanged();
+    void quietChanged();
 
 private:
     void close(uint id, uint reason);
+    void toHistory(const Notification &n);
+    void readDoNotDisturb();
     void fillQueue();
     int rowOf(uint id) const;
     static QString safeBody(const QString &body);
@@ -131,6 +205,11 @@ private:
 
     QList<Notification> m_shown;
     QList<Notification> m_queue;
+    NotificationList m_history;
+    bool m_dnd = false;
+    QHash<uint, QString> m_inhibitions; // cookie → app
+    uint m_nextCookie = 1;
+    KConfigWatcher::Ptr m_watcher;
     QHash<QString, QImage> m_images;
     uint m_nextId = 1;
     int m_serial = 0;

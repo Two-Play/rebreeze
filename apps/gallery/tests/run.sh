@@ -29,7 +29,9 @@ cleanup() {
     rm -rf --one-file-system "$TMP"
 }
 trap cleanup EXIT
-mkdir -p "$TMP/config" "$TMP/cache" "$TMP/state" "$TMP/runtime"
+mkdir -p "$TMP/config" "$TMP/cache" "$TMP/state" "$TMP/share/icons" "$TMP/runtime"
+# the installed ReBreeze icons, read-only through a link (rm never follows it)
+[ -d "$HOME/.local/share/icons/ReBreezeFluent" ] && ln -s "$HOME/.local/share/icons/ReBreezeFluent" "$TMP/share/icons/ReBreezeFluent"
 chmod 700 "$TMP/runtime"
 : >"$TMP/runtime/doc"   # see SAFETY above
 for f in kdeglobals; do
@@ -45,7 +47,7 @@ unset DBUS_SESSION_BUS_ADDRESS
 export WAYLAND_DISPLAY=rbtest-gal QT_QPA_PLATFORM=wayland
 ulimit -c 0
 dbus-run-session -- bash -c '
-    export XDG_CONFIG_HOME="$1/config" XDG_CACHE_HOME="$1/cache" XDG_STATE_HOME="$1/state"
+    export XDG_CONFIG_HOME="$1/config" XDG_CACHE_HOME="$1/cache" XDG_STATE_HOME="$1/state" XDG_DATA_HOME="$1/share"
     export XDG_CURRENT_DESKTOP=KDE
     kwin_wayland --virtual --width 1280 --height 800 --socket rbtest-gal --no-lockscreen >"$1/kwin.log" 2>&1 &
     K=$!
