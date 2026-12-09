@@ -5,6 +5,9 @@ file manager and store look like one family. Built on Qt Quick Controls and
 Kirigami's units and colours, but with its own Windows-11-like surfaces
 instead of Kirigami's pages and cards.
 
+To see every building block live, with the code to use it, start the
+UI Gallery: `./gallery.sh run` (`apps/gallery`).
+
 ## Use it in an app
 
 ```cmake

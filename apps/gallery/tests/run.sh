@@ -1,0 +1,68 @@
+#!/bin/bash
+# Runs tests/pages.qml in a throw-away session: a nested KWin without its
+# own window, a private D-Bus session bus, a private configuration and a
+# private runtime folder, so the real settings are not
+# touched. The runtime folder matters: a service started on the test bus
+# (e.g. xdg-document-portal) would otherwise take over /run/user/<uid>/doc
+# of the real session and break its Flatpak apps.
+#
+#   apps/gallery/tests/run.sh [path to rebreeze-gallery] [folder for screenshots]
+set -u
+APP=${1:-${XDG_CACHE_HOME:-$HOME/.cache}/rebreeze/gallery-build/rebreeze-gallery}
+SHOTS=${2:-}
+HERE=$(cd "$(dirname "$0")" && pwd)
+QML="$HERE/pages.qml"
+TMP=$(mktemp -d)
+# SAFETY: a private D-Bus session can start its own xdg-document-portal,
+# which mounts a live view of the user's real files at
+# $XDG_RUNTIME_DIR/doc; deleting through that view deletes the real files.
+# A plain file "doc" keeps the portal from mounting there, and the clean-up
+# never crosses into another file system (rm --one-file-system), after
+# unmounting anything that got mounted anyway.
+cleanup() {
+    # services the private bus started (secret store, portals, …) stay
+    # behind: end those with this test's runtime folder, nothing else
+    for p in $(pgrep -u "$(id -u)"); do
+        [ "$p" != $$ ] && (tr '\0' '\n' <"/proc/$p/environ") 2>/dev/null | grep -qxF "XDG_RUNTIME_DIR=$TMP/runtime" && kill "$p" 2>/dev/null
+    done
+    fusermount3 -u -z "$TMP/runtime/doc" 2>/dev/null
+    rm -rf --one-file-system "$TMP"
+}
+trap cleanup EXIT
+mkdir -p "$TMP/config" "$TMP/cache" "$TMP/state" "$TMP/runtime"
+chmod 700 "$TMP/runtime"
+: >"$TMP/runtime/doc"   # see SAFETY above
+for f in kdeglobals; do
+    [ -f "$HOME/.config/$f" ] && cp "$HOME/.config/$f" "$TMP/config/"
+done
+
+export XDG_RUNTIME_DIR="$TMP/runtime"
+unset DBUS_SESSION_BUS_ADDRESS
+
+# set before the private bus starts: services it starts on demand must find
+# the nested KWin. With the real session's WAYLAND_DISPLAY and a private
+# runtime folder they abort, and every crash is reported to the real session
+export WAYLAND_DISPLAY=rbtest-gal QT_QPA_PLATFORM=wayland
+ulimit -c 0
+dbus-run-session -- bash -c '
+    export XDG_CONFIG_HOME="$1/config" XDG_CACHE_HOME="$1/cache" XDG_STATE_HOME="$1/state"
+    export XDG_CURRENT_DESKTOP=KDE
+    kwin_wayland --virtual --width 1280 --height 800 --socket rbtest-gal --no-lockscreen >"$1/kwin.log" 2>&1 &
+    K=$!
+    sleep 3
+    LANGUAGE=${REBREEZE_TEST_LANGUAGE:-en} QT_FORCE_STDERR_LOGGING=1 WAYLAND_DISPLAY=rbtest-gal QT_QPA_PLATFORM=wayland \
+        REBREEZE_GALLERY_TEST="$2" REBREEZE_GALLERY_SHOTS="$4" timeout ${REBREEZE_TEST_TIMEOUT:-60} "$3" >"$1/app.log" 2>&1
+    echo $? >"$1/status"
+    # the services first, then KWin: else they abort, and every crash is
+    # reported to the real session
+    for p in $(pgrep -u "$(id -u)"); do
+        [ "$p" = $$ ] || [ "$p" = "$K" ] && continue
+        tr "\0" "\n" <"/proc/$p/environ" 2>/dev/null | grep -qxF "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS" && kill "$p" 2>/dev/null
+    done
+    sleep 1
+    kill $K; sleep 1; kill -9 $K 2>/dev/null
+' _ "$TMP" "$QML" "$APP" "$SHOTS" </dev/null >/dev/null 2>&1
+
+grep -E "PASS|FAIL|RESULT|SHOT" "$TMP/app.log" | sed -E 's/^.*(PASS|FAIL|RESULT|SHOT)/\1/'
+grep -E "qrc:|TypeError|ReferenceError|file:" "$TMP/app.log" | grep -v /usr/ | sort -u | head -20
+exit "$(cat "$TMP/status")"

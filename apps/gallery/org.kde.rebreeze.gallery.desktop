@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=UI Gallery
+Name[de]=UI-Galerie
+GenericName=ReBreeze UI Gallery
+GenericName[de]=ReBreeze-UI-Galerie
+Comment=Every building block of the ReBreeze apps, live and with its code
+Comment[de]=Alle Bausteine der ReBreeze-Apps, live und mit ihrem Code
+Exec=rebreeze-gallery
+Icon=applications-development
+Categories=Qt;KDE;Development;
+Keywords=ui;gallery;components;design;controls;
+Keywords[de]=UI;Galerie;Komponenten;Design;Bedienelemente;
+StartupNotify=true
