@@ -97,6 +97,8 @@ public:
     QVariantList updates() const { return m_updates; }
     bool checkingUpdates() const { return m_checking > 0; }
     bool updatesChecked() const { return m_updatesChecked; }
+    // the last check could not ask PackageKit: its list is incomplete
+    bool updatesFailed() const { return m_updatesFailed; }
     bool restartPending() const { return m_restartPending; }
     QVariantMap updateResults() const { return m_updateResults; }
     int pendingUpdates() const;
@@ -187,6 +189,7 @@ private:
     QVariantList m_updates;
     int m_checking = 0;
     bool m_updatesChecked = false;
+    bool m_updatesFailed = false;
     bool m_restartPending = false;
 };
 
