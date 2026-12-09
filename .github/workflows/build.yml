@@ -1,0 +1,140 @@
+# Builds the four apps in a Fedora container and runs the tests that need no
+# desktop. KDE Frameworks 6.16 or newer is required.
+name: Build
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: registry.fedoraproject.org/fedora:45
+    timeout-minutes: 30
+    steps:
+      # the lists at the top of files.sh and settings.sh, and what the store
+      # needs on top (StatusNotifierItem, window system, zlib)
+      - name: Install build packages
+        run: >
+          dnf -y install --setopt=install_weak_deps=False
+          cmake ninja-build gcc-c++ extra-cmake-modules gettext
+          qt6-qtbase-devel qt6-qtdeclarative-devel
+          kf6-kcmutils-devel kf6-kconfig-devel kf6-kcoreaddons-devel
+          kf6-kfilemetadata-devel kf6-ki18n-devel kf6-kio-devel
+          kf6-kservice-devel kf6-kstatusnotifieritem-devel
+          kf6-kwindowsystem-devel kf6-solid-devel zlib-devel
+
+      - uses: actions/checkout@v7
+
+      # every app is built even if one before it fails
+      - name: Build files
+        run: |
+          cmake -S apps/files -B build/files -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/files
+
+      - name: Build settings
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/settings -B build/settings -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/settings
+
+      - name: Build store
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/store -B build/store -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/store
+
+      - name: Build task manager
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/taskmanager -B build/taskmanager -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/taskmanager
+
+      - name: Test task manager
+        if: ${{ !cancelled() }}
+        run: ctest --test-dir build/taskmanager --output-on-failure --no-tests=error
+
+      # runs offscreen, with its own configuration and no D-Bus
+      - name: Test ReBreeze.Ui
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/common/tests -B build/common -G Ninja
+          cmake --build build/common
+          build/common/glasstest
+
+  # Trial: do the page tests (nested "kwin_wayland --virtual") work on a
+  # runner without a GPU? Nothing here fails the workflow. After the first
+  # runs: make the reliable ones part of the check, remove the others.
+  ui-trial:
+    runs-on: ubuntu-latest
+    container:
+      image: registry.fedoraproject.org/fedora:45
+      # kwin_wayland has the file capability cap_sys_nice and does not start
+      # in a container that cannot grant it
+      options: --cap-add=SYS_NICE
+    continue-on-error: true
+    timeout-minutes: 45
+    env:
+      LANG: C.UTF-8
+    steps:
+      - name: Install build and runtime packages
+        run: >
+          dnf -y install
+          cmake ninja-build gcc-c++ extra-cmake-modules gettext
+          qt6-qtbase-devel qt6-qtdeclarative-devel
+          kf6-kcmutils-devel kf6-kconfig-devel kf6-kcoreaddons-devel
+          kf6-kfilemetadata-devel kf6-ki18n-devel kf6-kio-devel
+          kf6-kservice-devel kf6-kstatusnotifieritem-devel
+          kf6-kwindowsystem-devel kf6-solid-devel zlib-devel
+          kwin dbus-daemon procps-ng fuse3 ImageMagick python3-gobject
+          kf6-kirigami kf6-qqc2-desktop-style plasma-integration breeze-icon-theme
+
+      - uses: actions/checkout@v7
+
+      - name: Build
+        run: |
+          for app in files settings store taskmanager; do
+              cmake -S "apps/$app" -B "build/$app" -G Ninja
+              cmake --build "build/$app"
+          done
+
+      - name: Does the nested KWin start?
+        run: |
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          dbus-run-session -- sh -c '
+              kwin_wayland --virtual --socket ci-smoke --no-lockscreen >kwin.log 2>&1 &
+              sleep 5
+              test -S "$XDG_RUNTIME_DIR/ci-smoke"; started=$?
+              kill $! 2>/dev/null
+              exit $started' && started=0 || started=1
+          cat kwin.log
+          exit $started
+
+      - name: files
+        if: ${{ !cancelled() }}
+        run: apps/files/tests/run.sh "$PWD/build/files/rebreeze-files"
+
+      - name: files, file picker
+        if: ${{ !cancelled() }}
+        run: apps/files/tests/picker.sh "$PWD/build/files/rebreeze-files"
+
+      - name: settings
+        if: ${{ !cancelled() }}
+        env:
+          REBREEZE_TEST_ISOLATED: 1
+        run: apps/settings/tests/run.sh "$PWD/build/settings/rebreeze-settings"
+
+      - name: store
+        if: ${{ !cancelled() }}
+        run: apps/store/tests/run.sh "$PWD/build/store/rebreeze-store"
+
+      - name: task manager
+        if: ${{ !cancelled() }}
+        run: apps/taskmanager/tests/run.sh "$PWD/build/taskmanager/rebreeze-taskmanager"
