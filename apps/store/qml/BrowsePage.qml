@@ -86,7 +86,7 @@ GridView {
         }
         contentItem: QQC2.Label {
             text: chip.text
-            color: chip.current ? Style.onAccent : Style.text
+            color: chip.current ? Style.accentText : Style.text
             font.weight: chip.current ? Font.DemiBold : Font.Normal
             horizontalAlignment: Text.AlignHCenter
         }

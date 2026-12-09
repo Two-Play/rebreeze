@@ -47,7 +47,7 @@ No registration in C++ is needed: the files are put under
 
 ### Style tokens
 
-- **Text:** `text`, `subText`, `accent`, `negative`, `neutral`, `positive`, `dark`
+- **Text:** `text`, `subText`, `accent`, `accentText` (text on the accent), `negative`, `neutral`, `positive`, `dark`
 - **Surfaces:** `window`, `content`, `card`, `cardHover`, `cardPressed`, `cardBorder`, `field`, `fieldBorder`, `separator`, `track`
 - **Navigation and selection:** `navHover`, `navSelected`, `selected`, `selectedHover`, `selectedBorder`, `dropTarget`, `accentSoft`
 - **Shapes and motion:** `radius`, `radiusSmall`, `radiusLarge`, `sidebarWidth`, `pillWidth`, `titleSize`, `navHeight`, `rowHeight`, `animDuration`, `fast`

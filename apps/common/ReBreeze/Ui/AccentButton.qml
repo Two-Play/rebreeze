@@ -69,12 +69,12 @@ QQC2.AbstractButton {
             MultiEffect {
                 anchors.fill: parent
                 source: glyph
-                brightness: Style.luminance(Style.onAccent) < 0.5 ? -1.0 : 1.0
+                brightness: Style.luminance(Style.accentText) < 0.5 ? -1.0 : 1.0
             }
         }
         QQC2.Label {
             text: button.text
-            color: Style.onAccent
+            color: Style.accentText
             opacity: button.enabled ? 1 : 0.7
             font.weight: Font.DemiBold
             Layout.alignment: Qt.AlignVCenter

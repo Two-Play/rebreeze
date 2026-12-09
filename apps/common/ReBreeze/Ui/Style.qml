@@ -85,7 +85,10 @@ QtObject {
     readonly property color accentSoft: alpha(accent, dark ? 0.22 : 0.12)
     // text and symbols on a filled accent surface: dark on light accents,
     // white on dark ones (readable on every accent colour)
-    readonly property color onAccent: luminance(accent) > 0.45 ? "#1a1a1a" : "#ffffff"
+    // (not "onAccent": QML takes a name with "on" and a capital letter for a
+    // signal handler, and reading Style.onAccent always gave black)
+    readonly property real accentLuminance: luminance(accent)
+    readonly property color accentText: accentLuminance > 0.45 ? Qt.rgba(0.102, 0.102, 0.102, 1) : Qt.rgba(1, 1, 1, 1)
     // chips and small toggles that are not chosen: clearly a surface of
     // their own, also on the dark content area
     readonly property color chip: dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.055)

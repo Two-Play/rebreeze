@@ -557,7 +557,7 @@ QQC2.ApplicationWindow {
         wrapMode: Text.WrapAnywhere
         color: Style.text
         selectionColor: Style.accent
-        selectedTextColor: Style.onAccent
+        selectedTextColor: Style.accentText
     }
 
     component LinkValue: QQC2.Label {

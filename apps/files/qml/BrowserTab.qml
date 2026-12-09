@@ -500,7 +500,7 @@ Item {
             id: hint
             anchors.centerIn: parent
             text: Files.dragHint
-            color: Style.onAccent
+            color: Style.accentText
             font.weight: Font.DemiBold
         }
         // Ctrl or Shift pressed without moving the pointer
