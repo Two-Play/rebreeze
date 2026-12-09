@@ -2,9 +2,17 @@
 # desktop. KDE Frameworks 6.16 or newer is required.
 name: Build
 
+# only for what goes into the build or the tests: documentation, the theme,
+# the plasmoids and the install scripts do not start it
 on:
   push:
+    paths: &paths
+      - 'apps/**'
+      - '!apps/**/*.md'
+      - 'translations/**/rebreeze-*.po'
+      - '.github/workflows/build.yml'
   pull_request:
+    paths: *paths
 
 permissions:
   contents: read
@@ -15,6 +23,9 @@ concurrency:
 
 jobs:
   build:
+    # a pull request from a branch of this repository was already checked by
+    # the push; only those from forks need a run of their own
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     container: registry.fedoraproject.org/fedora:45
     timeout-minutes: 30
@@ -73,6 +84,8 @@ jobs:
   # runner without a GPU? Nothing here fails the workflow. After the first
   # runs: make the reliable ones part of the check, remove the others.
   ui-trial:
+    # skipped when the build fails or is skipped
+    needs: build
     runs-on: ubuntu-latest
     container:
       image: registry.fedoraproject.org/fedora:45
