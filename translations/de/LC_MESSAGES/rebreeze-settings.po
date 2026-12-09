@@ -14525,3 +14525,9 @@ msgstr "Abgerundete Ecken"
 
 msgid "Windows, panel, start menu and popups"
 msgstr "Fenster, Leiste, Startmenü und Popups"
+
+msgid "Controls from the application style"
+msgstr "Steuerelemente aus dem Anwendungsstil"
+
+msgid "Text fields, sliders and lists of the ReBreeze apps look like in other KDE apps. Applies when an app is opened again"
+msgstr "Textfelder, Slider und Listen der ReBreeze-Apps sehen aus wie in anderen KDE-Apps. Gilt, sobald eine App neu geöffnet wird"

@@ -27,7 +27,8 @@ The important settings have own pages that apply changes at once:
   application style, GTK theme and window frame with a picture of every
   choice), light or dark mode, the glass switch for all ReBreeze apps (Mica:
   the blurred wallpaper behind the window, never the windows behind), rounded
-  or square corners (windows, panel, start menu and popups), fonts,
+  or square corners (windows, panel, start menu and popups), controls of the
+  ReBreeze apps in their own design or from the application style, fonts,
   lock screen, system sounds, start screen, day and night
 - **Apps**: default apps, autostart, file types, keyboard shortcuts, window
   scripts, window rules, background services

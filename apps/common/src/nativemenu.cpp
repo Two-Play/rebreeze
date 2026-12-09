@@ -187,12 +187,13 @@ void NativeMenu::style(QMenu *menu)
         QMenu::indicator:non-exclusive:checked { image: url(%7); }
         QMenu::indicator:exclusive:unchecked { image: url(%8); }
         QMenu::indicator:exclusive:checked { image: url(%9); }
-        QToolButton { border: none; border-radius: 5px; padding: 6px; background: transparent; }
-        QToolButton:hover { background: %3; }
-        QToolButton:disabled { background: transparent; }
+        QToolButton { border: none; border-radius: 6px; padding: 8px 6px 6px 6px; background: %10; color: %4; }
+        QToolButton:hover { background: %11; }
+        QToolButton:disabled { background: transparent; color: %5; }
     )"_s.arg(rgba(bg, translucent() ? 0.78 : 1.0), rgba(fg, 0.12), rgba(fg, 0.09), fg.name(), rgba(fg, 0.38))
         .arg(markImage(Mark::CheckOff, fg, accent, onAccent), markImage(Mark::CheckOn, fg, accent, onAccent),
-             markImage(Mark::RadioOff, fg, accent, onAccent), markImage(Mark::RadioOn, fg, accent, onAccent)));
+             markImage(Mark::RadioOff, fg, accent, onAccent), markImage(Mark::RadioOn, fg, accent, onAccent))
+        .arg(rgba(fg, 0.06), rgba(fg, 0.14)));
     menu->installEventFilter(this);
 }
 
@@ -229,17 +230,26 @@ void NativeMenu::fill(QMenu *menu, const QVariantList &entries)
         }
         if (handled) continue;
         if (e.contains(u"iconRow"_s)) {
-            // the frequent actions as symbols on top, as in the Explorer
+            // the frequent actions on top, as in the Explorer: large symbols
+            // with their name below, all equally wide
             auto *row = new QWidget(menu);
             auto *layout = new QHBoxLayout(row);
-            layout->setContentsMargins(6, 4, 6, 4);
-            layout->setSpacing(2);
+            layout->setContentsMargins(4, 4, 4, 4);
+            layout->setSpacing(4);
+            QList<QToolButton *> buttons;
             for (const QVariant &b : e.value(u"iconRow"_s).toList()) {
                 const QVariantMap m = b.toMap();
                 auto *button = new QToolButton(row);
                 button->setAutoRaise(true);
                 button->setIcon(QIcon::fromTheme(m.value(u"icon"_s).toString()));
-                button->setIconSize(QSize(16, 16));
+                button->setIconSize(QSize(22, 22));
+                button->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+                // "label": a shorter name for under the symbol
+                button->setText(m.value(u"label"_s, m.value(u"text"_s)).toString());
+                QFont caption = button->font();
+                caption.setPointSizeF(caption.pointSizeF() * 0.9);
+                button->setFont(caption);
+                button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
                 button->setToolTip(m.value(u"text"_s).toString());
                 button->setAccessibleName(m.value(u"text"_s).toString());
                 button->setEnabled(m.value(u"enabled"_s, true).toBool());
@@ -251,9 +261,15 @@ void NativeMenu::fill(QMenu *menu, const QVariantList &entries)
                     top->close();
                     QTimer::singleShot(0, this, [this, id] { Q_EMIT triggered(id); });
                 });
-                layout->addWidget(button);
+                layout->addWidget(button, 1);
+                buttons << button;
             }
-            layout->addStretch();
+            int widest = 68;
+            for (QToolButton *button : std::as_const(buttons)) {
+                button->ensurePolished();
+                widest = qMax(widest, button->sizeHint().width());
+            }
+            for (QToolButton *button : std::as_const(buttons)) button->setMinimumWidth(widest);
             auto *action = new QWidgetAction(menu);
             action->setDefaultWidget(row);
             menu->addAction(action);

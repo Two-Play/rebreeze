@@ -977,6 +977,17 @@ QQC2.ApplicationWindow {
             check("corners on again: the radius from before", Number(Sys.read("klassy/klassyrc", "Windeco", "WindowCornerRadius", -1)) === 10);
         },
 
+        // ---- Controls from the application style ---------------------------
+        () => {
+            open("PersonalizationPage.qml");
+            card("Controls from the application style").switched(true);
+        },
+        () => {
+            check("system controls: saved for the apps", Sys.read("rebreezerc", "Apps", "SystemControls", false) === true);
+            card("Controls from the application style").switched(false);
+        },
+        () => check("system controls: off again", Sys.read("rebreezerc", "Apps", "SystemControls", true) === false),
+
         // ---- Every own page loads -----------------------------------------
         () => {
             for (const id in Nav.own)

@@ -154,7 +154,7 @@ ColumnLayout {
         }
     }
 
-    SegmentedTabs {
+    PillTabs {
         objectName: "schemeTabs"
         Layout.topMargin: Kirigami.Units.largeSpacing
         model: [{ value: "light", text: i18n("Light") }, { value: "dark", text: i18n("Dark") }]

@@ -282,6 +282,15 @@ CategoryPage {
             onSwitched: on => page.setRounded(on)
         }
 
+        SwitchCard {
+            objectName: "systemControls"
+            iconName: "preferences-desktop-theme-applications"
+            title: i18n("Controls from the application style")
+            subtitle: i18n("Text fields, sliders and lists of the ReBreeze apps look like in other KDE apps. Applies when an app is opened again")
+            isOn: Glass.systemControls
+            onSwitched: on => Glass.systemControls = on
+        }
+
         QQC2.Label {
             text: i18n("More appearance settings")
             font.weight: Font.DemiBold

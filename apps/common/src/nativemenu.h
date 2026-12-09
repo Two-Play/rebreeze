@@ -9,7 +9,8 @@
         { fileActions: [ urls ] }        the service menus (compress, …), as in Dolphin
                                          (added by the Files app, see addEntryHandler)
         { text, icon, enabled, items: [ …entries… ] }        a submenu
-        { iconRow: [ { id, icon, text, enabled } ] }          a row of symbols
+        { iconRow: [ { id, icon, text, label, enabled } ] }   large symbols side by side,
+                                         named below (label, else text)
 
     and gets triggered(id) back.
 

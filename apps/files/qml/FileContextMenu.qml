@@ -75,7 +75,7 @@ Item {
             { id: "cut", icon: "edit-cut", text: i18n("Cut"), enabled: !trash },
             { id: "copy", icon: "edit-copy", text: i18n("Copy") },
             { id: "rename", icon: "edit-rename", text: i18n("Rename"), enabled: !trash && (single || (folder.writable && !folder.isSearch)) },
-            { id: "delete", icon: trash ? "edit-delete-shred" : "edit-delete", text: trash ? i18n("Delete permanently") : i18n("Move to trash") }] });
+            { id: "delete", icon: trash ? "edit-delete-shred" : "edit-delete", text: trash ? i18n("Delete permanently") : i18n("Move to trash"), label: i18n("Delete") }] });
         e.push(sep());
         if (!trash) e.push({ id: "open", text: i18n("Open"), icon: dir ? "folder-open" : "document-open", bold: true, shortcut: "Enter" });
         if (dir && !trash) {

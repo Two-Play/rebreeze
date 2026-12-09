@@ -61,6 +61,10 @@ class Glass : public QObject
     Q_PROPERTY(bool rounded READ rounded WRITE setRounded NOTIFY changed)
     // for windows that draw their own frame; 0 when not rounded
     Q_PROPERTY(int cornerRadius READ cornerRadius NOTIFY changed)
+    // controls (text fields, sliders, lists …) drawn by the application
+    // style like in other KDE apps, not in the ReBreeze design
+    // (rebreezerc, [Apps] SystemControls); apps read it when they start
+    Q_PROPERTY(bool systemControls READ systemControls WRITE setSystemControls NOTIFY changed)
     // KWin can blur (the effect is on)
     Q_PROPERTY(bool available READ available CONSTANT)
     // this app takes part (it has a WindowGlass) and the setting is on
@@ -79,6 +83,10 @@ public:
     bool rounded() const;
     void setRounded(bool on);
     int cornerRadius() const;
+    bool systemControls() const;
+    void setSystemControls(bool on);
+    // picks the Qt Quick Controls style; before the first QML is loaded
+    static void applyControlStyle();
     bool enabled() const { return transparency() && blur(); }
     void setEnabled(bool on);
     bool available() const;

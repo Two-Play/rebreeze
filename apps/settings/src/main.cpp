@@ -3,6 +3,7 @@
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
+#include "glass.h"
 #include "catalog.h"
 #include "desktop.h"
 #include "gamepads.h"
@@ -19,7 +20,6 @@
 #include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
-#include <QQuickStyle>
 
 using namespace Qt::StringLiterals;
 
@@ -45,10 +45,7 @@ int main(int argc, char **argv)
     parser.process(app);
     about.processCommandLine(&parser);
 
-    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
-        // ReBreeze.Style: KDE's desktop style with soft hover fills and native lists
-        QQuickStyle::setStyle(u"ReBreeze.Style"_s);
-    }
+    Glass::applyControlStyle();
 
     auto engine = std::make_shared<QQmlApplicationEngine>();
     KLocalization::setupLocalizedContext(engine.get());

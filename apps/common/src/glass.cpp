@@ -17,6 +17,7 @@
 #include <QFileSystemWatcher>
 #include <QGuiApplication>
 #include <QPainterPath>
+#include <QQuickStyle>
 #include <QRegion>
 #include <QPlatformSurfaceEvent>
 #include <QStandardPaths>
@@ -118,7 +119,8 @@ Glass::Glass(QObject *parent)
 {
     // switched in another ReBreeze app: follow at once
     connect(m_watcher.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &group) {
-        if (group.name() == QLatin1String(kGroup) || group.name() == QLatin1String("Windows")) Q_EMIT changed();
+        if (group.name() == QLatin1String(kGroup) || group.name() == QLatin1String("Windows")
+            || group.name() == QLatin1String("Apps")) Q_EMIT changed();
     });
     // a new wallpaper: Plasma writes its file anew
     m_fileWatcher = new QFileSystemWatcher(this);
@@ -296,6 +298,28 @@ void Glass::setRounded(bool on)
 int Glass::cornerRadius() const
 {
     return rounded() ? qBound(0, m_config->group(u"Windows"_s).readEntry("CornerRadius", 12), 32) : 0;
+}
+
+bool Glass::systemControls() const
+{
+    return m_config->group(u"Apps"_s).readEntry("SystemControls", false);
+}
+
+void Glass::setSystemControls(bool on)
+{
+    if (on == systemControls()) return;
+    m_config->group(u"Apps"_s).writeEntry("SystemControls", on, KConfig::Notify);
+    m_config->sync();
+    Q_EMIT changed();
+}
+
+void Glass::applyControlStyle()
+{
+    if (!qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) return;
+    // ReBreeze.Style: KDE's desktop style with soft hover fills, own text
+    // fields and sliders and native lists
+    const bool system = KSharedConfig::openConfig(u"rebreezerc"_s)->group(u"Apps"_s).readEntry("SystemControls", false);
+    QQuickStyle::setStyle(system ? u"org.kde.desktop"_s : u"ReBreeze.Style"_s);
 }
 
 void Glass::setEnabled(bool on)

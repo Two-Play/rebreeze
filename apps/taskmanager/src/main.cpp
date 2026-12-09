@@ -12,6 +12,7 @@
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
+#include "glass.h"
 #include "hardware.h"
 #include "launchwatcher.h"
 #include "processmodel.h"
@@ -31,7 +32,6 @@
 #include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
-#include <QQuickStyle>
 
 using namespace Qt::StringLiterals;
 
@@ -105,10 +105,7 @@ int main(int argc, char **argv)
     Instance instance;
     bus.registerObject(u"/TaskManager"_s, &instance, QDBusConnection::ExportScriptableSlots);
 
-    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
-        // ReBreeze.Style: KDE's desktop style with soft hover fills and native lists
-        QQuickStyle::setStyle(u"ReBreeze.Style"_s);
-    }
+    Glass::applyControlStyle();
 
     System system;
     // first start: Ctrl+Shift+Esc opens the task manager, and the watcher runs

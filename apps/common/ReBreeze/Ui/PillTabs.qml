@@ -1,7 +1,7 @@
 /*
-    The pages of a window as tabs in one soft track; the pill under the
-    chosen one slides along. Left and right arrows work when it has the
-    keyboard.
+    Tabs in one soft frame, the pages of a window or a choice between a
+    few views; the pill under the chosen one, with its accent bar, slides
+    along. Left and right arrows work when it has the keyboard.
 
     PillTabs {
         model: [{ value: "general", text: i18n("General") }, …]
@@ -31,8 +31,10 @@ Rectangle {
 
     implicitWidth: row.implicitWidth + 6
     implicitHeight: row.implicitHeight + 6
-    radius: Style.radius + 1
-    color: Style.track
+    radius: Style.radius + 2
+    color: Style.field
+    border.width: 1
+    border.color: Style.fieldBorder
 
     activeFocusOnTab: true
     Keys.onLeftPressed: step(-1)
@@ -48,10 +50,20 @@ Rectangle {
         width: target ? target.width : 0
         height: target ? target.height : 0
         radius: Style.radius
-        color: Style.card
-        border.color: tabs.activeFocus ? Style.accent : Style.cardBorder
+        color: Style.alpha(Style.text, 0.12)
+        border.width: tabs.activeFocus ? 2 : 0
+        border.color: Style.accent
         Behavior on x { NumberAnimation { duration: Style.animDuration; easing.type: Easing.OutCubic } }
         Behavior on width { NumberAnimation { duration: Style.animDuration; easing.type: Easing.OutCubic } }
+        Rectangle {
+            objectName: "tabAccent"
+            anchors.bottom: parent.bottom
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Kirigami.Units.gridUnit
+            height: 3
+            radius: 1.5
+            color: Style.accent
+        }
     }
     Row {
         id: row
@@ -66,8 +78,8 @@ Rectangle {
                 readonly property bool chosen: tabs.value === modelData.value
                 objectName: "tab:" + modelData.value
                 text: modelData.text
-                implicitWidth: label.implicitWidth + Kirigami.Units.gridUnit * 1.6
-                implicitHeight: label.implicitHeight + Kirigami.Units.smallSpacing * 3
+                implicitWidth: Math.max(Kirigami.Units.gridUnit * 6, label.implicitWidth + Kirigami.Units.gridUnit * 1.6)
+                implicitHeight: Math.round(Kirigami.Units.gridUnit * 1.7)
                 hoverEnabled: true
                 focusPolicy: Qt.NoFocus
                 onClicked: tabs.picked(modelData.value)

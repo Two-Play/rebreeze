@@ -7,6 +7,7 @@
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
+#include "glass.h"
 #include "files.h"
 #include "foldermodel.h"
 #include "places.h"
@@ -31,7 +32,6 @@
 #include <QKeyEvent>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
-#include <QQuickStyle>
 #include <QQuickWindow>
 
 using namespace Qt::StringLiterals;
@@ -130,10 +130,7 @@ int main(int argc, char **argv)
         if (url.isValid()) start.append(url.toString());
     }
 
-    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
-        // ReBreeze.Style: KDE's desktop style with soft hover fills and native lists
-        QQuickStyle::setStyle(u"ReBreeze.Style"_s);
-    }
+    Glass::applyControlStyle();
 
     // created here, so it lives in the main thread (the provider runs in others)
     Thumbnailer::self();

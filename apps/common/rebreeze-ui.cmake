@@ -16,7 +16,8 @@
 #
 # ReBreeze.Style is a Qt Quick Controls style on top of KDE's desktop style:
 # buttons fill softly on hover instead of an outline, drop-down boxes open a
-# NativeMenu. Apps select it with QQuickStyle::setStyle("ReBreeze.Style").
+# NativeMenu. Apps select it with Glass::applyControlStyle(), which takes
+# KDE's plain desktop style instead if the user chose that in the settings.
 # It registers itself when the app starts.
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
@@ -24,7 +25,7 @@
 set(REBREEZE_UI_DIR ${CMAKE_CURRENT_LIST_DIR}/ReBreeze/Ui)
 set(REBREEZE_UI_SRC ${CMAKE_CURRENT_LIST_DIR}/src)
 set(REBREEZE_STYLE_DIR ${CMAKE_CURRENT_LIST_DIR}/ReBreeze/Style)
-find_package(Qt6 REQUIRED COMPONENTS Widgets DBus)
+find_package(Qt6 REQUIRED COMPONENTS Widgets DBus QuickControls2)
 find_package(KF6 REQUIRED COMPONENTS Config WindowSystem)
 
 function(rebreeze_add_ui target)
@@ -53,7 +54,7 @@ function(rebreeze_add_ui target)
                                      ${REBREEZE_UI_SRC}/palette.cpp ${REBREEZE_UI_SRC}/palette.h
                                      ${REBREEZE_UI_SRC}/nativemenu.cpp ${REBREEZE_UI_SRC}/nativemenu.h)
     target_include_directories(${target} PRIVATE ${REBREEZE_UI_SRC})
-    target_link_libraries(${target} PRIVATE Qt6::Quick Qt6::Widgets Qt6::DBus KF6::ConfigCore KF6::WindowSystem)
+    target_link_libraries(${target} PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Widgets Qt6::DBus KF6::ConfigCore KF6::WindowSystem)
     # re-run cmake when a file is added to the module
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${REBREEZE_UI_DIR} ${REBREEZE_STYLE_DIR})
 endfunction()

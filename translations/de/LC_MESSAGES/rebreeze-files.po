@@ -906,3 +906,6 @@ msgstr[1] "%1 Elemente bekommen einen neuen Namen"
 
 msgid "Reopen tabs on start"
 msgstr "Tabs beim Start wieder öffnen"
+
+msgid "Delete"
+msgstr "Löschen"
