@@ -694,3 +694,218 @@ msgstr ""
 
 msgid "Could not start %1."
 msgstr "%1 konnte nicht gestartet werden."
+
+msgid "Run as the file picker of the desktop portal"
+msgstr "Als Dateiauswahl des Desktop-Portals laufen"
+
+msgid "Choose a folder"
+msgstr "Ordner auswählen"
+
+msgid "Save as"
+msgstr "Speichern unter"
+
+msgid "Choose a folder to save in"
+msgstr "Zielordner auswählen"
+
+msgid "“%1” was not found."
+msgstr "„%1“ wurde nicht gefunden."
+
+msgid "This folder cannot be changed. Choose another one."
+msgstr "Dieser Ordner kann nicht geändert werden. Wählen Sie einen anderen."
+
+msgid "Replace “%1”?"
+msgstr "„%1“ ersetzen?"
+
+msgid "A file with this name already exists in this folder. Replacing it overwrites its contents."
+msgstr "In diesem Ordner gibt es bereits eine Datei mit diesem Namen. Beim Ersetzen wird ihr Inhalt überschrieben."
+
+msgid "These already exist in the folder and are overwritten: %1"
+msgstr "Diese sind im Ordner bereits vorhanden und werden überschrieben: %1"
+
+msgid "Files:"
+msgstr "Dateien:"
+
+msgid "Folder:"
+msgstr "Ordner:"
+
+msgid "File name:"
+msgstr "Dateiname:"
+
+msgid "Name of the file"
+msgstr "Name der Datei"
+
+msgid "File name"
+msgstr "Dateiname"
+
+msgid "File type"
+msgstr "Dateityp"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Save here"
+msgstr "Hier speichern"
+
+msgid "Select folder"
+msgstr "Ordner auswählen"
+
+msgid "Replace"
+msgstr "Ersetzen"
+
+msgid "Change…"
+msgstr "Ändern …"
+
+msgid "Replace %1 file?"
+msgid_plural "Replace %1 files?"
+msgstr[0] "%1 Datei ersetzen?"
+msgstr[1] "%1 Dateien ersetzen?"
+
+msgid "Move to “%1”"
+msgstr "Nach „%1“ verschieben"
+
+msgid "Copy to “%1”"
+msgstr "Nach „%1“ kopieren"
+
+msgid "%1: cancelled."
+msgstr "%1: abgebrochen."
+
+msgid "%1: not everything worked."
+msgstr "%1: nicht alles hat geklappt."
+
+msgid "%1: something was left out."
+msgstr "%1: etwas wurde ausgelassen."
+
+msgid "%1 done, %2 not done."
+msgstr "%1 erledigt, %2 nicht erledigt."
+
+msgid "This name is too long."
+msgstr "Dieser Name ist zu lang."
+
+msgid "“%1” does not exist. Check the path."
+msgstr "„%1“ gibt es nicht. Bitte den Pfad prüfen."
+
+msgid "You are not allowed to open “%1”."
+msgstr "Du darfst „%1“ nicht öffnen."
+
+msgid "This folder is no longer available. Was it deleted, or its drive removed?"
+msgstr "Dieser Ordner ist nicht mehr erreichbar. Wurde er gelöscht oder das Laufwerk entfernt?"
+
+msgid "File operations"
+msgstr "Dateivorgänge"
+
+msgid "File operations…"
+msgstr "Dateivorgänge…"
+
+msgid "Running…"
+msgstr "Läuft…"
+
+msgid "Done"
+msgstr "Erledigt"
+
+msgid "Cancelled"
+msgstr "Abgebrochen"
+
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+msgid "Partly done"
+msgstr "Teilweise erledigt"
+
+msgid "Not done (%1):"
+msgstr "Nicht erledigt (%1):"
+
+msgid "Done (%1):"
+msgstr "Erledigt (%1):"
+
+msgid "Hide"
+msgstr "Ausblenden"
+
+msgid "Nothing has been copied, moved or deleted yet."
+msgstr "Noch nichts kopiert, verschoben oder gelöscht."
+
+msgid "Show files"
+msgstr "Dateien anzeigen"
+
+msgid "Path"
+msgstr "Pfad"
+
+msgid "Split view"
+msgstr "Geteilte Ansicht"
+
+msgid "Copy to the other side"
+msgstr "Auf die andere Seite kopieren"
+
+msgid "Move to the other side"
+msgstr "Auf die andere Seite verschieben"
+
+msgid "Nothing is left of the name"
+msgstr "Vom Namen bleibt nichts übrig"
+
+msgid "Two items would get this name"
+msgstr "Zwei Elemente bekämen diesen Namen"
+
+msgid "There is already an item with this name"
+msgstr "Ein Element mit diesem Namen gibt es schon"
+
+msgid "“%1”: %2"
+msgstr "„%1“: %2"
+
+msgid "Not all items were renamed: %1"
+msgstr "Nicht alle Elemente wurden umbenannt: %1"
+
+msgid "Number"
+msgstr "Nummerieren"
+
+msgid "Replace text"
+msgstr "Text ersetzen"
+
+msgid "Keep the names"
+msgstr "Namen beibehalten"
+
+msgid "Number before the name"
+msgstr "Nummer vor dem Namen"
+
+msgid "Match case"
+msgstr "Groß-/Kleinschreibung beachten"
+
+msgid "Rename %1 item"
+msgid_plural "Rename %1 items"
+msgstr[0] "%1 Element umbenennen"
+msgstr[1] "%1 Elemente umbenennen"
+
+msgid "Start at"
+msgstr "Beginnen bei"
+
+msgid "Digits"
+msgstr "Stellen"
+
+msgid "Find"
+msgstr "Suchen"
+
+msgid "Replace with"
+msgstr "Ersetzen durch"
+
+msgid "File name extensions stay as they are."
+msgstr "Die Dateiendungen bleiben, wie sie sind."
+
+msgid "Preview"
+msgstr "Vorschau"
+
+msgid "No name changes yet"
+msgstr "Noch ändert sich kein Name"
+
+msgid "%1 name does not work yet"
+msgid_plural "%1 names do not work yet"
+msgstr[0] "%1 Name geht noch nicht"
+msgstr[1] "%1 Namen gehen noch nicht"
+
+msgid "%1 item gets a new name"
+msgid_plural "%1 items get a new name"
+msgstr[0] "%1 Element bekommt einen neuen Namen"
+msgstr[1] "%1 Elemente bekommen einen neuen Namen"
+
+msgid "Reopen tabs on start"
+msgstr "Tabs beim Start wieder öffnen"
+
+msgid "Delete"
+msgstr "Löschen"

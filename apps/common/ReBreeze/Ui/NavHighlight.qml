@@ -16,12 +16,14 @@ Rectangle {
     property bool focused: false
     // overrides the surface (e.g. while files are dragged over it)
     property color highlight: "transparent"
+    // false: hover and selection change at once, without a fade
+    property bool animated: true
 
     radius: Style.radius
     color: highlight.a > 0 ? highlight : selected ? Style.navSelected : hovered ? Style.navHover : "transparent"
     border.width: focused ? 2 : 0
     border.color: Style.accent
-    Behavior on color { ColorAnimation { duration: Style.fast } }
+    Behavior on color { enabled: hl.animated; ColorAnimation { duration: Style.fast } }
 
     Rectangle {
         anchors.left: parent.left

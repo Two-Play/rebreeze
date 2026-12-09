@@ -1,7 +1,8 @@
 /*
     Updates: apps (Flatpaks) are updated right away, the system's packages
     are downloaded and installed at the next restart, so nothing changes
-    under running programs.
+    under running programs. Each update can be done on its own or all at
+    once; a click on one shows what the source tells about it.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -20,6 +21,11 @@ ScrollPage {
     readonly property var apps: Store.updates.filter(u => u.kind === "flatpak" || u.icon !== "package-x-generic")
     readonly property var packages: Store.updates.filter(u => u.kind === "package" && u.icon === "package-x-generic")
     readonly property bool updating: Store.jobs.some(j => j.action === "update")
+    // updates that are neither done nor on their way
+    readonly property bool todo: Store.updates.some(u => !(Store.updateResults[u.key] || {}).ok
+                                                        && !Store.jobs.some(j => (j.keys || []).indexOf(u.key) >= 0))
+    // "Update all" waits in the queue or runs
+    readonly property bool updatingAll: Store.jobs.some(j => j.action === "update" && j.appId === "")
 
     Component.onCompleted: if (!Store.updatesChecked && !Store.checkingUpdates) Store.checkUpdates()
 
@@ -76,7 +82,8 @@ ScrollPage {
     PageTitle {
         title: i18n("Updates")
         subtitle: Store.checkingUpdates ? i18n("Looking for updates…")
-            : Store.updates.length > 0 ? i18np("%1 update available", "%1 updates available", Store.updates.length)
+            : Store.pendingUpdates > 0 ? i18np("%1 update available", "%1 updates available", Store.pendingUpdates)
+            : Store.updates.length > 0 ? i18n("All updates are done")
             : ""
         QQC2.Button {
             text: i18n("Check again")
@@ -88,7 +95,7 @@ ScrollPage {
             objectName: "updateAll"
             text: i18n("Update all")
             icon.name: "update-none"
-            enabled: Store.updates.length > 0 && !Store.checkingUpdates && !page.updating
+            enabled: page.todo && !Store.checkingUpdates && !page.updatingAll
             onClicked: Store.updateAll()
         }
     }
@@ -134,16 +141,11 @@ ScrollPage {
     }
     Repeater {
         model: Store.checkingUpdates ? [] : page.apps
-        delegate: AppRow {
+        delegate: UpdateRow {
             required property var modelData
-            iconSource: modelData.icon
-            title: modelData.name
-            subtitle: modelData.detail
-            onClicked: if (Store.app(modelData.id).id) page.openApp(modelData.id)
-            QQC2.Label {
-                text: modelData.version
-                color: Style.subText
-            }
+            objectName: "updateRow:" + modelData.id
+            entry: modelData
+            onOpenApp: id => page.openApp(id)
         }
     }
 
@@ -152,26 +154,20 @@ ScrollPage {
         text: i18n("System")
     }
     ExpanderCard {
+        objectName: "systemPackages"
         visible: page.packages.length > 0 && !Store.checkingUpdates
         iconName: "package-x-generic"
         title: i18np("%1 system package", "%1 system packages", page.packages.length)
         subtitle: i18n("Installed at the next restart")
         Repeater {
-            model: page.expandedPackages ? page.packages : []
-            delegate: SettingCard {
+            model: Store.checkingUpdates ? [] : page.packages
+            delegate: UpdateRow {
                 required property var modelData
-                title: modelData.id
-                subtitle: modelData.detail
-                chevron: false
-                QQC2.Label {
-                    text: modelData.version
-                    color: Style.subText
-                    font: Kirigami.Theme.smallFont
-                }
+                objectName: "updateRow:" + modelData.id
+                entry: modelData
+                onOpenApp: id => page.openApp(id)
             }
         }
     }
-    // the list of packages is only built once it is opened
-    readonly property bool expandedPackages: true
     Item { implicitHeight: Kirigami.Units.gridUnit * 2 }
 }

@@ -12336,9 +12336,6 @@ msgstr ""
 msgid "What Plasma may send"
 msgstr "Was Plasma senden darf"
 
-msgid "What is sent"
-msgstr "Was gesendet wird"
-
 msgid "Asking the programs what they send…"
 msgstr "Die Programme werden gefragt, was sie senden …"
 
@@ -12347,6 +12344,55 @@ msgstr "Von %1 gesendete Daten"
 
 msgid "Every report that left this computer"
 msgstr "Jeder Bericht, der diesen Computer verlassen hat"
+
+msgid "%1 item"
+msgid_plural "%1 items"
+msgstr[0] "%1 Eintrag"
+msgstr[1] "%1 Einträge"
+
+msgid "Nothing is sent"
+msgstr "Es wird nichts gesendet"
+
+msgid "Sends %1 of %2 items"
+msgid_plural "Sends %1 of %2 items"
+msgstr[0] "Sendet %1 von %2 Einträgen"
+msgstr[1] "Sendet %1 von %2 Einträgen"
+
+msgid "Sends the items of this level"
+msgstr "Sendet die Einträge dieser Stufe"
+
+msgid "Preview of “%1”. Click it to choose it."
+msgstr "Vorschau für „%1“. Zum Auswählen anklicken."
+
+msgid "Ticked items are sent to KDE from time to time."
+msgstr "Abgehakte Einträge werden ab und zu an KDE gesendet."
+
+msgid "No program on this computer says what it would send."
+msgstr "Kein Programm auf diesem Computer gibt an, was es senden würde."
+
+msgid "sent"
+msgstr "wird gesendet"
+
+msgid "not sent"
+msgstr "wird nicht gesendet"
+
+msgid "Sent from “%1” on"
+msgstr "Gesendet ab „%1“"
+
+msgid "Data of the last report"
+msgstr "Daten des letzten Berichts"
+
+msgid "%1 report"
+msgid_plural "%1 reports"
+msgstr[0] "%1 Bericht"
+msgstr[1] "%1 Berichte"
+
+msgid ""
+"What was sent, at the level chosen then. Greyed out: not sent at the level "
+"shown."
+msgstr ""
+"Was gesendet wurde, mit der damals gewählten Stufe. Ausgegraut: wird mit der "
+"angezeigten Stufe nicht gesendet."
 
 msgid "Privacy policy of KDE"
 msgstr "Datenschutzerklärung von KDE"
@@ -14445,3 +14491,43 @@ msgstr "Nachrichten von Servern an Apps"
 
 msgid "Size limit and emptying the trash"
 msgstr "Größenbegrenzung und Leeren des Papierkorbs"
+
+msgctxt "colour mode"
+msgid "Dark"
+msgstr "Dunkel"
+
+msgctxt "colour mode"
+msgid "Light"
+msgstr "Hell"
+
+msgctxt "colour role"
+msgid "Dark"
+msgstr "Dunkel"
+
+msgctxt "colour role"
+msgid "Light"
+msgstr "Hell"
+
+msgid "Blur in ReBreeze apps"
+msgstr "Unschärfe in ReBreeze-Apps"
+
+msgid "Settings, Files, Store and Task manager show the desktop wallpaper blurred behind them (Mica), never the windows behind"
+msgstr "Einstellungen, Dateien, Store und Task-Manager zeigen das Hintergrundbild unscharf hinter sich (Mica), nie die Fenster dahinter"
+
+msgid "Needs the blur effect of the desktop (Transparency effects above)"
+msgstr "Braucht den Unschärfe-Effekt des Desktops (Transparenzeffekte oben)"
+
+msgid "Weak"
+msgstr "Schwach"
+
+msgid "Rounded corners"
+msgstr "Abgerundete Ecken"
+
+msgid "Windows, panel, start menu and popups"
+msgstr "Fenster, Leiste, Startmenü und Popups"
+
+msgid "Controls from the application style"
+msgstr "Steuerelemente aus dem Anwendungsstil"
+
+msgid "Text fields, sliders and lists of the ReBreeze apps look like in other KDE apps. Applies when an app is opened again"
+msgstr "Textfelder, Slider und Listen der ReBreeze-Apps sehen aus wie in anderen KDE-Apps. Gilt, sobald eine App neu geöffnet wird"

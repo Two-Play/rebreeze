@@ -15,7 +15,7 @@
 #include <KJob>
 #include <KJobTrackerInterface>
 #include <KLocalizedString>
-#include <KProtocolManager>
+#include <KProtocolInfo>
 
 #include <QDebug>
 #include <QDir>
@@ -137,10 +137,21 @@ QVariantList Archives::formats() const
     return out;
 }
 
+// KDE's own archive protocols only: KProtocolManager picks any that claims
+// the type, with Krusader installed sometimes its krarc, which fileOf() and
+// the rest of the app do not know
+static QString archiveProtocol(const QString &mimeType)
+{
+    for (const QString &protocol : {u"zip"_s, u"tar"_s, u"sevenz"_s, u"ar"_s}) {
+        if (KProtocolInfo::archiveMimetypes(protocol).contains(mimeType)) return protocol;
+    }
+    return QString();
+}
+
 bool Archives::canBrowse(const QString &mimeType) const
 {
     if (mimeType.isEmpty()) return false;
-    const QString protocol = KProtocolManager::protocolForArchiveMimetype(mimeType);
+    const QString protocol = archiveProtocol(mimeType);
     // an OpenDocument or a web archive is a zip too, but opened as a document
     return !protocol.isEmpty() && !mimeType.startsWith(u"application/vnd.oasis"_s)
         && !mimeType.startsWith(u"application/vnd.openxmlformats"_s) && mimeType != u"application/x-webarchive"_s
@@ -159,7 +170,7 @@ QUrl Archives::browseUrl(const QUrl &file, const QString &mimeType) const
 {
     if (!file.isLocalFile() || !canBrowse(mimeType)) return QUrl();
     QUrl u = file;
-    u.setScheme(KProtocolManager::protocolForArchiveMimetype(mimeType));
+    u.setScheme(archiveProtocol(mimeType));
     u.setPath(file.path() + u'/');
     return u;
 }

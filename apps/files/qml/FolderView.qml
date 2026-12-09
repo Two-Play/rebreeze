@@ -41,11 +41,13 @@ Item {
     property real colFolder: Kirigami.Units.gridUnit * 12
     readonly property real sidePad: Kirigami.Units.smallSpacing * 2
     // when the view gets narrow the other columns give way to the name
-    readonly property real fixedWidth: colModified + colType + colSize + (model.isSearch ? colFolder : 0)
+    // in a really narrow view (split) the type makes way
+    readonly property bool showType: room >= Kirigami.Units.gridUnit * 28
+    readonly property real fixedWidth: colModified + (showType ? colType : 0) + colSize + (model.isSearch ? colFolder : 0)
     readonly property real room: width - sidePad * 2 - Kirigami.Units.gridUnit
     readonly property real shrink: Math.max(0.45, Math.min(1, (room - Kirigami.Units.gridUnit * 10) / fixedWidth))
     readonly property real wModified: colModified * shrink
-    readonly property real wType: colType * shrink
+    readonly property real wType: showType ? colType * shrink : 0
     readonly property real wSize: colSize * shrink
     readonly property real wFolder: colFolder * shrink
     readonly property real colName: Math.max(Kirigami.Units.gridUnit * 6, room - fixedWidth * shrink)
@@ -77,6 +79,11 @@ Item {
     }
     function startRename() {
         if (model.isTrash || model.isSearch) return;
+        // several at once: numbered or with text replaced, after a preview
+        if (model.selectionCount > 1 && !tab.picker) {
+            if (model.writable) tab.batchRename();
+            return;
+        }
         let row = currentIndex;
         if (!model.isSelected(row)) {
             const rows = model.selectedRows();
@@ -91,9 +98,19 @@ Item {
         if (renamingUrl !== url.toString()) return;
         renamingUrl = "";
         fv.forceActiveFocus();
-        if (!commit) return;
+        if (!commit) {
+            tab.hideMessage();
+            return;
+        }
         const error = Files.rename(url, text);
         if (error !== "") tab.showMessage(error);
+        else tab.hideMessage();
+    }
+    // Enter on a name that cannot be used: say why, keep editing
+    function refuseName(url, text) {
+        const error = Files.renameError(url, text);
+        if (error !== "") tab.showMessage(error);
+        return error !== "";
     }
     function moveTo(next, modifiers) {
         if (next < 0 || next >= model.count) return;
@@ -130,13 +147,21 @@ Item {
     property bool wasOnlySelected: false
     property bool doubleClicked: false  // the release of a double click must not start renaming
     property double lastPress: 0
+    // click timing: two presses closer than the double-click time are a
+    // double click (open); a second press on the only selected item that
+    // comes later than slowClickGap is a slow click and renames after
+    // renameDelay (a third press within the double-click time opens
+    // instead). Both stay below a second, also with a long system setting.
+    readonly property int doubleClickTime: Qt.styleHints.mouseDoubleClickInterval
+    readonly property int slowClickGap: Math.min(doubleClickTime + 100, 900)
+    readonly property int renameDelay: Math.min(doubleClickTime + 50, 900)
 
     function itemPressed(row, mouse, item) {
         fv.forceActiveFocus();
         // a second press soon after the first one is a double click, not a slow click
         const now = Date.now();
         const gap = now - lastPress;
-        const quick = gap < Qt.styleHints.mouseDoubleClickInterval && pressRow === row;
+        const quick = gap < doubleClickTime && pressRow === row;
         lastPress = now;
         // any press cancels a rename that is about to start
         renameTimer.stop();
@@ -144,9 +169,9 @@ Item {
         pressPos = item.mapToItem(fv, mouse.x, mouse.y);
         dragging = false;
         pendingRow = -1;
-        // a slow second click renames; two taps a little slower than a
-        // double click (touchpads) must not, so it has to be clearly slower
-        wasOnlySelected = !quick && gap > Qt.styleHints.mouseDoubleClickInterval * 2 && model.isSelected(row) && model.selectionCount === 1;
+        // a slow second click renames; two taps just a little slower than
+        // a double click (touchpads) must not, so it has to be a bit slower
+        wasOnlySelected = !quick && gap >= slowClickGap && model.isSelected(row) && model.selectionCount === 1;
         if (mouse.button === Qt.RightButton) {
             if (!model.isSelected(row)) {
                 model.select(row);
@@ -228,7 +253,7 @@ Item {
     Timer {
         id: renameTimer
         property int row: -1
-        interval: Math.max(600, Qt.styleHints.mouseDoubleClickInterval + 100)
+        interval: fv.renameDelay
         onTriggered: {
             // not when the window lost the focus meanwhile (an app was opened)
             if (fv.activeFocus && fv.Window.active && !fv.dragging && fv.model.isSelected(row) && fv.model.selectionCount === 1) fv.startRename();
@@ -284,6 +309,7 @@ Item {
             e.accepted = true;
             return;
         case Qt.Key_Escape:
+            if (model.loading) model.stop();
             typed = "";
             model.clearSelection();
             e.accepted = true;
@@ -448,7 +474,7 @@ Item {
                 onResized: w => fv.colFolder = w / fv.shrink
             }
             HeaderCell { width: fv.wModified; key: "modified"; text: i18n("Date modified"); onResized: w => fv.colModified = w / fv.shrink }
-            HeaderCell { width: fv.wType; key: "type"; text: i18n("Type"); onResized: w => fv.colType = w / fv.shrink }
+            HeaderCell { visible: fv.showType; width: fv.wType; key: "type"; text: i18n("Type"); onResized: w => fv.colType = w / fv.shrink }
             HeaderCell { width: fv.wSize; key: "size"; text: i18n("Size"); alignRight: true; onResized: w => fv.colSize = w / fv.shrink }
         }
         Rectangle {
@@ -489,20 +515,27 @@ Item {
 
     // ---- drop -----------------------------------------------------------------------
 
+    function dropTarget() {
+        return dropRow >= 0 ? model.get(dropRow).targetUrl : (model.writable ? model.url : "");
+    }
+
     DropArea {
         anchors.fill: parent
         onPositionChanged: d => {
             const r = fv.rowAt(d.x, d.y);
             fv.dropRow = r >= 0 && fv.model.get(r).isDir && !(fv.dragging && fv.model.isSelected(r)) ? r : -1;
             dropScroll.speed = d.y < Kirigami.Units.gridUnit * 1.5 ? -1 : d.y > height - Kirigami.Units.gridUnit * 1.5 ? 1 : 0;
+            if (d.hasUrls) Files.dragOver(d.urls, fv.dropTarget());
         }
         onExited: {
+            Files.dragEnd();
             fv.dropRow = -1;
             dropScroll.speed = 0;
         }
         onDropped: d => {
             dropScroll.speed = 0;
-            const target = fv.dropRow >= 0 ? fv.model.get(fv.dropRow).targetUrl : (fv.model.writable ? fv.model.url : "");
+            const target = fv.dropTarget();
+            Files.dragEnd();
             fv.dropRow = -1;
             if (!d.hasUrls || target.toString() === "") return;
             Files.drop(d.urls, target, "");
@@ -695,7 +728,6 @@ Item {
                         : mouse.containsMouse ? Style.navHover : "transparent"
                     border.width: fv.activeFocus && fv.currentIndex === row.index ? 1 : 0
                     border.color: Style.selectedBorder
-                    Behavior on color { ColorAnimation { duration: Style.fast } }
                 }
 
                 MouseArea {
@@ -759,7 +791,7 @@ Item {
                     }
                     Cell { visible: fv.model.isSearch; width: fv.wFolder; text: row.model.folder }
                     Cell { width: fv.wModified; text: row.model.modifiedText }
-                    Cell { width: fv.wType; text: row.model.typeText }
+                    Cell { visible: fv.showType; width: fv.wType; text: row.model.typeText }
                     Cell { width: fv.wSize; text: row.model.sizeText; alignRight: true }
                 }
             }
@@ -790,7 +822,8 @@ Item {
             readonly property real avail: width - leftMargin - rightMargin - 1
             readonly property real minCell: tiles ? Kirigami.Units.gridUnit * 17 : Files.iconSize + Kirigami.Units.gridUnit * 2.2
             cellWidth: Math.floor(avail / Math.max(1, Math.floor(avail / minCell)))
-            cellHeight: tiles ? Math.round(Kirigami.Units.gridUnit * 3.8) : Files.iconSize + Kirigami.Units.gridUnit * 3.4
+            cellHeight: tiles ? Math.round(Kirigami.Units.gridUnit * 3.8)
+                : Files.iconSize + Kirigami.Units.gridUnit * (fv.model.isSearch ? 4.6 : 3.4)
             Kirigami.WheelHandler {
                 target: grid
                 filterMouseEvents: false
@@ -821,7 +854,6 @@ Item {
                         : cellMouse.containsMouse ? Style.navHover : "transparent"
                     border.width: fv.activeFocus && fv.currentIndex === cell.index ? 1 : 0
                     border.color: Style.selectedBorder
-                    Behavior on color { ColorAnimation { duration: Style.fast } }
                 }
 
                 MouseArea {
@@ -892,6 +924,15 @@ Item {
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignTop
                     }
+                    QQC2.Label {
+                        visible: fv.model.isSearch && !cell.renaming
+                        text: cell.model.folder
+                        color: Style.subText
+                        font: Kirigami.Theme.smallFont
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideMiddle
+                        Layout.fillWidth: true
+                    }
                     Item { Layout.fillHeight: true }
                 }
 
@@ -932,7 +973,7 @@ Item {
                             Layout.fillWidth: true
                         }
                         QQC2.Label {
-                            text: cell.model.typeText
+                            text: fv.model.isSearch ? cell.model.folder : cell.model.typeText
                             color: Style.subText
                             font: Kirigami.Theme.smallFont
                             elide: Text.ElideRight
@@ -1031,6 +1072,9 @@ Item {
             finished = true;
             done(fileUrl, text, commit);
         }
+        function enter() {
+            if (!fv.refuseName(fileUrl, text)) finish(true);
+        }
         onActiveChanged: {
             if (!active) return;
             finished = false;
@@ -1038,7 +1082,7 @@ Item {
             forceActiveFocus();
             select(0, Files.baseNameLength(fileName, isDir));
         }
-        onAccepted: finish(true)
+        onAccepted: enter()
         Keys.onEscapePressed: finish(false)
         // keys the field does not use (Right at the end, Up, Down, …) must not
         // reach the file list, it would move to another file mid-rename
@@ -1090,7 +1134,7 @@ Item {
                 text = clean;
                 cursorPosition = Math.min(pos, length);
                 if (enter && active) {
-                    finish(true);
+                    if (!fv.refuseName(fileUrl, clean)) finish(true);
                     return;
                 }
             }

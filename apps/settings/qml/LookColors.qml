@@ -45,7 +45,11 @@ ColumnLayout {
     }
     // 0 = the scheme's own, 1 = wallpaper, 2 = own colour
     readonly property int accentMode: fromWallpaper ? 1 : (accent === "" ? 0 : 2)
-    property string filter: "all"
+    // the "light" or "dark" tab: at first that of the scheme in use
+    property string filter: {
+        const s = schemes.find(s => s.id === current);
+        return s && !s.dark ? "light" : "dark";
+    }
     property string search: ""
 
     function apply(id) {
@@ -148,17 +152,14 @@ ColumnLayout {
             Layout.fillWidth: true
             onTextChanged: root.search = text
         }
-        QQC2.ComboBox {
-            textRole: "text"
-            valueRole: "value"
-            model: [
-                { value: "all", text: i18n("All schemes") },
-                { value: "light", text: i18n("Light schemes") },
-                { value: "dark", text: i18n("Dark schemes") }
-            ]
-            onActivated: root.filter = currentValue
-            Accessible.name: i18n("Show")
-        }
+    }
+
+    PillTabs {
+        objectName: "schemeTabs"
+        Layout.topMargin: Kirigami.Units.largeSpacing
+        model: [{ value: "light", text: i18n("Light") }, { value: "dark", text: i18n("Dark") }]
+        value: root.filter
+        onPicked: v => root.filter = v
     }
 
     // ---- Schemes ------------------------------------------------------------
@@ -170,7 +171,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.topMargin: Kirigami.Units.smallSpacing
         Repeater {
-            model: root.schemes.filter(s => (root.filter === "all" || s.dark === (root.filter === "dark"))
+            model: root.schemes.filter(s => s.dark === (root.filter === "dark")
                                        && (root.search === "" || s.name.toLowerCase().indexOf(root.search.toLowerCase()) >= 0))
             delegate: PreviewTile {
                 id: tile

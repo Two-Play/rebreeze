@@ -18,7 +18,7 @@ class ProcessModel : public QAbstractListModel
 {
     Q_OBJECT
     Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY filterChanged)
-    // "name", "cpu", "memory"
+    // "name", "cpu", "memory", "disk", "gpu"
     Q_PROPERTY(QString sortKey READ sortKey WRITE setSortKey NOTIFY sortChanged)
     Q_PROPERTY(bool descending READ descending WRITE setDescending NOTIFY sortChanged)
     Q_PROPERTY(int processCount READ processCount NOTIFY countsChanged)
@@ -38,6 +38,8 @@ public:
         DetailRole,
         PidRole,
         SectionRole,
+        DiskRole, // bytes per second, -1: not known
+        GpuRole,  // percent, -1: not known
     };
 
     explicit ProcessModel(QObject *parent = nullptr);
@@ -59,7 +61,7 @@ public:
     void update(const QList<Proc> &procs);
 
     Q_INVOKABLE void toggleExpanded(const QString &key);
-    // ends all processes of a group ("app:…", "unit:…") or one process ("pid:…");
+    // ends all processes of a group ("app:…", "unit:…", "root:…") or one process ("pid:…");
     // force: SIGKILL instead of SIGTERM. Returns false if not all could be ended.
     Q_INVOKABLE bool end(const QString &key, bool force);
     // pids of a key (for the confirmation text)
@@ -77,6 +79,8 @@ private:
         QString kind, key, name, icon, detail, section;
         double cpu = 0;
         qint64 memory = 0;
+        double disk = -1;
+        double gpu = -1;
         int count = 0;
         int depth = 0;
         int pid = 0;
@@ -88,10 +92,17 @@ private:
         QList<Proc> procs;
         double cpu = 0;
         qint64 memory = 0;
+        double disk = -1;
+        double gpu = -1;
         bool own = false;
     };
+    // what a row is sorted by
+    struct Values {
+        QString name;
+        double cpu, memory, disk, gpu;
+    };
     void rebuild();
-    bool lessThan(const QString &aName, double aCpu, qint64 aMem, const QString &bName, double bCpu, qint64 bMem) const;
+    bool lessThan(const Values &a, const Values &b) const;
 
     AppInfo m_apps;
     QList<Proc> m_procs;

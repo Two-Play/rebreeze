@@ -1,0 +1,16 @@
+# Everything ReBreeze does not provide itself comes from Breeze Dark.
+# Without its own "colors" file, the Plasma theme follows the system color scheme,
+# so all accent variants also affect the panel and popups.
+[Settings]
+FallbackTheme=breeze-dark
+
+[ContrastEffect]
+# Older KWin versions darken the background with this. KWin 6.8 ignores it;
+# there, the black underlay in the SVGs (tools/gen-plasma-svgs.py) does the job.
+enabled=true
+contrast=0.45
+intensity=0.4
+saturation=1.1
+
+[AdaptiveTransparency]
+enabled=true

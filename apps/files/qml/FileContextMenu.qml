@@ -13,6 +13,7 @@ import ReBreeze.Ui.Native
 
 Item {
     id: menus
+    objectName: "fileMenu"
 
     required property Item view
     required property Item tab
@@ -73,8 +74,8 @@ Item {
         e.push({ iconRow: [
             { id: "cut", icon: "edit-cut", text: i18n("Cut"), enabled: !trash },
             { id: "copy", icon: "edit-copy", text: i18n("Copy") },
-            { id: "rename", icon: "edit-rename", text: i18n("Rename"), enabled: single && !trash },
-            { id: "delete", icon: trash ? "edit-delete-shred" : "edit-delete", text: trash ? i18n("Delete permanently") : i18n("Move to trash") }] });
+            { id: "rename", icon: "edit-rename", text: i18n("Rename"), enabled: !trash && (single || (folder.writable && !folder.isSearch)) },
+            { id: "delete", icon: trash ? "edit-delete-shred" : "edit-delete", text: trash ? i18n("Delete permanently") : i18n("Move to trash"), label: i18n("Delete") }] });
         e.push(sep());
         if (!trash) e.push({ id: "open", text: i18n("Open"), icon: dir ? "folder-open" : "document-open", bold: true, shortcut: "Enter" });
         if (dir && !trash) {
@@ -88,6 +89,14 @@ Item {
             e.push({ text: i18n("Open with"), icon: "system-run", items: items });
         }
         if (trash) e.push({ id: "restore", text: i18n("Restore"), icon: "edit-undo" });
+        // split view: straight to the folder on the other side
+        const other = tab.otherPane;
+        if (!trash && other) {
+            const there = !other.isHome && other.folder.writable && !other.folder.isSearch && other.url !== tab.url;
+            e.push(sep());
+            e.push({ id: "copyOther", text: i18n("Copy to the other side"), icon: "edit-copy", enabled: there });
+            e.push({ id: "moveOther", text: i18n("Move to the other side"), icon: "edit-cut", enabled: there && folder.writable });
+        }
         // archives: unpack them, or pack the selection
         if (!trash && archives) {
             e.push(sep());
@@ -166,6 +175,8 @@ Item {
         switch (id) {
         case "cut": return Files.cut(urls);
         case "copy": return Files.copy(urls);
+        case "copyOther": return Files.drop(urls, tab.otherPane.folder.url, "copy");
+        case "moveOther": return Files.drop(urls, tab.otherPane.folder.url, "move");
         case "rename": return view.startRename();
         case "delete": return trash ? Files.remove(urls) : Files.trash(urls);
         case "open": return view.activateSelection();

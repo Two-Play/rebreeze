@@ -610,7 +610,7 @@ OwnPage {
     }
     SliderCard {
         visible: page.on && page.caps.sharpness === true
-        iconName: "sharpen"
+        iconName: "contrast"
         title: i18n("Sharpness")
         from: 0; to: 100
         value: Math.round((page.stored.sharpness ?? 0) * 100)

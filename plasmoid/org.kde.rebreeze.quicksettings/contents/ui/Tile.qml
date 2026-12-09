@@ -47,17 +47,14 @@ ColumnLayout {
             id: main
             anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
             width: tile.hasDetails ? parent.width - chevron.width : parent.width
+            // square towards the chevron (one shape: a second, see-through
+            // rectangle on top showed as a bright stripe)
             radius: body.radius
+            topRightRadius: tile.hasDetails ? 0 : radius
+            bottomRightRadius: topRightRadius
             color: mainArea.pressed ? Qt.alpha(tile.checked ? "black" : Kirigami.Theme.textColor, 0.10)
                  : mainArea.containsMouse ? Qt.alpha(tile.checked ? "white" : Kirigami.Theme.textColor, tile.checked ? 0.14 : 0.06)
                  : "transparent"
-            // square off the corners towards the chevron
-            Rectangle {
-                visible: tile.hasDetails
-                anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
-                width: parent.radius
-                color: parent.color
-            }
             Kirigami.Icon {
                 anchors.centerIn: parent
                 width: Kirigami.Units.iconSizes.smallMedium
@@ -81,14 +78,11 @@ ColumnLayout {
             anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
             width: Kirigami.Units.gridUnit * 1.6
             radius: body.radius
+            topLeftRadius: 0
+            bottomLeftRadius: 0
             color: chevronArea.pressed ? Qt.alpha(tile.checked ? "black" : Kirigami.Theme.textColor, 0.10)
                  : chevronArea.containsMouse ? Qt.alpha(tile.checked ? "white" : Kirigami.Theme.textColor, tile.checked ? 0.14 : 0.06)
                  : "transparent"
-            Rectangle {
-                anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-                width: parent.radius
-                color: parent.color
-            }
             // divider
             Rectangle {
                 anchors { left: parent.left; verticalCenter: parent.verticalCenter }

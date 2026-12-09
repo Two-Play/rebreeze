@@ -4,6 +4,7 @@
 - widgets/tasks.svgz      task indicators in Windows 11 style: rounded
                           background, with a centered pill below it
                           (accent = active, gray = running, dimmed = minimized)
+- widgets/button.svgz     buttons that fill softly on hover
 - widgets/busywidget.svgz busy indicator as circling dots instead of a ring
 
 The pill is centered because it starts indented at the corners and only the
@@ -238,6 +239,47 @@ def viewitem_svg():
             f'width="{4*(size+10)}" height="{size+12}">\n<defs>{STYLE}</defs>\n' + "\n".join(body) + "\n</svg>\n")
 
 
+def button_svg():
+    """Buttons in Plasma's popups: hovering fills softly (like the menus and
+    the taskbar) instead of Breeze's accent outline; the accent outline only
+    marks the keyboard focus."""
+    soft = lambda op: fill("ColorScheme-Text", op)
+    ring = 'class="ColorScheme-Highlight" fill="none" stroke="currentColor" stroke-width="2"'
+    # prefix: (layers, margin like Breeze's)
+    states = {
+        "normal": ([soft(0.07)], 6),
+        "hover": ([soft(0.07)], 0.001),
+        "pressed": ([soft(0.13)], 6),
+        "focus": ([], 2),
+        "toolbutton-hover": ([soft(0.09)], 4),
+        "toolbutton-pressed": ([soft(0.14)], 4),
+        "toolbutton-focus": ([], 2),
+    }
+    body = []
+    size = 2 * C + EDGE
+    for k, (state, (layers, margin)) in enumerate(states.items()):
+        ox = k * (size + 10)
+        def draw(name, w, h, layers=layers, state=state):
+            if state.endswith("focus"):
+                # the outline: the edges of the rounded rectangle only
+                if name in ("topleft", "topright", "bottomleft", "bottomright"):
+                    tf = {"topleft": "", "topright": f"translate({C},0) scale(-1,1)",
+                          "bottomleft": f"translate(0,{C}) scale(1,-1)",
+                          "bottomright": f"translate({C},{C}) scale(-1,-1)"}[name]
+                    return (f'<path d="M 1,{C} L 1,{1+RADIUS} A {RADIUS},{RADIUS} 0 0 1 {1+RADIUS},1 L {C},1" '
+                            f'transform="{tf}" {ring}/>')
+                line = {"top": f'M 0,1 L {w},1', "bottom": f'M 0,{h-1} L {w},{h-1}',
+                        "left": f'M 1,0 L 1,{h}', "right": f'M {w-1},0 L {w-1},{h}'}.get(name)
+                return f'<path d="{line}" {ring}/>' if line else ""
+            return "".join(rounded_bg(name, w, h, layer, inset=0) for layer in layers)
+        body += oriented_frame(state, ox, 0, draw, "bottom")
+        for m in ("left", "right", "top", "bottom"):
+            body.append(f'<rect id="{state}-hint-{m}-margin" x="{ox}" y="{size+4}" width="{margin}" height="{margin}" '
+                        f'fill="#000" fill-opacity="0"/>')
+    return (f'<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" '
+            f'width="{len(states)*(size+10)}" height="{size+12}">\n<defs>{STYLE}</defs>\n' + "\n".join(body) + "\n</svg>\n")
+
+
 def dots(size, cx, cy, n=6, arc=250):
     """Circling dots: n dots on an arc, smaller and paler toward the back."""
     ring = size * 0.36
@@ -272,7 +314,8 @@ def busy_svg():
 def main():
     THEME.mkdir(parents=True, exist_ok=True)
     for name, svg in [("tasks", tasks_svg()), ("busywidget", busy_svg()),
-                      ("tabbar", tabbar_svg()), ("viewitem", viewitem_svg())]:
+                      ("tabbar", tabbar_svg()), ("viewitem", viewitem_svg()),
+                      ("button", button_svg())]:
         path = THEME / f"{name}.svgz"
         path.write_bytes(gzip.compress(svg.encode(), mtime=0))
         print(path.relative_to(THEME.parent.parent.parent))

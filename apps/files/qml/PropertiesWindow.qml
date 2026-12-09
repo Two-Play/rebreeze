@@ -130,12 +130,8 @@ QQC2.ApplicationWindow {
                     font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.15
                     Accessible.name: i18n("Name")
                     onAccepted: if (dlg.apply()) dlg.close()
-                    background: Rectangle {
-                        radius: Style.radius
-                        color: nameField.readOnly ? "transparent" : Style.field
-                        border.color: nameField.activeFocus ? Style.accent : nameField.readOnly ? "transparent" : Style.fieldBorder
-                        Behavior on border.color { ColorAnimation { duration: Style.fast } }
-                    }
+                    // a name that cannot change reads as plain text
+                    background.visible: !readOnly
                 }
                 QQC2.Label {
                     text: props.typeText
@@ -156,39 +152,15 @@ QQC2.ApplicationWindow {
             visible: false
         }
 
-        // ---- pages (segmented, the pill slides along) -----------------------------
-        Rectangle {
-            id: segments
+        // ---- pages ----------------------------------------------------------------
+        PillTabs {
             Layout.leftMargin: Kirigami.Units.gridUnit
             Layout.bottomMargin: Kirigami.Units.largeSpacing
-            implicitWidth: segRow.implicitWidth + 6
-            implicitHeight: segRow.implicitHeight + 6
-            radius: Style.radius + 1
-            color: Style.track
-            Rectangle {
-                id: pill
-                readonly property Item target: dlg.page === "permissions" ? permButton
-                    : dlg.page === "details" ? detailsButton
-                    : dlg.page === "checksum" ? checksumButton : generalButton
-                x: target.x + 3
-                y: 3
-                width: target.width
-                height: target.height
-                radius: Style.radius
-                color: Style.card
-                border.color: Style.cardBorder
-                Behavior on x { NumberAnimation { duration: Style.animDuration; easing.type: Easing.OutCubic } }
-                Behavior on width { NumberAnimation { duration: Style.animDuration; easing.type: Easing.OutCubic } }
-            }
-            Row {
-                id: segRow
-                x: 3
-                y: 3
-                Segment { id: generalButton; text: i18n("General"); key: "general" }
-                Segment { id: permButton; text: i18n("Permissions"); key: "permissions" }
-                Segment { id: detailsButton; text: i18n("Details"); key: "details"; visible: props.count === 1 }
-                Segment { id: checksumButton; text: i18n("Checksum"); key: "checksum"; visible: props.count === 1 && !props.isDir }
-            }
+            model: [{ value: "general", text: i18n("General") }, { value: "permissions", text: i18n("Permissions") }]
+                .concat(props.count === 1 ? [{ value: "details", text: i18n("Details") }] : [])
+                .concat(props.count === 1 && !props.isDir ? [{ value: "checksum", text: i18n("Checksum") }] : [])
+            value: dlg.page
+            onPicked: v => dlg.page = v
         }
 
         QQC2.ScrollView {
@@ -236,6 +208,22 @@ QQC2.ApplicationWindow {
                         LinkValue {
                             text: props.location
                             onClicked: if (props.locationUrl.toString() !== "") Files.newWindow(props.locationUrl)
+                        }
+                    }
+                    PaneRow {
+                        visible: props.count === 1
+                        label: i18n("Path")
+                        SelectableValue {
+                            objectName: "fullPath"
+                            text: props.count === 1 ? Files.displayPath(props.url) : ""
+                        }
+                        QQC2.ToolButton {
+                            icon.name: "edit-copy"
+                            onClicked: Files.copyPath([props.url])
+                            Accessible.name: i18n("Copy path")
+                            QQC2.ToolTip.text: i18n("Copy path")
+                            QQC2.ToolTip.visible: hovered
+                            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                         }
                     }
                     PaneRow {
@@ -544,25 +532,6 @@ QQC2.ApplicationWindow {
     }
 
     // ---- small pieces -------------------------------------------------------------------
-
-    component Segment: QQC2.AbstractButton {
-        id: seg
-        property string key
-        readonly property bool on: dlg.page === key
-        implicitWidth: segLabel.implicitWidth + Kirigami.Units.gridUnit * 1.6
-        implicitHeight: segLabel.implicitHeight + Kirigami.Units.smallSpacing * 3
-        hoverEnabled: true
-        onClicked: dlg.page = key
-        Accessible.role: Accessible.PageTab
-        contentItem: QQC2.Label {
-            id: segLabel
-            text: seg.text
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-            color: seg.on || seg.hovered ? Style.text : Style.subText
-        }
-        background: null
-    }
 
     // the cards and fact rows of this window: the shared ones, sized for
     // the narrow window

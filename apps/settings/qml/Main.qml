@@ -20,7 +20,10 @@ QQC2.ApplicationWindow {
     minimumHeight: Kirigami.Units.gridUnit * 25
     visible: true
     title: page !== "" && Nav.entry(page) ? (Nav.entry(page).title + " – " + i18n("Settings")) : i18n("Settings")
-    color: Style.window
+    // see-through with the desktop blurred behind, when the shared glass
+    // setting is on (ReBreeze.Ui)
+    color: Style.windowBackground
+    WindowGlass { window: win }
 
     property string area: "system"
     // "" = the area's overview, "@name" = own page
@@ -50,10 +53,21 @@ QQC2.ApplicationWindow {
         || (pageLoader.item !== null && pageLoader.item.innerBack === true)
         || (page !== "" && Nav.landing[area] !== page)
     readonly property bool canGoForward: ahead.length > 0 && query === ""
+    // where the page that is going back to was scrolled to
+    property real pendingScroll: 0
     function here() {
-        return { area: area, page: page, arg: arg };
+        const view = pageLoader.item ? pageLoader.item.contentItem : null;
+        return { area: area, page: page, arg: arg, scroll: view && view.contentY !== undefined ? view.contentY : 0 };
+    }
+    // the path above a page: back to the page before keeps its place
+    function backToCategory(id) {
+        const prev = history[history.length - 1];
+        const item = pageLoader.item;
+        if (prev && prev.area === id && prev.page === (Nav.landing[id] || "") && !(item && item.innerBack === true)) goBack();
+        else openCategory(id);
     }
     function go(state) {
+        pendingScroll = state.scroll || 0;
         sidebar.searchField.text = "";
         query = "";
         area = state.area;
@@ -191,13 +205,32 @@ QQC2.ApplicationWindow {
                     // own pages: the argument (mouse/touchpad) and links
                     if (source != "") {
                         if (item.kind !== undefined) item.kind = win.arg;
-                        if (item.categoryClicked) item.categoryClicked.connect(id => win.openCategory(id));
+                        if (item.categoryClicked) item.categoryClicked.connect(id => win.backToCategory(id));
                         if (item.moduleClicked) item.moduleClicked.connect(id => win.openModule(id));
                     }
                     shift.x = win.direction < 0 ? -Kirigami.Units.gridUnit * 1.5 : 0;
                     shift.y = win.direction < 0 ? 0 : Kirigami.Units.gridUnit;
                     enter.restart();
                     win.direction = 1;
+                    if (win.pendingScroll > 0) restoreScroll.restart();
+                }
+
+                // once the page is laid out far enough (or after a second)
+                Timer {
+                    id: restoreScroll
+                    property int tries: 0
+                    interval: 40
+                    repeat: true
+                    onRunningChanged: if (running) tries = 0
+                    onTriggered: {
+                        const view = pageLoader.item ? pageLoader.item.contentItem : null;
+                        if (!view || view.contentHeight === undefined) { stop(); return; }
+                        const most = view.contentHeight - view.height;
+                        if (most < win.pendingScroll && ++tries < 25) return;
+                        view.contentY = Math.max(0, Math.min(win.pendingScroll, most));
+                        win.pendingScroll = 0;
+                        stop();
+                    }
                 }
 
                 property string key: win.pageKey

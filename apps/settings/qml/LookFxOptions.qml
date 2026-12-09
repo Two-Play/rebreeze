@@ -38,7 +38,7 @@ QtObject {
     // ---- Rounded corners ----------------------------------------------
     // the colour roles its colour lists offer (the numbers of QPalette)
     readonly property var paletteRoles: [
-        i18n("Window text"), i18n("Button"), i18n("Light"), i18n("Midlight"), i18n("Dark"), i18n("Mid"),
+        i18n("Window text"), i18n("Button"), i18nc("colour role", "Light"), i18n("Midlight"), i18nc("colour role", "Dark"), i18n("Mid"),
         i18n("Text"), i18n("Bright text"), i18n("Button text"), i18n("Base"), i18n("Window"), i18n("Shadow"),
         i18n("Highlight (accent colour)"), i18n("Highlighted text"), i18n("Link"), i18n("Visited link"),
         i18n("Alternate base"), i18n("No role"), i18n("Tooltip background"), i18n("Tooltip text"), i18n("Placeholder text")

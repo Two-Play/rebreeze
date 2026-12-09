@@ -12,6 +12,8 @@
 #include <QDir>
 #include <QLocale>
 #include <QMimeDatabase>
+#include <QStorageInfo>
+#include <QTimer>
 #include <QUrlQuery>
 
 #include <algorithm>
@@ -61,8 +63,13 @@ FolderModel::FolderModel(QObject *parent)
     connect(m_lister, &KCoreDirLister::started, this, [this] { setLoading(true); });
     connect(m_lister, qOverload<>(&KCoreDirLister::completed), this, [this] {
         setLoading(false);
+        if (m_url.isLocalFile()) m_mountRoot = QStorageInfo(m_url.toLocalFile()).rootPath();
         Q_EMIT writableChanged();
     });
+    auto *watch = new QTimer(this);
+    watch->setInterval(1500);
+    connect(watch, &QTimer::timeout, this, &FolderModel::checkStillThere);
+    watch->start();
     connect(m_lister, qOverload<>(&KCoreDirLister::canceled), this, [this] { setLoading(false); });
     connect(m_lister, qOverload<const QUrl &, const QUrl &>(&KCoreDirLister::redirection), this, [this](const QUrl &, const QUrl &to) {
         m_url = to;
@@ -164,6 +171,7 @@ void FolderModel::setUrl(const QUrl &url)
     }
     if (url == m_url) return;
     m_url = url;
+    m_mountRoot.clear();
     m_selected.clear();
     setError({});
     Q_EMIT urlChanged();
@@ -226,6 +234,25 @@ void FolderModel::reload()
     if (m_url.isEmpty() || m_url.scheme() == u"rebreeze"_s) return;
     setError({});
     m_lister->openUrl(m_url, KCoreDirLister::Reload);
+}
+
+void FolderModel::stop()
+{
+    m_lister->stop();
+    setLoading(false);
+}
+
+void FolderModel::checkStillThere()
+{
+    if (!m_url.isLocalFile() || m_loading || !m_error.isEmpty() || m_mountRoot.isEmpty()) return;
+    const QString path = m_url.toLocalFile();
+    if (QFileInfo(path).isDir() && QStorageInfo(path).rootPath() == m_mountRoot) return;
+    m_lister->stop();
+    m_mountRoot.clear();
+    m_selected.clear();
+    onClear();
+    setError(i18n("This folder is no longer available. Was it deleted, or its drive removed?"));
+    Q_EMIT selectionChanged();
 }
 
 void FolderModel::setSortKey(const QString &key)
@@ -316,7 +343,70 @@ bool FolderModel::accepts(const KFileItem &item) const
 {
     if (!m_showHidden && item.isHidden()) return false;
     if (!m_filter.isEmpty() && !item.text().contains(m_filter, Qt::CaseInsensitive)) return false;
+    if (m_foldersOnly && !item.isDir()) return false;
+    if (!item.isDir() && !matchesType(item)) return false;
     return true;
+}
+
+bool FolderModel::matchesType(const KFileItem &item) const
+{
+    if (m_nameRegexes.isEmpty() && m_mimeFilters.isEmpty()) return true;
+    // the name the user sees (search results and recent files have other URLs)
+    const QString name = item.name();
+    for (const QRegularExpression &re : m_nameRegexes) {
+        if (re.match(name).hasMatch()) return true;
+    }
+    if (m_mimeFilters.isEmpty()) return false;
+    const QMimeType mime = item.determineMimeType();
+    for (const QString &m : m_mimeFilters) {
+        if (m == u"*"_s || m == u"*/*"_s) return true;
+        if (m.endsWith(u"/*"_s)) {
+            const QString prefix = m.chopped(1);
+            if (mime.name().startsWith(prefix)) return true;
+            const QStringList parents = mime.allAncestors();
+            if (std::any_of(parents.begin(), parents.end(), [&](const QString &p) { return p.startsWith(prefix); })) return true;
+        } else if (mime.inherits(m)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void FolderModel::setNameFilters(const QStringList &globs)
+{
+    if (globs == m_nameFilters) return;
+    m_nameFilters = globs;
+    m_nameRegexes.clear();
+    for (const QString &g : globs) {
+        // case does not matter: "*.jpg" also finds "FOTO.JPG"
+        m_nameRegexes.append(QRegularExpression(QRegularExpression::wildcardToRegularExpression(g), QRegularExpression::CaseInsensitiveOption));
+    }
+    Q_EMIT typeFilterChanged();
+    rebuild();
+}
+
+void FolderModel::setMimeFilters(const QStringList &types)
+{
+    if (types == m_mimeFilters) return;
+    m_mimeFilters = types;
+    Q_EMIT typeFilterChanged();
+    rebuild();
+}
+
+void FolderModel::setFoldersOnly(bool only)
+{
+    if (only == m_foldersOnly) return;
+    m_foldersOnly = only;
+    Q_EMIT typeFilterChanged();
+    rebuild();
+}
+
+void FolderModel::setSingleSelection(bool single)
+{
+    if (single == m_singleSelection) return;
+    m_singleSelection = single;
+    Q_EMIT singleSelectionChanged();
+    if (single && m_selected.size() > 1) limitSelection(-1);
 }
 
 bool FolderModel::lessThan(const KFileItem &a, const KFileItem &b) const
@@ -477,6 +567,15 @@ static void emitRows(FolderModel *m, int first, int last)
     Q_EMIT m->dataChanged(m->index(first), m->index(last), {FolderModel::SelectedRole});
 }
 
+void FolderModel::limitSelection(int keepRow)
+{
+    QSet<QUrl> next;
+    if (keepRow >= 0 && keepRow < m_items.size() && m_selected.contains(m_items.at(keepRow).url())) next.insert(m_items.at(keepRow).url());
+    m_selected = next;
+    emitRows(this, 0, m_items.size() - 1);
+    Q_EMIT selectionChanged();
+}
+
 void FolderModel::select(int row)
 {
     m_selected.clear();
@@ -489,6 +588,11 @@ void FolderModel::toggle(int row)
 {
     if (row < 0 || row >= m_items.size()) return;
     const QUrl u = m_items.at(row).url();
+    if (m_singleSelection) {
+        if (m_selected.contains(u)) clearSelection();
+        else select(row);
+        return;
+    }
     if (!m_selected.remove(u)) m_selected.insert(u);
     emitRows(this, row, row);
     Q_EMIT selectionChanged();
@@ -496,6 +600,10 @@ void FolderModel::toggle(int row)
 
 void FolderModel::selectRange(int from, int to, bool add)
 {
+    if (m_singleSelection) {
+        select(to);
+        return;
+    }
     if (!add) m_selected.clear();
     if (from > to) std::swap(from, to);
     from = std::max(0, from);
@@ -511,6 +619,11 @@ void FolderModel::setSelected(const QList<int> &rows, bool add)
     for (int r : rows) {
         if (r >= 0 && r < m_items.size()) next.insert(m_items.at(r).url());
     }
+    // a rectangle in a picker for one file: the last item it touches
+    if (m_singleSelection && next.size() > 1) {
+        next.clear();
+        if (!rows.isEmpty() && rows.last() >= 0 && rows.last() < m_items.size()) next.insert(m_items.at(rows.last()).url());
+    }
     if (next == m_selected) return;
     m_selected = next;
     emitRows(this, 0, m_items.size() - 1);
@@ -519,6 +632,7 @@ void FolderModel::setSelected(const QList<int> &rows, bool add)
 
 void FolderModel::selectAll()
 {
+    if (m_singleSelection) return;
     selectRange(0, m_items.size() - 1, false);
 }
 
@@ -532,6 +646,7 @@ void FolderModel::clearSelection()
 
 void FolderModel::invertSelection()
 {
+    if (m_singleSelection) return;
     QSet<QUrl> next;
     for (const KFileItem &i : std::as_const(m_items)) {
         if (!m_selected.contains(i.url())) next.insert(i.url());
@@ -580,6 +695,14 @@ QList<QUrl> FolderModel::selectedUrls() const
     for (const KFileItem &i : m_items) {
         if (m_selected.contains(i.url())) out.append(target(i));
     }
+    return out;
+}
+
+QStringList FolderModel::allNames() const
+{
+    QStringList out;
+    const KFileItemList items = m_lister->items(KCoreDirLister::AllItems);
+    for (const KFileItem &i : items) out.append(i.name());
     return out;
 }
 

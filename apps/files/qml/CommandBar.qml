@@ -10,7 +10,6 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.Files
-// the shared see-through setting
 import ReBreeze.Ui
 import ReBreeze.Ui.Native
 
@@ -18,6 +17,9 @@ RowLayout {
     id: bar
 
     required property Item tab
+    // in the file picker: a new folder, sorting and view; the rest (cut,
+    // copy, delete, …) stays in the right-click menu
+    property bool picker: false
     readonly property var folder: tab.folder
     readonly property bool inFolder: !tab.isHome
     readonly property bool hasSelection: inFolder && folder.selectionCount > 0
@@ -57,6 +59,8 @@ RowLayout {
             { id: "ascending", text: i18n("Ascending"), radio: "order", checked: !Files.descending },
             { id: "descending", text: i18n("Descending"), radio: "order", checked: Files.descending }];
     }
+    // half a window: what keys and the context menu offer too steps back
+    readonly property bool narrow: tab.splitPane && width < Kirigami.Units.gridUnit * 30
     function viewEntries() {
         const mode = (m, size, text, icon, key) => ({ id: "mode:" + m + ":" + (size || 0), text: text, icon: icon, radio: "mode",
                                                       shortcut: key || "", checked: Files.viewMode === m && (!size || Files.iconSize === size) });
@@ -71,14 +75,16 @@ RowLayout {
             toggle("extensions", i18n("File name extensions"), "", Files.showExtensions),
             toggle("checkboxes", i18n("Item check boxes"), "", Files.checkboxes),
             sep(),
-            toggle("transparency", i18n("Transparency"), "transform-browse", Glass.transparency),
-            // only see-through parts can show the blur
-            toggle("blur", i18n("Blur behind"), "blurfx", Glass.blur, { enabled: Glass.transparency && Glass.available }),
-            toggle("titleBar", i18n("Tabs in the title bar"), "window", Files.ownTitleBar)];
+            toggle("titleBar", i18n("Tabs in the title bar"), "window", Files.ownTitleBar),
+            toggle("restoreTabs", i18n("Reopen tabs on start"), "", Files.restoreTabs)]
+            // two folders side by side; a dialog has no room for that
+            .concat(picker ? [] : [toggle("split", i18n("Split view"), "", tab.splitPane,
+                                          { shortcut: "Ctrl+Shift+S" })]);
     }
     function moreEntries() {
         return [
             { id: "undo", text: Files.canUndo ? Files.undoText : i18n("Undo"), icon: "edit-undo", enabled: Files.canUndo, shortcut: "Ctrl+Z" },
+            { id: "operations", text: i18n("File operations…"), icon: "view-history" },
             sep(),
             { id: "selectAll", text: i18n("Select all"), icon: "edit-select-all", enabled: inFolder, shortcut: "Ctrl+A" },
             { id: "selectNone", text: i18n("Select none"), icon: "edit-select-none", enabled: hasSelection },
@@ -106,15 +112,16 @@ RowLayout {
         case "newText": return tab.newTextFile();
         case "ascending": return Files.descending = false;
         case "descending": return Files.descending = true;
+        case "split": return tab.splitToggleRequested();
         case "detailsPane": return Files.showDetailsPane = !Files.showDetailsPane;
         case "hidden": return Files.showHidden = !Files.showHidden;
         case "extensions": return Files.showExtensions = !Files.showExtensions;
         case "checkboxes": return Files.checkboxes = !Files.checkboxes;
-        case "transparency": return Glass.transparency = !Glass.transparency;
-        case "blur": return Glass.blur = !Glass.blur;
-        // the window is made anew with the other frame
+        // the window is shown anew with the other frame (Main.qml)
         case "titleBar": return Qt.callLater(() => Files.ownTitleBar = !Files.ownTitleBar);
+        case "restoreTabs": return Files.restoreTabs = !Files.restoreTabs;
         case "undo": return Files.undo();
+        case "operations": return tab.showOperations();
         case "selectAll": return folder.selectAll();
         case "selectNone": return folder.clearSelection();
         case "invert": return folder.invertSelection();
@@ -127,17 +134,28 @@ RowLayout {
 
     BarButton {
         id: newButton
+        visible: !bar.picker
         icon.name: "list-add"
         text: i18n("New")
-        showText: true
+        showText: !bar.narrow
         showArrow: true
         enabled: bar.inFolder && bar.folder.writable
         onClicked: menu.toggle(newButton, 0, newButton.height, bar.newEntries())
+    }
+    BarButton {
+        visible: bar.picker
+        icon.name: "folder-new"
+        text: i18n("New folder")
+        shortcutText: "Ctrl+Shift+N"
+        showText: true
+        enabled: bar.inFolder && bar.folder.writable
+        onClicked: bar.tab.newFolder()
     }
 
     Separator {}
 
     BarButton {
+        visible: !bar.picker && !bar.narrow
         icon.name: "edit-cut"
         text: i18n("Cut")
         shortcutText: "Ctrl+X"
@@ -145,6 +163,7 @@ RowLayout {
         onClicked: Files.cut(bar.folder.selectedUrls())
     }
     BarButton {
+        visible: !bar.picker && !bar.narrow
         icon.name: "edit-copy"
         text: i18n("Copy")
         shortcutText: "Ctrl+C"
@@ -152,6 +171,7 @@ RowLayout {
         onClicked: Files.copy(bar.folder.selectedUrls())
     }
     BarButton {
+        visible: !bar.picker && !bar.narrow
         icon.name: "edit-paste"
         text: i18n("Paste")
         shortcutText: "Ctrl+V"
@@ -159,13 +179,15 @@ RowLayout {
         onClicked: Files.paste(bar.folder.url)
     }
     BarButton {
+        visible: !bar.picker
         icon.name: "edit-rename"
         text: i18n("Rename")
         shortcutText: "F2"
-        enabled: bar.canChange && bar.folder.selectionCount === 1
+        enabled: bar.canChange
         onClicked: if (bar.tab.view) bar.tab.view.startRename()
     }
     BarButton {
+        visible: !bar.picker
         icon.name: bar.folder.isTrash ? "edit-delete-shred" : "edit-delete"
         text: bar.folder.isTrash ? i18n("Delete permanently") : i18n("Move to trash")
         shortcutText: i18nc("keyboard key", "Del")
@@ -173,7 +195,7 @@ RowLayout {
         onClicked: bar.folder.isTrash ? Files.remove(bar.folder.selectedUrls()) : Files.trash(bar.folder.selectedUrls())
     }
 
-    Separator {}
+    Separator { visible: !bar.picker }
 
     BarButton {
         id: sortButton
@@ -196,6 +218,7 @@ RowLayout {
 
     BarButton {
         id: more
+        visible: !bar.picker
         icon.name: "overflow-menu"
         text: i18n("See more")
         shortcutText: "F10"
@@ -206,7 +229,7 @@ RowLayout {
 
     // ---- archives ---------------------------------------------------------------
     BarButton {
-        visible: bar.archivesChosen || bar.insideArchive
+        visible: !bar.picker && (bar.archivesChosen || bar.insideArchive)
         icon.name: "archive-extract"
         text: i18n("Extract all")
         showText: true
@@ -235,6 +258,8 @@ RowLayout {
     }
 
     BarButton {
+        // a side of a split view has it on the right only, when there is room
+        visible: bar.tab.detailsShown && !bar.narrow
         icon.name: "view-split-left-right"
         text: i18n("Details")
         shortcutText: "Alt+P"

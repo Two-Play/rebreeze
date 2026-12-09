@@ -1,6 +1,6 @@
 /*
     All apps of a category, or what a search found, as a grid of cards:
-    finer categories as chips, filters for the source and installed apps,
+    finer categories as chips (several can be chosen), filters for the source and installed apps,
     the order, and pages of 60 apps.
 
     SPDX-License-Identifier: GPL-2.0-or-later
@@ -19,7 +19,16 @@ GridView {
     objectName: "grid"
 
     property string category
+    // the chosen finer categories, as "A,B"
     property string subcategory
+    readonly property var chosen: subcategory === "" ? [] : subcategory.split(",")
+    function toggle(id) {
+        const list = chosen.slice();
+        const i = list.indexOf(id);
+        if (i < 0) list.push(id);
+        else list.splice(i, 1);
+        chooseSubcategory(list.join(","));
+    }
     property string query
     // the category's name, shown as the title
     property string title
@@ -74,7 +83,6 @@ GridView {
             radius: height / 2
             color: chip.current ? Style.accent : chip.down ? Style.chip : chip.hovered ? Style.chipHover : Style.chip
             border.color: chip.current ? Style.accent : Style.chipBorder
-            Behavior on color { ColorAnimation { duration: Style.animDuration / 2 } }
         }
         contentItem: QQC2.Label {
             text: chip.text
@@ -117,8 +125,9 @@ GridView {
                 ? i18np("%1 app", "%1 apps", apps.total) + " · " + i18n("page %1 of %2", apps.page + 1, apps.pageCount)
                 : i18np("%1 app", "%1 apps", apps.total)
         }
-        // finer categories: one line, the most common first (the chosen one
-        // always in front); everything else in the "More" menu
+        // finer categories: one line, the most common first; everything else
+        // in the "More" list with its search. The line keeps its order while
+        // one clicks; only a chosen one that is not in sight moves to the front
         RowLayout {
             objectName: "subcategories"
             visible: grid.subcategories.length > 0
@@ -126,8 +135,9 @@ GridView {
             Layout.fillWidth: true
             Layout.bottomMargin: Kirigami.Units.largeSpacing
             Chip {
+                id: allChip
                 text: i18n("All")
-                current: grid.subcategory === ""
+                current: grid.chosen.length === 0
                 onClicked: grid.chooseSubcategory("")
             }
             Item {
@@ -135,27 +145,46 @@ GridView {
                 clip: true
                 Layout.fillWidth: true
                 implicitHeight: chipRow.implicitHeight
-                readonly property var ordered: {
-                    const list = grid.subcategories.slice();
-                    const i = list.findIndex(c => c.id === grid.subcategory);
-                    if (i > 0) list.unshift(list.splice(i, 1)[0]);
-                    return list;
+                property var ordered: []
+                function hidden() {
+                    for (let i = 0; i < chips.count; ++i) {
+                        const c = chips.itemAt(i);
+                        if (c && c.current && !c.fits) return true;
+                    }
+                    return false;
                 }
+                function reorder() {
+                    const first = grid.subcategories.filter(c => grid.chosen.includes(c.id));
+                    ordered = first.concat(grid.subcategories.filter(c => !grid.chosen.includes(c.id)));
+                }
+                function showChosen() {
+                    if (width > 0 && !more.visible && hidden()) reorder();
+                }
+                Component.onCompleted: ordered = grid.subcategories
+                Connections {
+                    target: grid
+                    function onSubcategoriesChanged() { chipLane.ordered = grid.subcategories; }
+                    function onSubcategoryChanged() { Qt.callLater(chipLane.showChosen); }
+                }
+                onWidthChanged: Qt.callLater(showChosen)
                 Row {
                     id: chipRow
                     spacing: Kirigami.Units.smallSpacing * 1.5
                     Repeater {
+                        id: chips
                         model: chipLane.ordered
                         delegate: Chip {
                             required property var modelData
                             text: modelData.name
-                            current: grid.subcategory === modelData.id
+                            current: grid.chosen.includes(modelData.id)
+                            Accessible.role: Accessible.CheckBox
+                            Accessible.checked: current
                             // only chips that fit whole are shown (they keep
                             // their place, so the row does not shift)
                             readonly property bool fits: x + width <= chipLane.width
                             opacity: fits ? 1 : 0
                             enabled: fits
-                            onClicked: grid.chooseSubcategory(current ? "" : modelData.id)
+                            onClicked: grid.toggle(modelData.id)
                         }
                     }
                 }
@@ -163,16 +192,58 @@ GridView {
             Chip {
                 id: moreChip
                 objectName: "moreSubcategories"
+                // the arrow must not make it taller than the others
+                Layout.preferredHeight: allChip.implicitHeight
                 text: i18n("More") + "  ▾"
                 visible: chipRow.childrenRect.width > chipLane.width
-                onClicked: moreMenu.popup(moreChip, moreChip.width, moreChip.height + Kirigami.Units.smallSpacing,
-                    grid.subcategories.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => ({
-                        id: c.id, text: c.name + "  (" + c.count + ")", checkable: true, checked: grid.subcategory === c.id
-                    })))
-                NativeMenu {
-                    id: moreMenu
-                    rightAligned: true
-                    onTriggered: id => grid.chooseSubcategory(grid.subcategory === id ? "" : id)
+                onClicked: more.visible ? more.close() : more.open()
+                QQC2.Popup {
+                    id: more
+                    objectName: "moreList"
+                    x: moreChip.width - width
+                    y: moreChip.height + Kirigami.Units.smallSpacing
+                    width: Kirigami.Units.gridUnit * 17
+                    padding: Kirigami.Units.largeSpacing
+                    focus: true
+                    closePolicy: QQC2.Popup.CloseOnEscape | QQC2.Popup.CloseOnPressOutsideParent
+                    onOpened: find.forceActiveFocus()
+                    onClosed: { find.text = ""; Qt.callLater(chipLane.showChosen); }
+                    readonly property var matching: {
+                        const q = find.text.trim().toLocaleLowerCase();
+                        return grid.subcategories.filter(c => c.name.toLocaleLowerCase().includes(q))
+                            .sort((a, b) => a.name.localeCompare(b.name));
+                    }
+                    contentItem: ColumnLayout {
+                        spacing: Kirigami.Units.smallSpacing
+                        SearchField {
+                            id: find
+                            objectName: "moreSearch"
+                            placeholderText: i18n("Search categories")
+                            Layout.fillWidth: true
+                        }
+                        ListView {
+                            id: choices
+                            objectName: "moreChoices"
+                            model: more.matching
+                            clip: true
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Math.min(contentHeight, Kirigami.Units.gridUnit * 16)
+                            QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+                            delegate: QQC2.CheckDelegate {
+                                required property var modelData
+                                width: choices.width
+                                text: modelData.name + "  (" + modelData.count + ")"
+                                checked: grid.chosen.includes(modelData.id)
+                                onToggled: grid.toggle(modelData.id)
+                            }
+                        }
+                        QQC2.Label {
+                            visible: more.matching.length === 0
+                            text: i18n("Nothing found")
+                            color: Style.subText
+                            Layout.alignment: Qt.AlignHCenter
+                        }
+                    }
                 }
             }
         }

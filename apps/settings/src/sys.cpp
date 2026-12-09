@@ -990,6 +990,11 @@ bool Sys::exists(const QString &path) const
     return QFile::exists(path);
 }
 
+bool Sys::hasData(const QString &relative) const
+{
+    return !QStandardPaths::locate(QStandardPaths::GenericDataLocation, relative).isEmpty();
+}
+
 bool Sys::hasProgram(const QString &program) const
 {
     return !QStandardPaths::findExecutable(program).isEmpty();

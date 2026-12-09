@@ -7,12 +7,16 @@
     user picture, name and password field (no card); bottom left session and
     keyboard layout, bottom right suspend/restart/shut down. Escape or one
     minute without input returns to the lock view.
+    With several screens the sign-in shows on all of them, with the same
+    password field: typing works whichever screen has the keyboard (a
+    screen that is connected but switched off may be SDDM's primary one).
     The sign-in shakes on a wrong password, on success everything fades to black.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Window
 import "components"
 
 Rectangle {
@@ -30,7 +34,6 @@ Rectangle {
     }
     readonly property color accent: cfg("accent", "#8fb4ff")
     readonly property string fontFamily: cfg("font", "Inter")
-    readonly property bool isPrimary: typeof primaryScreen === "undefined" ? true : primaryScreen
     readonly property real ui: Math.max(0.8, Math.min(1.4, height / 1080))   // scale
 
     // ---- Collect users and sessions ---------------------------------
@@ -70,6 +73,41 @@ Rectangle {
     }
     readonly property var user: users[userIndex] ?? ({ name: "", realName: "", icon: "", needsPassword: true })
 
+    // ---- State shared by all screens -------------------------------------
+    // SDDM opens one window per screen, each with its own QML engine, and
+    // gives the keyboard to the primary one. A screen that is plugged in but
+    // switched off counts too and may be that primary one. So the sign-in
+    // is the same on every screen: whatever is typed, on whichever screen
+    // has the keyboard, shows everywhere. The one object all windows share
+    // is SDDM's `config` (a property map, writable): the keys shared* of
+    // theme.conf hold the common state. Without them (an older theme.conf)
+    // every screen keeps its own state.
+    readonly property bool shared: config.sharedPassword !== undefined
+    property bool ownLocked: true
+    property string ownPassword: ""
+    property int ownUser: -1
+    readonly property bool locked: shared ? String(config.sharedLocked) !== "no" : ownLocked
+    readonly property string typed: shared ? String(config.sharedPassword ?? "") : ownPassword
+    readonly property int pickedUser: shared ? Number(config.sharedUser === "" ? -1 : config.sharedUser) : ownUser
+    function setLocked(v) { if (shared) config.sharedLocked = v ? "yes" : "no"; else ownLocked = v; }
+    function setTyped(t) { if (shared) config.sharedPassword = t; else ownPassword = t; }
+    function pickUser(i) { if (shared) config.sharedUser = String(i); else ownUser = i; }
+    // the password field follows the shared text (typed on another screen)
+    onTypedChanged: {
+        if (password.text !== typed) password.text = typed;
+        idle.restart();
+    }
+    onPickedUserChanged: if (pickedUser >= 0 && pickedUser < users.length) userIndex = pickedUser
+    onLockedChanged: {
+        if (locked) {
+            message = "";
+            lockKeys.forceActiveFocus();
+        } else {
+            idle.restart();
+            password.forceActiveFocus();
+        }
+    }
+
     // ---- Log in ------------------------------------------------------------
     property bool busy: false
     property string message: ""
@@ -84,7 +122,7 @@ Rectangle {
         function onLoginFailed() {
             root.busy = false;
             root.message = "The password is incorrect.";
-            password.text = "";
+            root.setTyped("");
             password.forceActiveFocus();
             shake.restart();
         }
@@ -94,23 +132,31 @@ Rectangle {
         function onInformationMessage(msg) { root.message = msg; }
     }
 
+    // ---- Keyboard ------------------------------------------------------------
+    // A click on a screen brings the keyboard there (if it was on another one)
+    readonly property bool windowActive: Window.active
+    // the field looks focused on every screen: the keyboard may be on another
+    readonly property bool fieldFocused: password.activeFocus || (!windowActive && !locked)
+    onWindowActiveChanged: if (windowActive && !locked) password.forceActiveFocus()
+    function claim() {
+        if (Window.window && !windowActive) Window.window.requestActivate();
+    }
+
     // ---- Lock view / sign-in ----------------------------------------------------
-    // Secondary screens always keep the lock view
-    property bool locked: true
-    property real unlock: locked || !isPrimary ? 0 : 1
+    property real unlock: locked ? 0 : 1
     Behavior on unlock { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } }
     function wake(text) {
-        if (!isPrimary) return;
-        locked = false;
+        claim();
+        setLocked(false);
         password.forceActiveFocus();
-        if (text) password.text += text;
+        if (text) setTyped(password.text + text);
         idle.restart();
     }
     function sleep() {
         if (busy) return;
-        password.text = "";
+        setTyped("");
         message = "";
-        locked = true;
+        setLocked(true);
         lockKeys.forceActiveFocus();
     }
     Timer { id: idle; interval: 60000; onTriggered: if (password.text === "") root.sleep(); else restart() }
@@ -223,7 +269,7 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 34 * root.ui
-            visible: root.isPrimary && opacity > 0
+            visible: opacity > 0
             text: "Press any key or click to sign in"
             color: "#c8c9ce"
             font.family: root.fontFamily
@@ -239,10 +285,10 @@ Rectangle {
             }
         }
 
-        // ---- Sign-in (primary screen only) -------------------------
+        // ---- Sign-in (on every screen, the same) ---------------------
         Item {
             id: card
-            visible: root.isPrimary && opacity > 0
+            visible: opacity > 0
             width: 380 * root.ui
             height: cardColumn.implicitHeight + 56 * root.ui
             x: (parent.width - width) / 2 + shakeOffset
@@ -274,7 +320,7 @@ Rectangle {
                     name: root.user.realName
                     accent: root.accent
                     fontFamily: root.fontFamily
-                    ring: password.activeFocus ? 1 : 0
+                    ring: root.fieldFocused ? 1 : 0
                     Behavior on ring { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
                     SequentialAnimation on pulse {
                         id: typePulse
@@ -301,10 +347,10 @@ Rectangle {
                     height: 46 * root.ui
                     anchors.horizontalCenter: parent.horizontalCenter
                     radius: height / 2
-                    color: Qt.rgba(1, 1, 1, password.activeFocus ? 0.09 : 0.06)
+                    color: Qt.rgba(1, 1, 1, root.fieldFocused ? 0.09 : 0.06)
                     border.width: 1
                     border.color: root.message !== "" ? "#f2777a"
-                                : password.activeFocus ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.85)
+                                : root.fieldFocused ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.85)
                                 : Qt.rgba(1, 1, 1, 0.12)
                     Behavior on border.color { ColorAnimation { duration: 220 } }
                     Behavior on color { ColorAnimation { duration: 220 } }
@@ -326,8 +372,8 @@ Rectangle {
                         clip: true
                         enabled: !root.busy
                         onAccepted: root.login()
-                        onTextEdited: { root.message = ""; typePulse.restart(); idle.restart(); }
-                        Keys.onEscapePressed: { if (text === "") root.sleep(); else text = ""; }
+                        onTextEdited: { root.setTyped(text); root.message = ""; typePulse.restart(); idle.restart(); }
+                        Keys.onEscapePressed: { if (text === "") root.sleep(); else root.setTyped(""); }
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -431,7 +477,7 @@ Rectangle {
 
         // ---- Other users (only if there are several) ------------------------
         Row {
-            visible: root.isPrimary && root.users.length > 1
+            visible: root.users.length > 1
             anchors.horizontalCenter: parent.horizontalCenter
             y: card.y + card.height + 28 * root.ui
             opacity: root.intro * root.unlock
@@ -461,8 +507,9 @@ Rectangle {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             root.userIndex = index;
+                            root.pickUser(index);
                             root.message = "";
-                            password.text = "";
+                            root.setTyped("");
                             password.forceActiveFocus();
                         }
                     }
@@ -472,7 +519,6 @@ Rectangle {
 
         // ---- Bottom left: session and keyboard layout ---------------------------
         Row {
-            visible: root.isPrimary
             anchors.left: parent.left
             anchors.bottom: parent.bottom
             anchors.margins: 28 * root.ui
@@ -504,7 +550,6 @@ Rectangle {
 
         // ---- Bottom right: power ------------------------------------------------
         Row {
-            visible: root.isPrimary
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.margins: 24 * root.ui
@@ -530,7 +575,6 @@ Rectangle {
 
         // Host name, subtle, bottom center
         Text {
-            visible: root.isPrimary
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 34 * root.ui
@@ -544,11 +588,12 @@ Rectangle {
         }
     }
 
-    // Click: wake from the lock view, otherwise focus the password field again
+    // Click: wake from the lock view (on this screen), otherwise focus the
+    // password field again
     MouseArea {
         anchors.fill: parent
         z: root.locked ? 40 : -1
-        onClicked: root.locked ? root.wake("") : password.forceActiveFocus()
+        onClicked: root.locked ? root.wake("") : (root.claim(), password.forceActiveFocus())
         onWheel: wheel => { if (root.locked) root.wake(""); }
     }
 }

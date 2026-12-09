@@ -175,9 +175,9 @@ HEADING_PAD = 6
 FOOTER_DIM = 0.12        # darkening of the footer strip (mild enough for light schemes)
 
 
-def heading():
+def heading(r):
     """widgets/plasmoidheading: nine parts each for header-* and footer-*."""
-    r, e = HEADING_RADIUS, EDGE
+    e = EDGE
     line = 'class="ColorScheme-Text" fill="currentColor" fill-opacity="0.08"'
     dark = f'fill="#000" fill-opacity="{FOOTER_DIM}"'
     disk = f"M 0,{r} A {r},{r} 0 0 1 {r},0 L {r},{r} Z"
@@ -221,17 +221,36 @@ def heading():
             f'<defs>{STYLE}</defs>\n' + "\n".join(parts) + "\n</svg>\n")
 
 
-def main():
-    path = THEME / "widgets/plasmoidheading.svgz"
-    path.write_bytes(gzip.compress(heading().encode(), mtime=0))
-    print(path.relative_to(THEME.parent.parent))
+def write(theme, radius_of):
+    """The frames of one theme; radius_of(radius) gives its corners."""
+    path = theme / "widgets/plasmoidheading.svgz"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(gzip.compress(heading(radius_of(HEADING_RADIUS)).encode(), mtime=0))
+    print(path.relative_to(theme.parent.parent))
     for variant, values in VARIANTS.items():
         for name, (radius, pad) in FRAMES.items():
-            path = THEME / f"{variant}{name}.svgz"
+            path = theme / f"{variant}{name}.svgz"
             path.parent.mkdir(parents=True, exist_ok=True)
-            svg = build(radius, pad, values).encode()
+            svg = build(radius_of(radius), pad, values).encode()
             path.write_bytes(gzip.compress(svg, mtime=0))
-            print(path.relative_to(THEME.parent.parent))
+            print(path.relative_to(theme.parent.parent))
+
+
+def main():
+    write(THEME, lambda r: r)
+    # the same with square corners, for "Rounded corners" switched off; a
+    # corner piece needs a size, one pixel looks square
+    square = THEME.parent / "rebreeze-square"
+    for f in THEME.rglob("*"):
+        if f.is_file():
+            to = square / f.relative_to(THEME)
+            to.parent.mkdir(parents=True, exist_ok=True)
+            to.write_bytes(f.read_bytes())
+    meta = square / "metadata.json"
+    meta.write_text(meta.read_text().replace('"Id": "rebreeze"', '"Id": "rebreeze-square"')
+                    .replace('"Name": "ReBreeze"', '"Name": "ReBreeze (square)"')
+                    .replace("rounded, semi-transparent", "square, semi-transparent"))
+    write(square, lambda r: 1)
 
 
 if __name__ == "__main__":

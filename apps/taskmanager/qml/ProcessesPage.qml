@@ -1,6 +1,6 @@
 /*
     The running apps and processes with their processor and memory use.
-    Click a column to sort, right-click (or Del) to end a task.
+    Click a column to sort (name, CPU, memory, disk, graphics card), right-click (or Del) to end a task.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -22,8 +22,28 @@ Item {
     property string selectedName: ""
     property bool selectedOwn: false
     readonly property bool canEnd: selectedKey !== "" && !selectedKey.startsWith("section:") && selectedOwn
-    readonly property real cpuWidth: Kirigami.Units.gridUnit * 6
-    readonly property real memWidth: Kirigami.Units.gridUnit * 8
+    readonly property real cpuWidth: Kirigami.Units.gridUnit * 5.5
+    readonly property real memWidth: Kirigami.Units.gridUnit * 6.5
+    readonly property real diskWidth: Kirigami.Units.gridUnit * 6.5
+    readonly property real gpuWidth: Kirigami.Units.gridUnit * 5
+    // narrow windows: the graphics card and then the disk give way, so the
+    // names stay readable
+    readonly property real nameMinimum: Kirigami.Units.gridUnit * 12
+    readonly property real listWidth: listCard.width
+    readonly property bool showDisk: listWidth >= nameMinimum + cpuWidth + memWidth + diskWidth
+    readonly property bool showGpu: listWidth >= nameMinimum + cpuWidth + memWidth + diskWidth + gpuWidth
+    readonly property var hw: System.hardware
+    // what all disks read and write together, and the busiest graphics card
+    readonly property real diskTotal: {
+        let sum = 0;
+        for (const d of hw.disks) sum += (d.read || 0) + (d.write || 0);
+        return sum;
+    }
+    readonly property real gpuTotal: {
+        let top = -1;
+        for (const g of hw.gpus) top = Math.max(top, g.usage);
+        return top;
+    }
 
     function select(r) {
         selectedKey = r.key;
@@ -106,6 +126,7 @@ Item {
 
         // ---- the list on a card -------------------------------------------
         Rectangle {
+            id: listCard
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: Style.radius
@@ -133,6 +154,7 @@ Item {
                         property string total
                         property bool alignRight: true
                         readonly property bool active: page.model.sortKey === sortKey
+                        objectName: "head-" + sortKey
                         Layout.fillHeight: true
                         hoverEnabled: true
                         onClicked: {
@@ -187,6 +209,22 @@ Item {
                         label: i18n("Memory")
                         total: i18nc("percent", "%1 %", Math.round(System.memPercent))
                         Layout.preferredWidth: page.memWidth
+                        rightPadding: Kirigami.Units.largeSpacing
+                    }
+                    Head {
+                        sortKey: "disk"
+                        label: i18n("Disk")
+                        total: page.hw.formatRate(page.diskTotal)
+                        visible: page.showDisk
+                        Layout.preferredWidth: page.diskWidth
+                        rightPadding: Kirigami.Units.largeSpacing
+                    }
+                    Head {
+                        sortKey: "gpu"
+                        label: i18nc("graphics card, column title", "GPU")
+                        total: page.gpuTotal >= 0 ? i18nc("percent", "%1 %", Math.round(page.gpuTotal)) : "–"
+                        visible: page.showGpu
+                        Layout.preferredWidth: page.gpuWidth
                         rightPadding: Kirigami.Units.gridUnit
                     }
                 }
@@ -221,6 +259,10 @@ Item {
                     delegate: ProcessRow {
                         cpuWidth: page.cpuWidth
                         memWidth: page.memWidth
+                        diskWidth: page.diskWidth
+                        gpuWidth: page.gpuWidth
+                        showDisk: page.showDisk
+                        showGpu: page.showGpu
                         selected: key === page.selectedKey
                         onClicked: {
                             list.forceActiveFocus();

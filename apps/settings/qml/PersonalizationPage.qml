@@ -12,6 +12,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.Settings
 import ReBreeze.Ui
+import ReBreeze.Ui.Native
 
 CategoryPage {
     id: page
@@ -21,6 +22,26 @@ CategoryPage {
 
     function moduleName(id, fallback) {
         return Catalog.module(id).name || fallback;
+    }
+
+    // ReBreeze's own windows follow Glass.rounded by themselves; the window
+    // decoration (Klassy) and the Plasma theme have to be told
+    function setRounded(on) {
+        Glass.rounded = on;
+        if (Sys.exists(Sys.configPath() + "/klassy/klassyrc")) {
+            const now = Number(Sys.read("klassy/klassyrc", "Windeco", "WindowCornerRadius", 12));
+            if (!on && now > 0) Sys.write("rebreezerc", "Windows", "KlassyRadius", now);
+            Sys.write("klassy/klassyrc", "Windeco", "WindowCornerRadius",
+                      on ? Number(Sys.read("rebreezerc", "Windows", "KlassyRadius", 12)) : 0);
+            Sys.emitSignal("/KlassyDecoration", "org.kde.Klassy.Style", "reparseConfiguration");
+            Sys.emitSignal("/KWin", "org.kde.KWin", "reloadConfig");
+        }
+        // only between ReBreeze's two themes; another theme stays as it is
+        const theme = Sys.read("plasmarc", "Theme", "name", "default");
+        const wanted = on ? "rebreeze" : "rebreeze-square";
+        if ((theme === "rebreeze" || theme === "rebreeze-square") && theme !== wanted
+                && Sys.hasData("plasma/desktoptheme/" + wanted + "/metadata.json"))
+            Sys.start("plasma-apply-desktoptheme", [wanted]);
     }
 
     header: Component { ColumnLayout {
@@ -117,8 +138,8 @@ CategoryPage {
                     Layout.bottomMargin: Kirigami.Units.largeSpacing
                     QQC2.ButtonGroup { id: modeGroup }
                     Repeater {
-                        model: [{ text: i18n("Dark"), icon: "weather-clear-night", light: false },
-                                { text: i18n("Light"), icon: "weather-clear", light: true }]
+                        model: [{ text: i18nc("colour mode", "Dark"), icon: "weather-clear-night", light: false },
+                                { text: i18nc("colour mode", "Light"), icon: "weather-clear", light: true }]
                         delegate: QQC2.Button {
                             required property var modelData
                             text: modelData.text
@@ -222,6 +243,52 @@ CategoryPage {
                 onToggled: Desktop.blur = checked
                 Accessible.name: i18n("Transparency effects")
             }
+        }
+
+        // the one switch for the glass look of all ReBreeze apps; they
+        // follow at once (rebreezerc, read live by every app)
+        SwitchCard {
+            objectName: "appsGlass"
+            iconName: "window"
+            title: i18n("Blur in ReBreeze apps")
+            subtitle: Glass.available ? i18n("Settings, Files, Store and Task manager show the desktop wallpaper blurred behind them (Mica), never the windows behind")
+                                      : i18n("Needs the blur effect of the desktop (Transparency effects above)")
+            isOn: Glass.enabled
+            onSwitched: on => Glass.enabled = on
+        }
+        SliderCard {
+            objectName: "appsBlurStrength"
+            visible: Glass.enabled
+            iconName: "blurfx"
+            title: i18n("Blur strength")
+            from: 0
+            to: 100
+            stepSize: 1
+            value: Glass.blurStrength
+            valueText: i18n("%1 %", Math.round(value))
+            fromText: i18n("Weak")
+            toText: i18n("Strong")
+            onMoved: v => Glass.blurStrength = v
+        }
+
+        // one switch for the corners everywhere: ReBreeze windows with their
+        // own frame, the window decoration (Klassy) and the Plasma theme
+        SwitchCard {
+            objectName: "roundedCorners"
+            iconName: "window"
+            title: i18n("Rounded corners")
+            subtitle: i18n("Windows, panel, start menu and popups")
+            isOn: Glass.rounded
+            onSwitched: on => page.setRounded(on)
+        }
+
+        SwitchCard {
+            objectName: "systemControls"
+            iconName: "preferences-desktop-theme-applications"
+            title: i18n("Controls from the application style")
+            subtitle: i18n("Text fields, sliders and lists of the ReBreeze apps look like in other KDE apps. Applies when an app is opened again")
+            isOn: Glass.systemControls
+            onSwitched: on => Glass.systemControls = on
         }
 
         QQC2.Label {

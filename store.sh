@@ -28,12 +28,20 @@ build() {
               -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX='$PREFIX' >'$BUILD.log' 2>&1 &&
         cmake --build '$BUILD'"
 }
+# installing only copies files into ~/.local: with the host's cmake, or (the
+# toolbox shares the home folder) with the toolbox's when the host has none
+install_build() {
+    if command -v cmake >/dev/null; then
+        cmake --install "$BUILD" >/dev/null
+    else
+        toolbox run -c "$TOOLBOX" cmake --install "$BUILD" >/dev/null
+    fi
+}
 
 case "${1:-}" in
     install)
         build
-        # installing only copies files into ~/.local, no toolbox needed for that
-        cmake --install "$BUILD" >/dev/null
+        install_build
         update-desktop-database "$PREFIX/share/applications" 2>/dev/null || true
         kbuildsycoca6 >/dev/null 2>&1 || true
         mkdir -p "$(dirname "$AUTOSTART")"
@@ -53,6 +61,7 @@ case "${1:-}" in
         pkill -x -f "$PREFIX/bin/rebreeze-store --notifier" 2>/dev/null || true
         rm -f "$PREFIX/bin/rebreeze-store" "$AUTOSTART" \
               "$PREFIX/share/applications/org.kde.rebreeze.store.desktop" \
+              "$PREFIX/share/applications/org.kde.rebreeze.store.notifier.desktop" \
               "$PREFIX/share/locale/de/LC_MESSAGES/rebreeze-store.mo"
         echo "• ReBreeze store removed"
         ;;

@@ -72,6 +72,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: header.compact ? Kirigami.Units.smallSpacing : Kirigami.Units.smallSpacing * 2
+        BackButton {}
         Repeater {
             model: header.parts
             delegate: RowLayout {

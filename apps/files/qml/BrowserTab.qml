@@ -20,6 +20,31 @@ Item {
     property bool active: false
     signal openInNewTab(url url, bool background)
 
+    // ---- split view (TabPage.qml) ---------------------------------------------
+    property bool splitPane: false
+    property Item otherPane: null
+    property bool sidebarShown: true
+    property bool detailsShown: true
+    // whom the places and the details pane work on
+    property Item sideTarget: browser
+    property Item detailsTarget: browser
+    signal splitToggleRequested()
+    signal focusRequested()
+    function containsItem(item) {
+        for (; item; item = item.parent) if (item === browser) return true;
+        return false;
+    }
+
+    // ---- as the file picker (Picker.qml) --------------------------------------
+    // files that are opened are handed to the picker instead of an app;
+    // the command bar keeps only what a dialog needs
+    property bool picker: false
+    signal picked(var urls)
+    property var nameFilters: []
+    property var mimeFilters: []
+    property bool foldersOnly: false
+    property bool singleSelection: false
+
     readonly property string url: history.length ? history[historyIndex] : ""
     readonly property bool isHome: url === "rebreeze:home"
     readonly property string title: isHome ? i18n("Home") : (folder.title || url)
@@ -92,6 +117,10 @@ Item {
             navigate(urls[0]);
             return;
         }
+        if (picker) {
+            browser.picked(urls);
+            return;
+        }
         // a zip, 7z or tar opens as a folder, like in the Explorer
         if (urls.length === 1 && mimes && Archives.canBrowse(mimes[0])) {
             const inside = Archives.browseUrl(urls[0], mimes[0]);
@@ -107,6 +136,11 @@ Item {
         }
         if (files.length) Files.open(files);
     }
+    // files from the start page (recent files)
+    function openFiles(urls) {
+        if (picker) browser.picked(urls);
+        else Files.open(urls);
+    }
 
     Component.onCompleted: navigate(initialUrl)
 
@@ -118,6 +152,10 @@ Item {
         descending: Files.descending
         showHidden: Files.showHidden
         filter: search.text.length && !isSearch ? search.text : ""
+        nameFilters: browser.nameFilters
+        mimeFilters: browser.mimeFilters
+        foldersOnly: browser.foldersOnly
+        singleSelection: browser.singleSelection
         onRedirected: u => {
             const h = browser.history.slice();
             h[browser.historyIndex] = u.toString();
@@ -125,6 +163,7 @@ Item {
         }
     }
     onUrlChanged: {
+        banner.visible = false;
         // a new folder starts unfiltered; a search keeps its text
         if (!folder.isSearch) search.text = "";
     }
@@ -140,9 +179,51 @@ Item {
         Places.open(row);
     }
     function showMessage(text) {
+        banner.operation = false;
         banner.text = text;
         banner.visible = true;
     }
+    function hideMessage() { banner.visible = false; }
+    function showOperations() { operations.open(); }
+    function batchRename() {
+        const rows = folder.selectedRows();
+        if (rows.length < 2) return;
+        if (renameWindow) renameWindow.close();
+        renameWindow = batchComponent.createObject(browser, {
+            urls: folder.selectedUrls(), dirs: rows.map(r => folder.get(r).isDir), taken: folder.allNames(),
+            transientParent: browser.Window.window });
+        renameWindow.show();
+        renameWindow.requestActivate();
+    }
+    // the open one, if any
+    property var renameWindow: null
+    Component {
+        id: batchComponent
+        BatchRenameWindow {
+            id: renaming
+            onClosing: {
+                if (browser.renameWindow === renaming) browser.renameWindow = null;
+                if (browser.view) browser.view.forceActiveFocus();
+                destroy();
+            }
+        }
+    }
+    // a typed path to a file: its folder, with the file selected
+    function reveal(file) {
+        const strip = u => u.toString().replace(/\/$/, "");
+        const parent = Files.parentUrl(file);
+        if (strip(parent) !== strip(url)) navigate(parent);
+        folder.expectNew(file, false);
+    }
+    Connections {
+        target: Files
+        enabled: browser.active
+        function onOperationProblem(message) {
+            browser.showMessage(message);
+            banner.operation = true;
+        }
+    }
+    OperationsDialog { id: operations }
 
     ColumnLayout {
         anchors.fill: parent
@@ -190,9 +271,9 @@ Item {
                     BarButton {
                         icon.name: folder.loading ? "process-stop" : "view-refresh"
                         enabled: !browser.isHome
-                        text: i18n("Refresh")
-                        shortcutText: "F5"
-                        onClicked: browser.reload()
+                        text: folder.loading ? i18n("Stop") : i18n("Refresh")
+                        shortcutText: folder.loading ? "Esc" : "F5"
+                        onClicked: folder.loading ? folder.stop() : browser.reload()
                     }
 
                     AddressBar {
@@ -204,45 +285,23 @@ Item {
                         iconName: browser.iconName
                         onNavigateRequested: u => browser.navigate(u)
                         onNewTabRequested: u => browser.openInNewTab(u, true)
+                        onInvalid: message => browser.showMessage(message)
+                        onFileRequested: u => browser.reveal(u)
+                        onAccepted: browser.hideMessage()
                     }
 
-                    QQC2.TextField {
+                    // the shared search field (ReBreeze.Ui): frame, focus
+                    // animation and magnifier like every text field
+                    SearchField {
                         id: search
                         objectName: "search"
-                        Layout.preferredWidth: Kirigami.Units.gridUnit * 14
-                        Layout.maximumWidth: Kirigami.Units.gridUnit * 14
-                        Layout.minimumWidth: Kirigami.Units.gridUnit * 6
+                        Layout.preferredWidth: Kirigami.Units.gridUnit * (browser.splitPane ? 7 : 14)
+                        Layout.maximumWidth: Kirigami.Units.gridUnit * (browser.splitPane ? 9 : 14)
+                        Layout.minimumWidth: Kirigami.Units.gridUnit * (browser.splitPane ? 5 : 6)
                         Layout.fillWidth: true
                         implicitHeight: Look.barHeight
                         placeholderText: browser.isHome ? i18n("Search Home") : browser.folder.isSearch ? i18n("Search") : i18n("Search %1", browser.title)
-                        leftPadding: Kirigami.Units.gridUnit * 1.8
                         Accessible.name: i18n("Search")
-                        background: Rectangle {
-                            radius: Style.radius
-                            color: Style.field
-                            border.color: search.activeFocus ? Style.accent : Style.fieldBorder
-                            Behavior on border.color { ColorAnimation { duration: Style.fast } }
-                            // the accent line at the bottom while typing, like Windows 11
-                            Rectangle {
-                                anchors.bottom: parent.bottom
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                width: search.activeFocus ? parent.width - 2 * parent.radius : 0
-                                height: 2
-                                radius: 1
-                                color: Style.accent
-                                Behavior on width { NumberAnimation { duration: Style.animDuration; easing.type: Easing.OutCubic } }
-                            }
-                        }
-                        Kirigami.Icon {
-                            anchors.left: parent.left
-                            anchors.leftMargin: Kirigami.Units.smallSpacing * 2
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Kirigami.Units.iconSizes.small
-                            height: width
-                            source: "search"
-                            isMask: true
-                            color: Style.subText
-                        }
                         // Enter searches all subfolders, typing only filters this one
                         onAccepted: {
                             if (text.trim() === "") return;
@@ -260,10 +319,13 @@ Item {
                 CommandBar {
                     id: commands
                     Layout.fillWidth: true
+                    // never widens the band (a narrow side of a split view)
+                    Layout.minimumWidth: 0
                     Layout.leftMargin: Kirigami.Units.smallSpacing * 2
                     Layout.rightMargin: Kirigami.Units.smallSpacing * 2
                     Layout.bottomMargin: Kirigami.Units.smallSpacing * 1.5
                     tab: browser
+                    picker: browser.picker
                 }
             }
             Rectangle {
@@ -273,11 +335,30 @@ Item {
                 height: 1
                 color: Style.separator
             }
+            // which side of a split view is in use
+            Rectangle {
+                objectName: "paneMarker"
+                visible: browser.splitPane && browser.active
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: 2
+                color: Style.accent
+            }
         }
 
         // ---- message (mount failed, …) -------------------------------------
         Kirigami.InlineMessage {
             id: banner
+            objectName: "banner"
+            property bool operation: false
+            actions: [
+                Kirigami.Action {
+                    text: i18n("Show files")
+                    visible: banner.operation
+                    onTriggered: operations.open()
+                }
+            ]
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.smallSpacing
             type: Kirigami.MessageType.Error
@@ -301,7 +382,8 @@ Item {
                     id: sidebar
                     Layout.fillHeight: true
                     Layout.preferredWidth: Files.sidebarWidth > 0 ? Files.sidebarWidth : Style.sidebarWidth
-                    tab: browser
+                    visible: browser.sidebarShown
+                    tab: browser.sideTarget
                     // above the content surface, so its edge can be grabbed
                     z: 1
 
@@ -371,16 +453,16 @@ Item {
                         }
 
                         Rectangle {
-                            visible: Files.showDetailsPane
+                            visible: Files.showDetailsPane && browser.detailsShown
                             Layout.fillHeight: true
                             implicitWidth: 1
                             color: Style.separator
                         }
                         DetailsPane {
-                            visible: Files.showDetailsPane
+                            visible: Files.showDetailsPane && browser.detailsShown
                             Layout.fillHeight: true
                             Layout.preferredWidth: Kirigami.Units.gridUnit * 16
-                            tab: browser
+                            tab: browser.detailsTarget
                         }
                     }
                 }
@@ -402,6 +484,47 @@ Item {
         }
     }
 
-    // the file list gets the keyboard when the tab is shown
-    onActiveChanged: if (active && view) view.forceActiveFocus()
+    // while files are dragged: what letting go would do
+    Rectangle {
+        objectName: "dragHint"
+        visible: browser.active && Files.dragHint !== ""
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Kirigami.Units.gridUnit * 3
+        z: 20
+        width: hint.implicitWidth + Kirigami.Units.gridUnit * 2
+        height: hint.implicitHeight + Kirigami.Units.largeSpacing * 2
+        radius: height / 2
+        color: Style.accent
+        QQC2.Label {
+            id: hint
+            anchors.centerIn: parent
+            text: Files.dragHint
+            color: Style.onAccent
+            font.weight: Font.DemiBold
+        }
+        // Ctrl or Shift pressed without moving the pointer
+        Timer {
+            running: parent.visible
+            repeat: true
+            interval: 100
+            onTriggered: Files.refreshDragHint()
+        }
+    }
+
+    // a press anywhere picks this side of a split view (the handler only
+    // watches, the press goes on to what is under it)
+    Item {
+        anchors.fill: parent
+        visible: browser.splitPane
+        z: 50
+        PointHandler {
+            acceptedButtons: Qt.AllButtons
+            onActiveChanged: if (active) browser.focusRequested()
+        }
+    }
+
+    // the file list gets the keyboard when the tab is shown, unless
+    // something else of it already has it
+    onActiveChanged: if (active && view && !containsItem(Window.activeFocusItem)) view.forceActiveFocus()
 }

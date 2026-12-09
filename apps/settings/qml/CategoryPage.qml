@@ -33,7 +33,8 @@ QQC2.ScrollView {
         view: page
         leftMargin: pageColumn.x
         contentWidth: pageColumn.width
-        shown: page.contentItem.contentY > areaTitle.y + areaTitle.height - Kirigami.Units.largeSpacing
+        shown: page.contentItem.contentY > titleRow.y + titleRow.height - Kirigami.Units.largeSpacing
+        BackButton {}
         Kirigami.Heading {
             text: page.info.name
             level: 2
@@ -52,13 +53,17 @@ QQC2.ScrollView {
         spacing: Kirigami.Units.smallSpacing
 
         Item { implicitHeight: Kirigami.Units.gridUnit * 1.2 }
-        Kirigami.Heading {
-            id: areaTitle
-            text: page.info.name
-            level: 1
-            font.pointSize: Style.titleSize
-            font.weight: Font.DemiBold
+        RowLayout {
+            id: titleRow
+            spacing: Kirigami.Units.smallSpacing * 2
             Layout.bottomMargin: Kirigami.Units.largeSpacing
+            BackButton {}
+            Kirigami.Heading {
+                text: page.info.name
+                level: 1
+                font.pointSize: Style.titleSize
+                font.weight: Font.DemiBold
+            }
         }
         Loader {
             id: headerLoader

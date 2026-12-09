@@ -33,6 +33,14 @@ public:
     QString icon;
     int progress = -1; // 0 … 100 over the whole job, -1 = not known yet
     QString status;
+    // updates: the entries of Store::updates this job brings up to date
+    // (their "key"), and the ones that failed with why
+    QStringList keys;
+    QHash<QString, QString> keyErrors;
+    // system packages were downloaded and are installed at the next restart
+    bool restartNeeded = false;
+    // tests only: the simulated run ends with this error
+    QString testError;
     virtual void start() = 0;
     // the progress only goes forward: steps that start again at 0 (a
     // runtime, then the app) must not look like a new install. Reaching
@@ -70,7 +78,11 @@ class Store : public QObject
     Q_PROPERTY(QVariantList updates READ updates NOTIFY updatesChanged)
     Q_PROPERTY(bool checkingUpdates READ checkingUpdates NOTIFY updatesChanged)
     Q_PROPERTY(bool updatesChecked READ updatesChecked NOTIFY updatesChanged)
-    Q_PROPERTY(bool restartPending READ restartPending NOTIFY updatesChanged)
+    Q_PROPERTY(bool restartPending READ restartPending NOTIFY restartPendingChanged)
+    // how each update ended, by its key: {ok, error, atRestart}
+    Q_PROPERTY(QVariantMap updateResults READ updateResults NOTIFY updateResultsChanged)
+    // updates still to do (not done, not waiting for the restart)
+    Q_PROPERTY(int pendingUpdates READ pendingUpdates NOTIFY updateResultsChanged)
 
 public:
     // catalogue = false: no app catalogue (for the update watcher in the
@@ -85,7 +97,11 @@ public:
     QVariantList updates() const { return m_updates; }
     bool checkingUpdates() const { return m_checking > 0; }
     bool updatesChecked() const { return m_updatesChecked; }
+    // the last check could not ask PackageKit: its list is incomplete
+    bool updatesFailed() const { return m_updatesFailed; }
     bool restartPending() const { return m_restartPending; }
+    QVariantMap updateResults() const { return m_updateResults; }
+    int pendingUpdates() const;
 
     const QList<App> &apps() const { return m_apps; }
     int indexOf(const QString &id) const { return m_index.value(id, -1); }
@@ -115,11 +131,21 @@ public:
     // (without asking for a password), then checkUpdates()
     void refreshAndCheckUpdates();
     Q_INVOKABLE void updateAll();
+    // one update (its "key" from updates): a Flatpak right away, a system
+    // package downloaded and installed at the next restart, like updateAll
+    Q_INVOKABLE void update(const QString &key);
+    // what the source tells about one update beyond the list (change log,
+    // advisories, sizes); slow, so the answer comes with updateDetailsReady
+    Q_INVOKABLE void requestUpdateDetails(const QString &key);
     Q_INVOKABLE void restart();
     Q_INVOKABLE void reload();
 
     // development: the tests take pictures of the window
     Q_INVOKABLE bool grab(QWindow *window, const QString &path);
+    // tests only (REBREEZE_STORE_TEST): made-up updates instead of the real
+    // ones; in tests every job is only simulated, nothing is changed
+    Q_INVOKABLE void showTestUpdates();
+    bool testMode() const { return m_test; }
 
 Q_SIGNALS:
     void loadingChanged();
@@ -129,6 +155,9 @@ Q_SIGNALS:
     // something went wrong, for a message at the bottom
     void message(const QString &text, bool error);
     void detailsReady(const QString &id, int offer, const QVariantMap &details);
+    void updateResultsChanged();
+    void restartPendingChanged();
+    void updateDetailsReady(const QString &key, const QVariantMap &details);
 
 private:
     void loaded(QList<App> apps);
@@ -138,6 +167,17 @@ private:
     QString appName(const QString &id) const;
     void flatpakDetails(const QString &id, int offer, const Offer &o);
     void packageDetails(const QString &id, int offer, const Offer &o);
+    // the update entry with this key, or an empty map
+    QVariantMap updateEntry(const QString &key) const;
+    bool coveredByJob(const QString &key) const;
+    // once all sources answered: installed versions, release notes and
+    // what already waits for the restart
+    void finishCheck();
+    void simulate(Job *job);
+    QHash<QString, QVariantMap> m_updateDetails; // key → what was found
+    QHash<QString, QString> m_flatpakInstalled; // "--user|id|branch" → version
+    QVariantMap m_updateResults;
+    bool m_test = false;
     QHash<QString, QVariantMap> m_details; // "id|offer" → what was found
 
     QList<App> m_apps;
@@ -149,6 +189,7 @@ private:
     QVariantList m_updates;
     int m_checking = 0;
     bool m_updatesChecked = false;
+    bool m_updatesFailed = false;
     bool m_restartPending = false;
 };
 

@@ -210,7 +210,7 @@ OwnPage {
 
         SectionLabel { text: i18n("Track names (CDDB)") }
         SwitchCard {
-            iconName: "musicbrainz"
+            iconName: "globe"
             title: i18n("Look up on MusicBrainz")
             isOn: page.bool(page.get(page.cddb, "Lookup", "MusicBrainzLookupEnabled", true))
             onSwitched: on => Sys.write(page.cddb, "Lookup", "MusicBrainzLookupEnabled", on)

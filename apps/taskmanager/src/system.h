@@ -12,8 +12,11 @@
 
 #include <QObject>
 #include <QTimer>
+#include <QColor>
 #include <QVariantList>
+#include <QVariantMap>
 
+class GpuProcesses;
 class Hardware;
 class ProcessModel;
 class QWindow;
@@ -46,6 +49,14 @@ class System : public QObject
     Q_PROPERTY(int warnThreshold READ warnThreshold WRITE setWarnThreshold NOTIFY settingsChanged)
     Q_PROPERTY(bool launchWatchEnabled READ launchWatchEnabled WRITE setLaunchWatchEnabled NOTIFY settingsChanged)
     Q_PROPERTY(bool sidebarCollapsed READ sidebarCollapsed WRITE setSidebarCollapsed NOTIFY settingsChanged)
+    // performance page: order of the categories ("cpu", "memory", "disk",
+    // "net", "gpu") and own graph colours (category → "#rrggbb"; a missing
+    // category uses its default)
+    Q_PROPERTY(QStringList performanceOrder READ performanceOrder WRITE setPerformanceOrder NOTIFY performanceLayoutChanged)
+    Q_PROPERTY(QVariantMap graphColors READ graphColors NOTIFY performanceLayoutChanged)
+    Q_PROPERTY(bool performanceCustomized READ performanceCustomized NOTIFY performanceLayoutChanged)
+    // a source for the GPU column exists (DRM fdinfo or nvidia-smi)
+    Q_PROPERTY(bool processGpuAvailable READ processGpuAvailable CONSTANT)
     Q_PROPERTY(bool watcherRunning READ watcherRunning NOTIFY watcherChanged)
     Q_PROPERTY(QString shortcut READ shortcut NOTIFY shortcutChanged)
     Q_PROPERTY(bool defaultShortcut READ defaultShortcut NOTIFY shortcutChanged)
@@ -85,10 +96,21 @@ public:
     bool sidebarCollapsed() const;
     void setSidebarCollapsed(bool on);
     bool watcherRunning() const { return m_watcherRunning; }
+    QStringList performanceOrder() const;
+    void setPerformanceOrder(const QStringList &order);
+    QVariantMap graphColors() const;
+    bool performanceCustomized() const;
+    bool processGpuAvailable() const;
+    static QStringList defaultPerformanceOrder();
     QString shortcut() const;
     bool defaultShortcut() const;
 
     Q_INVOKABLE QString formatBytes(double bytes) const;
+    // own colour of a category's graphs (a color or "#rrggbb"); "" goes
+    // back to the default
+    Q_INVOKABLE void setGraphColor(const QString &category, const QVariant &color);
+    // default order and colours of the performance page
+    Q_INVOKABLE void resetPerformanceLayout();
     // the watcher (rebreeze-taskmanager --watch) in the background: memory
     // warning and apps that could not be started
     Q_INVOKABLE void startWatcher();
@@ -106,6 +128,7 @@ Q_SIGNALS:
     void settingsChanged();
     void watcherChanged();
     void shortcutChanged();
+    void performanceLayoutChanged();
 
 private:
     void sample();
@@ -115,6 +138,7 @@ private:
     ProcScanner m_scanner;
     ProcessModel *m_model;
     Hardware *m_hardware;
+    GpuProcesses *m_gpu;
     QTimer m_timer;
     MemInfo m_mem;
     double m_cpu = 0;
@@ -145,4 +169,8 @@ class TestTools : public QObject
 public:
     using QObject::QObject;
     Q_INVOKABLE bool grab(QWindow *window, const QString &path);
+    // a mouse drag with the left button from one point of the window to another
+    Q_INVOKABLE void drag(QWindow *window, const QPointF &from, const QPointF &to);
+    // the text of a file in the configuration folder ("rebreeze-taskmanagerrc")
+    Q_INVOKABLE QString configFile(const QString &name) const;
 };

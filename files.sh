@@ -4,6 +4,10 @@
 #   ./files.sh install     build in the toolbox and install to ~/.local
 #   ./files.sh run         build, install and start it
 #   ./files.sh uninstall   remove it again
+#   ./files.sh picker on|off|status
+#                          use its file picker for "Open file…"/"Save as…"
+#                          of apps that ask the desktop portal (Firefox,
+#                          Chromium, Flatpak apps …), or KDE's again
 #
 # Built in a toolbox (default: rebreeze-dev, change with TOOLBOX=name) that
 # has the same Fedora release and package versions as this system; the
@@ -21,6 +25,91 @@ TOOLBOX="${TOOLBOX:-rebreeze-dev}"
 PREFIX="$HOME/.local"
 BUILD="${XDG_CACHE_HOME:-$HOME/.cache}/rebreeze/files-build"
 
+# ---- the file picker ------------------------------------------------------------
+# xdg-desktop-portal picks the backend of each portal from
+# <desktop>-portals.conf; one in ~/.config/xdg-desktop-portal replaces the
+# system's (/usr/share/xdg-desktop-portal/kde-portals.conf) as a whole, so
+# "on" writes a copy of it with one line more – FileChooser goes to
+# rebreeze, everything else stays as it was. "off" takes the line out again
+# (and the file, if "on" made it).
+PORTAL_NAME=rebreeze
+# kde after it: should the picker be gone, KDE's dialog comes back by itself
+PORTAL_LINE="org.freedesktop.impl.portal.FileChooser=$PORTAL_NAME;kde"
+PORTAL_MARK="# rebreeze-files picker (./files.sh picker off removes this)"
+PORTAL_MADE="# made by ./files.sh picker on (removed by ./files.sh picker off)"
+PORTAL_OFF="#rebreeze-files-was: "
+portal_desktop() {
+    # the first desktop name, lower case (KDE → kde)
+    local d="${XDG_CURRENT_DESKTOP:-KDE}"
+    d="${d%%:*}"
+    echo "${d,,}"
+}
+portal_conf() { echo "${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal/$(portal_desktop)-portals.conf"; }
+portal_restart() {
+    # tests set REBREEZE_PICKER_NO_RESTART: never touch the real session
+    [ -n "${REBREEZE_PICKER_NO_RESTART:-}" ] && return 0
+    # the session bus learns of the new picker service (else only at next login)
+    busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig >/dev/null 2>&1 || true
+    # the portal reads its settings once; apps already running reconnect
+    systemctl --user try-restart xdg-desktop-portal.service 2>/dev/null || true
+}
+picker_on() {
+    local conf data
+    conf="$(portal_conf)"
+    data="${XDG_DATA_HOME:-$HOME/.local/share}"
+    if [ ! -f "$data/xdg-desktop-portal/portals/$PORTAL_NAME.portal" ] ||
+       [ ! -f "$data/dbus-1/services/org.freedesktop.impl.portal.desktop.rebreeze.service" ]; then
+        echo "The picker is not installed yet – run ./files.sh install first." >&2
+        exit 1
+    fi
+    if grep -qxF "$PORTAL_LINE" "$conf" 2>/dev/null; then
+        echo "• The picker of ReBreeze Files is already on ($conf)"
+        return 0
+    fi
+    mkdir -p "$(dirname "$conf")"
+    if [ ! -f "$conf" ]; then
+        # start from the system's settings for this desktop
+        local system=""
+        for dir in ${XDG_CONFIG_DIRS:-/etc/xdg} /usr/share; do
+            for f in "$dir/xdg-desktop-portal/$(portal_desktop)-portals.conf" "$dir/xdg-desktop-portal/portals.conf"; do
+                if [ -z "$system" ] && [ -f "$f" ]; then system="$f"; fi
+            done
+        done
+        { echo "$PORTAL_MADE"
+          if [ -n "$system" ]; then cat "$system"; else printf '[preferred]\ndefault=%s\n' "$(portal_desktop)"; fi
+        } >"$conf"
+    fi
+    # an own FileChooser line is kept as a comment and comes back with "off"
+    sed -i "s|^\(org\.freedesktop\.impl\.portal\.FileChooser=.*\)|$PORTAL_OFF\1|" "$conf"
+    if ! grep -q '^\[preferred\]' "$conf"; then printf '\n[preferred]\n' >>"$conf"; fi
+    sed -i "/^\[preferred\]/a $PORTAL_MARK\n$PORTAL_LINE" "$conf"
+    portal_restart
+    echo "• Open and save dialogs of apps that use the desktop portal now come from ReBreeze Files ($conf)"
+}
+picker_off() {
+    local conf
+    conf="$(portal_conf)"
+    if [ ! -f "$conf" ] || ! grep -qxF "$PORTAL_LINE" "$conf"; then
+        echo "• The picker of ReBreeze Files is not on"
+        return 0
+    fi
+    if head -n1 "$conf" | grep -qxF "$PORTAL_MADE"; then
+        rm -f "$conf"
+        rmdir "$(dirname "$conf")" 2>/dev/null || true
+    else
+        local rest
+        rest="$(grep -vxF -e "$PORTAL_MARK" -e "$PORTAL_LINE" "$conf" | sed "s|^$PORTAL_OFF||")"
+        printf '%s\n' "$rest" >"$conf"
+    fi
+    portal_restart
+    echo "• Open and save dialogs come from KDE again"
+}
+picker_status() {
+    local conf
+    conf="$(portal_conf)"
+    if grep -qxF "$PORTAL_LINE" "$conf" 2>/dev/null; then echo "on ($conf)"; else echo "off"; fi
+}
+
 build() {
     if ! podman container exists "$TOOLBOX" 2>/dev/null; then
         echo "Toolbox \"$TOOLBOX\" does not exist – see the comment at the top of $0." >&2
@@ -31,28 +120,49 @@ build() {
               -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX='$PREFIX' >'$BUILD.log' 2>&1 &&
         cmake --build '$BUILD'"
 }
+# installing only copies files into ~/.local: with the host's cmake, or (the
+# toolbox shares the home folder) with the toolbox's when the host has none
+install_build() {
+    if command -v cmake >/dev/null; then
+        cmake --install "$BUILD" >/dev/null
+    else
+        toolbox run -c "$TOOLBOX" cmake --install "$BUILD" >/dev/null
+    fi
+}
 
 case "${1:-}" in
     install)
         build
-        # installing only copies files into ~/.local, no toolbox needed for that
-        cmake --install "$BUILD" >/dev/null
+        install_build
         update-desktop-database "$PREFIX/share/applications" 2>/dev/null || true
         echo "• ReBreeze Files installed: $PREFIX/bin/rebreeze-files"
+        echo "  its file picker for other apps: ./files.sh picker on (now $(picker_status))"
         ;;
     run)
         build
         # installed too: the desktop portal only accepts the app with its
         # .desktop file (else "Could not register app ID")
-        cmake --install "$BUILD" >/dev/null
+        install_build
         update-desktop-database "$PREFIX/share/applications" 2>/dev/null || true
         exec "$PREFIX/bin/rebreeze-files" "${@:2}"
         ;;
+    picker)
+        case "${2:-}" in
+            on) picker_on ;;
+            off) picker_off ;;
+            status|"") picker_status ;;
+            *) echo "usage: $0 picker on|off|status" >&2; exit 1 ;;
+        esac
+        ;;
     uninstall)
+        # the portal must not ask for a picker that is gone
+        picker_off >/dev/null
         rm -f "$PREFIX/bin/rebreeze-files" \
+              "$PREFIX/share/dbus-1/services/org.freedesktop.impl.portal.desktop.rebreeze.service" \
+              "$PREFIX/share/xdg-desktop-portal/portals/$PORTAL_NAME.portal" \
               "$PREFIX/share/applications/org.kde.rebreeze.files.desktop" \
               "$PREFIX/share/locale/de/LC_MESSAGES/rebreeze-files.mo"
         echo "• ReBreeze Files removed"
         ;;
-    *) sed -n '2,6p' "$0"; exit 1 ;;
+    *) sed -n '2,10p' "$0"; exit 1 ;;
 esac

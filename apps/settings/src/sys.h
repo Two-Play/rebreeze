@@ -54,6 +54,8 @@ public:
     Q_INVOKABLE void start(const QString &program, const QStringList &args = {});
     Q_INVOKABLE QString readFile(const QString &path) const;
     Q_INVOKABLE bool exists(const QString &path) const;
+    // a file below one of the data folders ($XDG_DATA_HOME, …)
+    Q_INVOKABLE bool hasData(const QString &relative) const;
     // monitor model from the EDID of a connector ("DP-3"), or ""
     Q_INVOKABLE QString monitorName(const QString &connector) const;
     Q_INVOKABLE bool hasProgram(const QString &program) const;

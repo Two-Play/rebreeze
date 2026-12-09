@@ -137,7 +137,7 @@ ColumnLayout {
         }
         SwitchCard {
             objectName: "taskbarFeedback"
-            iconName: "taskbar"
+            iconName: "window"
             title: i18n("Animation in the task manager")
             isOn: feedback.get("FeedbackStyle", "TaskbarButton", true)
             onSwitched: on => feedback.set("FeedbackStyle", "TaskbarButton", on)

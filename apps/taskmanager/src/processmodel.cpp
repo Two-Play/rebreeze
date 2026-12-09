@@ -55,6 +55,8 @@ QVariant ProcessModel::data(const QModelIndex &index, int role) const
     case DetailRole: return r.detail;
     case PidRole: return r.pid;
     case SectionRole: return r.section;
+    case DiskRole: return r.disk;
+    case GpuRole: return r.gpu;
     }
     return {};
 }
@@ -63,7 +65,8 @@ QHash<int, QByteArray> ProcessModel::roleNames() const
 {
     return {{KindRole, "kind"}, {KeyRole, "key"}, {NameRole, "name"}, {IconRole, "iconName"}, {CpuRole, "cpu"},
             {MemoryRole, "memory"}, {CountRole, "count"}, {ExpandedRole, "expanded"}, {DepthRole, "depth"},
-            {OwnRole, "own"}, {DetailRole, "detail"}, {PidRole, "pid"}, {SectionRole, "section"}};
+            {OwnRole, "own"}, {DetailRole, "detail"}, {PidRole, "pid"}, {SectionRole, "section"},
+            {DiskRole, "disk"}, {GpuRole, "gpu"}};
 }
 
 void ProcessModel::setFilter(const QString &f)
@@ -131,7 +134,7 @@ bool ProcessModel::end(const QString &key, bool force)
     return ok;
 }
 
-bool ProcessModel::lessThan(const QString &aName, double aCpu, qint64 aMem, const QString &bName, double bCpu, qint64 bMem) const
+bool ProcessModel::lessThan(const Values &a, const Values &b) const
 {
     static QCollator collator = [] {
         QCollator c;
@@ -139,12 +142,16 @@ bool ProcessModel::lessThan(const QString &aName, double aCpu, qint64 aMem, cons
         c.setNumericMode(true);
         return c;
     }();
+    auto compare = [](double x, double y) { return x < y ? -1 : (x > y ? 1 : 0); };
     int cmp = 0;
-    if (m_sortKey == u"cpu"_s) cmp = aCpu < bCpu ? -1 : (aCpu > bCpu ? 1 : 0);
-    else if (m_sortKey == u"memory"_s) cmp = aMem < bMem ? -1 : (aMem > bMem ? 1 : 0);
+    // not known (-1) counts as less than 0, so it ends up below the idle ones
+    if (m_sortKey == u"cpu"_s) cmp = compare(a.cpu, b.cpu);
+    else if (m_sortKey == u"memory"_s) cmp = compare(a.memory, b.memory);
+    else if (m_sortKey == u"disk"_s) cmp = compare(a.disk, b.disk);
+    else if (m_sortKey == u"gpu"_s) cmp = compare(a.gpu, b.gpu);
     if (cmp == 0) {
         // equal numbers: always by name, A to Z
-        return collator.compare(aName, bName) < 0;
+        return collator.compare(a.name, b.name) < 0;
     }
     return m_descending ? cmp > 0 : cmp < 0;
 }
@@ -159,7 +166,10 @@ void ProcessModel::rebuild()
         QString section, key;
         if (!own) {
             section = u"system"_s;
-            key = looseUnit(p.unit) ? u"pid:%1"_s.arg(p.pid) : u"unit:"_s + p.unit;
+            // a unit may hold processes of the user and of others (dbus-broker,
+            // uresourced): not one group, or "End task" and the disk rate mix
+            // them (the prefix is as long as "unit:")
+            key = looseUnit(p.unit) ? u"pid:%1"_s.arg(p.pid) : u"root:"_s + p.unit;
         } else if (!p.appId.isEmpty()) {
             section = u"apps"_s;
             key = u"app:"_s + p.appId;
@@ -185,6 +195,10 @@ void ProcessModel::rebuild()
         it->procs << p;
         it->cpu += p.cpu;
         it->memory += p.memory;
+        // the sum of the processes that could be measured; not known only
+        // when none could
+        if (p.disk >= 0) it->disk = std::max(0.0, it->disk) + p.disk;
+        if (p.gpu >= 0) it->gpu = std::min(100.0, std::max(0.0, it->gpu) + p.gpu);
     }
 
     // names of services and single processes: the first (oldest) process
@@ -228,7 +242,7 @@ void ProcessModel::rebuild()
         }
         if (list.isEmpty()) continue;
         std::sort(list.begin(), list.end(), [this](const Group *a, const Group *b) {
-            return lessThan(a->name, a->cpu, a->memory, b->name, b->cpu, b->memory);
+            return lessThan({a->name, a->cpu, double(a->memory), a->disk, a->gpu}, {b->name, b->cpu, double(b->memory), b->disk, b->gpu});
         });
 
         Row head;
@@ -241,6 +255,8 @@ void ProcessModel::rebuild()
         for (const Group *g : std::as_const(list)) {
             head.cpu += g->cpu;
             head.memory += g->memory;
+            if (g->disk >= 0) head.disk = std::max(0.0, head.disk) + g->disk;
+            if (g->gpu >= 0) head.gpu = std::min(100.0, std::max(0.0, head.gpu) + g->gpu);
         }
         rows << head;
         if (!head.expanded) continue;
@@ -255,6 +271,8 @@ void ProcessModel::rebuild()
             r.detail = g->detail;
             r.cpu = g->cpu;
             r.memory = g->memory;
+            r.disk = g->disk;
+            r.gpu = g->gpu;
             r.count = g->procs.size();
             r.own = g->own;
             r.pid = g->procs.first().pid;
@@ -263,7 +281,7 @@ void ProcessModel::rebuild()
             if (!r.expanded) continue;
             QList<Proc> procs = g->procs;
             std::sort(procs.begin(), procs.end(), [this](const Proc &a, const Proc &b) {
-                return lessThan(a.name, a.cpu, a.memory, b.name, b.cpu, b.memory);
+                return lessThan({a.name, a.cpu, double(a.memory), a.disk, a.gpu}, {b.name, b.cpu, double(b.memory), b.disk, b.gpu});
             });
             for (const Proc &p : std::as_const(procs)) {
                 Row c;
@@ -275,6 +293,8 @@ void ProcessModel::rebuild()
                 c.detail = p.command;
                 c.cpu = p.cpu;
                 c.memory = p.memory;
+                c.disk = p.disk;
+                c.gpu = p.gpu;
                 c.count = 1;
                 c.depth = 1;
                 c.pid = p.pid;

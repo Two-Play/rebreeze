@@ -35,6 +35,7 @@ No registration in C++ is needed: the files are put under
 | `ComboCard` | Card with a drop-down list |
 | `ExpanderCard` | Card that opens downwards with dependent rows |
 | `WheelGuard` | Keeps the mouse wheel from changing a slider while scrolling |
+| `PillTabs` | Tabs in a soft frame (pages of a window, light/dark …); the pill with its accent bar slides to the chosen one |
 | `ContentSurface` | The rounded page surface right of the navigation |
 | `ScrollPage` | Scrolling page with a centred column of limited width |
 | `Card` | Plain card with a column for own content |

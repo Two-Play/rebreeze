@@ -27,6 +27,9 @@ PREVIOUS="$DATA/rebreeze/icons-previous"
 # the folder colour chosen at install, and the accent the folders were made in
 CHOSEN="$DATA/rebreeze/icons-folders"
 MADE="$DATA/rebreeze/icons-accent"
+# a copy of this script and the generator: the unit that follows the accent
+# colour must keep working when this folder is moved or gone
+TOOL="$DATA/rebreeze/icons-tool"
 UNITS="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 ACTION="${1:-}"
 shift || true
@@ -96,9 +99,13 @@ case "$ACTION" in
         apply_theme "$THEME"
         echo "• Icon theme activated (previous: $(cat "$PREVIOUS" 2>/dev/null || echo breeze-dark))"
         # the folders follow the accent colour: a path unit watches kdeglobals
-        mkdir -p "$UNITS"
+        mkdir -p "$UNITS" "$TOOL/tools"
+        if [[ "$PWD" != "$(readlink -f "$TOOL")" ]]; then
+            cp icons.sh "$TOOL/"
+            cp tools/gen-icon-theme.py "$TOOL/tools/"
+        fi
         printf '%s\n' "[Unit]" "Description=ReBreeze Fluent: folders in the accent colour" "" \
-            "[Service]" "Type=oneshot" "ExecStart=$PWD/icons.sh follow" > "$UNITS/rebreeze-icon-accent.service"
+            "[Service]" "Type=oneshot" "ExecStart=\"$TOOL/icons.sh\" follow" > "$UNITS/rebreeze-icon-accent.service"
         printf '%s\n' "[Unit]" "Description=ReBreeze Fluent: watch the accent colour" "" \
             "[Path]" "PathChanged=%h/.config/kdeglobals" "" "[Install]" "WantedBy=default.target" > "$UNITS/rebreeze-icon-accent.path"
         systemctl --user daemon-reload 2>/dev/null || true
@@ -130,7 +137,8 @@ case "$ACTION" in
         rm -f "$UNITS/rebreeze-icon-accent.path" "$UNITS/rebreeze-icon-accent.service"
         systemctl --user daemon-reload 2>/dev/null || true
         rm -rf "$TARGET"
-        rm -f "$PREVIOUS" "$CHOSEN" "$MADE"
+        rm -f "$PREVIOUS" "$CHOSEN" "$MADE" "$TOOL/icons.sh" "$TOOL/tools/gen-icon-theme.py"
+        rmdir "$TOOL/tools" "$TOOL" 2>/dev/null || true
         echo "• Icon theme \"ReBreeze Fluent\" removed"
         ;;
     *) sed -n '2,13p' "$0"; exit 1 ;;

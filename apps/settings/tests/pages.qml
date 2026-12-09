@@ -460,15 +460,20 @@ QQC2.ApplicationWindow {
         () => {
             open("DateTimePage.qml");
             const td = Sys.run("timedatectl", ["show", "-p", "Timezone", "-p", "NTP"]);
-            check("time zone shown", td.indexOf("Timezone=" + page.zone + "\n") >= 0, [page.zone, td]);
-            check("automatic time shown", td.indexOf("NTP=" + (page.ntp ? "yes" : "no")) >= 0, [page.ntp, td]);
-            check("time zone list", page.zones.indexOf(page.zone) >= 0);
+            // an isolated run has no timedated on its system bus: nothing to compare with
+            if (td !== "") {
+                check("time zone shown", td.indexOf("Timezone=" + page.zone + "\n") >= 0, [page.zone, td]);
+                check("automatic time shown", td.indexOf("NTP=" + (page.ntp ? "yes" : "no")) >= 0, [page.ntp, td]);
+                check("time zone list", page.zones.indexOf(page.zone) >= 0);
+            }
         },
         () => {
             open("AboutPage.qml");
             const pretty = Sys.run("hostnamectl", ["hostname", "--pretty"]).trim();
             const host = Sys.run("hostnamectl", ["hostname", "--static"]).trim();
-            check("device name shown", page.deviceName === (pretty || host), [page.deviceName, pretty, host]);
+            // without a name of its own: the one from the network
+            const used = pretty || host || Sys.run("hostnamectl", ["hostname"]).trim();
+            check("device name shown", page.deviceName === used, [page.deviceName, pretty, host]);
         },
         () => {
             open("PowerPage.qml");
@@ -483,7 +488,8 @@ QQC2.ApplicationWindow {
         () => {
             const show = Sys.hasProgram("bluetoothctl") ? Sys.run("bluetoothctl", ["show"]) : "";
             const powered = /Powered: yes/.test(show);
-            check("bluetooth state shown", page.on === powered, [page.on, powered]);
+            // nothing to compare with when bluetoothctl is blocked (isolated)
+            if (show !== "") check("bluetooth state shown", page.on === powered, [page.on, powered]);
             open("NetworkPage.qml");
         },
         () => {},
@@ -725,6 +731,76 @@ QQC2.ApplicationWindow {
         },
         () => { if (win.activitiesBefore > 0) check("activity removed", page.activities.length === win.activitiesBefore); },
 
+        // ---- Feedback: the levels, what each sends, the last report -------
+        () => {
+            // a report as KUserFeedback keeps it, in the throw-away data folder
+            const report = JSON.stringify({
+                applicationVersion: { data: { value: "6.8.4" }, description: "The version of the application.", telemetryMode: "BasicSystemInformation" },
+                opengl: { data: { renderer: "A very long renderer name/PCIe/SSE2 that has to wrap somewhere", version: "3.2" }, description: "OpenGL type, version and vendor.", telemetryMode: "DetailedSystemInformation" },
+                screens: { data: [{ dpi: 82, height: 1080, width: 1920 }], description: "Size and resolution of all screens.", telemetryMode: "DetailedSystemInformation" },
+                usageTime: { data: { value: 1877888 }, description: "The total time the application was used.", telemetryMode: "BasicUsageStatistics" }
+            });
+            Sys.run("sh", ["-c", 'd="${XDG_DATA_HOME:?}/plasmashell/kuserfeedback/audit"; mkdir -p "$d" && printf %s "$1" >"$d/20261205-123340.log"', "_", report]);
+            Sys.write("PlasmaUserFeedback", "Global", "FeedbackLevel", 32);
+            open("FeedbackPage.qml");
+        },
+        () => {
+            if (!win.waitFor(() => !PrivTools.feedbackLoading, 12)) return;
+            const byName = (root, name) => {
+                const stack = [root];
+                while (stack.length > 0) {
+                    const it = stack.pop();
+                    if (!it) continue;
+                    if (it.objectName === name) return it;
+                    if (it.contentItem && it.contentItem !== it) stack.push(it.contentItem);
+                    for (let i = 0; i < (it.children ? it.children.length : 0); ++i) stack.push(it.children[i]);
+                }
+                return null;
+            };
+            win.byName = byName;
+            check("feedback: level read", page.level === 32);
+            check("feedback: counts grow with the level", page.countAt(0) === 0 && page.countAt(16) <= page.countAt(32) && page.countAt(64) === page.total, [page.countAt(16), page.countAt(32), page.total]);
+            const audit = page.audits["plasmashell"];
+            check("feedback: last report read", !!audit && audit.report.length === 4 && audit.report[0].mode === 16, audit);
+            check("feedback: report values flattened", !!audit && audit.report.some(r => r.id === "screens" && r.value === "dpi: 82, height: 1080, width: 1920"), audit ? audit.report : null);
+            const data = byName(page, "feedbackData-plasmashell");
+            check("feedback: report button there", !!data && data.visible, !!data);
+            if (data) data.click();
+            check("feedback: summary beside the levels", page.wide && byName(page, "feedbackSummary").x > 0);
+        },
+        () => shot("feedback"),
+        () => {
+            page.hoverLevel = 64;
+            check("feedback: preview of a level", page.previewing && page.shownLevel === 64 && page.level === 32);
+        },
+        () => shot("feedback-preview"),
+        () => {
+            page.hoverLevel = -1;
+            win.byName(page, "feedbackLevel64").click();
+        },
+        () => {
+            check("feedback: level chosen by click", Number(Sys.read("PlasmaUserFeedback", "Global", "FeedbackLevel", 0)) === 64 && page.level === 64);
+            page.width = 460;
+        },
+        () => {
+            const choice = win.byName(page, "feedbackChoice");
+            const summary = win.byName(page, "feedbackSummary");
+            check("feedback: narrow window stacks", !page.wide && summary.x === 0 && summary.y > 0);
+            check("feedback: no horizontal overflow", choice.width <= page.width && summary.width <= choice.width, [choice.width, summary.width, page.width]);
+            shot("feedback-narrow");
+        },
+        () => {
+            win.schemeBefore = Sys.read("kdeglobals", "General", "ColorScheme", "");
+            Desktop.setColorScheme(win.palette.window.hslLightness < 0.5 ? "BreezeLight" : "BreezeDark");
+        },
+        () => {},
+        () => shot("feedback-narrow-other-scheme"),
+        () => { page.width = 1100; },
+        () => shot("feedback-other-scheme"),
+        () => {
+            if (win.schemeBefore !== "") Desktop.setColorScheme(win.schemeBefore);
+            Sys.write("PlasmaUserFeedback", "Global", "FeedbackLevel", 16);
+        },
         // ---- Proxy, media, folders, web keywords, keyboard, feedback --------
         () => {
             open("ProxyPage.qml");
@@ -886,6 +962,32 @@ QQC2.ApplicationWindow {
             win.main = null;
         },
 
+        // ---- Rounded corners: apps, window decoration ---------------------
+        () => {
+            Sys.write("klassy/klassyrc", "Windeco", "WindowCornerRadius", 10);
+            open("PersonalizationPage.qml").setRounded(false);
+        },
+        () => {
+            check("corners off: ReBreeze apps", Sys.read("rebreezerc", "Windows", "RoundedCorners", true) === false);
+            check("corners off: window decoration", Number(Sys.read("klassy/klassyrc", "Windeco", "WindowCornerRadius", -1)) === 0);
+            open("PersonalizationPage.qml").setRounded(true);
+        },
+        () => {
+            check("corners on again: ReBreeze apps", Sys.read("rebreezerc", "Windows", "RoundedCorners", false) === true);
+            check("corners on again: the radius from before", Number(Sys.read("klassy/klassyrc", "Windeco", "WindowCornerRadius", -1)) === 10);
+        },
+
+        // ---- Controls from the application style ---------------------------
+        () => {
+            open("PersonalizationPage.qml");
+            card("Controls from the application style").switched(true);
+        },
+        () => {
+            check("system controls: saved for the apps", Sys.read("rebreezerc", "Apps", "SystemControls", false) === true);
+            card("Controls from the application style").switched(false);
+        },
+        () => check("system controls: off again", Sys.read("rebreezerc", "Apps", "SystemControls", true) === false),
+
         // ---- Every own page loads -----------------------------------------
         () => {
             for (const id in Nav.own)
@@ -904,6 +1006,8 @@ QQC2.ApplicationWindow {
     property bool zoomWas: false
     property real sizeBefore: 10
     property string familyTarget: ""
+    property var byName: null
+    property string schemeBefore
     property var shortcut: null
     property var shortcutBefore: []
     property var script: null

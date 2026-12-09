@@ -36,9 +36,25 @@ APP=${1:-$HOME/.local/bin/rebreeze-settings}
 HERE=$(cd "$(dirname "$0")" && pwd)
 QML=$(realpath "${REBREEZE_TEST_QML:-$HERE/pages.qml}")
 TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
+# SAFETY: a private D-Bus session can start its own xdg-document-portal,
+# which mounts a live view of the user's real files at
+# $XDG_RUNTIME_DIR/doc; deleting through that view deletes the real files.
+# A plain file "doc" keeps the portal from mounting there, and the clean-up
+# never crosses into another file system (rm --one-file-system), after
+# unmounting anything that got mounted anyway.
+cleanup() {
+    # services the private bus started (secret store, portals, …) stay
+    # behind: end those with this test's runtime folder, nothing else
+    for p in $(pgrep -u "$(id -u)"); do
+        [ "$p" != $$ ] && (tr '\0' '\n' <"/proc/$p/environ") 2>/dev/null | grep -qxF "XDG_RUNTIME_DIR=$TMP/runtime" && kill "$p" 2>/dev/null
+    done
+    fusermount3 -u -z "$TMP/runtime/doc" 2>/dev/null
+    rm -rf --one-file-system "$TMP"
+}
+trap cleanup EXIT
 mkdir -p "$TMP/config" "$TMP/cache" "$TMP/state" "$TMP/data" "$TMP/runtime" "$TMP/bin"
 chmod 700 "$TMP/runtime"
+: >"$TMP/runtime/doc"   # see SAFETY above
 # a copy of the files the pages read, so they start from realistic values
 for f in plasma-welcomerc kwinrc plasmanotifyrc kcminputrc kxkbrc kscreenlockerrc powerdevilrc kdeglobals mimeapps.list kglobalshortcutsrc; do
     [ -f "$HOME/.config/$f" ] && cp "$HOME/.config/$f" "$TMP/config/"
@@ -71,8 +87,13 @@ if [ -n "$ISOLATED" ]; then
     done
     mkdir -p "$TMP/home"
     # an empty system bus of its own; NetworkManager, logind, UDisks,
-    # polkit … are not there, and every call to it is written down
-    dbus-daemon --session --fork --address="unix:path=$TMP/runtime/system_bus" --print-pid >"$TMP/sysbus.pid" 2>/dev/null
+    # polkit … are not there, and every call to it is written down.
+    # SAFETY: with no service folders, so it can start nothing: as a plain
+    # "--session" bus it started portals on a call, with the real runtime
+    # folder, and the document portal of the real session was unmounted
+    printf '<busconfig><type>session</type><listen>unix:path=%s</listen><policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy></busconfig>\n' \
+        "$TMP/runtime/system_bus" >"$TMP/sysbus.conf"
+    XDG_RUNTIME_DIR="$TMP/runtime" dbus-daemon --config-file="$TMP/sysbus.conf" --fork --print-pid >"$TMP/sysbus.pid" 2>/dev/null
     export DBUS_SYSTEM_BUS_ADDRESS="unix:path=$TMP/runtime/system_bus" CUPS_SERVER="$TMP/runtime/no-cups" HOME="$TMP/home"
     dbus-monitor --address "$DBUS_SYSTEM_BUS_ADDRESS" >"$TMP/sysbus.log" 2>&1 &
     MON=$!

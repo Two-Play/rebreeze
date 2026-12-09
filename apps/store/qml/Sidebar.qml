@@ -60,7 +60,7 @@ ColumnLayout {
         onClicked: side.navigate("updates")
         // how many are waiting
         Rectangle {
-            visible: Store.updates.length > 0
+            visible: Store.pendingUpdates > 0
             implicitWidth: Math.max(height, badge.implicitWidth + Kirigami.Units.smallSpacing * 2)
             implicitHeight: badge.implicitHeight + 2
             radius: height / 2
@@ -68,7 +68,7 @@ ColumnLayout {
             QQC2.Label {
                 id: badge
                 anchors.centerIn: parent
-                text: Store.updates.length
+                text: Store.pendingUpdates
                 color: Style.onAccent
                 font: Kirigami.Theme.smallFont
             }
@@ -104,7 +104,6 @@ ColumnLayout {
                     required property var modelData
                     text: modelData.name
                     iconName: modelData.icon
-                    maskIcon: false
                     selected: side.current === "cat:" + modelData.id
                     onClicked: side.navigate("cat:" + modelData.id)
                 }

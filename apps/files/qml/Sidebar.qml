@@ -166,7 +166,10 @@ Item {
             id: drop
             anchors.fill: parent
             enabled: item.placeUrl !== ""
+            onEntered: d => { if (d.hasUrls) Files.dragOver(d.urls, item.placeUrl); }
+            onExited: Files.dragEnd()
             onDropped: d => {
+                Files.dragEnd();
                 if (!d.hasUrls) return;
                 Files.drop(d.urls, item.placeUrl, "");
                 d.accept(Qt.CopyAction);
@@ -186,6 +189,8 @@ Item {
                 anchors.rightMargin: Kirigami.Units.smallSpacing * 1.5
                 anchors.topMargin: 1
                 anchors.bottomMargin: 1
+                // the file manager shows hover at once (like Explorer)
+                animated: false
                 selected: item.current
                 hovered: item.hovered
                 focused: item.visualFocus

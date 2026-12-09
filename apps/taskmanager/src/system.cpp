@@ -2,6 +2,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "system.h"
+#include "gpuprocs.h"
 #include "hardware.h"
 #include "processmodel.h"
 
@@ -12,12 +13,15 @@
 
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
+#include <QDBusServiceWatcher>
 #include <QDBusInterface>
 #include <QDBusReply>
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
 #include <QKeySequence>
+#include <QLineF>
+#include <QMouseEvent>
 #include <QFileInfo>
 #include <QProcess>
 #include <QStandardPaths>
@@ -36,6 +40,16 @@ KConfigGroup settings()
     return KSharedConfig::openConfig(u"rebreeze-taskmanagerrc"_s)->group(u"General"_s);
 }
 
+KConfigGroup performanceSettings()
+{
+    return KSharedConfig::openConfig(u"rebreeze-taskmanagerrc"_s)->group(u"Performance"_s);
+}
+
+QString colorKey(const QString &category)
+{
+    return u"Color-"_s + category;
+}
+
 QVariantList push(QVariantList list, double value, int length)
 {
     list << value;
@@ -48,7 +62,9 @@ System::System(QObject *parent)
     : QObject(parent)
     , m_model(new ProcessModel(this))
     , m_hardware(new Hardware(60, this))
+    , m_gpu(new GpuProcesses(this))
 {
+    m_scanner.setDiskRates(true);
     QFile info(u"/proc/cpuinfo"_s);
     if (info.open(QIODevice::ReadOnly)) {
         while (!info.atEnd()) {
@@ -70,10 +86,8 @@ System::System(QObject *parent)
     QTimer::singleShot(400, this, &System::sample);
 
     // the watcher may start or end while the window is open
-    auto *watch = QDBusConnection::sessionBus().interface();
-    connect(watch, &QDBusConnectionInterface::serviceOwnerChanged, this, [this](const QString &name) {
-        if (name == kWatcherService) checkWatcher();
-    });
+    auto *watch = new QDBusServiceWatcher(kWatcherService, QDBusConnection::sessionBus(), QDBusServiceWatcher::WatchForOwnerChange, this);
+    connect(watch, &QDBusServiceWatcher::serviceOwnerChanged, this, &System::checkWatcher);
     checkWatcher();
 }
 
@@ -88,7 +102,8 @@ void System::checkWatcher()
 
 void System::sample()
 {
-    const QList<Proc> procs = m_scanner.scan();
+    QList<Proc> procs = m_scanner.scan();
+    m_gpu->update(procs, interval());
     m_model->update(procs);
     m_hardware->sample();
     m_mem = readMemInfo();
@@ -193,6 +208,75 @@ void System::setWarnThreshold(int percent)
     settings().writeEntry("WarnThreshold", percent);
     settings().sync();
     Q_EMIT settingsChanged();
+}
+
+QStringList System::defaultPerformanceOrder()
+{
+    return {u"cpu"_s, u"memory"_s, u"disk"_s, u"net"_s, u"gpu"_s};
+}
+
+QStringList System::performanceOrder() const
+{
+    // only known categories, each once; new or missing ones at the end
+    const QStringList known = defaultPerformanceOrder();
+    QStringList out;
+    for (const QString &c : performanceSettings().readEntry("Order", QStringList())) {
+        if (known.contains(c) && !out.contains(c)) out << c;
+    }
+    for (const QString &c : known) {
+        if (!out.contains(c)) out << c;
+    }
+    return out;
+}
+
+void System::setPerformanceOrder(const QStringList &order)
+{
+    KConfigGroup g = performanceSettings();
+    g.writeEntry("Order", order);
+    // the default order needs no entry
+    if (performanceOrder() == defaultPerformanceOrder()) g.deleteEntry("Order");
+    g.sync();
+    Q_EMIT performanceLayoutChanged();
+}
+
+QVariantMap System::graphColors() const
+{
+    QVariantMap out;
+    const KConfigGroup g = performanceSettings();
+    for (const QString &c : defaultPerformanceOrder()) {
+        const QColor color(g.readEntry(colorKey(c), QString()));
+        if (color.isValid()) out.insert(c, color.name());
+    }
+    return out;
+}
+
+void System::setGraphColor(const QString &category, const QVariant &value)
+{
+    if (!defaultPerformanceOrder().contains(category)) return;
+    const QColor color = value.typeId() == QMetaType::QColor ? value.value<QColor>() : QColor(value.toString());
+    KConfigGroup g = performanceSettings();
+    if (color.isValid()) g.writeEntry(colorKey(category), color.name());
+    else g.deleteEntry(colorKey(category));
+    g.sync();
+    Q_EMIT performanceLayoutChanged();
+}
+
+bool System::performanceCustomized() const
+{
+    return performanceOrder() != defaultPerformanceOrder() || !graphColors().isEmpty();
+}
+
+void System::resetPerformanceLayout()
+{
+    KConfigGroup g = performanceSettings();
+    g.deleteGroup();
+    g.sync();
+    Q_EMIT performanceLayoutChanged();
+}
+
+bool System::processGpuAvailable() const
+{
+    return m_gpu->available();
 }
 
 QString System::formatBytes(double bytes) const
@@ -321,4 +405,32 @@ bool TestTools::grab(QWindow *window, const QString &path)
 {
     auto *quick = qobject_cast<QQuickWindow *>(window);
     return quick && quick->grabWindow().save(path);
+}
+
+void TestTools::drag(QWindow *window, const QPointF &from, const QPointF &to)
+{
+    if (!window) return;
+    static quint64 time = 1000;
+    auto send = [window](QEvent::Type type, const QPointF &at, Qt::MouseButtons buttons) {
+        // the button that changed: none while moving
+        const Qt::MouseButton button = type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
+        QMouseEvent e(type, at, window->mapToGlobal(at), button, buttons, Qt::NoModifier);
+        // a real time step: handlers ignore moves without one
+        e.setTimestamp(time += 16);
+        QCoreApplication::sendEvent(window, &e);
+    };
+    send(QEvent::MouseButtonPress, from, Qt::LeftButton);
+    // small steps, like a hand: a handler decides within its item
+    const int steps = std::max(12, int(QLineF(from, to).length() / 4));
+    for (int i = 1; i <= steps; ++i) {
+        send(QEvent::MouseMove, from + (to - from) * i / steps, Qt::LeftButton);
+        QCoreApplication::processEvents();
+    }
+    send(QEvent::MouseButtonRelease, to, Qt::NoButton);
+}
+
+QString TestTools::configFile(const QString &name) const
+{
+    QFile f(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u'/' + name);
+    return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
 }

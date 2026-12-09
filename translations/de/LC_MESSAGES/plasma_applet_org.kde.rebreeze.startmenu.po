@@ -1,0 +1,70 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rebreeze-startmenu\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "All apps"
+msgstr "Alle Apps"
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Jump to a letter"
+msgstr "Zu einem Buchstaben springen"
+
+msgid "Change account settings"
+msgstr "Kontoeinstellungen ändern"
+
+msgid "Power"
+msgstr "Ein/Aus"
+
+msgid "Pinned"
+msgstr "Angeheftet"
+
+msgid "Right-click an app in “All apps” or in the search results to pin it here."
+msgstr "Klicken Sie unter „Alle Apps“ oder in den Suchergebnissen mit der rechten Maustaste auf eine App, um sie hier anzuheften."
+
+msgid "Recommended"
+msgstr "Empfohlen"
+
+msgid "Files you open will show up here."
+msgstr "Hier erscheinen die Dateien, die Sie öffnen."
+
+msgid "Unpin from Start"
+msgstr "Von „Start“ lösen"
+
+msgid "Move to front"
+msgstr "Nach vorne verschieben"
+
+msgid "Clear search"
+msgstr "Suche leeren"
+
+msgid "Search results"
+msgstr "Suchergebnisse"
+
+msgid "No results for “%1”"
+msgstr "Keine Ergebnisse für „%1“"
+
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "Start"
+msgstr "Start"
+
+msgid "Pin to Start"
+msgstr "An „Start“ anheften"
+
+msgid "Search for apps, settings and files"
+msgstr "Nach Apps, Einstellungen und Dateien suchen"
+
+msgid "Edit Applications…"
+msgstr "Anwendungen bearbeiten …"
+
+msgid "A–Z"
+msgstr "A–Z"
+
+msgid "Categories"
+msgstr "Kategorien"

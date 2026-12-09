@@ -31,6 +31,7 @@ qt_add_executable(rebreeze-taskmanager
     src/launchfailure.cpp src/launchfailure.h
     src/launchwatcher.cpp src/launchwatcher.h
     src/hardware.cpp src/hardware.h
+    src/gpuprocs.cpp src/gpuprocs.h
 )
 
 qt_add_resources(rebreeze-taskmanager "qml"
@@ -46,6 +47,7 @@ qt_add_resources(rebreeze-taskmanager "qml"
         qml/DeviceTab.qml
         qml/Fact.qml
         qml/MemoryBanner.qml
+        qml/GraphColors.qml
 )
 
 # ReBreeze.Ui: the building blocks shared by all ReBreeze apps
@@ -77,6 +79,10 @@ if(BUILD_TESTING)
         target_include_directories(launchfailuretest PRIVATE src)
         target_link_libraries(launchfailuretest PRIVATE Qt6::Core Qt6::Test KF6::I18n)
         add_test(NAME launchfailure COMMAND launchfailuretest)
+        add_executable(gpuprocstest tests/gpuprocstest.cpp src/gpuprocs.cpp src/gpuprocs.h)
+        target_include_directories(gpuprocstest PRIVATE src)
+        target_link_libraries(gpuprocstest PRIVATE Qt6::Core Qt6::Test)
+        add_test(NAME gpuprocs COMMAND gpuprocstest)
     endif()
 endif()
 

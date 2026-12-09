@@ -7,6 +7,7 @@
 */
 #pragma once
 
+#include <QElapsedTimer>
 #include <QHash>
 #include <QList>
 #include <QString>
@@ -22,6 +23,14 @@ struct Proc {
     double cpu = 0;    // share of the whole processor, 0–100
     qint64 memory = 0; // private memory in bytes (RssAnon)
     int threads = 0;
+    quint64 start = 0; // start time in clock ticks after boot (tells a reused pid apart)
+    // disk: bytes per second read from and written to storage since the
+    // previous scan (/proc/<pid>/io read_bytes + write_bytes); -1 when not
+    // known (another user's process, or the first reading of a process)
+    double disk = -1;
+    // graphics card: share of the busiest engine, 0–100; -1 when not
+    // known. Filled in by GpuProcesses, not by the scanner.
+    double gpu = -1;
 };
 
 struct MemInfo {
@@ -47,6 +56,9 @@ public:
     ProcScanner();
     // reads all processes; the CPU shares are since the previous call
     QList<Proc> scan();
+    // also read the disk rates of the processes (the window; the watcher
+    // does not need them)
+    void setDiskRates(bool on) { m_diskRates = on; }
     // load of the whole processor since the previous call, 0–100, and per core
     double cpuTotal() const { return m_cpuTotal; }
     QList<double> cpuCores() const { return m_cpuCores; }
@@ -56,6 +68,7 @@ private:
     struct Prev {
         quint64 ticks = 0;
         quint64 start = 0;
+        qint64 io = -1; // read_bytes + write_bytes, -1: not readable
     };
     QHash<int, Prev> m_prev;
     QList<quint64> m_lastTotal, m_lastIdle;
@@ -63,6 +76,8 @@ private:
     double m_cpuTotal = 0;
     QList<double> m_cpuCores;
     int m_cores = 1;
+    bool m_diskRates = false;
+    QElapsedTimer m_clock;
     QHash<QString, QString> m_unitCache; // cgroup line → unit
     void readCpu(quint64 &allDelta);
 };

@@ -7,6 +7,7 @@
 */
 import QtQuick
 import QtQuick.Controls as QQC2
+import QtQuick.Effects
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.Files
@@ -21,28 +22,54 @@ QQC2.ApplicationWindow {
     minimumHeight: Kirigami.Units.gridUnit * 20
     visible: true
     // with the own title bar the app draws the frame (client side)
-    flags: Files.ownTitleBar ? (Qt.Window | Qt.FramelessWindowHint) : Qt.Window
+    // set once at the start, then only by the switch below (no binding: it
+    // has to differ from the setting for a moment)
+    property bool ownFrame: false
+    property int reframed: 0    // for the tests
+    flags: ownFrame ? (Qt.Window | Qt.FramelessWindowHint) : Qt.Window
+    // who draws the frame is settled when a window is shown, so a change
+    // means hiding it for a moment
+    Connections {
+        target: Files
+        function onSettingsChanged() {
+            if (Files.ownTitleBar === win.ownFrame) return;
+            const wasMaximized = win.maximized;
+            win.visible = false;
+            Qt.callLater(() => {
+                Files.releaseWindow(win);
+                win.ownFrame = Files.ownTitleBar;
+                win.reframed++;
+                if (wasMaximized) win.showMaximized();
+                else win.showNormal();
+                win.requestActivate();
+            });
+        }
+    }
     readonly property bool maximized: visibility === Window.Maximized || visibility === Window.FullScreen
     function toggleMaximized() {
         if (maximized) showNormal();
         else showMaximized();
     }
-    color: Style.windowBackground
+    // its own frame is rounded like the others, filling the screen it is not
+    readonly property int corners: ownFrame && !maximized ? Style.windowRadius : 0
+    color: corners > 0 ? "transparent" : Style.windowBackground
     // the compositor blurs what is behind the see-through parts (the shared
     // glass setting of ReBreeze.Ui)
-    WindowGlass { window: win }
+    WindowGlass { window: win; radius: win.corners }
     title: tab ? i18nc("window title: folder – app", "%1 – Files", tab.title) : i18n("Files")
 
     property int currentIndex: 0
     // the properties window opened last (tests)
     property var lastProperties: null
-    readonly property var tab: tabRepeater.count > currentIndex ? tabRepeater.itemAt(currentIndex) : null
+    readonly property var tabPage: tabRepeater.count > currentIndex ? tabRepeater.itemAt(currentIndex) : null
+    // the explorer the shortcuts work on: the side in use of a split view
+    readonly property var tab: tabPage ? tabPage.pane : null
     readonly property alias tabCount: tabRepeater.count
     function tabAt(i) { return tabRepeater.itemAt(i); }
 
     // "rebreeze:home" is the start page
     function newTab(url, background) {
-        tabModel.insert(currentIndex + 1, { startUrl: (url || "rebreeze:home").toString() });
+        tabModel.insert(currentIndex + 1, tabEntry({ url: (url || "rebreeze:home").toString() }));
         if (!background) currentIndex = currentIndex + 1;
     }
     function closeTab(i) {
@@ -56,6 +83,61 @@ QQC2.ApplicationWindow {
     }
 
     ListModel { id: tabModel }
+    // every row has the same roles (a ListModel takes them from the first)
+    function tabEntry(t) {
+        return { startUrl: t.url, startSplit: !!t.split, startSplitUrl: t.splitUrl || "",
+                 startRatio: t.ratio || 0.5, startSide: t.side || 0 };
+    }
+
+    // ---- as it was closed ------------------------------------------------------
+    // only a window started on its own: one opened for a folder (from another
+    // app, Ctrl+N, a tab pulled out) neither takes over nor replaces it
+    readonly property bool keepsSession: startUrls.length === 0
+    property string savedSession: ""
+    property size normalSize
+    function sessionNow() {
+        const tabs = [];
+        for (let i = 0; i < tabRepeater.count; ++i) {
+            const p = tabRepeater.itemAt(i);
+            tabs.push({ url: p.leftPane.url, split: p.split, splitUrl: p.rightPane ? p.rightPane.url : "",
+                        ratio: p.ratio, side: p.focusedSide });
+        }
+        return { tabs: tabs, current: currentIndex, width: normalSize.width, height: normalSize.height, maximized: maximized };
+    }
+    function saveSession() {
+        if (!keepsSession || !Files.restoreTabs || tabRepeater.count === 0) return;
+        if (visibility === Window.Windowed) normalSize = Qt.size(width, height);
+        const now = sessionNow(), text = JSON.stringify(now);
+        if (text === savedSession) return;
+        savedSession = text;
+        Files.saveSession(now);
+    }
+    // also while open: logging out or a crash may not close the window
+    Timer {
+        interval: 3000
+        repeat: true
+        running: win.keepsSession && Files.restoreTabs
+        onTriggered: win.saveSession()
+    }
+    onClosing: saveSession()
+    // a folder that is gone (a drive not plugged in) opens as the start page
+    function stillThere(url) {
+        return url.startsWith("file:") && !Files.exists(url) ? "rebreeze:home" : url;
+    }
+    function restoreSession() {
+        const s = keepsSession && Files.restoreTabs ? Files.session() : {};
+        if (!s.tabs || !s.tabs.length) return false;
+        if (s.width > 0 && s.height > 0) {
+            width = s.width;
+            height = s.height;
+        }
+        for (const t of s.tabs)
+            tabModel.append(tabEntry({ url: stillThere(t.url), split: t.split, splitUrl: stillThere(t.splitUrl || ""),
+                                       ratio: t.ratio, side: t.side }));
+        currentIndex = Math.max(0, Math.min(tabModel.count - 1, s.current || 0));
+        if (s.maximized) showMaximized();
+        return true;
+    }
     function moveTab(from, to) {
         if (from === to || from < 0 || to < 0) return;
         // keep the tabs as they are: the model only holds the start url
@@ -87,8 +169,11 @@ QQC2.ApplicationWindow {
         }
     }
     Component.onCompleted: {
+        ownFrame = Files.ownTitleBar;
+        normalSize = Qt.size(width, height);
+        if (restoreSession()) return;
         const urls = startUrls.length ? startUrls : ["rebreeze:home"];
-        for (const u of urls) tabModel.append({ startUrl: u });
+        for (const u of urls) tabModel.append(tabEntry({ url: u }));
     }
 
     Shortcut {
@@ -177,44 +262,77 @@ QQC2.ApplicationWindow {
         onActivated: win.tab.zoom(-1)
     }
     Shortcut {
+        sequence: "Ctrl+Shift+S"
+        onActivated: win.tabPage.toggleSplit()
+    }
+    Shortcut {
+        sequence: "F6"
+        onActivated: win.tabPage.switchSide()
+    }
+    Shortcut {
         sequence: "F10"
         onActivated: win.tab.openMoreMenu()
     }
 
-    ColumnLayout {
+    // what the corners of the shape cut off
+    Rectangle {
+        id: shape
         anchors.fill: parent
-        spacing: 0
-
-        TabStrip {
-            id: strip
-            Layout.fillWidth: true
-            model: tabModel
-            window: win
-            titleBar: Files.ownTitleBar
-            tabs: tabRepeater
-            currentIndex: win.currentIndex
-            onActivated: i => win.currentIndex = i
-            onCloseRequested: i => win.closeTab(i)
-            onNewRequested: win.newTab()
-            onMoveRequested: (from, to) => win.moveTab(from, to)
-            onDetachRequested: i => win.detachTab(i)
+        radius: win.corners
+        visible: false
+        layer.enabled: win.corners > 0
+    }
+    Item {
+        id: body
+        anchors.fill: parent
+        layer.enabled: win.corners > 0
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: shape
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1.0
         }
 
-        StackLayout {
-            id: stack
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            currentIndex: win.currentIndex
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 0
 
-            Repeater {
-                id: tabRepeater
+            TabStrip {
+                id: strip
+                Layout.fillWidth: true
                 model: tabModel
-                delegate: BrowserTab {
-                    required property string startUrl
-                    required property int index
-                    initialUrl: startUrl
-                    active: index === win.currentIndex
-                    onOpenInNewTab: (url, background) => win.newTab(url, background)
+                window: win
+                titleBar: Files.ownTitleBar
+                tabs: tabRepeater
+                currentIndex: win.currentIndex
+                onActivated: i => win.currentIndex = i
+                onCloseRequested: i => win.closeTab(i)
+                onNewRequested: win.newTab()
+                onMoveRequested: (from, to) => win.moveTab(from, to)
+                onDetachRequested: i => win.detachTab(i)
+            }
+
+            StackLayout {
+                id: stack
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                currentIndex: win.currentIndex
+
+                Repeater {
+                    id: tabRepeater
+                    model: tabModel
+                    delegate: TabPage {
+                        required property string startUrl
+                        required property bool startSplit
+                        required property string startSplitUrl
+                        required property real startRatio
+                        required property int startSide
+                        required property int index
+                        initialUrl: startUrl
+                        Component.onCompleted: if (startSplit) restoreSplit(startSplitUrl, startRatio, startSide)
+                        current: index === win.currentIndex
+                        onOpenInNewTab: (url, background) => win.newTab(url, background)
+                    }
                 }
             }
         }
@@ -251,5 +369,6 @@ QQC2.ApplicationWindow {
         visible: Files.ownTitleBar && !win.maximized
         color: "transparent"
         border.color: Style.separator
+        radius: win.corners
     }
 }

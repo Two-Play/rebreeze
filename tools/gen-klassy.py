@@ -30,7 +30,7 @@ OVERRIDES = {
     # subtler hover background for normal buttons
     "ButtonBackgroundOpacityActive": "12", "ButtonBackgroundOpacityInactive": "12",
     # fine light outline instead of black on black
-    "WindowOutlineContrastOpacityActive": "18", "WindowOutlineContrastOpacityInactive": "10",
+    "WindowOutlineContrastOpacityActive": "40", "WindowOutlineContrastOpacityInactive": "28",
     "ShadowStrength": "200", "ShadowStrengthActive": "200", "ShadowStrengthInactive": "110",
 }
 

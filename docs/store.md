@@ -24,10 +24,15 @@ result in `~/.cache/rebreeze-store` so later starts are quick.
   When an app comes from several sources you choose which one to install.
 - **Installed** lists the apps on this computer with their source, a
   filter, Open and Remove (asks first).
-- **Updates** for Flatpaks (user and system) and system packages.
-  Flatpaks are updated right away; system packages are downloaded through
-  PackageKit and installed at the next restart, like Discover's offline
-  updates.
+- **Updates** for Flatpaks (user and system) and system packages, each
+  one on its own or all at once. A click opens an update's details: the
+  installed and the new version, what is new, download and installed size,
+  source, and for packages the advisory (security tag, CVEs, bug links,
+  restart need) – only what Flatpak, PackageKit and AppStream provide.
+  Every update shows its own state: waiting, progress, done, failed with
+  the error, or waiting for the restart. Flatpaks are updated right away;
+  system packages are downloaded through PackageKit and installed at the
+  next restart, like Discover's offline updates.
 - **Update icon in the tray**: `rebreeze-store --notifier` runs in the
   background (started with the session from
   `~/.config/autostart/org.kde.rebreeze.store.notifier.desktop`), looks

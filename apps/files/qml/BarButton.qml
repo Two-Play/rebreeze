@@ -36,7 +36,6 @@ QQC2.AbstractButton {
         color: button.down || button.checked || button.highlighted ? Style.navSelected : button.hovered && button.enabled ? Style.navHover : "transparent"
         border.width: button.visualFocus ? 2 : 0
         border.color: Style.accent
-        Behavior on color { ColorAnimation { duration: Style.fast } }
     }
     contentItem: Item {
         implicitWidth: contentRow.implicitWidth

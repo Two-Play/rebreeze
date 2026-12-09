@@ -1,0 +1,146 @@
+/* ReBreeze – colour chooser for GTK 3 apps (Firefox/Zen/Thunderbird
+ * <input type="color">, GtkColorChooserDialog, GtkColorButton).
+ *
+ * Only the chooser's own nodes are touched; the dialog frame and buttons stay
+ * with the GTK theme. install.sh puts two colour definitions in front of this
+ * file and imports it from gtk.css:
+ *   @rebreeze_cc_accent  focus ring and selection (DecorationFocus)
+ *   @rebreeze_cc_gap     gap between swatch and ring (window background,
+ *                        used by GTK 4 only; defined for both)
+ */
+
+/* --- Palette: separate, evenly rounded tiles like Windows 11 -------------- */
+colorchooser colorswatch,
+colorchooser colorswatch.top,
+colorchooser colorswatch.bottom,
+colorchooser colorswatch.left,
+colorchooser colorswatch.right,
+colorchooser colorswatch:first-child,
+colorchooser colorswatch:last-child {
+    margin: 3px;
+    border-style: none;
+    border-radius: 6px;
+    outline: none;
+    box-shadow: none;
+}
+
+colorswatch overlay,
+colorchooser colorswatch.top overlay,
+colorchooser colorswatch.bottom overlay,
+colorchooser colorswatch.left overlay,
+colorchooser colorswatch.right overlay {
+    border-radius: 6px;
+    /* GTK 3 draws only the border of this node above the colour, no shadow */
+    border: 2px solid transparent;
+    box-shadow: none;
+    transition: border-color 120ms ease-out;
+}
+
+/* the check mark and hover ring contrast with the swatch colour */
+colorswatch.dark overlay { color: white; }
+colorswatch.light overlay { color: black; }
+
+colorswatch.activatable overlay:hover {
+    border-color: alpha(currentColor, 0.55);
+}
+
+/* selected: accent ring, the check mark stays */
+colorswatch:selected overlay,
+colorswatch:selected overlay:hover {
+    border-color: @rebreeze_cc_accent;
+}
+
+colorswatch overlay:backdrop,
+colorswatch overlay:backdrop:hover {
+    border-color: transparent;
+    box-shadow: none;
+}
+
+colorswatch:selected overlay:backdrop {
+    border-color: alpha(@rebreeze_cc_accent, 0.6);
+}
+
+/* keyboard focus: accent outline outside the tile */
+colorswatch:focus {
+    outline: 2px solid @rebreeze_cc_accent;
+    outline-offset: 1px;
+    -gtk-outline-radius: 8px;
+}
+
+/* --- "Custom" plus tile ---------------------------------------------------- */
+colorswatch#add-color-button,
+colorswatch#add-color-button:only-child {
+    border-radius: 6px;
+    background-image: none;
+    background-color: alpha(currentColor, 0.06);
+}
+
+colorswatch#add-color-button overlay,
+colorswatch#add-color-button overlay:backdrop {
+    border-radius: 6px;
+    border: 1px dashed alpha(currentColor, 0.35);
+    box-shadow: none;
+    background-image: none;
+    background-color: transparent;
+}
+
+colorswatch#add-color-button overlay:hover {
+    border: 1px solid @rebreeze_cc_accent;
+    background-color: alpha(currentColor, 0.06);
+}
+
+/* --- Editor (custom colour) ------------------------------------------------ */
+colorswatch#editor-color-sample,
+colorswatch#editor-color-sample overlay {
+    border-radius: 6px;
+}
+
+colorswatch#editor-color-sample overlay {
+    border: 1px solid alpha(currentColor, 0.15);
+    box-shadow: none;
+}
+
+colorchooser entry {
+    border-radius: 5px;
+}
+
+/* Windows 11 text box: accent line at the bottom when focused */
+colorchooser entry:focus {
+    box-shadow: inset 0 -2px @rebreeze_cc_accent;
+}
+
+colorchooser .popover.osd {
+    border-radius: 8px;
+}
+
+/* hue and alpha sliders: a white ring that lets the colour show through */
+scale.color slider,
+scale.color slider:hover,
+scale.color slider:active,
+scale.color slider:disabled,
+scale.color slider:backdrop {
+    min-width: 14px;
+    min-height: 14px;
+    border-radius: 50%;
+    border: 3px solid white;
+    background-image: none;
+    background-color: transparent;
+    box-shadow: 0 0 0 1px alpha(black, 0.45), inset 0 0 0 1px alpha(black, 0.45);
+    outline: none;
+}
+
+scale.color slider:hover {
+    border-width: 2px;
+    min-width: 16px;
+    min-height: 16px;
+}
+
+scale.color:focus slider {
+    box-shadow: 0 0 0 2px @rebreeze_cc_accent, inset 0 0 0 1px alpha(black, 0.45);
+}
+
+/* --- Colour buttons in other dialogs (GtkColorButton) ---------------------- */
+button.color colorswatch:only-child,
+button.color colorswatch:only-child overlay {
+    border-radius: 4px;
+}
