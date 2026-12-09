@@ -1,0 +1,82 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rebreeze-polkit-agent\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-09 03:40+0100\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "Action"
+msgstr "Aktion"
+
+msgid "Action ID"
+msgstr "Aktions-ID"
+
+msgid "Administrator (root)"
+msgstr "Administrator (root)"
+
+msgid "Answer the question below to allow this."
+msgstr "Beantworten Sie die Frage unten, um dies zu erlauben."
+
+msgid "Asks for the password when an app needs administrator rights, in the ReBreeze style"
+msgstr "Fragt im ReBreeze-Stil nach dem Passwort, wenn eine App Administratorrechte braucht"
+
+msgid "Authenticate"
+msgstr "Authentifizieren"
+
+msgid "Authenticate as"
+msgstr "Authentifizieren als"
+
+msgid "Authentication"
+msgstr "Authentifizierung"
+
+msgid "Authentication required"
+msgstr "Authentifizierung erforderlich"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Caps Lock is on"
+msgstr "Feststelltaste ist aktiviert"
+
+msgid "Checking…"
+msgstr "Wird geprüft …"
+
+msgid "Command line"
+msgstr "Befehlszeile"
+
+msgid "Enter the password to allow this."
+msgstr "Geben Sie das Passwort ein, um dies zu erlauben."
+
+msgid "Hide details"
+msgstr "Details ausblenden"
+
+msgid "No user can authenticate for this action."
+msgstr "Für diese Aktion kann sich kein Benutzer authentifizieren."
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "Please wait…"
+msgstr "Bitte warten …"
+
+msgid "Program"
+msgstr "Programm"
+
+msgid "Run as"
+msgstr "Ausführen als"
+
+msgid "Show details"
+msgstr "Details anzeigen"
+
+msgid "The password could not be checked. Try again."
+msgstr "Das Passwort konnte nicht geprüft werden. Versuchen Sie es erneut."
+
+msgid "The password is not correct. Try again."
+msgstr "Das Passwort ist falsch. Versuchen Sie es erneut."
+
+msgid "Vendor"
+msgstr "Anbieter"

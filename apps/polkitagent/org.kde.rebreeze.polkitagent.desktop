@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Authentication
+Name[de]=Authentifizierung
+Comment=Asks for the password when an app needs administrator rights
+Comment[de]=Fragt nach dem Passwort, wenn eine App Administratorrechte braucht
+Exec=rebreeze-polkit-agent
+Icon=dialog-password
+NoDisplay=true
+Terminal=false
+X-KDE-StartupNotify=false
