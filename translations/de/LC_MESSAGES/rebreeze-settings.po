@@ -14531,3 +14531,210 @@ msgstr "Steuerelemente aus dem Anwendungsstil"
 
 msgid "Text fields, sliders and lists of the ReBreeze apps look like in other KDE apps. Applies when an app is opened again"
 msgstr "Textfelder, Slider und Listen der ReBreeze-Apps sehen aus wie in anderen KDE-Apps. Gilt, sobald eine App neu geöffnet wird"
+
+msgid "No restart needed"
+msgstr "Kein Neustart nötig"
+
+msgid "Restart required"
+msgstr "Neustart erforderlich"
+
+msgid "Log out required"
+msgstr "Abmeldung erforderlich"
+
+msgid "Restart to finish the updates"
+msgstr "Neu starten, um die Aktualisierungen abzuschließen"
+
+msgid "Last checked: %1"
+msgstr "Zuletzt gesucht: %1"
+
+msgid "Check now"
+msgstr "Jetzt suchen"
+
+msgid "Last check"
+msgstr "Letzte Suche"
+
+msgid "Last installed"
+msgstr "Zuletzt installiert"
+
+msgid "Next check"
+msgstr "Nächste Suche"
+
+msgid "Paused until %1"
+msgstr "Pausiert bis %1"
+
+msgid "Installed updates are used after the computer restarts."
+msgstr "Installierte Aktualisierungen werden nach einem Neustart des Computers verwendet."
+
+msgid "Installed updates of the desktop are used after you log out and in again."
+msgstr "Installierte Aktualisierungen der Arbeitsfläche werden nach einer Ab- und erneuten Anmeldung verwendet."
+
+msgid "Log out"
+msgstr "Abmelden"
+
+msgid "Do not install at the next restart"
+msgstr "Beim nächsten Neustart nicht installieren"
+
+msgid "The downloaded updates stay; you can install them later"
+msgstr "Die heruntergeladenen Aktualisierungen bleiben; Sie können sie später installieren"
+
+msgid "Updates are paused until %1."
+msgstr "Aktualisierungen sind bis %1 pausiert."
+
+msgid "Update automatically"
+msgstr "Automatisch aktualisieren"
+
+msgid "In the background, at the time below"
+msgstr "Im Hintergrund, zur Uhrzeit unten"
+
+msgid "System image"
+msgstr "Systemabbild"
+
+msgid "System packages"
+msgstr "Systempakete"
+
+msgid "rpm-ostree; applied at the next restart"
+msgstr "rpm-ostree; beim nächsten Neustart angewendet"
+
+msgid "RPM packages through PackageKit"
+msgstr "RPM-Pakete über PackageKit"
+
+msgid "Apps (Flatpak)"
+msgstr "Apps (Flatpak)"
+
+msgid "Flathub and other Flatpak sources"
+msgstr "Flathub und andere Flatpak-Quellen"
+
+msgid "What happens by itself"
+msgstr "Was von selbst geschieht"
+
+msgid "Download and install"
+msgstr "Herunterladen und installieren"
+
+msgid "Download only"
+msgstr "Nur herunterladen"
+
+msgid "You install them when it suits you"
+msgstr "Sie installieren sie, wann es Ihnen passt"
+
+msgid "rpm-ostree's own automatic updates: %1. Only an administrator can change this (AutomaticUpdatePolicy in /etc/rpm-ostreed.conf)."
+msgstr "Die eigenen automatischen Aktualisierungen von rpm-ostree: %1. Nur ein Administrator kann das ändern (AutomaticUpdatePolicy in /etc/rpm-ostreed.conf)."
+
+msgid "download and prepare"
+msgstr "herunterladen und vorbereiten"
+
+msgid "only look"
+msgstr "nur suchen"
+
+msgid "off"
+msgstr "aus"
+
+msgid "How often to check"
+msgstr "Wie oft suchen"
+
+msgid "At"
+msgstr "Um"
+
+msgid "When the computer is on; else soon after it starts"
+msgstr "Wenn der Computer an ist; sonst bald nach dem Start"
+
+msgid "Download on metered connections"
+msgstr "Über getaktete Verbindungen herunterladen"
+
+msgid "The connection now is metered"
+msgstr "Die aktuelle Verbindung ist getaktet"
+
+msgid "Mobile data and hotspots that count the data"
+msgstr "Mobile Daten und Hotspots, die die Datenmenge zählen"
+
+msgid "Installing system updates"
+msgstr "Systemaktualisierungen installieren"
+
+msgid "When to install"
+msgstr "Wann installieren"
+
+msgid "At the next restart"
+msgstr "Beim nächsten Neustart"
+
+msgid "Right away"
+msgstr "Sofort"
+
+msgid "A restart is only asked for when an update needs one"
+msgstr "Ein Neustart wird nur verlangt, wenn eine Aktualisierung ihn braucht"
+
+msgid "Ask each time"
+msgstr "Jedes Mal fragen"
+
+msgid "Automatic updates are only downloaded"
+msgstr "Automatische Aktualisierungen werden nur heruntergeladen"
+
+msgid "Pause updates"
+msgstr "Aktualisierungen pausieren"
+
+msgid "No automatic updates and no reminders for a while"
+msgstr "Eine Zeit lang keine automatischen Aktualisierungen und keine Erinnerungen"
+
+msgid "%1 week"
+msgid_plural "%1 weeks"
+msgstr[0] "%1 Woche"
+msgstr[1] "%1 Wochen"
+
+msgid "Until %1"
+msgstr "Bis %1"
+
+msgid "Tell me about updates"
+msgstr "Über Aktualisierungen informieren"
+
+msgid "A notification and the icon in the system tray"
+msgstr "Eine Benachrichtigung und das Symbol im Systemabschnitt der Kontrollleiste"
+
+msgid "Only for security updates"
+msgstr "Nur bei Sicherheitsaktualisierungen"
+
+msgid "Past updates"
+msgstr "Frühere Aktualisierungen"
+
+msgid "No updates recorded"
+msgstr "Keine Aktualisierungen verzeichnet"
+
+msgid "%1 entry, from %2"
+msgid_plural "%1 entries, from %2"
+msgstr[0] "%1 Eintrag, aus %2"
+msgstr[1] "%1 Einträge, aus %2"
+
+msgid "Updated %1 package"
+msgid_plural "Updated %1 packages"
+msgstr[0] "%1 Paket aktualisiert"
+msgstr[1] "%1 Pakete aktualisiert"
+
+msgid "Installed %1 package"
+msgid_plural "Installed %1 packages"
+msgstr[0] "%1 Paket installiert"
+msgstr[1] "%1 Pakete installiert"
+
+msgid "Removed %1 package"
+msgid_plural "Removed %1 packages"
+msgstr[0] "%1 Paket entfernt"
+msgstr[1] "%1 Pakete entfernt"
+
+msgid "Downgraded %1 package"
+msgid_plural "Downgraded %1 packages"
+msgstr[0] "%1 Paket auf eine ältere Version gesetzt"
+msgstr[1] "%1 Pakete auf eine ältere Version gesetzt"
+
+msgid "Changed %1 package"
+msgid_plural "Changed %1 packages"
+msgstr[0] "%1 Paket geändert"
+msgstr[1] "%1 Pakete geändert"
+
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+msgid "and %1 more"
+msgstr "und %1 weitere"
+
+msgid "Automatic updates, restarts, history"
+msgstr "Automatische Aktualisierungen, Neustarts, Verlauf"
+
+msgctxt "state: whether a restart is due"
+msgid "Restart"
+msgstr "Neustart"

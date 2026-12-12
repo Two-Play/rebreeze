@@ -27,6 +27,10 @@ find_package(KF6 REQUIRED COMPONENTS CoreAddons Config I18n Service)
 file(GLOB settings_sources CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/*.h)
 file(GLOB settings_pages RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/qml/*.qml)
 qt_add_executable(rebreeze-settings ${settings_sources})
+# the update settings, the restart that is due and the store's state:
+# shared with the store (one place for the keys Discover and the store read)
+target_sources(rebreeze-settings PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../store/src/updatepolicy.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../store/src/updatepolicy.h)
+target_include_directories(rebreeze-settings PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../store/src)
 qt_add_resources(rebreeze-settings "qml"
     PREFIX "/"
     FILES ${settings_pages}

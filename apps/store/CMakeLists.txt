@@ -21,7 +21,7 @@ include(KDEInstallDirs)
 include(KDECMakeSettings)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets DBus Qml Quick QuickControls2)
-find_package(KF6 REQUIRED COMPONENTS CoreAddons I18n KIO Service StatusNotifierItem WindowSystem)
+find_package(KF6 REQUIRED COMPONENTS CoreAddons Config I18n KIO Service StatusNotifierItem WindowSystem)
 find_package(ZLIB REQUIRED)
 
 qt_add_executable(rebreeze-store
@@ -29,6 +29,7 @@ qt_add_executable(rebreeze-store
     src/catalog.cpp src/catalog.h
     src/store.cpp src/store.h
     src/notifier.cpp src/notifier.h
+    src/updatepolicy.cpp src/updatepolicy.h
 )
 
 qt_add_resources(rebreeze-store "qml"
@@ -45,6 +46,7 @@ qt_add_resources(rebreeze-store "qml"
         qml/AppRow.qml
         qml/UpdateRow.qml
         qml/ActionButton.qml
+        qml/WhenMenu.qml
 )
 
 # ReBreeze.Ui: the building blocks shared by all ReBreeze apps
@@ -53,7 +55,7 @@ rebreeze_add_ui(rebreeze-store)
 
 target_link_libraries(rebreeze-store PRIVATE
     Qt6::Core Qt6::Gui Qt6::Widgets Qt6::DBus Qt6::Qml Qt6::Quick Qt6::QuickControls2
-    KF6::CoreAddons KF6::I18n KF6::I18nQml KF6::KIOGui KF6::Service KF6::StatusNotifierItem KF6::WindowSystem
+    KF6::CoreAddons KF6::ConfigCore KF6::I18n KF6::I18nQml KF6::KIOGui KF6::Service KF6::StatusNotifierItem KF6::WindowSystem
     ZLIB::ZLIB
 )
 

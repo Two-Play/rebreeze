@@ -56,6 +56,12 @@ Rectangle {
         ? i18nc("installed version → new version", "%1 → %2", entry.installedVersion, entry.version)
         : entry.version || ""
     function dateText(d) { return d ? Qt.formatDate(d, Qt.locale().dateFormat(Locale.LongFormat)) : ""; }
+    // what it needs once installed: "none", "app", "session" or "system"
+    readonly property string restart: entry.restart || "none"
+    readonly property string restartText: restart === "system" ? i18n("Restart required")
+        : restart === "session" ? i18n("Log out required")
+        : restart === "app" ? i18n("Restart app %1", entry.name)
+        : i18n("No restart needed")
 
     Layout.fillWidth: true
     implicitHeight: column.implicitHeight
@@ -139,6 +145,25 @@ Rectangle {
                                 font: Kirigami.Theme.smallFont
                             }
                         }
+                        // what it needs afterwards (nothing: no tag)
+                        Rectangle {
+                            objectName: "restartTag"
+                            visible: row.restart !== "none"
+                            implicitWidth: restartTagText.implicitWidth + Kirigami.Units.smallSpacing * 3
+                            implicitHeight: restartTagText.implicitHeight + 2
+                            radius: height / 2
+                            color: Style.alpha(row.restart === "system" ? Style.neutral : Style.accent, Style.dark ? 0.2 : 0.12)
+                            border.color: Style.alpha(row.restart === "system" ? Style.neutral : Style.accent, 0.35)
+                            QQC2.Label {
+                                id: restartTagText
+                                anchors.centerIn: parent
+                                text: row.restart === "system" ? i18nc("tag: the update needs a restart", "Restart")
+                                    : row.restart === "session" ? i18nc("tag: the update needs logging out", "Log out")
+                                    : i18nc("tag: the open app needs a restart", "Restart app")
+                                color: Style.text
+                                font: Kirigami.Theme.smallFont
+                            }
+                        }
                         Item { Layout.fillWidth: true }
                     }
                     QQC2.Label {
@@ -181,8 +206,8 @@ Rectangle {
                     visible: row.phase === "done" || row.phase === "restart" || row.phase === "failed"
                     spacing: Kirigami.Units.smallSpacing
                     Kirigami.Icon {
-                        source: row.phase === "failed" ? "dialog-error-symbolic" : row.phase === "restart" ? "system-reboot-symbolic" : "checkmark"
-                        isMask: true
+                        source: row.phase === "failed" ? "dialog-error" : row.phase === "restart" ? "system-reboot-symbolic" : "checkmark"
+                        isMask: row.phase !== "failed"
                         color: row.phase === "failed" ? Style.negative : row.phase === "done" ? Style.positive : Style.subText
                         Layout.preferredWidth: Kirigami.Units.iconSizes.small
                         Layout.preferredHeight: Kirigami.Units.iconSizes.small
@@ -200,7 +225,12 @@ Rectangle {
                     icon.name: row.phase === "failed" ? "view-refresh" : "update-none"
                     enabled: !Store.checkingUpdates
                     Accessible.name: i18n("Update %1", row.entry.name)
-                    onClicked: Store.update(row.key)
+                    onClicked: row.isPackage && Store.applyMode === "ask" ? whenMenu.popup(this, 0, height) : Store.update(row.key)
+                    WhenMenu {
+                        id: whenMenu
+                        objectName: "rowWhen"
+                        onChosen: mode => Store.update(row.key, mode)
+                    }
                 }
                 Chevron {
                     open: row.expanded
@@ -386,13 +416,15 @@ Rectangle {
                     }
                     InfoRow {
                         label: i18n("When")
-                        value: row.isPackage ? i18n("Downloaded now, installed while the computer restarts")
-                                             : i18n("Right away; an open app uses it after its next start")
+                        value: !row.isPackage ? i18n("Right away; an open app uses it after its next start")
+                             : Store.applyMode === "now" ? i18n("Installed right away")
+                             : Store.applyMode === "ask" ? i18n("You choose: right away or while the computer restarts")
+                             : i18n("Downloaded now, installed while the computer restarts")
                     }
                     InfoRow {
-                        visible: value !== ""
-                        label: i18n("Restart")
-                        value: row.details.restart || ""
+                        objectName: "restartInfo"
+                        label: i18n("Afterwards")
+                        value: row.restartText + ((row.entry.restartReason || "") !== "" && row.restart !== "none" ? " – " + row.entry.restartReason : "")
                     }
                     InfoRow {
                         visible: value !== ""

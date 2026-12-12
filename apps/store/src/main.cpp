@@ -61,6 +61,9 @@ int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("rebreeze-store");
+    // tests: the translation of the build, not an installed one
+    if (!qEnvironmentVariableIsEmpty("REBREEZE_STORE_TEST") && !qEnvironmentVariableIsEmpty("REBREEZE_LOCALE_DIR"))
+        KLocalizedString::addDomainLocaleDir("rebreeze-store", qEnvironmentVariable("REBREEZE_LOCALE_DIR"));
     app.setWindowIcon(QIcon::fromTheme(u"plasmadiscover"_s));
     app.setDesktopFileName(u"org.kde.rebreeze.store"_s);
 

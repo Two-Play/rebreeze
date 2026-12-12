@@ -41,7 +41,18 @@ The important settings have own pages that apply changes at once:
 - **Accessibility, privacy, update**: zoom, colour filters, sticky/slow/bounce
   keys, pointer size; search, file search, activity history, web search
   keywords, feedback (the levels beside what each one sends, with the data
-  of the last real report); automatic and offline updates, reminders
+  of the last real report); updates: automatic updates (system packages
+  and Flatpaks apart), how often and at what time, download only or also
+  install, system updates right away, at the next restart or asked each
+  time, metered connections, pausing for 1, 2 or 4 weeks, notifications
+  (or only for security updates), the state (last check, last install,
+  a restart or log-out that is due, an update waiting for the restart)
+  and the history from dnf or PackageKit. The keys are Discover's where it
+  has them (see `apps/store/src/updatepolicy.h`); the updating itself is
+  done by the store's tray watcher through PackageKit, nothing needs root.
+  `REBREEZE_TEST_ISOLATED=1 REBREEZE_TEST_PACKAGEKIT=1
+  REBREEZE_TEST_QML=tests/updates.qml tests/run.sh` tests the page against
+  a made-up PackageKit and dnf
 
 The style and frame pictures are drawn by a hidden second process of the app,
 so a plugin that crashes only costs its picture. The GTK theme also reaches

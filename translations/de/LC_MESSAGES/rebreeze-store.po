@@ -1209,3 +1209,139 @@ msgstr "Kategorien suchen"
 
 msgid "Nothing found"
 msgstr "Nichts gefunden"
+
+msgid "Installing system updates…"
+msgstr "Systemaktualisierungen werden installiert …"
+
+msgid "Updates are downloaded and ready to install."
+msgstr "Die Aktualisierungen sind heruntergeladen und bereit zur Installation."
+
+msgid "Automatic updates"
+msgstr "Automatische Aktualisierungen"
+
+msgid "Log out to finish the updates"
+msgstr "Abmelden, um die Aktualisierungen abzuschließen"
+
+msgid "Updates are installed while the computer restarts."
+msgstr "Die Aktualisierungen werden beim Neustart des Computers installiert."
+
+msgid "Installed updates need a restart of the computer."
+msgstr "Installierte Aktualisierungen brauchen einen Neustart des Computers."
+
+msgid "Installed updates are used after you log in again."
+msgstr "Installierte Aktualisierungen werden nach der nächsten Anmeldung verwendet."
+
+msgid "Updates are paused until %1"
+msgstr "Aktualisierungen sind bis %1 pausiert"
+
+msgid "%1 was started again."
+msgstr "%1 wurde neu gestartet."
+
+msgid "%1 did not quit. Close it and open it again to use the new version."
+msgstr "%1 wurde nicht beendet. Schließen Sie die App und öffnen Sie sie erneut, um die neue Version zu verwenden."
+
+msgid "A new kernel is used after a restart"
+msgstr "Ein neuer Kernel wird nach einem Neustart verwendet"
+
+msgid "Drivers are loaded when the computer starts"
+msgstr "Treiber werden beim Start des Computers geladen"
+
+msgid "Firmware is loaded when the computer starts"
+msgstr "Firmware wird beim Start des Computers geladen"
+
+msgid "A core part of the system: it is replaced when the computer restarts"
+msgstr "Ein Kernbestandteil des Systems: Er wird beim Neustart des Computers ersetzt"
+
+msgid "Graphics drivers are in use by the whole desktop"
+msgstr "Grafiktreiber werden von der ganzen Arbeitsfläche verwendet"
+
+msgid "The desktop uses it until you log out"
+msgstr "Die Arbeitsfläche verwendet es bis zur Abmeldung"
+
+msgid "The update information asks for a restart"
+msgstr "Die Informationen zur Aktualisierung verlangen einen Neustart"
+
+msgid "The update information asks to log out"
+msgstr "Die Informationen zur Aktualisierung verlangen eine Abmeldung"
+
+msgid "The update information asks to restart the app"
+msgstr "Die Informationen zur Aktualisierung verlangen einen Neustart der App"
+
+msgid "The app is open: it uses the new version after it starts again"
+msgstr "Die App ist geöffnet: Sie verwendet die neue Version nach einem Neustart"
+
+msgid "No restart needed"
+msgstr "Kein Neustart nötig"
+
+msgid "Restart required"
+msgstr "Neustart erforderlich"
+
+msgid "Log out required"
+msgstr "Abmeldung erforderlich"
+
+msgid "Restart app %1"
+msgstr "App %1 neu starten"
+
+msgctxt "tag: the update needs a restart"
+msgid "Restart"
+msgstr "Neustart"
+
+msgctxt "tag: the update needs logging out"
+msgid "Log out"
+msgstr "Abmelden"
+
+msgctxt "tag: the open app needs a restart"
+msgid "Restart app"
+msgstr "App neu starten"
+
+msgid "Installed right away"
+msgstr "Sofort installiert"
+
+msgid "You choose: right away or while the computer restarts"
+msgstr "Sie wählen: sofort oder beim Neustart des Computers"
+
+msgid "Afterwards"
+msgstr "Danach"
+
+msgid "Restart app %2"
+msgid_plural "Restart apps %2"
+msgstr[0] "App %2 neu starten"
+msgstr[1] "Apps %2 neu starten"
+
+msgid "Automatic updates are paused until %1. You can still update here."
+msgstr "Automatische Aktualisierungen sind bis %1 pausiert. Hier können Sie trotzdem aktualisieren."
+
+msgid "Later"
+msgstr "Später"
+
+msgid "Some of the installed updates are only used after the computer restarts."
+msgstr "Einige der installierten Aktualisierungen werden erst nach einem Neustart des Computers verwendet."
+
+msgid "Parts of the desktop were updated. They are used after you log out and in again."
+msgstr "Teile der Arbeitsfläche wurden aktualisiert. Sie werden nach einer Ab- und erneuten Anmeldung verwendet."
+
+msgid "Log out"
+msgstr "Abmelden"
+
+msgid "An open app was updated"
+msgid_plural "Open apps were updated"
+msgstr[0] "Eine geöffnete App wurde aktualisiert"
+msgstr[1] "Geöffnete Apps wurden aktualisiert"
+
+msgid "They use the new version after they start again. Save your work in them first."
+msgstr "Sie verwenden die neue Version nach einem Neustart. Speichern Sie vorher Ihre Arbeit darin."
+
+msgid "Restart app"
+msgstr "App neu starten"
+
+msgid "Restart %1"
+msgstr "%1 neu starten"
+
+msgid "You choose when they are installed"
+msgstr "Sie wählen, wann sie installiert werden"
+
+msgid "Install now"
+msgstr "Jetzt installieren"
+
+msgid "Install at the next restart"
+msgstr "Beim nächsten Neustart installieren"

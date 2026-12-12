@@ -31,17 +31,43 @@ result in `~/.cache/rebreeze-store` so later starts are quick.
   restart need) – only what Flatpak, PackageKit and AppStream provide.
   Every update shows its own state: waiting, progress, done, failed with
   the error, or waiting for the restart. Flatpaks are updated right away;
-  system packages are downloaded through PackageKit and installed at the
-  next restart, like Discover's offline updates.
+  system packages through PackageKit right away, at the next restart
+  (offline update, like Discover) or as asked each time – as set on the
+  settings app's Update page.
+- **What an update needs afterwards**, per update (a tag and a line in
+  its details) and for all of them under the title ("Restart required",
+  "Log out required", "Restart app Krita", "No restart needed"):
+  - the computer: kernel and kernel modules, firmware and microcode,
+    glibc, systemd, D-Bus, Mesa and other graphics drivers, the boot
+    chain, and whatever PackageKit's update information asks for
+    (`restart` of `GetUpdateDetail`: system, security system);
+  - logging out: Plasma, KWin, Qt, KDE Frameworks, PipeWire, portals,
+    Xwayland, and PackageKit's session restarts;
+  - the app: an open app (Flatpaks from `flatpak ps`, packaged apps from
+    their running program) and PackageKit's application restarts;
+  - nothing otherwise. The rules live in `src/updatepolicy.cpp`; after
+    installing right away `dnf needs-restarting -r` fills gaps.
+  After installing the page offers only what is needed: "Restart now" or
+  "Later", "Log out", "Restart app" for each updated open app (quit and
+  started again) – and nothing when no update needs it. A restart that is
+  due is remembered for this boot (PlasmaDiscoverUpdates
+  `[ReBreezeState]`), so the tray and the settings page show it too.
 - **Update icon in the tray**: `rebreeze-store --notifier` runs in the
   background (started with the session from
-  `~/.config/autostart/org.kde.rebreeze.store.notifier.desktop`), looks
-  for updates two minutes after login and then every six hours, and again
-  after the store was closed or PackageKit reports new updates. While
-  there are updates it shows an icon with their number in the tooltip
-  ("3 updates available"); otherwise it stays hidden. A click opens the
-  store on its updates page, the context menu has "Check now" and
-  "Open Store".
+  `~/.config/autostart/org.kde.rebreeze.store.notifier.desktop`). It looks
+  for updates as often and at the time of day set on the settings app's
+  Update page (missed times are caught up), and again after the store was
+  closed or PackageKit reports new updates. With automatic updates on it
+  downloads or installs them by itself, like Discover's unattended
+  updates – not while paused, not on a metered connection unless allowed.
+  Everything goes through PackageKit, whose polkit rules let the active
+  session update and prepare offline updates without a password: no
+  dnf-automatic, no system timer, nothing that needs root. While there are
+  updates it shows an icon with their number ("3 updates available") and
+  a notification for new ones (off, or only for security updates, as set);
+  when a restart or logging out is due it shows that, with "Restart now"
+  in its menu. A click opens the store on its updates page, the context
+  menu has "Check now" and "Open Store".
 - Jobs run one after another and show their progress in the sidebar.
   Packages go through PackageKit with KDE's usual password prompt,
   Flatpaks through the `flatpak` tool.
@@ -57,5 +83,10 @@ rebreeze-store org.kde.krita      # open one app
 
 `apps/store/tests/run.sh [binary] [folder for screenshots]` opens the
 window in a throw-away session and walks through the pages (start page,
-a category, search, an app, installed, updates). It never installs or
-removes anything.
+a category, search, an app, installed, updates), then made-up updates
+with every kind of restart, installing now, at the restart and as asked,
+the offers after installing, pause, metered connections and the tray.
+The system bus is a private one with a made-up PackageKit
+(`tests/fake-packagekit.py`); it never installs or removes anything.
+`REBREEZE_TEST_SCHEME=dark|light` and `REBREEZE_TEST_LANGUAGE=de` choose
+the colours and the language.

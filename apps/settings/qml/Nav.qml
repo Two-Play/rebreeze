@@ -47,7 +47,7 @@ QtObject {
         "@screenedges": [i18n("Screen edges"), i18n("Corners and edges of the screen"), "transform-move", "kcm_kwinscreenedges", "ScreenEdgesPage"],
         "@search": [i18n("Search"), i18n("Where the search looks"), "search", "kcm_plasmasearch", "SearchSettingsPage"],
         "@session": [i18n("Sign in and out"), i18n("Restore apps, confirm signing out"), "system-log-out", "kcm_smserver", "SessionPage"],
-        "@updates": [i18n("Update"), i18n("Automatic updates, reminders"), "system-software-update", "kcm_updates", "UpdatesPage"],
+        "@updates": [i18n("Update"), i18n("Automatic updates, restarts, history"), "system-software-update", "kcm_updates", "UpdatesPage"],
         "@history": [i18n("Activity history"), i18n("Recently used files and apps"), "document-open-recent", "kcm_recentFiles", "HistoryPage"],
         "@sounds": [i18n("System sounds"), i18n("Sound theme, sounds on or off"), "audio-volume-high", "kcm_soundtheme", "SoundThemePage"],
         "@effects": [i18n("Desktop effects"), i18n("Window animations, blur, wobbly windows"), "draw-brush", "kcm_kwin_effects", "EffectsPage"],
