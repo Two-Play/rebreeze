@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+Name[de]=Rechner
+GenericName=Calculator
+GenericName[de]=Taschenrechner
+Comment=Calculate, convert units and count days between dates
+Comment[de]=Rechnen, Einheiten umrechnen und Tage zwischen Daten zählen
+Exec=rebreeze-calculator
+Icon=accessories-calculator
+Categories=Qt;KDE;Utility;Calculator;
+Keywords=calculator;calculate;scientific;programmer;hex;binary;convert;unit;date;
+Keywords[de]=Rechner;rechnen;wissenschaftlich;Programmierer;hex;binär;umrechnen;Einheit;Datum;
+StartupNotify=true
