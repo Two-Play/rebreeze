@@ -1,0 +1,788 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rebreeze-editor\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-09 20:00+0100\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "“%1” is a folder."
+msgstr "„%1“ ist ein Ordner."
+
+msgid "“%1” does not exist."
+msgstr "„%1“ gibt es nicht."
+
+msgid "“%1” is too large to open here (%2)."
+msgstr "„%1“ ist zu groß, um es hier zu öffnen (%2)."
+
+msgid "“%1” cannot be read: %2"
+msgstr "„%1“ kann nicht gelesen werden: %2"
+
+msgid "“%1” is not a text file. It may be a program, a picture or an archive, which this editor cannot show."
+msgstr "„%1“ ist keine Textdatei. Es ist vielleicht ein Programm, ein Bild oder ein Archiv – das kann dieser Editor nicht zeigen."
+
+msgid "The document has no file name yet."
+msgstr "Das Dokument hat noch keinen Dateinamen."
+
+msgid "Some characters cannot be written in %1. Choose another encoding, such as UTF-8."
+msgstr "Manche Zeichen lassen sich in %1 nicht schreiben. Wählen Sie eine andere Kodierung, etwa UTF-8."
+
+msgid "“%1” could not be saved: %2"
+msgstr "„%1“ konnte nicht gespeichert werden: %2"
+
+msgid "Editor"
+msgstr "Editor"
+
+msgid "A text and code editor in the ReBreeze style"
+msgstr "Ein Text- und Code-Editor im ReBreeze-Stil"
+
+msgid "Files to open"
+msgstr "Zu öffnende Dateien"
+
+msgid "Go to this line in the (first) file"
+msgstr "Zu dieser Zeile in der (ersten) Datei gehen"
+
+msgid "line"
+msgstr "Zeile"
+
+msgid "Open a window of its own instead of using a running editor"
+msgstr "Ein eigenes Fenster öffnen statt eines laufenden Editors"
+
+msgid "Plain text"
+msgstr "Reiner Text"
+
+msgid "“%1” was deleted or moved by another program."
+msgstr "„%1“ wurde von einem anderen Programm gelöscht oder verschoben."
+
+msgid "“%1” was changed by another program."
+msgstr "„%1“ wurde von einem anderen Programm geändert."
+
+msgid "Save it to write it again, or keep it open without saving."
+msgstr "Speichern Sie es, um es neu zu schreiben, oder lassen Sie es ungespeichert offen."
+
+msgid "Reload it to see the new version (your changes here are lost), or keep your version."
+msgstr "Neu laden zeigt die neue Fassung (Ihre Änderungen hier gehen verloren), oder behalten Sie Ihre Fassung."
+
+msgid "Reload it to see the new version, or keep the text as it is here."
+msgstr "Neu laden zeigt die neue Fassung, oder behalten Sie den Text, wie er hier ist."
+
+msgid "Keep open"
+msgstr "Offen lassen"
+
+msgid "Reload"
+msgstr "Neu laden"
+
+msgid "Keep my version"
+msgstr "Meine Fassung behalten"
+
+msgid "This file is large (%1), so it is shown without colours to stay fast. The limit can be changed in the settings."
+msgstr "Diese Datei ist groß (%1) und wird darum ohne Farben gezeigt, damit es schnell bleibt. Die Grenze lässt sich in den Einstellungen ändern."
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Undo"
+msgstr "Rückgängig"
+
+msgid "Redo"
+msgstr "Wiederholen"
+
+msgid "Cut"
+msgstr "Ausschneiden"
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Paste"
+msgstr "Einfügen"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Select all"
+msgstr "Alles auswählen"
+
+msgid "Comment or uncomment"
+msgstr "Kommentieren oder Kommentar entfernen"
+
+msgid "Lines"
+msgstr "Zeilen"
+
+msgid "Duplicate"
+msgstr "Verdoppeln"
+
+msgid "Delete lines"
+msgstr "Zeilen löschen"
+
+msgid "Move up"
+msgstr "Nach oben"
+
+msgid "Move down"
+msgstr "Nach unten"
+
+msgid "Case"
+msgstr "Groß- und Kleinschreibung"
+
+msgid "UPPER CASE"
+msgstr "GROSSBUCHSTABEN"
+
+msgid "lower case"
+msgstr "kleinbuchstaben"
+
+msgid "Title Case"
+msgstr "Wörter Groß Beginnen"
+
+msgid "Mark all like this"
+msgstr "Alle gleichen markieren"
+
+msgid "Find…"
+msgstr "Suchen …"
+
+msgid "Close tab"
+msgstr "Tab schließen"
+
+msgid "Close tab (Ctrl+W)"
+msgstr "Tab schließen (Strg+W)"
+
+msgid "Hide replace"
+msgstr "Ersetzen ausblenden"
+
+msgid "Replace (Ctrl+H)"
+msgstr "Ersetzen (Strg+H)"
+
+msgid "Find"
+msgstr "Suchen"
+
+msgid "Invalid expression"
+msgstr "Ungültiger Ausdruck"
+
+msgid "No results"
+msgstr "Keine Treffer"
+
+msgctxt "match 3 of 12"
+msgid "%1 of %2"
+msgstr "%1 von %2"
+
+msgid "%1 match"
+msgid_plural "%1 matches"
+msgstr[0] "%1 Treffer"
+msgstr[1] "%1 Treffer"
+
+msgid "Match case"
+msgstr "Groß-/Kleinschreibung beachten"
+
+msgid "Whole words"
+msgstr "Ganze Wörter"
+
+msgid "Regular expression"
+msgstr "Regulärer Ausdruck"
+
+msgid "Previous match (Shift+Enter, Shift+F3)"
+msgstr "Voriger Treffer (Umschalt+Eingabe, Umschalt+F3)"
+
+msgid "Next match (Enter, F3)"
+msgstr "Nächster Treffer (Eingabe, F3)"
+
+msgid "Mark all matches"
+msgstr "Alle Treffer markieren"
+
+msgid "Close (Esc)"
+msgstr "Schließen (Esc)"
+
+msgid "Replace with ($1 or \\1 for groups)"
+msgstr "Ersetzen durch ($1 oder \\1 für Gruppen)"
+
+msgid "Replace with"
+msgstr "Ersetzen durch"
+
+msgid "Replace and find the next one (Enter)"
+msgstr "Ersetzen und den nächsten suchen (Eingabe)"
+
+msgid "Replace all in the selection"
+msgstr "Alle in der Auswahl ersetzen"
+
+msgid "Replace all"
+msgstr "Alle ersetzen"
+
+msgid "Only in the selection"
+msgstr "Nur in der Auswahl"
+
+msgid "Went past the end and started again"
+msgstr "Über das Ende hinaus, von vorn begonnen"
+
+msgid "Not found"
+msgstr "Nicht gefunden"
+
+msgid "Replaced %1 time"
+msgid_plural "Replaced %1 times"
+msgstr[0] "%1-mal ersetzt"
+msgstr[1] "%1-mal ersetzt"
+
+msgid "Marked %1 match"
+msgid_plural "Marked %1 matches"
+msgstr[0] "%1 Treffer markiert"
+msgstr[1] "%1 Treffer markiert"
+
+msgid "Find in files"
+msgstr "In Dateien suchen"
+
+msgid "Files: *.cpp *.h"
+msgstr "Dateien: *.cpp *.h"
+
+msgid "Search in %1 – click for another folder"
+msgstr "Suchen in %1 – klicken für einen anderen Ordner"
+
+msgid "Stop"
+msgstr "Anhalten"
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "The folder does not exist."
+msgstr "Den Ordner gibt es nicht."
+
+msgid "Invalid expression: %1"
+msgstr "Ungültiger Ausdruck: %1"
+
+msgid "Searches the text files in a folder and the folders in it. Hidden folders are left out."
+msgstr "Durchsucht die Textdateien eines Ordners und der Ordner darin. Versteckte Ordner werden ausgelassen."
+
+msgid "Searching… %1 matches so far in %2 files"
+msgstr "Suche … bisher %1 Treffer in %2 Dateien"
+
+msgid "No matches for “%1” in %2 files."
+msgstr "Keine Treffer für „%1“ in %2 Dateien."
+
+msgid "in %1 file"
+msgid_plural "in %1 files"
+msgstr[0] "in %1 Datei"
+msgstr[1] "in %1 Dateien"
+
+msgid "(stopped at the limit)"
+msgstr "(an der Grenze angehalten)"
+
+msgctxt "name of a new document"
+msgid "New %1"
+msgstr "Neu %1"
+
+msgid "Cannot open the file"
+msgstr "Die Datei lässt sich nicht öffnen"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Not saved"
+msgstr "Nicht gespeichert"
+
+msgid "Save the changes to “%1”?"
+msgstr "Die Änderungen an „%1“ speichern?"
+
+msgid "One document has changes that are not saved."
+msgid_plural "%1 documents have changes that are not saved."
+msgstr[0] "Ein Dokument hat Änderungen, die nicht gespeichert sind."
+msgstr[1] "%1 Dokumente haben Änderungen, die nicht gespeichert sind."
+
+msgid "Cannot use %1"
+msgstr "%1 geht nicht"
+
+msgid "The text has characters that %1 cannot hold. They would be lost when saving."
+msgstr "Der Text enthält Zeichen, die %1 nicht fassen kann. Sie gingen beim Speichern verloren."
+
+msgid "UTF-8"
+msgstr "UTF-8"
+
+msgid "UTF-8 with BOM"
+msgstr "UTF-8 mit BOM"
+
+msgid "UTF-16 Little Endian"
+msgstr "UTF-16 Little Endian"
+
+msgid "UTF-16 Big Endian"
+msgstr "UTF-16 Big Endian"
+
+msgid "Latin-1 (ISO-8859-1)"
+msgstr "Latin-1 (ISO-8859-1)"
+
+msgid "CRLF (carriage return and line feed)"
+msgstr "CRLF (Wagenrücklauf und Zeilenvorschub)"
+
+msgid "CR (carriage return)"
+msgstr "CR (Wagenrücklauf)"
+
+msgid "LF (line feed)"
+msgstr "LF (Zeilenvorschub)"
+
+msgid "Reopen with encoding"
+msgstr "Neu öffnen mit Kodierung"
+
+msgid "Other"
+msgstr "Andere"
+
+msgid "Automatic (%1)"
+msgstr "Automatisch (%1)"
+
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "Clear the list"
+msgstr "Liste leeren"
+
+msgid "New"
+msgstr "Neu"
+
+msgid "Open…"
+msgstr "Öffnen …"
+
+msgid "Open recent"
+msgstr "Zuletzt geöffnet"
+
+msgid "Open folder as workspace…"
+msgstr "Ordner als Arbeitsbereich öffnen …"
+
+msgid "Reopen closed tab"
+msgstr "Geschlossenen Tab wieder öffnen"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Save as…"
+msgstr "Speichern unter …"
+
+msgid "Save all"
+msgstr "Alle speichern"
+
+msgid "Reload from disk"
+msgstr "Von der Festplatte neu laden"
+
+msgid "Close other tabs"
+msgstr "Andere Tabs schließen"
+
+msgid "Close all tabs"
+msgstr "Alle Tabs schließen"
+
+msgid "Quit"
+msgstr "Beenden"
+
+msgid "Join"
+msgstr "Verbinden"
+
+msgid "Sort A to Z"
+msgstr "Sortieren von A bis Z"
+
+msgid "Sort Z to A"
+msgstr "Sortieren von Z bis A"
+
+msgid "Sort A to Z, ignoring case"
+msgstr "Sortieren von A bis Z, ohne Groß-/Kleinschreibung"
+
+msgid "Sort by number"
+msgstr "Nach Zahl sortieren"
+
+msgid "Remove duplicate lines"
+msgstr "Doppelte Zeilen entfernen"
+
+msgid "Remove trailing spaces"
+msgstr "Leerzeichen am Zeilenende entfernen"
+
+msgid "Indentation"
+msgstr "Einrückung"
+
+msgid "Indent"
+msgstr "Einrücken"
+
+msgid "Unindent"
+msgstr "Ausrücken"
+
+msgid "Tabs to spaces"
+msgstr "Tabs zu Leerzeichen"
+
+msgid "Leading spaces to tabs"
+msgstr "Leerzeichen am Anfang zu Tabs"
+
+msgid "sWAP cASE"
+msgstr "gROSS/kLEIN tAUSCHEN"
+
+msgid "Overwrite mode"
+msgstr "Überschreibmodus"
+
+msgid "Replace…"
+msgstr "Ersetzen …"
+
+msgid "Find next"
+msgstr "Weitersuchen"
+
+msgid "Find previous"
+msgstr "Rückwärts suchen"
+
+msgid "Find the selected text"
+msgstr "Den ausgewählten Text suchen"
+
+msgid "Mark all like the selection"
+msgstr "Alle wie die Auswahl markieren"
+
+msgid "Clear marks"
+msgstr "Markierungen entfernen"
+
+msgid "Find in files…"
+msgstr "In Dateien suchen …"
+
+msgid "Go to line…"
+msgstr "Gehe zu Zeile …"
+
+msgid "Go to the matching bracket"
+msgstr "Zur passenden Klammer"
+
+msgid "Side panel"
+msgstr "Seitenleiste"
+
+msgid "Wrap long lines"
+msgstr "Lange Zeilen umbrechen"
+
+msgid "Show spaces and tabs"
+msgstr "Leerzeichen und Tabs zeigen"
+
+msgid "Show line endings"
+msgstr "Zeilenenden zeigen"
+
+msgid "Line numbers"
+msgstr "Zeilennummern"
+
+msgid "Highlight the current line"
+msgstr "Aktuelle Zeile hervorheben"
+
+msgid "Folding"
+msgstr "Falten"
+
+msgid "Fold or unfold here"
+msgstr "Hier falten oder aufklappen"
+
+msgid "Fold all"
+msgstr "Alles falten"
+
+msgid "Unfold all"
+msgstr "Alles aufklappen"
+
+msgid "Folding marks"
+msgstr "Faltmarken"
+
+msgid "Zoom in"
+msgstr "Vergrößern"
+
+msgid "Zoom out"
+msgstr "Verkleinern"
+
+msgid "Normal size"
+msgstr "Normale Größe"
+
+msgid "Full screen"
+msgstr "Vollbild"
+
+msgid "Copy the path"
+msgstr "Pfad kopieren"
+
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "All files (*)"
+msgstr "Alle Dateien (*)"
+
+msgid "Text files (*.txt *.md *.log)"
+msgstr "Textdateien (*.txt *.md *.log)"
+
+msgid "Source code (*.c *.cpp *.h *.hpp *.py *.js *.ts *.qml *.rs *.go *.java *.sh)"
+msgstr "Quelltext (*.c *.cpp *.h *.hpp *.py *.js *.ts *.qml *.rs *.go *.java *.sh)"
+
+msgid "Save as"
+msgstr "Speichern unter"
+
+msgid "Search in folder"
+msgstr "In Ordner suchen"
+
+msgid "Open folder as workspace"
+msgstr "Ordner als Arbeitsbereich öffnen"
+
+msgid "Your changes are lost if you do not save them."
+msgstr "Ihre Änderungen gehen verloren, wenn Sie sie nicht speichern."
+
+msgid "Don't save"
+msgstr "Nicht speichern"
+
+msgid "Quit without saving?"
+msgstr "Ohne Speichern beenden?"
+
+msgid "Quit without saving"
+msgstr "Ohne Speichern beenden"
+
+msgid "Reopen with %1?"
+msgstr "Mit %1 neu öffnen?"
+
+msgid "The changes that are not saved are lost."
+msgstr "Die nicht gespeicherten Änderungen gehen verloren."
+
+msgid "Reopen"
+msgstr "Neu öffnen"
+
+msgid "Go to line"
+msgstr "Gehe zu Zeile"
+
+msgid "Go"
+msgstr "Los"
+
+msgid "1 to %1, or line:column"
+msgstr "1 bis %1, oder Zeile:Spalte"
+
+msgid "Line %1 of %2"
+msgstr "Zeile %1 von %2"
+
+msgid "File"
+msgstr "Datei"
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+msgid "View"
+msgstr "Ansicht"
+
+msgid "Encoding"
+msgstr "Kodierung"
+
+msgid "Language"
+msgstr "Sprache"
+
+msgid "Side panel: folder and documents (F9)"
+msgstr "Seitenleiste: Ordner und Dokumente (F9)"
+
+msgid "Find in files (Ctrl+Shift+F)"
+msgstr "In Dateien suchen (Strg+Umschalt+F)"
+
+msgid "Settings (Ctrl+,)"
+msgstr "Einstellungen (Strg+,)"
+
+msgid "Text"
+msgstr "Text"
+
+msgid "Font"
+msgstr "Schrift"
+
+msgid "Only fonts with letters of equal width"
+msgstr "Nur Schriften mit gleich breiten Buchstaben"
+
+msgid "Font size"
+msgstr "Schriftgröße"
+
+msgid "Zoom on top of it: Ctrl+Plus, Ctrl+Minus and Ctrl with the mouse wheel"
+msgstr "Zoom zusätzlich: Strg+Plus, Strg+Minus und Strg mit dem Mausrad"
+
+msgctxt "font size in points"
+msgid "%1 pt"
+msgstr "%1 pt"
+
+msgid "Tab width"
+msgstr "Tab-Breite"
+
+msgid "How many columns a tab takes"
+msgstr "Wie viele Spalten ein Tab einnimmt"
+
+msgctxt "after the number of columns"
+msgid " columns"
+msgstr " Spalten"
+
+msgid "Indent with spaces"
+msgstr "Mit Leerzeichen einrücken"
+
+msgid "The Tab key writes spaces up to the next tab stop"
+msgstr "Die Tab-Taste schreibt Leerzeichen bis zum nächsten Tab-Stopp"
+
+msgid "Keep the indentation"
+msgstr "Einrückung beibehalten"
+
+msgid "A new line starts as far in as the one before, further after an opening bracket"
+msgstr "Eine neue Zeile beginnt so weit eingerückt wie die vorige, nach einer öffnenden Klammer weiter"
+
+msgid "At the edge of the window instead of scrolling sideways (Alt+Z)"
+msgstr "Am Fensterrand statt seitlich zu scrollen (Alt+Z)"
+
+msgid "Spaces as dots, tabs as arrows"
+msgstr "Leerzeichen als Punkte, Tabs als Pfeile"
+
+msgid "LF, CRLF or CR at the end of each line"
+msgstr "LF, CRLF oder CR am Ende jeder Zeile"
+
+msgid "Arrows beside the line numbers fold the lines that are indented further"
+msgstr "Pfeile neben den Zeilennummern falten die weiter eingerückten Zeilen"
+
+msgid "Files"
+msgstr "Dateien"
+
+msgid "Encoding of new documents"
+msgstr "Kodierung neuer Dokumente"
+
+msgid "Line endings of new documents"
+msgstr "Zeilenenden neuer Dokumente"
+
+msgid "Highlighting up to"
+msgstr "Hervorhebung bis"
+
+msgid "Larger files are shown without colours, so they stay fast"
+msgstr "Größere Dateien werden ohne Farben gezeigt, damit sie schnell bleiben"
+
+msgctxt "after a number of megabytes"
+msgid " MB"
+msgstr " MB"
+
+msgid "Window"
+msgstr "Fenster"
+
+msgid "Open the tabs of last time"
+msgstr "Die Tabs vom letzten Mal öffnen"
+
+msgid "Also new documents that were not saved, with their text. Without it, the editor asks before closing."
+msgstr "Auch neue, nicht gespeicherte Dokumente mit ihrem Text. Sonst fragt der Editor vor dem Schließen."
+
+msgid "Tabs in the title bar"
+msgstr "Tabs in der Titelleiste"
+
+msgid "The editor draws its own title bar with rounded corners, instead of the system's"
+msgstr "Der Editor zeichnet seine eigene Titelleiste mit runden Ecken statt der des Systems"
+
+msgid "Keyboard shortcuts"
+msgstr "Tastenkürzel"
+
+msgid "New, open, save, save as"
+msgstr "Neu, öffnen, speichern, speichern unter"
+
+msgid "Close tab, reopen closed tab"
+msgstr "Tab schließen, geschlossenen Tab wieder öffnen"
+
+msgid "Next and previous tab"
+msgstr "Nächster und voriger Tab"
+
+msgid "Find, replace, find next"
+msgstr "Suchen, ersetzen, weitersuchen"
+
+msgid "Go to line, matching bracket"
+msgstr "Gehe zu Zeile, passende Klammer"
+
+msgid "Duplicate, delete line"
+msgstr "Zeile verdoppeln, löschen"
+
+msgid "Move lines"
+msgstr "Zeilen verschieben"
+
+msgid "Upper and lower case"
+msgstr "Groß- und Kleinbuchstaben"
+
+msgid "Column selection"
+msgstr "Spaltenauswahl"
+
+msgid "Alt+drag, Alt+Shift+arrows"
+msgstr "Alt+Ziehen, Alt+Umschalt+Pfeile"
+
+msgid "Fold, fold all, unfold all"
+msgstr "Falten, alles falten, alles aufklappen"
+
+msgid "Zoom"
+msgstr "Zoom"
+
+msgid "Side panel, wrap"
+msgstr "Seitenleiste, Umbruch"
+
+msgid "Folder"
+msgstr "Ordner"
+
+msgid "Documents"
+msgstr "Dokumente"
+
+msgid "Find in this folder"
+msgstr "In diesem Ordner suchen"
+
+msgid "Another folder…"
+msgstr "Anderer Ordner …"
+
+msgid "Close the folder"
+msgstr "Ordner schließen"
+
+msgid "Open a folder to see its files here and search in them."
+msgstr "Öffnen Sie einen Ordner, um seine Dateien hier zu sehen und darin zu suchen."
+
+msgid "Open folder…"
+msgstr "Ordner öffnen …"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Ln %1, Col %2"
+msgstr "Z. %1, Sp. %2"
+
+msgid "%1 selected in %2 lines"
+msgstr "%1 ausgewählt in %2 Zeilen"
+
+msgid "%1 selected in a column"
+msgstr "%1 ausgewählt in einer Spalte"
+
+msgid "%1 character selected"
+msgid_plural "%1 characters selected"
+msgstr[0] "%1 Zeichen ausgewählt"
+msgstr[1] "%1 Zeichen ausgewählt"
+
+msgid "Go to line (Ctrl+G)"
+msgstr "Gehe zu Zeile (Strg+G)"
+
+msgid "%1 line"
+msgid_plural "%1 lines"
+msgstr[0] "%1 Zeile"
+msgstr[1] "%1 Zeilen"
+
+msgid "Read-only"
+msgstr "Schreibgeschützt"
+
+msgid "Zoom: Ctrl+Plus, Ctrl+Minus, Ctrl+0"
+msgstr "Zoom: Strg+Plus, Strg+Minus, Strg+0"
+
+msgctxt "overwrite mode, short"
+msgid "OVR"
+msgstr "ÜB"
+
+msgctxt "insert mode, short"
+msgid "INS"
+msgstr "EINF"
+
+msgid "Insert or overwrite (Insert key)"
+msgstr "Einfügen oder überschreiben (Einfg-Taste)"
+
+msgctxt "several kinds of line endings"
+msgid "Mixed"
+msgstr "Gemischt"
+
+msgid "Line endings"
+msgstr "Zeilenenden"
+
+msgid "Language (not highlighted: large file)"
+msgstr "Sprache (nicht hervorgehoben: große Datei)"
+
+msgid "Minimize"
+msgstr "Minimieren"
+
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+msgid "Maximize"
+msgstr "Maximieren"
+
+msgid "Close window"
+msgstr "Fenster schließen"
+
+msgid "New document"
+msgstr "Neues Dokument"
+
+msgid "New document (Ctrl+N)"
+msgstr "Neues Dokument (Strg+N)"
+
+msgid "Recent files and settings"
+msgstr "Zuletzt geöffnete Dateien und Einstellungen"
+
+msgid "No recent files"
+msgstr "Keine zuletzt geöffneten Dateien"
