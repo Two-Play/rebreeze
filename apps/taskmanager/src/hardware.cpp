@@ -2,6 +2,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "hardware.h"
+#include "sysfs.h"
 
 #include <KFormat>
 #include <KLocalizedString>
@@ -15,39 +16,38 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <QStandardPaths>
+#include <QStorageInfo>
 
 using namespace Qt::StringLiterals;
 
 namespace
 {
-QString readText(const QString &path)
-{
-    QFile f(path);
-    if (!f.open(QIODevice::ReadOnly)) return {};
-    return QString::fromUtf8(f.readAll()).trimmed();
-}
+using SysFs::readNumber;
+using SysFs::readText;
+using SysFs::path;
 
-double readNumber(const QString &path, double fallback = -1)
-{
-    bool ok = false;
-    const double v = readText(path).toDouble(&ok);
-    return ok ? v : fallback;
-}
-
-// the whole disks a block device ("sda2", "dm-0", "nvme0n1p3") lives on
+// the block device among "targets" (whole disks or partitions) that a block
+// device ("sda2", "dm-0", "nvme0n1p3") lives on
 QStringList disksOf(const QString &block, const QSet<QString> &disks, int depth = 0)
 {
     if (depth > 4 || block.isEmpty()) return {};
     if (disks.contains(block)) return {block};
-    const QDir slaves(u"/sys/class/block/"_s + block + u"/slaves"_s);
+    const QDir slaves(path(u"/sys/class/block/"_s + block + u"/slaves"_s));
     if (slaves.exists()) {
         QStringList out;
-        for (const QString &s : slaves.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) out += disksOf(s, disks, depth + 1);
+        for (const QString &s : slaves.entryList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::System)) out += disksOf(s, disks, depth + 1);
         if (!out.isEmpty()) return out;
     }
     // a partition sits in its disk's folder: …/block/sda/sda2
-    const QString parent = QFileInfo(QFileInfo(u"/sys/class/block/"_s + block).canonicalFilePath()).dir().dirName();
+    const QString parent = QFileInfo(QFileInfo(path(u"/sys/class/block/"_s + block)).canonicalFilePath()).dir().dirName();
     return disks.contains(parent) ? QStringList{parent} : QStringList{};
+}
+
+// the kernel's name of a mounted device: /dev/mapper/luks-… → dm-0
+QString blockName(const QString &dev)
+{
+    const QString c = QFileInfo(path(dev)).canonicalFilePath();
+    return (c.isEmpty() ? dev : c).section(u'/', -1);
 }
 
 bool hiddenInterface(const QString &name)
@@ -63,14 +63,15 @@ Hardware::Hardware(int historyLength, QObject *parent)
 {
     m_clock.start();
     // processor temperature: the package sensor of Intel or AMD
-    for (const QFileInfo &hw : QDir(u"/sys/class/hwmon"_s).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+    for (const QFileInfo &hw : QDir(path(u"/sys/class/hwmon"_s)).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
         const QString name = readText(hw.absoluteFilePath() + u"/name"_s);
         if (name == u"coretemp"_s || name == u"k10temp"_s || name == u"zenpower"_s || name == u"cpu_thermal"_s) {
             m_cpuTempPath = hw.absoluteFilePath() + u"/temp1_input"_s;
             break;
         }
     }
-    m_hasNvidia = !QStandardPaths::findExecutable(u"nvidia-smi"_s).isEmpty();
+    // not with a fake tree (tests): that would read the real card
+    m_hasNvidia = SysFs::root().isEmpty() && !QStandardPaths::findExecutable(u"nvidia-smi"_s).isEmpty();
     if (m_hasNvidia) {
         m_nvidia = new QProcess(this);
         connect(m_nvidia, &QProcess::finished, this, &Hardware::readNvidia);
@@ -117,8 +118,8 @@ void Hardware::sampleCpu()
     // average clock of all cores (kHz in sysfs)
     double sum = 0;
     int n = 0;
-    for (const QString &cpu : QDir(u"/sys/devices/system/cpu"_s).entryList({u"cpu[0-9]*"_s}, QDir::Dirs)) {
-        const double khz = readNumber(u"/sys/devices/system/cpu/"_s + cpu + u"/cpufreq/scaling_cur_freq"_s);
+    for (const QString &cpu : QDir(path(u"/sys/devices/system/cpu"_s)).entryList({u"cpu[0-9]*"_s}, QDir::Dirs)) {
+        const double khz = readNumber(path(u"/sys/devices/system/cpu/"_s) + cpu + u"/cpufreq/scaling_cur_freq"_s);
         if (khz > 0) {
             sum += khz;
             ++n;
@@ -131,31 +132,52 @@ void Hardware::sampleDisks(double seconds)
 {
     QSet<QString> names;
     QStringList order;
-    for (const QString &d : QDir(u"/sys/block"_s).entryList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::System, QDir::Name)) {
+    for (const QString &d : QDir(path(u"/sys/block"_s)).entryList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::System, QDir::Name)) {
         static const QRegularExpression skip(u"^(loop|ram|zram|dm-|sr|fd|md)"_s);
         if (skip.match(d).hasMatch()) continue;
-        if (readNumber(u"/sys/block/"_s + d + u"/size"_s, 0) <= 0) continue;
+        if (readNumber(path(u"/sys/block/"_s + d + u"/size"_s), 0) <= 0) continue;
         names.insert(d);
         order << d;
     }
 
-    // where each disk is mounted
+    // the partitions of every disk (…/block/sda/sda1 with a "partition" file)
+    QHash<QString, QStringList> partitions;
+    QSet<QString> targets = names;
+    for (const QString &d : std::as_const(order)) {
+        const QString base = path(u"/sys/block/"_s + d);
+        for (const QString &p : SysFs::entries(base, {d + u'*'})) {
+            if (!QFileInfo::exists(base + u'/' + p + u"/partition"_s)) continue;
+            partitions[d] << p;
+            targets.insert(p);
+        }
+    }
+
+    // where each disk and partition is mounted (first mount per device: a
+    // btrfs volume is mounted several times)
     QHash<QString, QStringList> mounts;
-    const QStringList lines = readText(u"/proc/mounts"_s).split(u'\n');
+    QHash<QString, QPair<QString, QString>> partMount; // partition → (mount, file system)
+    const QStringList lines = readText(path(u"/proc/mounts"_s)).split(u'\n');
     for (const QString &l : lines) {
         const QStringList f = l.split(u' ');
-        if (f.size() < 2 || !f.at(0).startsWith(u"/dev/"_s)) continue;
-        const QString mount = f.at(1);
+        if (f.size() < 3 || !f.at(0).startsWith(u"/dev/"_s)) continue;
+        QString mount = f.at(1);
+        mount.replace(u"\\040"_s, u" "_s).replace(u"\\011"_s, u"\t"_s);
         if (mount.startsWith(u"/var/lib/"_s) || mount.startsWith(u"/snap"_s)) continue;
-        const QString dev = QFileInfo(f.at(0)).canonicalFilePath().section(u'/', -1);
-        for (const QString &disk : disksOf(dev, names)) {
+        for (const QString &t : disksOf(blockName(f.at(0)), targets)) {
+            // the disk of a partition
+            QString disk = t;
+            for (auto it = partitions.cbegin(); it != partitions.cend(); ++it)
+                if (it.value().contains(t)) disk = it.key();
             if (!mounts[disk].contains(mount)) mounts[disk] << mount;
+            auto pm = partMount.find(t);
+            // "/" wins over its subvolumes (/home on the same btrfs)
+            if (pm == partMount.end() || mount.size() < pm->first.size()) partMount.insert(t, {mount, f.at(2)});
         }
     }
 
     // sectors read (field 6), written (10) and the time busy in ms (13)
     QHash<QString, Counter> now;
-    for (const QString &l : readText(u"/proc/diskstats"_s).split(u'\n')) {
+    for (const QString &l : readText(path(u"/proc/diskstats"_s)).split(u'\n')) {
         const QStringList f = l.simplified().split(u' ');
         if (f.size() < 13 || !names.contains(f.at(2))) continue;
         now.insert(f.at(2), {f.at(5).toULongLong() * 512, f.at(9).toULongLong() * 512, f.at(12).toULongLong()});
@@ -163,7 +185,7 @@ void Hardware::sampleDisks(double seconds)
 
     QVariantList out;
     for (const QString &d : std::as_const(order)) {
-        const QString base = u"/sys/block/"_s + d;
+        const QString base = path(u"/sys/block/"_s + d);
         const QVariantMap old = byId(m_disks, d);
         const Counter c = now.value(d);
         const QString key = u"disk:"_s + d;
@@ -188,6 +210,44 @@ void Hardware::sampleDisks(double seconds)
         m[u"kind"_s] = kind;
         m[u"size"_s] = readNumber(base + u"/size"_s, 0) * 512;
         m[u"mounts"_s] = mounts.value(d);
+        // space of every partition (and of a disk that is mounted as a whole)
+        QVariantList parts;
+        double used = 0, free = 0, mountedSize = 0;
+        bool system = false;
+        QStringList pl = partitions.value(d);
+        if (pl.isEmpty() && partMount.contains(d)) pl << d;
+        for (const QString &p : std::as_const(pl)) {
+            const QString pdir = p == d ? base : base + u'/' + p;
+            QVariantMap part;
+            part[u"name"_s] = p;
+            part[u"size"_s] = readNumber(pdir + u"/size"_s, 0) * 512;
+            part[u"mount"_s] = QString();
+            part[u"fs"_s] = QString();
+            part[u"used"_s] = -1.0;
+            part[u"free"_s] = -1.0;
+            if (partMount.contains(p)) {
+                const auto [mount, fs] = partMount.value(p);
+                part[u"mount"_s] = mount;
+                part[u"fs"_s] = fs;
+                if (mount == u"/"_s) system = true;
+                const QStorageInfo info(path(mount));
+                if (info.isValid() && info.bytesTotal() > 0) {
+                    const double total = double(info.bytesTotal()), avail = double(info.bytesAvailable());
+                    part[u"size"_s] = total;
+                    part[u"used"_s] = total - double(info.bytesFree());
+                    part[u"free"_s] = avail;
+                    used += total - double(info.bytesFree());
+                    free += avail;
+                    mountedSize += total;
+                }
+            }
+            parts << part;
+        }
+        m[u"partitions"_s] = parts;
+        m[u"system"_s] = system;
+        m[u"used"_s] = mountedSize > 0 ? used : -1.0;
+        m[u"free"_s] = mountedSize > 0 ? free : -1.0;
+        m[u"mountedSize"_s] = mountedSize;
         m[u"active"_s] = active;
         m[u"read"_s] = read;
         m[u"write"_s] = write;
@@ -202,11 +262,11 @@ void Hardware::sampleDisks(double seconds)
 void Hardware::sampleNetworks(double seconds)
 {
     QVariantList out;
-    for (const QString &l : readText(u"/proc/net/dev"_s).split(u'\n').mid(2)) {
+    for (const QString &l : readText(path(u"/proc/net/dev"_s)).split(u'\n').mid(2)) {
         const QString name = l.section(u':', 0, 0).trimmed();
         const QStringList f = l.section(u':', 1).simplified().split(u' ');
         if (name.isEmpty() || f.size() < 9 || hiddenInterface(name)) continue;
-        const QString base = u"/sys/class/net/"_s + name;
+        const QString base = path(u"/sys/class/net/"_s + name);
         const bool physical = QFileInfo::exists(base + u"/device"_s);
         const QString state = readText(base + u"/operstate"_s);
         // cables that are not plugged in and dead tunnels stay out
@@ -274,10 +334,10 @@ void Hardware::sampleGpus()
     QVariantList out;
     int nvidiaIndex = 0;
     static const QRegularExpression card(u"^card[0-9]+$"_s);
-    const QStringList cards = QDir(u"/sys/class/drm"_s).entryList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::System, QDir::Name);
+    const QStringList cards = QDir(path(u"/sys/class/drm"_s)).entryList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::System, QDir::Name);
     for (const QString &c : cards) {
         if (!card.match(c).hasMatch()) continue;
-        const QString dev = u"/sys/class/drm/"_s + c + u"/device"_s;
+        const QString dev = path(u"/sys/class/drm/"_s + c + u"/device"_s);
         const QString vendor = readText(dev + u"/vendor"_s);
         QVariantMap m;
         m[u"id"_s] = c;
@@ -293,8 +353,12 @@ void Hardware::sampleGpus()
             for (auto it = n.cbegin(); it != n.cend(); ++it) m[it.key()] = it.value();
         } else if (vendor == u"0x1002"_s) {
             m[u"vendor"_s] = u"AMD"_s;
-            const QString product = readText(dev + u"/product_name"_s);
+            QString product = readText(dev + u"/product_name"_s);
+            if (product.isEmpty()) product = SysFs::pciName(vendor, readText(dev + u"/device"_s));
             m[u"name"_s] = product.isEmpty() ? u"AMD Radeon"_s : product;
+            // memory taken from the main memory when needed (GTT)
+            m[u"sharedUsed"_s] = readNumber(dev + u"/mem_info_gtt_used"_s);
+            m[u"sharedTotal"_s] = readNumber(dev + u"/mem_info_gtt_total"_s);
             m[u"usage"_s] = readNumber(dev + u"/gpu_busy_percent"_s);
             m[u"memUsed"_s] = readNumber(dev + u"/mem_info_vram_used"_s, 0);
             m[u"memTotal"_s] = readNumber(dev + u"/mem_info_vram_total"_s, 0);
@@ -308,9 +372,21 @@ void Hardware::sampleGpus()
             }
         } else if (vendor == u"0x8086"_s) {
             m[u"vendor"_s] = u"Intel"_s;
-            m[u"name"_s] = i18n("Intel Graphics");
+            const QString product = SysFs::pciName(vendor, readText(dev + u"/device"_s));
+            m[u"name"_s] = product.isEmpty() ? i18n("Intel Graphics") : product.startsWith(u"Intel"_s) ? product : u"Intel "_s + product;
         } else {
             continue;
+        }
+        // the driver and its version: modules outside the kernel (nvidia)
+        // have their own, the kernel's own drivers the kernel's
+        const QString driver = SysFs::linkName(dev + u"/driver"_s);
+        QString version = driver.isEmpty() ? QString() : readText(path(u"/sys/module/"_s + driver + u"/version"_s));
+        m[u"driver"_s] = driver;
+        m[u"driverVersion"_s] = version;
+        m[u"kernel"_s] = readText(path(u"/proc/sys/kernel/osrelease"_s));
+        if (!m.contains(u"sharedTotal"_s)) {
+            m[u"sharedUsed"_s] = -1.0;
+            m[u"sharedTotal"_s] = -1.0;
         }
         const QVariantMap old = byId(m_gpus, c);
         const double total = m.value(u"memTotal"_s).toDouble();

@@ -6,13 +6,24 @@
 # (e.g. xdg-document-portal) would otherwise take over /run/user/<uid>/doc
 # of the real session and break its Flatpak apps.
 #
+# The hardware tabs read a fake /sys and /proc (tests/fakeroot.sh, through
+# REBREEZE_TASKMANAGER_ROOT) whose readings change every second: never the
+# real battery, sensors, fans, drives or graphics cards. The process list
+# reads the real /proc.
+#
 #   apps/taskmanager/tests/run.sh [path to rebreeze-taskmanager] [folder for screenshots]
+#
+#   REBREEZE_TEST_SCHEME=light|dark   colour scheme (default: a copy of the user's)
+#   REBREEZE_TEST_LANGUAGE=de         German (the translation of the build)
 set -u
 APP=${1:-$HOME/.local/bin/rebreeze-taskmanager}
 SHOTS=${2:-}
 HERE=$(cd "$(dirname "$0")" && pwd)
 QML="$HERE/pages.qml"
-TMP=$(mktemp -d)
+REPO=$(cd "$HERE/../../.." && pwd)
+# short: KIO and other services fail with long runtime folder paths
+TMP=$(mktemp -d /tmp/rbtm.XXXXXX)
+ANIMATE=
 # SAFETY: a private D-Bus session can start its own xdg-document-portal,
 # which mounts a live view of the user's real files at
 # $XDG_RUNTIME_DIR/doc; deleting through that view deletes the real files.
@@ -20,6 +31,7 @@ TMP=$(mktemp -d)
 # never crosses into another file system (rm --one-file-system), after
 # unmounting anything that got mounted anyway.
 cleanup() {
+    [ -n "$ANIMATE" ] && kill "$ANIMATE" 2>/dev/null
     # services the private bus started (secret store, portals, …) stay
     # behind: end those with this test's runtime folder, nothing else
     for p in $(pgrep -u "$(id -u)"); do
@@ -29,12 +41,23 @@ cleanup() {
     rm -rf --one-file-system "$TMP"
 }
 trap cleanup EXIT
-mkdir -p "$TMP/config" "$TMP/cache" "$TMP/state" "$TMP/runtime"
+mkdir -p "$TMP/config" "$TMP/cache" "$TMP/state" "$TMP/data" "$TMP/runtime"
 chmod 700 "$TMP/runtime"
 : >"$TMP/runtime/doc"   # see SAFETY above
-for f in kdeglobals; do
-    [ -f "$HOME/.config/$f" ] && cp "$HOME/.config/$f" "$TMP/config/"
-done
+case "${REBREEZE_TEST_SCHEME:-}" in
+    light) cp "$REPO/colors/ReBreezePetrolLight.colors" "$TMP/config/kdeglobals" ;;
+    dark)  cp "$REPO/colors/ReBreezePetrol.colors" "$TMP/config/kdeglobals" ;;
+    *)     [ -f "$HOME/.config/kdeglobals" ] && cp "$HOME/.config/kdeglobals" "$TMP/config/" ;;
+esac
+# the translation of the build (REBREEZE_TEST_LANGUAGE=de), in the private data folder
+MO="$(dirname "$APP")/rebreeze-taskmanager.mo"
+[ -f "$MO" ] && mkdir -p "$TMP/data/locale/de/LC_MESSAGES" && cp "$MO" "$TMP/data/locale/de/LC_MESSAGES/"
+
+# the fake hardware, as many logical processors as the real /proc/stat has
+# (the core bars come from there)
+bash "$HERE/fakeroot.sh" "$TMP/root" "$(nproc --all)" || exit 1
+bash "$HERE/fakeroot.sh" animate "$TMP/root" &
+ANIMATE=$!
 
 export XDG_RUNTIME_DIR="$TMP/runtime"
 unset DBUS_SESSION_BUS_ADDRESS
@@ -45,13 +68,14 @@ unset DBUS_SESSION_BUS_ADDRESS
 export WAYLAND_DISPLAY=rbtest-tm QT_QPA_PLATFORM=wayland
 ulimit -c 0
 dbus-run-session -- bash -c '
-    export XDG_CONFIG_HOME="$1/config" XDG_CACHE_HOME="$1/cache" XDG_STATE_HOME="$1/state"
+    export XDG_CONFIG_HOME="$1/config" XDG_CACHE_HOME="$1/cache" XDG_STATE_HOME="$1/state" XDG_DATA_HOME="$1/data"
+    export REBREEZE_TASKMANAGER_ROOT="$1/root"
     export XDG_CURRENT_DESKTOP=KDE
     kwin_wayland --virtual --width 1280 --height 800 --socket rbtest-tm --no-lockscreen >"$1/kwin.log" 2>&1 &
     K=$!
     sleep 3
     LANGUAGE=${REBREEZE_TEST_LANGUAGE:-en} QT_FORCE_STDERR_LOGGING=1 WAYLAND_DISPLAY=rbtest-tm QT_QPA_PLATFORM=wayland \
-        REBREEZE_TASKMANAGER_TEST="$2" REBREEZE_TASKMANAGER_SHOTS="$4" timeout ${REBREEZE_TEST_TIMEOUT:-60} "$3" >"$1/app.log" 2>&1
+        REBREEZE_TASKMANAGER_TEST="$2" REBREEZE_TASKMANAGER_SHOTS="$4" timeout ${REBREEZE_TEST_TIMEOUT:-120} "$3" >"$1/app.log" 2>&1
     echo $? >"$1/status"
     # the services first, then KWin: else they abort, and every crash is
     # reported to the real session

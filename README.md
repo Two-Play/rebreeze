@@ -65,7 +65,7 @@ behind the window, like Windows 11).
 |---|---|
 | [Settings](docs/settings-app.md) | replaces System Settings, laid out like Windows 11 – every KDE module has its own page |
 | [Files](docs/files.md) | Explorer-style file manager on KIO: tabs, breadcrumbs, three views, previews, details pane |
-| [Task manager](docs/taskmanager.md) | processes grouped by app, live graphs for CPU, memory, disks, network and GPU |
+| [Task manager](docs/taskmanager.md) | processes grouped by app, live graphs for CPU, memory, disks, network, GPU and NPU, battery, temperatures and fans |
 | [Store](docs/store.md) | Fedora packages and Flatpaks: categories, search, app pages, updates with a tray notifier |
 | UI Gallery (`./gallery.sh run`) | every building block of `ReBreeze.Ui` and `ReBreeze.Style`, live, with its code and a search; shown in any colour scheme |
 | Notifications (`./notifications.sh install`) | the notification popups in the ReBreeze look, stacked bottom right as toasts, with actions, pictures and progress; its own bell in the tray opens a notification centre with the missed ones grouped by app and do not disturb; replaces Plasma's popups and bell |

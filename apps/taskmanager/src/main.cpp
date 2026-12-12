@@ -16,6 +16,7 @@
 #include "hardware.h"
 #include "launchwatcher.h"
 #include "processmodel.h"
+#include "sensors.h"
 #include "system.h"
 #include "watcher.h"
 
@@ -120,6 +121,7 @@ int main(int argc, char **argv)
     qmlRegisterSingletonInstance("ReBreeze.TaskManager", 1, 0, "System", &system);
     qmlRegisterSingletonInstance("ReBreeze.TaskManager", 1, 0, "Instance", &instance);
     qmlRegisterUncreatableType<Hardware>("ReBreeze.TaskManager", 1, 0, "Hardware", u"from System.hardware"_s);
+    qmlRegisterUncreatableType<Sensors>("ReBreeze.TaskManager", 1, 0, "Sensors", u"from System.sensors"_s);
     qmlRegisterUncreatableType<ProcessModel>("ReBreeze.TaskManager", 1, 0, "ProcessModel", u"from System.processes"_s);
     // the shared building blocks of the settings app import ReBreeze.Settings
 

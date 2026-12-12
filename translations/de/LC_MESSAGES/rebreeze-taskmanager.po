@@ -576,3 +576,256 @@ msgstr "Ziehe die Kategorien auf der Leistungsseite, um sie umzuordnen"
 
 msgid "Restore"
 msgstr "Wiederherstellen"
+
+# performance: battery, temperatures, fans, NPU and device facts
+msgid "NPUs"
+msgstr "NPUs"
+
+msgid "Battery"
+msgstr "Akku"
+
+msgid "Temperatures"
+msgstr "Temperaturen"
+
+msgid "Fans"
+msgstr "Lüfter"
+
+msgid "Sockets"
+msgstr "Sockel"
+
+msgid "Not available"
+msgstr "Nicht verfügbar"
+
+msgid "NPU %1"
+msgstr "NPU %1"
+
+msgid "Battery %1"
+msgstr "Akku %1"
+
+msgid "Charging"
+msgstr "Wird geladen"
+
+msgid "On battery"
+msgstr "Akkubetrieb"
+
+msgid "Fully charged"
+msgstr "Voll geladen"
+
+msgid "Plugged in, not charging"
+msgstr "Angeschlossen, wird nicht geladen"
+
+msgid "Unknown"
+msgstr "Unbekannt"
+
+msgid "%1 rpm"
+msgstr "%1 U/min"
+
+msgctxt "hours and minutes"
+msgid "%1 h %2 min"
+msgstr "%1 Std. %2 Min."
+
+msgctxt "minutes"
+msgid "%1 min"
+msgstr "%1 Min."
+
+msgid "Graphics card: %1"
+msgstr "Grafikkarte: %1"
+
+msgid "Graphics card"
+msgstr "Grafikkarte"
+
+msgid "Drive: %1"
+msgstr "Laufwerk: %1"
+
+msgid "Drive"
+msgstr "Laufwerk"
+
+msgid "Other sensors"
+msgstr "Weitere Sensoren"
+
+msgid "%1, hottest %2"
+msgstr "%1, am wärmsten %2"
+
+msgid "Threads"
+msgstr "Threads"
+
+msgid "Handles"
+msgstr "Handles"
+
+msgid "Base speed"
+msgstr "Basistakt"
+
+msgid "Maximum speed"
+msgstr "Höchster Takt"
+
+msgid "Logical processors"
+msgstr "Logische Prozessoren"
+
+msgid "Virtualisation"
+msgstr "Virtualisierung"
+
+msgid "Virtual machine"
+msgstr "Virtuelle Maschine"
+
+msgid "Supported (Intel VT-x)"
+msgstr "Unterstützt (Intel VT-x)"
+
+msgid "Supported (AMD-V)"
+msgstr "Unterstützt (AMD-V)"
+
+msgid "Not supported"
+msgstr "Nicht unterstützt"
+
+msgid "L1 cache"
+msgstr "L1-Cache"
+
+msgid "L2 cache"
+msgstr "L2-Cache"
+
+msgid "L3 cache"
+msgstr "L3-Cache"
+
+msgid "Installed"
+msgstr "Eingebaut"
+
+msgid "%1 MT/s"
+msgstr "%1 MT/s"
+
+msgid "Slots used"
+msgstr "Belegte Steckplätze"
+
+msgid "Form factor"
+msgstr "Formfaktor"
+
+msgid "Hardware reserved"
+msgstr "Für Hardware reserviert"
+
+msgid "Used"
+msgstr "Belegt"
+
+msgid "Free"
+msgstr "Frei"
+
+msgid "Space"
+msgstr "Speicherplatz"
+
+msgid "%1 free of %2"
+msgstr "%1 von %2 frei"
+
+msgid "Model"
+msgstr "Modell"
+
+msgid "System drive"
+msgstr "Systemlaufwerk"
+
+msgid "Yes"
+msgstr "Ja"
+
+msgid "No"
+msgstr "Nein"
+
+msgid "Device"
+msgstr "Gerät"
+
+msgid "Shared graphics memory"
+msgstr "Gemeinsamer Grafikspeicher"
+
+msgid "Driver"
+msgstr "Treiber"
+
+msgid "Driver version"
+msgstr "Treiberversion"
+
+msgid "Part of Linux %1"
+msgstr "Teil von Linux %1"
+
+msgid "Dedicated memory"
+msgstr "Eigener Grafikspeicher"
+
+msgid "Shared memory"
+msgstr "Gemeinsamer Speicher"
+
+msgid "The driver of this NPU does not report its usage"
+msgstr "Der Treiber dieser NPU meldet ihre Auslastung nicht"
+
+msgid "%1 MHz"
+msgstr "%1 MHz"
+
+msgid "Memory in use"
+msgstr "Belegter Speicher"
+
+msgid "Charge over the last %1 seconds"
+msgstr "Ladestand der letzten %1 Sekunden"
+
+msgid "Charge"
+msgstr "Ladestand"
+
+msgid "State"
+msgstr "Status"
+
+msgid "Full in"
+msgstr "Voll in"
+
+msgid "Time left"
+msgstr "Restlaufzeit"
+
+msgid "Health"
+msgstr "Akkuzustand"
+
+msgid "Charge cycles"
+msgstr "Ladezyklen"
+
+msgid "%1 Wh"
+msgstr "%1 Wh"
+
+msgid "Full charge capacity"
+msgstr "Kapazität bei voller Ladung"
+
+msgid "Design capacity"
+msgstr "Ursprüngliche Kapazität"
+
+msgid "Manufacturer"
+msgstr "Hersteller"
+
+msgid "Technology"
+msgstr "Technik"
+
+msgid "Voltage"
+msgstr "Spannung"
+
+msgid "%1 V"
+msgstr "%1 V"
+
+msgid "Hottest: %1"
+msgstr "Am wärmsten: %1"
+
+msgid "Package"
+msgstr "CPU-Package"
+
+msgid "Hottest core"
+msgstr "Wärmster Kern"
+
+msgid "Stopped"
+msgstr "Steht"
+
+msgid "Sensor %1"
+msgstr "Sensor %1"
+
+msgid "Fan %1"
+msgstr "Lüfter %1"
+
+msgid "Intel NPU"
+msgstr "Intel-NPU"
+
+msgid "AMD NPU"
+msgstr "AMD-NPU"
+
+msgid "%2  %1 fan"
+msgid_plural "%2  %1 fans"
+msgstr[0] "%2  %1 Lüfter"
+msgstr[1] "%2  %1 Lüfter"
+
+msgid "%1 fan"
+msgid_plural "%1 fans"
+msgstr[0] "%1 Lüfter"
+msgstr[1] "%1 Lüfter"

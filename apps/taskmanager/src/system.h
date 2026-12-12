@@ -18,6 +18,7 @@
 
 class GpuProcesses;
 class Hardware;
+class Sensors;
 class ProcessModel;
 class QWindow;
 
@@ -26,6 +27,10 @@ class System : public QObject
     Q_OBJECT
     Q_PROPERTY(ProcessModel *processes READ processes CONSTANT)
     Q_PROPERTY(Hardware *hardware READ hardware CONSTANT)
+    Q_PROPERTY(Sensors *sensors READ sensors CONSTANT)
+    // all threads, and the open files of the processes that may be read (-1: not counted yet)
+    Q_PROPERTY(int threadCount READ threadCount NOTIFY updated)
+    Q_PROPERTY(int handleCount READ handleCount NOTIFY updated)
     Q_PROPERTY(double cpu READ cpu NOTIFY updated)
     Q_PROPERTY(QVariantList cpuHistory READ cpuHistory NOTIFY updated)
     Q_PROPERTY(QVariantList cores READ cores NOTIFY updated)
@@ -50,7 +55,7 @@ class System : public QObject
     Q_PROPERTY(bool launchWatchEnabled READ launchWatchEnabled WRITE setLaunchWatchEnabled NOTIFY settingsChanged)
     Q_PROPERTY(bool sidebarCollapsed READ sidebarCollapsed WRITE setSidebarCollapsed NOTIFY settingsChanged)
     // performance page: order of the categories ("cpu", "memory", "disk",
-    // "net", "gpu") and own graph colours (category → "#rrggbb"; a missing
+    // "net", "gpu", "npu", "battery", "temp", "fan") and own graph colours (category → "#rrggbb"; a missing
     // category uses its default)
     Q_PROPERTY(QStringList performanceOrder READ performanceOrder WRITE setPerformanceOrder NOTIFY performanceLayoutChanged)
     Q_PROPERTY(QVariantMap graphColors READ graphColors NOTIFY performanceLayoutChanged)
@@ -65,6 +70,9 @@ public:
 
     ProcessModel *processes() const { return m_model; }
     Hardware *hardware() const { return m_hardware; }
+    Sensors *sensors() const { return m_sensors; }
+    int threadCount() const { return m_threads; }
+    int handleCount() const { return m_handles; }
     double cpu() const { return m_cpu; }
     QVariantList cpuHistory() const { return m_cpuHistory; }
     QVariantList cores() const { return m_cores; }
@@ -138,6 +146,10 @@ private:
     ProcScanner m_scanner;
     ProcessModel *m_model;
     Hardware *m_hardware;
+    Sensors *m_sensors;
+    int m_threads = 0;
+    int m_handles = -1;
+    int m_handleTick = 0;
     GpuProcesses *m_gpu;
     QTimer m_timer;
     MemInfo m_mem;

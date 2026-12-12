@@ -5,6 +5,7 @@
 #include "gpuprocs.h"
 #include "hardware.h"
 #include "processmodel.h"
+#include "sensors.h"
 
 #include <KConfigGroup>
 #include <KFormat>
@@ -62,19 +63,11 @@ System::System(QObject *parent)
     : QObject(parent)
     , m_model(new ProcessModel(this))
     , m_hardware(new Hardware(60, this))
+    , m_sensors(new Sensors(60, this))
     , m_gpu(new GpuProcesses(this))
 {
     m_scanner.setDiskRates(true);
-    QFile info(u"/proc/cpuinfo"_s);
-    if (info.open(QIODevice::ReadOnly)) {
-        while (!info.atEnd()) {
-            const QByteArray l = info.readLine();
-            if (l.startsWith("model name")) {
-                m_cpuName = QString::fromUtf8(l).section(u':', 1).simplified();
-                break;
-            }
-        }
-    }
+    m_cpuName = m_sensors->cpuInfo().value(u"model"_s).toString();
     for (int i = 0; i < historyLength(); ++i) {
         m_cpuHistory << 0.0;
         m_memHistory << 0.0;
@@ -106,6 +99,18 @@ void System::sample()
     m_gpu->update(procs, interval());
     m_model->update(procs);
     m_hardware->sample();
+    m_sensors->sample(m_hardware->gpus());
+    m_threads = 0;
+    for (const Proc &p : std::as_const(procs)) m_threads += p.threads;
+    // open files ("handles"): a folder per process, so only every few seconds
+    if (m_handleTick++ % 5 == 0) {
+        int handles = 0;
+        for (const Proc &p : std::as_const(procs)) {
+            QDir fd(u"/proc/"_s + QString::number(p.pid) + u"/fd"_s);
+            handles += int(fd.entryList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::System).size());
+        }
+        m_handles = handles;
+    }
     m_mem = readMemInfo();
     m_cpu = m_scanner.cpuTotal();
     m_cpuHistory = push(m_cpuHistory, m_cpu, historyLength());
@@ -212,7 +217,7 @@ void System::setWarnThreshold(int percent)
 
 QStringList System::defaultPerformanceOrder()
 {
-    return {u"cpu"_s, u"memory"_s, u"disk"_s, u"net"_s, u"gpu"_s};
+    return {u"cpu"_s, u"memory"_s, u"disk"_s, u"net"_s, u"gpu"_s, u"npu"_s, u"battery"_s, u"temp"_s, u"fan"_s};
 }
 
 QStringList System::performanceOrder() const

@@ -1,8 +1,10 @@
 /*
     Opens the task manager window, goes through its pages and checks the
     process list (apps found, sorting, search, opening a group, the disk
-    and GPU columns) and the performance page (reordering the categories,
-    graph colours, saving and restoring them). With
+    and GPU columns) and the performance page (every tab with its facts,
+    the battery, temperature, fan and NPU tabs, reordering the categories,
+    graph colours, saving and restoring them). The hardware comes from
+    the fake tree of tests/fakeroot.sh (run.sh sets it up). With
     REBREEZE_TASKMANAGER_SHOTS=folder it saves a picture of every page.
     Run it with tests/run.sh (a throw-away session).
 
@@ -64,12 +66,35 @@ Item {
     // the categories of the performance page from top to bottom
     function shownOrder() {
         const out = [];
-        for (const k of ["cpu", "memory", "disk", "net", "gpu"]) {
+        for (const k of ["cpu", "memory", "disk", "net", "gpu", "npu", "battery", "temp", "fan"]) {
             const b = find(win.pageItem, "category-" + k);
             if (b && b.visible) out.push({ k: k, y: b.mapToItem(null, 0, 0).y });
         }
         return out.sort((a, b) => a.y - b.y).map(x => x.k);
     }
+    // the values of a DetailList (by objectName) as texts
+    function details(name) {
+        const list = find(win.pageItem, name);
+        if (!list) return [];
+        const out = [];
+        for (let i = 0; i < list.children.length; ++i) {
+            const c = list.children[i];
+            if (c.objectName === "detailValue") out.push(c.text);
+        }
+        return out;
+    }
+    // the detail view to its end (true) or top
+    function scrollDetails(bottom) {
+        const v = find(win.pageItem, "detailScroll");
+        if (!v) return;
+        const f = v.contentItem;
+        f.contentY = bottom ? Math.max(0, f.contentHeight - f.height) : 0;
+    }
+    function tabShown(name) {
+        const t = find(win.pageItem, name);
+        return t !== null && t.visible && t.height > 0;
+    }
+    readonly property string na: i18n("Not available")
     // "–" or a number (with unit)
     function numberOrDash(t) { return t === "–" || /[0-9]/.test(t); }
 
@@ -156,33 +181,117 @@ Item {
                 break;
             }
             case 6: {
-                const hw = System.hardware;
-                check("disks read", hw.disks.length > 0, hw.disks.length);
+                const hw = System.hardware, se = System.sensors;
+                check("disks read", hw.disks.length === 2, hw.disks.map(d => d.id));
                 check("disk history", hw.disks.length > 0 && hw.disks[0].activeHistory.length === System.historyLength);
-                check("networks read", hw.networks.every(n => n.receive >= 0 && n.send >= 0), hw.networks.map(n => n.name));
-                check("gpus read", hw.gpus.every(g => g.name !== ""), hw.gpus.map(g => g.name));
+                check("networks read", hw.networks.length === 1 && hw.networks.every(n => n.receive >= 0 && n.send >= 0), hw.networks.map(n => n.name));
+                check("gpus read", hw.gpus.length === 2 && hw.gpus.every(g => g.name !== ""), hw.gpus.map(g => g.name));
+                // ---- processor facts ----
+                const cpu = test.details("cpuDetails");
+                check("cpu details", cpu.length === 9 && cpu[0].indexOf("2") >= 0 && cpu[2] === (1).toLocaleString(Qt.locale(), "f", 0)
+                      && cpu.indexOf(test.na) < 0, cpu);
+                check("threads and handles counted", System.threadCount > 0 && System.handleCount > 0, [System.threadCount, System.handleCount]);
+                check("cpu name from the fake tree", System.cpuName.indexOf("ReBreeze Test CPU") === 0, System.cpuName);
                 test.shot("performance");
-                if (hw.disks.length > 0) test.win.pageItem.current = "disk:" + hw.disks[0].id;
+                test.scrollDetails(true);
                 break;
             }
-            case 7: {
-                const hw = System.hardware;
-                test.shot("performance-disk");
-                if (hw.networks.length > 0) test.win.pageItem.current = "net:" + hw.networks[0].id;
+            case 7:
+                test.shot("performance-cpu-details");
+                test.win.pageItem.current = "disk:nvme0n1";
                 break;
-            }
             case 8: {
-                const hw = System.hardware;
-                test.shot("performance-net");
-                if (hw.gpus.length > 0) test.win.pageItem.current = "gpu:" + hw.gpus[0].id;
+                const d = System.hardware.disks[0];
+                check("partitions of the system drive", d.partitions.length === 2 && d.system === true
+                      && d.partitions.some(p => p.mount === "/" && p.used >= 0 && p.free >= 0 && p.used + p.free <= p.size + 1), d.partitions);
+                check("escaped mount point", System.hardware.disks[1].mounts[0] === "/mnt/Data Drive", System.hardware.disks[1].mounts);
+                check("partition bars", test.findAll(test.win.pageItem, "partition", []).length === 2);
+                const dl = test.details("diskDetails");
+                check("disk details", dl[0] === "Test NVMe SSD 1TB" && dl.indexOf(test.na) < 0, dl);
+                test.shot("performance-disk");
+                test.scrollDetails(true);
                 break;
             }
             case 9:
+                test.shot("performance-disk-details");
+                if (System.hardware.networks.length > 0) test.win.pageItem.current = "net:" + System.hardware.networks[0].id;
+                break;
+            case 10:
+                test.shot("performance-net");
+                test.win.pageItem.current = "gpu:card1";
+                break;
+            case 11: {
+                const gl = test.details("gpuDetails");
+                check("gpu details", gl[0] === "Radeon 780M" && gl[2] === "amdgpu" && gl[3].indexOf("6.12.0-test") >= 0 && gl.indexOf(test.na) < 0, gl);
+                check("intel name from the pci list", System.hardware.gpus[0].name === "Intel Arc Graphics", System.hardware.gpus[0].name);
                 test.shot("performance-gpu");
+                test.scrollDetails(true);
+                break;
+            }
+            case 12:
+                test.shot("performance-gpu-details");
+                test.win.pageItem.current = "npu:accel0";
+                break;
+            case 13: {
+                const n = System.sensors.npus;
+                check("npu tab", test.tabShown("tab-npu-0") && n.length === 1, n.length);
+                check("npu usage from the busy time", n.length === 1 && n[0].usage > 5 && n[0].usage <= 100, n.length ? n[0].usage : null);
+                const nl = test.details("npuDetails");
+                check("npu details", nl[0] === "Meteor Lake NPU" && nl[2] === "intel_vpu", nl);
+                test.shot("performance-npu");
+                test.win.pageItem.current = "battery:BAT0";
+                break;
+            }
+            case 14: {
+                const b = System.sensors.batteries;
+                check("battery tab, without the mouse's battery", test.tabShown("tab-battery-0") && b.length === 1 && !test.tabShown("tab-battery-1"), b.map(x => x.id));
+                check("battery readings", b.length === 1 && b[0].percent > 50 && b[0].percent <= 76 && b[0].state === "discharging"
+                      && b[0].power > 8 && b[0].health === 90 && b[0].cycles === 214, b[0]);
+                const time = test.find(test.win.pageItem, "batteryTime"), power = test.find(test.win.pageItem, "batteryPowerValue");
+                check("time left and power shown", time && /[0-9]/.test(time.value) && power && /[0-9]/.test(power.value), [time ? time.value : null, power ? power.value : null]);
+                check("battery graphs", test.find(test.win.pageItem, "batteryCharge") !== null && test.find(test.win.pageItem, "batteryPower") !== null);
+                const bl = test.details("batteryDetails");
+                check("battery details", bl.length === 6 && bl.indexOf(test.na) < 0 && bl[2] === "Test Cells", bl);
+                test.shot("performance-battery");
+                test.scrollDetails(true);
+                break;
+            }
+            case 15:
+                test.shot("performance-battery-details");
+                test.win.pageItem.current = "temp";
+                break;
+            case 16: {
+                const t = System.sensors.temperatures;
+                check("temperature tab", test.tabShown("tab-temp") && t.length === 4, t.map(x => x.id));
+                check("temperature groups", ["cpu", "gpu", "disk", "other"].every(k => test.find(test.win.pageItem, "tempGroup-" + k) !== null));
+                check("cpu package and cores", t.length > 0 && t[0].kind === "cpu" && t[0].value > 40 && t[0].value2 > 40 && t[0].history.length === System.historyLength, t[0]);
+                test.shot("performance-temp");
+                test.scrollDetails(true);
+                break;
+            }
+            case 17:
+                test.shot("performance-temp-more");
+                test.win.pageItem.current = "fan";
+                break;
+            case 18: {
+                const f = System.sensors.fans;
+                check("fan tab", test.tabShown("tab-fan") && f.length === 2, f.map(x => x.name));
+                check("fans in the detail", test.findAll(test.win.pageItem, "fan", []).length === 2);
+                check("fan speeds", f.every(x => x.rpm > 500 && x.history.length === System.historyLength), f.map(x => x.rpm));
+                test.shot("performance-fan");
                 test.win.pageItem.current = "memory";
                 break;
-            case 10: {
+            }
+            case 19: {
+                const ml = test.details("memoryDetails");
+                check("memory details", ml.length === 6 && ml[1].replace(/\D/g, "") === "5600" && ml[3] === "SODIMM" && ml[4] === "DDR5" && ml.indexOf(test.na) < 0, ml);
                 test.shot("performance-memory");
+                test.scrollDetails(true);
+                break;
+            }
+            case 20: {
+                test.shot("performance-memory-details");
+                test.scrollDetails(false);
                 // ---- order and colours of the categories ----
                 const shown = test.shownOrder();
                 check("categories in the default order", shown[0] === "cpu" && shown[1] === "memory" && !System.performanceCustomized, shown);
@@ -191,7 +300,7 @@ Item {
                 test.win.pageItem.move("cpu", 1);
                 break;
             }
-            case 11: {
+            case 21: {
                 const shown = test.shownOrder();
                 check("move down", shown[0] === "memory" && shown[1] === "cpu", shown);
                 const tab = find(test.win.pageItem, "tab-memory");
@@ -210,7 +319,7 @@ Item {
                 }
                 break;
             }
-            case 12: {
+            case 22: {
                 const shown = test.shownOrder();
                 check("drag and drop reorders", shown[0] === "disk" && System.performanceOrder[0] === "disk", [shown, System.performanceOrder]);
                 test.shot("performance-reordered");
@@ -225,7 +334,7 @@ Item {
                 System.resetPerformanceLayout();
                 break;
             }
-            case 13: {
+            case 23: {
                 const shown = test.shownOrder();
                 const rc = TestTools.configFile("rebreeze-taskmanagerrc");
                 check("restore default order and colours", shown[0] === "cpu" && shown[1] === "memory" && Object.keys(System.graphColors).length === 0
@@ -233,16 +342,16 @@ Item {
                 test.win.page = "settings";
                 break;
             }
-            case 14: {
+            case 24: {
                 test.shot("settings");
                 // the colours of the graphs at the end of the settings
-                check("graph colour cards", ["cpu", "memory", "disk", "net", "gpu"].every(k => find(test.win.pageItem, "graphColor-" + k) !== null));
+                check("graph colour cards", ["cpu", "memory", "disk", "net", "gpu", "npu", "battery", "temp", "fan"].every(k => find(test.win.pageItem, "graphColor-" + k) !== null));
                 System.setGraphColor("net", "#e0a030");
                 const f = test.win.pageItem.contentItem;
                 f.contentY = Math.max(0, f.contentHeight - f.height);
                 break;
             }
-            case 15: {
+            case 25: {
                 const card = find(test.win.pageItem, "graphColor-net"), reset = find(test.win.pageItem, "resetPerformance");
                 check("own colour shown in the settings", card && Qt.colorEqual(card.color, "#e0a030") && reset !== null, card ? String(card.color) : null);
                 test.shot("settings-graphs");
@@ -252,14 +361,14 @@ Item {
                 test.win.page = "processes";
                 break;
             }
-            case 16: {
+            case 26: {
                 const nav = find(test.win.contentItem, "nav-processes");
                 check("navigation collapses", nav !== null && nav.width < Kirigami.Units.gridUnit * 3, nav ? nav.width : null);
                 test.shot("collapsed");
                 System.sidebarCollapsed = false;
                 break;
             }
-            case 17:
+            case 27:
                 console.warn("RESULT", test.passed, "passed,", test.failed, "failed");
                 Qt.exit(test.failed > 0 ? 1 : 0);
                 break;

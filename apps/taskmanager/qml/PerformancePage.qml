@@ -1,8 +1,11 @@
 /*
-    Performance like in the Windows 11 task manager: a list of devices on
-    the left (processor, memory, every disk, network connection and
-    graphics card, each with a small live graph), the chosen one in detail
-    on the right. Graphs scroll on smoothly, numbers glide to new values.
+    Performance: a list of devices on the left (processor, memory, every
+    disk, network connection, graphics card and NPU, the batteries, the
+    temperatures and the fans, each with a small live graph), the chosen
+    one in detail on the right: graphs, the changing values below them and
+    a list of facts that hardly change. Graphs scroll on smoothly, numbers
+    glide to new values. A category without a device (no battery, no NPU)
+    is not shown.
 
     The categories on the left can be reordered by dragging them, with
     Alt+Up/Alt+Down or from the context menu (also Menu key / Shift+F10),
@@ -18,16 +21,18 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.TaskManager
 import ReBreeze.Ui
-import ReBreeze.Ui.Native
+import ReBreeze.Ui.Native as Native
 
 Item {
     id: page
 
     signal memoryHogs()
 
-    // "cpu", "memory", "disk:sda", "net:enp3s0", "gpu:card1"
+    // "cpu", "memory", "disk:sda", "net:enp3s0", "gpu:card1", "npu:accel0",
+    // "battery:BAT0", "temp", "fan"
     property string current: "cpu"
     readonly property var hw: System.hardware
+    readonly property var sensors: System.sensors
     readonly property bool memWarn: System.warnEnabled && System.memPercent >= System.warnThreshold
     readonly property real seconds: System.historyLength * System.interval / 1000
     readonly property GraphColors colors: GraphColors {}
@@ -40,6 +45,10 @@ Item {
         if (kind === "disk") return hw.disks.length > 0;
         if (kind === "net") return hw.networks.length > 0;
         if (kind === "gpu") return hw.gpus.length > 0;
+        if (kind === "npu") return sensors.npus.length > 0;
+        if (kind === "battery") return sensors.batteries.length > 0;
+        if (kind === "temp") return sensors.temperatures.length > 0;
+        if (kind === "fan") return sensors.fans.length > 0;
         return true;
     }
     // the shown neighbour above (-1) or below (+1), or ""
@@ -123,59 +132,44 @@ Item {
         return i18n("Ethernet");
     }
     function gpuTitle(i) { return i18n("GPU %1", i); }
-
-    // a big number that glides to its new value
-    component BigValue: QQC2.Label {
-        property real value
-        property var format: v => page.pct(v)
-        property real shown: value
-        Behavior on shown { NumberAnimation { duration: System.interval * 0.8; easing.type: Easing.InOutCubic } }
-        text: format(shown)
-        font.pointSize: Style.titleSize
-        font.weight: Font.DemiBold
-        font.features: { "tnum": 1 }
+    function npuTitle(i) { return i18n("NPU %1", i); }
+    function batteryTitle(i) { return sensors.batteries.length > 1 ? i18n("Battery %1", i + 1) : i18n("Battery"); }
+    function batteryState(b) {
+        if (b.state === "charging") return i18n("Charging");
+        if (b.state === "discharging") return i18n("On battery");
+        if (b.state === "full") return i18n("Fully charged");
+        if (b.state === "not-charging") return i18n("Plugged in, not charging");
+        return i18n("Unknown");
     }
-    // title of the detail view with the big number on the right
-    component DetailHead: RowLayout {
-        id: head
-        property string title
-        property string subtitle
-        default property alias value: valueHost.data
-        Layout.fillWidth: true
-        ColumnLayout {
-            spacing: 0
-            Layout.fillWidth: true
-            Kirigami.Heading {
-                text: head.title
-                level: 2
-                font.weight: Font.DemiBold
-                elide: Text.ElideRight
-                Layout.fillWidth: true
-            }
-            QQC2.Label {
-                text: head.subtitle
-                visible: text !== ""
-                color: Style.subText
-                elide: Text.ElideRight
-                Layout.fillWidth: true
-            }
-        }
-        Item {
-            id: valueHost
-            implicitWidth: childrenRect.width
-            implicitHeight: childrenRect.height
-        }
+    function celsius(v) { return v > -50 ? i18n("%1 °C", Math.round(v)) : "–"; }
+    function rpm(v) { return v >= 0 ? i18n("%1 rpm", Math.round(v).toLocaleString(Qt.locale(), "f", 0)) : "–"; }
+    function watts(v) { return v >= 0 ? i18n("%1 W", v.toLocaleString(Qt.locale(), "f", v < 10 ? 1 : 0)) : "–"; }
+    function count(v) { return v >= 0 ? v.toLocaleString(Qt.locale(), "f", 0) : ""; }
+    function bytes(v) { return v > 0 ? System.formatBytes(v) : ""; }
+    function ghz(v) { return v > 0 ? i18n("%1 GHz", v.toLocaleString(Qt.locale(), "f", 2)) : ""; }
+    // 1 h 25 min, 12 min
+    function duration(s) {
+        if (!(s > 0)) return "";
+        const total = Math.round(s / 60), h = Math.floor(total / 60), m = total % 60;
+        return h > 0 ? i18nc("hours and minutes", "%1 h %2 min", h, m) : i18nc("minutes", "%1 min", Math.max(1, m));
     }
-    component Caption: QQC2.Label {
-        color: Style.subText
-        font: Kirigami.Theme.smallFont
+    // the title of a group of temperatures
+    function tempTitle(t) {
+        if (t.kind === "cpu") return i18n("Processor");
+        if (t.kind === "gpu") return t.name ? i18n("Graphics card: %1", t.name) : i18n("Graphics card");
+        if (t.kind === "disk") return t.name ? i18n("Drive: %1", t.name) : i18n("Drive");
+        return i18n("Other sensors");
     }
-    component Facts: GridLayout {
-        Layout.fillWidth: true
-        Layout.topMargin: Kirigami.Units.smallSpacing
-        columns: width > Kirigami.Units.gridUnit * 26 ? 3 : 2
-        columnSpacing: Kirigami.Units.gridUnit * 2
-        rowSpacing: Kirigami.Units.largeSpacing
+    // the hottest group of temperatures (for the tab)
+    function hottest() {
+        let best = null;
+        for (const t of sensors.temperatures) if (!best || t.value > best.value) best = t;
+        return best;
+    }
+    function fastestFan() {
+        let best = null;
+        for (const f of sensors.fans) if (!best || f.rpm > best.rpm) best = f;
+        return best;
     }
 
     ColumnLayout {
@@ -272,8 +266,8 @@ Item {
                                     width: parent.width
                                     opacity: block.dragging ? 0.85 : 1
                                     transform: Translate { y: block.dragging ? dragHandler.activeTranslation.y : 0 }
-                                    sourceComponent: block.kind === "memory" ? memoryTabs : block.kind === "disk" ? diskTabs
-                                        : block.kind === "net" ? netTabs : block.kind === "gpu" ? gpuTabs : cpuTabs
+                                    sourceComponent: ({ memory: memoryTabs, disk: diskTabs, net: netTabs, gpu: gpuTabs, npu: npuTabs,
+                                                        battery: batteryTabs, temp: tempTabs, fan: fanTabs })[block.kind] || cpuTabs
                                 }
                                 // a raised card under the dragged block
                                 Rectangle {
@@ -351,6 +345,7 @@ Item {
             // ---- the chosen device ----------------------------------------
             QQC2.ScrollView {
                 id: detailScroll
+                objectName: "detailScroll"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 contentWidth: availableWidth
@@ -362,8 +357,8 @@ Item {
                     width: detailScroll.availableWidth
                     readonly property string kind: page.current.split(":")[0]
                     readonly property string itemId: page.current.split(":").slice(1).join(":")
-                    sourceComponent: kind === "memory" ? memoryDetail : kind === "disk" ? diskDetail
-                        : kind === "net" ? netDetail : kind === "gpu" ? gpuDetail : cpuDetail
+                    sourceComponent: ({ memory: memoryDetail, disk: diskDetail, net: netDetail, gpu: gpuDetail, npu: npuDetail,
+                                        battery: batteryDetail, temp: tempDetail, fan: fanDetail })[kind] || cpuDetail
 
                     // a new tab fades and slides in a little
                     transform: Translate { id: slide }
@@ -375,7 +370,11 @@ Item {
                     // also when only the device changes (disk 0 → disk 1)
                     Connections {
                         target: page
-                        function onCurrentChanged() { enter.restart(); }
+                        function onCurrentChanged() {
+                            enter.restart();
+                            // another device starts at its top
+                            detailScroll.contentItem.contentY = 0;
+                        }
                     }
                 }
             }
@@ -480,7 +479,86 @@ Item {
         }
     }
 
-    NativeMenu {
+    Component {
+        id: npuTabs
+        ColumnLayout {
+            spacing: 2
+            Repeater {
+                model: page.sensors.npus.length
+                delegate: DeviceTab {
+                    required property int index
+                    readonly property var n: page.sensors.npus[index] || ({})
+                    objectName: "tab-npu-" + index
+                    title: page.npuTitle(index)
+                    subtitle: (n.usage >= 0 ? page.pct(n.usage) + "  " : "") + (n.name || "")
+                    values: n.usageHistory || []
+                    lineColor: page.colors.npu
+                    selected: page.current === "npu:" + n.id
+                    onClicked: page.current = "npu:" + n.id
+                }
+            }
+        }
+    }
+    Component {
+        id: batteryTabs
+        ColumnLayout {
+            spacing: 2
+            Repeater {
+                model: page.sensors.batteries.length
+                delegate: DeviceTab {
+                    required property int index
+                    readonly property var b: page.sensors.batteries[index] || ({})
+                    objectName: "tab-battery-" + index
+                    title: page.batteryTitle(index)
+                    subtitle: i18n("%1  %2", page.pct(b.percent || 0), page.batteryState(b))
+                    values: b.percentHistory || []
+                    lineColor: page.colors.battery
+                    selected: page.current === "battery:" + b.id
+                    onClicked: page.current = "battery:" + b.id
+                }
+            }
+        }
+    }
+    Component {
+        id: tempTabs
+        ColumnLayout {
+            spacing: 2
+            DeviceTab {
+                // the processor's temperature (it comes first), the hottest in the text
+                readonly property var first: page.sensors.temperatures[0] || ({})
+                readonly property var hot: page.hottest() || ({})
+                objectName: "tab-temp"
+                title: i18n("Temperatures")
+                subtitle: hot.kind === first.kind ? page.celsius(hot.value) + "  " + page.tempTitle(hot)
+                                                  : i18n("%1, hottest %2", page.celsius(first.value), page.celsius(hot.value))
+                values: first.history || []
+                lineColor: page.colors.temp
+                selected: page.current === "temp"
+                onClicked: page.current = "temp"
+            }
+        }
+    }
+    Component {
+        id: fanTabs
+        ColumnLayout {
+            spacing: 2
+            DeviceTab {
+                readonly property var fast: page.fastestFan() || ({})
+                objectName: "tab-fan"
+                title: i18n("Fans")
+                subtitle: page.sensors.fans.length > 1 ? i18np("%2  %1 fan", "%2  %1 fans", page.sensors.fans.length, page.rpm(fast.rpm))
+                                                        : page.rpm(fast.rpm)
+                values: fast.history || []
+                autoScale: true
+                minimumTop: 1000
+                lineColor: page.colors.fan
+                selected: page.current === "fan"
+                onClicked: page.current = "fan"
+            }
+        }
+    }
+
+    Native.NativeMenu {
         id: categoryMenu
         onTriggered: id => {
             const kind = page.menuKind;
@@ -553,11 +631,31 @@ Item {
                 }
                 Facts {
                     Fact { label: i18n("Usage"); value: page.pct(System.cpu) }
-                    Fact { label: i18n("Speed"); value: page.hw.cpuClock > 0 ? i18n("%1 GHz", page.hw.cpuClock.toLocaleString(Qt.locale(), "f", 2)) : "–" }
-                    Fact { label: i18n("Temperature"); value: page.hw.cpuTemperature > 0 ? i18n("%1 °C", Math.round(page.hw.cpuTemperature)) : "–" }
-                    Fact { label: i18n("Cores"); value: System.coreCount.toLocaleString(Qt.locale(), "f", 0) }
+                    Fact { label: i18n("Speed"); value: page.hw.cpuClock > 0 ? page.ghz(page.hw.cpuClock) : "–" }
+                    Fact { label: i18n("Temperature"); value: page.hw.cpuTemperature > 0 ? page.celsius(page.hw.cpuTemperature) : "–" }
                     Fact { label: i18n("Processes"); value: System.processes.processCount.toLocaleString(Qt.locale(), "f", 0) }
+                    Fact { label: i18n("Threads"); value: page.count(System.threadCount) || "–" }
+                    Fact { label: i18n("Handles"); value: page.count(System.handleCount) || "–" }
                     Fact { label: i18n("Up time"); value: System.uptime }
+                }
+                Caption { text: i18n("Details"); Layout.topMargin: Kirigami.Units.largeSpacing }
+                DetailList {
+                    objectName: "cpuDetails"
+                    readonly property var c: page.sensors.cpuInfo
+                    rows: [
+                        [i18n("Base speed"), page.ghz(c.baseSpeed)],
+                        [i18n("Maximum speed"), page.ghz(c.maxSpeed)],
+                        [i18n("Sockets"), page.count(c.sockets)],
+                        [i18n("Cores"), page.count(c.cores)],
+                        [i18n("Logical processors"), page.count(c.logical)],
+                        [i18n("Virtualisation"), c.virtualMachine ? i18n("Virtual machine")
+                                                 : c.virtualization === "vt-x" ? i18n("Supported (Intel VT-x)")
+                                                 : c.virtualization === "amd-v" ? i18n("Supported (AMD-V)")
+                                                 : c.virtualization === "none" ? i18n("Not supported") : ""],
+                        [i18n("L1 cache"), page.bytes(c.l1)],
+                        [i18n("L2 cache"), page.bytes(c.l2)],
+                        [i18n("L3 cache"), page.bytes(c.l3)]
+                    ]
                 }
             }
         }
@@ -623,6 +721,21 @@ Item {
                         value: System.swapTotal > 0 ? i18n("%1 of %2", System.formatBytes(System.swapUsed), System.formatBytes(System.swapTotal)) : i18n("None")
                     }
                 }
+                Caption { text: i18n("Details"); Layout.topMargin: Kirigami.Units.largeSpacing }
+                // module data comes from udev's copy of the firmware table;
+                // what only root may read stays "Not available"
+                DetailList {
+                    objectName: "memoryDetails"
+                    readonly property var m: page.sensors.memoryInfo
+                    rows: [
+                        [i18n("Installed"), page.bytes(m.installed)],
+                        [i18n("Speed"), m.speed > 0 ? i18n("%1 MT/s", m.speed) : ""],
+                        [i18n("Slots used"), m.slotsUsed > 0 && m.slotsTotal > 0 ? i18n("%1 of %2", m.slotsUsed, m.slotsTotal) : ""],
+                        [i18n("Form factor"), m.formFactor || ""],
+                        [i18n("Type"), m.type || ""],
+                        [i18n("Hardware reserved"), m.reserved >= 0 ? System.formatBytes(m.reserved) : ""]
+                    ]
+                }
             }
         }
     }
@@ -664,8 +777,58 @@ Item {
                     Fact { label: i18n("Read"); value: page.hw.formatRate(dd.d.read || 0); mark: page.colors.disk }
                     Fact { label: i18n("Write"); value: page.hw.formatRate(dd.d.write || 0); mark: Style.text; dashed: true }
                     Fact { label: i18n("Capacity"); value: System.formatBytes(dd.d.size || 0) }
-                    Fact { label: i18n("Type"); value: page.diskKind(dd.d) }
-                    Fact { label: i18n("Mounted at"); value: (dd.d.mounts || []).length > 0 ? dd.d.mounts.join(", ") : i18n("Not mounted") }
+                    Fact { label: i18n("Used"); value: dd.d.used >= 0 ? System.formatBytes(dd.d.used) : "–" }
+                    Fact { label: i18n("Free"); value: dd.d.free >= 0 ? System.formatBytes(dd.d.free) : "–" }
+                }
+                Caption { text: i18n("Space"); Layout.topMargin: Kirigami.Units.largeSpacing }
+                // the whole drive (its mounted parts), then every partition
+                UsageBar {
+                    objectName: "diskBar"
+                    visible: dd.d.used >= 0
+                    value: dd.d.mountedSize > 0 ? dd.d.used / dd.d.mountedSize : 0
+                    implicitHeight: 6
+                }
+                Repeater {
+                    model: (dd.d.partitions || []).length
+                    delegate: ColumnLayout {
+                        id: part
+                        required property int index
+                        readonly property var p: dd.d.partitions[index] || ({})
+                        objectName: "partition"
+                        spacing: 3
+                        Layout.fillWidth: true
+                        Layout.topMargin: Kirigami.Units.smallSpacing
+                        RowLayout {
+                            Layout.fillWidth: true
+                            QQC2.Label {
+                                text: [part.p.mount || i18n("Not mounted"), part.p.name, part.p.fs].filter(x => x).join(" · ")
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                            QQC2.Label {
+                                text: part.p.used >= 0 ? i18n("%1 free of %2", System.formatBytes(part.p.free), System.formatBytes(part.p.size))
+                                                       : System.formatBytes(part.p.size || 0)
+                                color: Style.subText
+                                font.features: { "tnum": 1 }
+                            }
+                        }
+                        UsageBar {
+                            visible: part.p.used >= 0
+                            value: part.p.size > 0 ? part.p.used / part.p.size : 0
+                        }
+                    }
+                }
+                Caption { text: i18n("Details"); Layout.topMargin: Kirigami.Units.largeSpacing }
+                DetailList {
+                    objectName: "diskDetails"
+                    rows: [
+                        [i18n("Model"), dd.d.model || ""],
+                        [i18n("Type"), page.diskKind(dd.d)],
+                        [i18n("Capacity"), System.formatBytes(dd.d.size || 0)],
+                        [i18n("System drive"), dd.d.system ? i18n("Yes") : i18n("No")],
+                        [i18n("Mounted at"), (dd.d.mounts || []).length > 0 ? dd.d.mounts.join(", ") : i18n("Not mounted")],
+                        [i18n("Device"), dd.d.id ? "/dev/" + dd.d.id : ""]
+                    ]
                 }
             }
         }
@@ -749,7 +912,234 @@ Item {
                     }
                     Fact { label: i18n("Temperature"); value: gd.g.temperature > 0 ? i18n("%1 °C", Math.round(gd.g.temperature)) : "–" }
                     Fact { label: i18n("Power draw"); value: gd.g.power > 0 ? i18n("%1 W", Math.round(gd.g.power)) : "–" }
-                    Fact { label: i18n("Maker"); value: gd.g.vendor || "–" }
+                    Fact {
+                        label: i18n("Shared graphics memory")
+                        value: gd.g.sharedTotal > 0 ? i18n("%1 of %2", System.formatBytes(Math.max(0, gd.g.sharedUsed)), System.formatBytes(gd.g.sharedTotal)) : "–"
+                    }
+                }
+                Caption { text: i18n("Details"); Layout.topMargin: Kirigami.Units.largeSpacing }
+                DetailList {
+                    objectName: "gpuDetails"
+                    rows: [
+                        [i18n("Model"), gd.g.name || ""],
+                        [i18n("Maker"), gd.g.vendor || ""],
+                        [i18n("Driver"), gd.g.driver || ""],
+                        [i18n("Driver version"), gd.g.driverVersion ? gd.g.driverVersion
+                                                 : gd.g.driver && gd.g.kernel ? i18n("Part of Linux %1", gd.g.kernel) : ""],
+                        [i18n("Dedicated memory"), page.bytes(gd.g.memTotal)],
+                        [i18n("Shared memory"), page.bytes(gd.g.sharedTotal)]
+                    ]
+                }
+            }
+        }
+    }
+
+    // ---- NPU ------------------------------------------------------------------------
+    Component {
+        id: npuDetail
+        ColumnLayout {
+            id: npd
+            readonly property int index: page.indexOf(page.sensors.npus, detail.itemId)
+            readonly property var n: page.sensors.npus[index] || ({})
+            spacing: Kirigami.Units.largeSpacing
+            DetailHead {
+                title: page.npuTitle(npd.index)
+                subtitle: npd.n.name || ""
+                BigValue { visible: npd.n.usage >= 0; value: Math.max(0, npd.n.usage || 0) }
+            }
+            Card {
+                Caption {
+                    text: npd.n.usage >= 0 ? i18n("Usage over the last %1 seconds", Math.round(page.seconds))
+                                           : i18n("The driver of this NPU does not report its usage")
+                }
+                Graph {
+                    visible: npd.n.usage >= 0
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Kirigami.Units.gridUnit * 9
+                    values: npd.n.usageHistory || []
+                    lineColor: page.colors.npu
+                }
+                Facts {
+                    Fact { label: i18n("Usage"); value: npd.n.usage >= 0 ? page.pct(npd.n.usage) : "–" }
+                    Fact { label: i18n("Speed"); value: npd.n.frequency > 0 ? i18n("%1 MHz", Math.round(npd.n.frequency)) : "–" }
+                    Fact { label: i18n("Memory in use"); value: npd.n.memory >= 0 ? System.formatBytes(npd.n.memory) : "–" }
+                }
+                Caption { text: i18n("Details"); Layout.topMargin: Kirigami.Units.largeSpacing }
+                DetailList {
+                    objectName: "npuDetails"
+                    rows: [
+                        [i18n("Model"), npd.n.name || ""],
+                        [i18n("Maker"), npd.n.vendor || ""],
+                        [i18n("Driver"), npd.n.driver || ""],
+                        [i18n("Maximum speed"), npd.n.maxFrequency > 0 ? i18n("%1 MHz", Math.round(npd.n.maxFrequency)) : ""]
+                    ]
+                }
+            }
+        }
+    }
+
+    // ---- battery --------------------------------------------------------------------
+    Component {
+        id: batteryDetail
+        ColumnLayout {
+            id: bd
+            readonly property int index: page.indexOf(page.sensors.batteries, detail.itemId)
+            readonly property var b: page.sensors.batteries[index] || ({})
+            spacing: Kirigami.Units.largeSpacing
+            DetailHead {
+                title: page.batteryTitle(bd.index)
+                subtitle: [bd.b.vendor, bd.b.model].filter(x => x).join(" ")
+                BigValue { value: bd.b.percent || 0 }
+            }
+            Card {
+                Caption { text: i18n("Charge over the last %1 seconds", Math.round(page.seconds)) }
+                Graph {
+                    objectName: "batteryCharge"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Kirigami.Units.gridUnit * 7
+                    values: bd.b.percentHistory || []
+                    lineColor: page.colors.battery
+                    limit: 20
+                }
+                Caption { text: i18n("Power draw") }
+                Graph {
+                    objectName: "batteryPower"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Kirigami.Units.gridUnit * 5
+                    values: bd.b.powerHistory || []
+                    lineColor: page.colors.battery
+                    autoScale: true
+                    minimumTop: 5
+                    format: v => page.watts(v)
+                }
+                Facts {
+                    Fact { label: i18n("Charge"); value: page.pct(bd.b.percent || 0); mark: page.colors.battery }
+                    Fact { objectName: "batteryState"; label: i18n("State"); value: page.batteryState(bd.b) }
+                    Fact {
+                        objectName: "batteryTime"
+                        label: bd.b.state === "charging" ? i18n("Full in") : i18n("Time left")
+                        value: page.duration(bd.b.timeLeft) || "–"
+                    }
+                    Fact { objectName: "batteryPowerValue"; label: i18n("Power draw"); value: page.watts(bd.b.power) }
+                    Fact { label: i18n("Health"); value: bd.b.health >= 0 ? page.pct(bd.b.health) : "–" }
+                    Fact { label: i18n("Charge cycles"); value: page.count(bd.b.cycles) || "–" }
+                }
+                Caption { text: i18n("Details"); Layout.topMargin: Kirigami.Units.largeSpacing }
+                DetailList {
+                    objectName: "batteryDetails"
+                    function wh(v) { return v > 0 ? i18n("%1 Wh", v.toLocaleString(Qt.locale(), "f", 1)) : ""; }
+                    rows: [
+                        [i18n("Full charge capacity"), wh(bd.b.energyFull)],
+                        [i18n("Design capacity"), wh(bd.b.energyDesign)],
+                        [i18n("Manufacturer"), bd.b.vendor || ""],
+                        [i18n("Model"), bd.b.model || ""],
+                        [i18n("Technology"), bd.b.technology || ""],
+                        [i18n("Voltage"), bd.b.voltage > 0 ? i18n("%1 V", bd.b.voltage.toLocaleString(Qt.locale(), "f", 1)) : ""]
+                    ]
+                }
+            }
+        }
+    }
+
+    // ---- temperatures -----------------------------------------------------------------
+    Component {
+        id: tempDetail
+        ColumnLayout {
+            id: td
+            readonly property var hot: page.hottest() || ({})
+            spacing: Kirigami.Units.largeSpacing
+            DetailHead {
+                title: i18n("Temperatures")
+                subtitle: i18n("Hottest: %1", page.tempTitle(td.hot))
+                BigValue { value: td.hot.value || 0; format: v => page.celsius(v) }
+            }
+            // one card per processor, graphics card, drive and the rest
+            Repeater {
+                model: page.sensors.temperatures.length
+                delegate: Card {
+                    id: tcard
+                    required property int index
+                    readonly property var t: page.sensors.temperatures[index] || ({})
+                    // the graph reaches a little above the warning mark
+                    readonly property real graphTop: Math.max(100, (t.critical > 0 ? t.critical : t.high > 0 ? t.high : 0) + 5)
+                    objectName: "tempGroup-" + t.kind
+                    Layout.fillWidth: true
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Caption { text: page.tempTitle(tcard.t); elide: Text.ElideRight; Layout.fillWidth: true }
+                        QQC2.Label {
+                            text: page.celsius(tcard.t.value)
+                            font.weight: Font.DemiBold
+                            font.features: { "tnum": 1 }
+                            color: tcard.t.high > 0 && tcard.t.value >= tcard.t.high ? Style.negative : Style.text
+                        }
+                    }
+                    Graph {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Kirigami.Units.gridUnit * (tcard.t.kind === "cpu" ? 6 : 4)
+                        values: tcard.t.history || []
+                        values2: tcard.t.history2 || []
+                        maximum: tcard.graphTop
+                        limit: tcard.t.high > 0 ? tcard.t.high : tcard.t.critical
+                        lineColor: page.colors.temp
+                    }
+                    Facts {
+                        visible: tcard.t.kind === "cpu" && tcard.t.value2 >= 0
+                        Fact { label: i18n("Package"); value: page.celsius(tcard.t.value); mark: page.colors.temp }
+                        Fact { label: i18n("Hottest core"); value: page.celsius(tcard.t.value2); mark: Style.text; dashed: true }
+                    }
+                    // every sensor of the group
+                    DetailList {
+                        visible: (tcard.t.sensors || []).length > 1 || (tcard.t.kind === "other")
+                        rows: (tcard.t.sensors || []).map(x => [x.label || page.tempTitle(tcard.t), page.celsius(x.value)])
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- fans -----------------------------------------------------------------------------
+    Component {
+        id: fanDetail
+        ColumnLayout {
+            id: fd
+            readonly property var fast: page.fastestFan() || ({})
+            spacing: Kirigami.Units.largeSpacing
+            DetailHead {
+                title: i18n("Fans")
+                subtitle: i18np("%1 fan", "%1 fans", page.sensors.fans.length)
+                BigValue { value: fd.fast.rpm || 0; format: v => page.rpm(v) }
+            }
+            Card {
+                Repeater {
+                    model: page.sensors.fans.length
+                    delegate: ColumnLayout {
+                        id: fan
+                        required property int index
+                        readonly property var f: page.sensors.fans[index] || ({})
+                        objectName: "fan"
+                        spacing: Kirigami.Units.smallSpacing
+                        Layout.fillWidth: true
+                        Layout.topMargin: index > 0 ? Kirigami.Units.largeSpacing : 0
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Caption { text: [fan.f.name, fan.f.chip].filter(x => x).join(" · "); elide: Text.ElideRight; Layout.fillWidth: true }
+                            QQC2.Label {
+                                text: fan.f.rpm > 0 ? page.rpm(fan.f.rpm) : i18n("Stopped")
+                                font.weight: Font.DemiBold
+                                font.features: { "tnum": 1 }
+                            }
+                        }
+                        Graph {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Kirigami.Units.gridUnit * 4
+                            values: fan.f.history || []
+                            lineColor: page.colors.fan
+                            autoScale: true
+                            minimumTop: 1000
+                            format: v => page.rpm(v)
+                        }
+                    }
                 }
             }
         }
