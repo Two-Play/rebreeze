@@ -13,6 +13,10 @@
 
 #include <QAbstractListModel>
 #include <QSet>
+#include <QVariantList>
+#include <QVariantMap>
+
+class QProcess;
 
 class ProcessModel : public QAbstractListModel
 {
@@ -40,7 +44,9 @@ public:
         SectionRole,
         DiskRole, // bytes per second, -1: not known
         GpuRole,  // percent, -1: not known
+        StoppedRole, // how many of its processes are stopped (paused, state T)
     };
+    Q_ENUM(Roles)
 
     explicit ProcessModel(QObject *parent = nullptr);
 
@@ -69,10 +75,34 @@ public:
     // row of a key, -1 if not shown
     Q_INVOKABLE int indexOf(const QString &key) const;
 
+    // ---- signals ------------------------------------------------------------
+    // the signals Linux knows: [{ number, name ("SIGTERM"), description }]
+    Q_INVOKABLE QVariantList signalList() const;
+    // what to ask before sending sig to a key:
+    //   self: true when the key holds only the task manager itself
+    //   protectedName: a process of the desktop (KWin, Plasma's shell, the
+    //     compositor's Xwayland, the session's message bus) that a stop
+    //     would freeze; "" when there is none
+    //   destructive: the signal ends the program abruptly (Kill, Abort, …)
+    //   stopping: the signal pauses it
+    //   elevated: some processes belong to another user or to the system
+    //   name: "SIGKILL"
+    Q_INVOKABLE QVariantMap signalCheck(const QString &key, int sig) const;
+    // sends sig to all processes of a key, never to the task manager itself.
+    // Processes of other users go through pkexec (polkit asks for the
+    // password). The result comes as signalResult(); false when nothing
+    // was sent at all.
+    Q_INVOKABLE bool sendSignal(const QString &key, int sig);
+    static bool isStopping(int sig);
+    static bool isDestructive(int sig);
+    static QString signalName(int sig);
+
 Q_SIGNALS:
     void filterChanged();
     void sortChanged();
     void countsChanged();
+    // ok: every process got the signal; message: why not
+    void signalResult(const QString &key, int sig, bool ok, const QString &message);
 
 private:
     struct Row {
@@ -84,6 +114,7 @@ private:
         int count = 0;
         int depth = 0;
         int pid = 0;
+        int stopped = 0;
         bool own = false;
         bool expanded = false;
     };
@@ -102,11 +133,17 @@ private:
         double cpu, memory, disk, gpu;
     };
     void rebuild();
+    QList<int> pidsOfKey(const QString &key) const;
+    // name (comm) and owner of a process, from the last scan or /proc
+    bool procInfo(int pid, QString *name, uint *uid) const;
+    bool isProtected(int pid, const QString &name, uint uid) const;
+    void finish(const QString &key, int sig, bool ok, const QString &message);
     bool lessThan(const Values &a, const Values &b) const;
 
     AppInfo m_apps;
     QList<Proc> m_procs;
     QHash<QString, QList<int>> m_pidsOf;
+    QHash<int, int> m_index; // pid → place in m_procs
     QList<Row> m_rows;
     QSet<QString> m_expanded;
     QString m_filter;

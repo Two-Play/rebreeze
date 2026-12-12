@@ -439,3 +439,28 @@ QString TestTools::configFile(const QString &name) const
     QFile f(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u'/' + name);
     return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
 }
+
+QString TestTools::env(const QString &name) const
+{
+    return qEnvironmentVariable(name.toUtf8().constData());
+}
+
+QString TestTools::procState(int pid) const
+{
+    QFile f(u"/proc/%1/stat"_s.arg(pid));
+    if (!f.open(QIODevice::ReadOnly)) return {};
+    const QByteArray stat = f.readAll();
+    const int close = stat.lastIndexOf(')');
+    return close < 0 || close + 2 >= stat.size() ? QString() : QString(QChar::fromLatin1(stat.at(close + 2)));
+}
+
+QString TestTools::readFile(const QString &path) const
+{
+    QFile f(path);
+    return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+}
+
+int TestTools::pid() const
+{
+    return int(QCoreApplication::applicationPid());
+}

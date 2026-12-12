@@ -829,3 +829,243 @@ msgid "%1 fan"
 msgid_plural "%1 fans"
 msgstr[0] "%1 Lüfter"
 msgstr[1] "%1 Lüfter"
+
+# ---- signals: pause, resume, send signal ------------------------------------
+
+msgid "Paused"
+msgstr "Angehalten"
+
+msgid "%1 paused"
+msgid_plural "%1 paused"
+msgstr[0] "%1 angehalten"
+msgstr[1] "%1 angehalten"
+
+msgctxt "process name, paused state"
+msgid "%1, %2"
+msgstr "%1, %2"
+
+msgid "Stopped by a signal: it does nothing until it is resumed"
+msgstr "Durch ein Signal angehalten: Er tut nichts, bis er fortgesetzt wird"
+
+msgid "%1 of its processes is stopped by a signal"
+msgid_plural "%1 of its processes are stopped by a signal"
+msgstr[0] "%1 seiner Prozesse ist durch ein Signal angehalten"
+msgstr[1] "%1 seiner Prozesse sind durch ein Signal angehalten"
+
+msgid "Stop (pause)"
+msgstr "Stoppen (anhalten)"
+
+msgid "Continue (resume)"
+msgstr "Weiter (fortsetzen)"
+
+msgid "Terminate"
+msgstr "Beenden"
+
+msgid "Kill"
+msgstr "Abschießen"
+
+msgid "Hangup"
+msgstr "Auflegen"
+
+msgid "Interrupt"
+msgstr "Unterbrechen"
+
+msgid "Other…"
+msgstr "Weitere …"
+
+msgid "Resume"
+msgstr "Fortsetzen"
+
+msgid "Send signal"
+msgstr "Signal senden"
+
+msgid "The task manager does not send signals to itself."
+msgstr "Der Task-Manager sendet sich selbst keine Signale."
+
+msgid "Kill “%1”?"
+msgstr "„%1“ abschießen?"
+
+msgid "Send %1 to “%2”?"
+msgstr "%1 an „%2“ senden?"
+
+msgid "It ends immediately and loses everything it has not saved."
+msgstr "Es endet sofort und verliert alles, was nicht gespeichert ist."
+
+msgid ""
+"Programs that do not handle %1 end immediately and lose everything they have "
+"not saved."
+msgstr ""
+"Programme, die %1 nicht abfangen, enden sofort und verlieren alles, was sie "
+"nicht gespeichert haben."
+
+msgid ""
+"“%1” is part of the desktop: the screen may freeze or go black until you log "
+"in again."
+msgstr ""
+"„%1“ gehört zur Arbeitsfläche: Der Bildschirm kann einfrieren oder schwarz "
+"werden, bis du dich neu anmeldest."
+
+msgid "Send %1"
+msgstr "%1 senden"
+
+msgid "Pause a part of the desktop?"
+msgstr "Einen Teil der Arbeitsfläche anhalten?"
+
+msgid ""
+"“%1” draws the desktop or connects its programs. While it is paused, the "
+"screen and the input may freeze, and you may not be able to reach the task "
+"manager to resume it."
+msgstr ""
+"„%1“ zeichnet die Arbeitsfläche oder verbindet ihre Programme. Solange es "
+"angehalten ist, können Bildschirm und Eingabe einfrieren, und vielleicht "
+"erreichst du den Task-Manager nicht mehr, um es fortzusetzen."
+
+msgid ""
+"Only do this if you can resume it another way, for example from a terminal "
+"on another console."
+msgstr ""
+"Tu das nur, wenn du es auf anderem Weg fortsetzen kannst, zum Beispiel aus "
+"einem Terminal auf einer anderen Konsole."
+
+msgid "Pause anyway"
+msgstr "Trotzdem anhalten"
+
+msgid "Could not send the signal"
+msgstr "Das Signal konnte nicht gesendet werden"
+
+msgid "Send a signal to “%1”"
+msgstr "Ein Signal an „%1“ senden"
+
+msgid ""
+"Programs can react to most signals in their own way. Stop and Kill cannot be "
+"caught."
+msgstr ""
+"Auf die meisten Signale können Programme auf ihre eigene Art reagieren. "
+"Stoppen und Abschießen lassen sich nicht abfangen."
+
+msgid "May end the program immediately: asks first"
+msgstr "Kann das Programm sofort beenden: fragt vorher nach"
+
+msgid "%1 is not a signal."
+msgstr "%1 ist kein Signal."
+
+msgid "The process has already ended."
+msgstr "Der Prozess ist bereits beendet."
+
+msgid "Could not send %1: %2"
+msgstr "%1 konnte nicht gesendet werden: %2"
+
+msgid "Could not send %1: no administrator rights in the test."
+msgstr "%1 konnte nicht gesendet werden: Im Test gibt es keine Administratorrechte."
+
+msgid ""
+"Could not send %1: the processes belong to another user, and pkexec is not "
+"installed."
+msgstr ""
+"%1 konnte nicht gesendet werden: Die Prozesse gehören einem anderen Benutzer, "
+"und pkexec ist nicht installiert."
+
+msgid "The authorization was cancelled, so %1 was not sent."
+msgstr "Die Legitimierung wurde abgebrochen, daher wurde %1 nicht gesendet."
+
+msgid "Not authorized to send %1 to processes of other users."
+msgstr "Keine Berechtigung, %1 an Prozesse anderer Benutzer zu senden."
+
+msgid "Could not send %1."
+msgstr "%1 konnte nicht gesendet werden."
+
+msgid "Could not send %1: pkexec could not be started."
+msgstr "%1 konnte nicht gesendet werden: pkexec ließ sich nicht starten."
+
+msgid "Hangup: the terminal closed; many services reload their settings"
+msgstr "Auflegen: Das Terminal wurde geschlossen; viele Dienste laden ihre Einstellungen neu"
+
+msgid "Interrupt, like Ctrl+C in a terminal"
+msgstr "Unterbrechen, wie Strg+C im Terminal"
+
+msgid "Quit and write a core dump"
+msgstr "Beenden und einen Speicherabzug schreiben"
+
+msgid "Illegal instruction: ends at once with a core dump"
+msgstr "Ungültiger Befehl: endet sofort mit Speicherabzug"
+
+msgid "Trap for debuggers: ends with a core dump"
+msgstr "Haltepunkt für Debugger: endet mit Speicherabzug"
+
+msgid "Abort: ends at once with a core dump"
+msgstr "Abbrechen: endet sofort mit Speicherabzug"
+
+msgid "Bus error: ends at once with a core dump"
+msgstr "Busfehler: endet sofort mit Speicherabzug"
+
+msgid "Arithmetic error: ends at once with a core dump"
+msgstr "Rechenfehler: endet sofort mit Speicherabzug"
+
+msgid "Kill: ends at once, cannot be caught"
+msgstr "Abschießen: endet sofort, lässt sich nicht abfangen"
+
+msgid "User signal 1: meaning depends on the program"
+msgstr "Benutzersignal 1: Bedeutung hängt vom Programm ab"
+
+msgid "Memory access error: ends at once with a core dump"
+msgstr "Speicherzugriffsfehler: endet sofort mit Speicherabzug"
+
+msgid "User signal 2: meaning depends on the program"
+msgstr "Benutzersignal 2: Bedeutung hängt vom Programm ab"
+
+msgid "Broken pipe: nobody reads what it writes"
+msgstr "Unterbrochene Pipe: Niemand liest, was es schreibt"
+
+msgid "Alarm clock timer"
+msgstr "Wecker-Zeitgeber"
+
+msgid "Terminate: asks the program to close"
+msgstr "Beenden: bittet das Programm, sich zu schließen"
+
+msgid "Coprocessor stack fault (unused)"
+msgstr "Stapelfehler des Koprozessors (unbenutzt)"
+
+msgid "A child process stopped or ended"
+msgstr "Ein Kindprozess wurde angehalten oder beendet"
+
+msgid "Continue: resumes a paused process"
+msgstr "Weiter: setzt einen angehaltenen Prozess fort"
+
+msgid "Stop: pauses the process, cannot be caught"
+msgstr "Stoppen: hält den Prozess an, lässt sich nicht abfangen"
+
+msgid "Stop from the terminal, like Ctrl+Z"
+msgstr "Anhalten aus dem Terminal, wie Strg+Z"
+
+msgid "Background process wants to read from the terminal: pauses"
+msgstr "Hintergrundprozess will vom Terminal lesen: hält an"
+
+msgid "Background process wants to write to the terminal: pauses"
+msgstr "Hintergrundprozess will ins Terminal schreiben: hält an"
+
+msgid "Urgent data on a socket"
+msgstr "Dringende Daten an einem Socket"
+
+msgid "Processor time limit reached: ends with a core dump"
+msgstr "Grenze der Prozessorzeit erreicht: endet mit Speicherabzug"
+
+msgid "File size limit reached: ends with a core dump"
+msgstr "Grenze der Dateigröße erreicht: endet mit Speicherabzug"
+
+msgid "Virtual timer"
+msgstr "Virtueller Zeitgeber"
+
+msgid "Profiling timer"
+msgstr "Zeitgeber für Profiling"
+
+msgid "The terminal window changed its size"
+msgstr "Das Terminalfenster hat seine Größe geändert"
+
+msgid "Input or output is possible"
+msgstr "Ein- oder Ausgabe ist möglich"
+
+msgid "Power failure"
+msgstr "Stromausfall"
+
+msgid "Bad system call: ends with a core dump"
+msgstr "Ungültiger Systemaufruf: endet mit Speicherabzug"

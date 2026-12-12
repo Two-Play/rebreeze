@@ -185,4 +185,12 @@ public:
     Q_INVOKABLE void drag(QWindow *window, const QPointF &from, const QPointF &to);
     // the text of a file in the configuration folder ("rebreeze-taskmanagerrc")
     Q_INVOKABLE QString configFile(const QString &name) const;
+    // an environment variable (run.sh hands over the pids of its own test processes)
+    Q_INVOKABLE QString env(const QString &name) const;
+    // the state letter of /proc/<pid>/stat ("T": stopped), "" when gone
+    Q_INVOKABLE QString procState(int pid) const;
+    // the text of a file (what the fake elevation helper wrote)
+    Q_INVOKABLE QString readFile(const QString &path) const;
+    // the task manager's own process id
+    Q_INVOKABLE int pid() const;
 };

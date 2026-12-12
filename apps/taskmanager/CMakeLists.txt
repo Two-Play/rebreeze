@@ -95,6 +95,12 @@ if(BUILD_TESTING)
         target_link_libraries(sensorstest PRIVATE Qt6::Core Qt6::Test KF6::I18n)
         add_test(NAME sensors COMMAND sensorstest)
         target_compile_definitions(sensorstest PRIVATE FAKEROOT_SCRIPT="${CMAKE_CURRENT_SOURCE_DIR}/tests/fakeroot.sh")
+        add_executable(signalstest tests/signalstest.cpp src/processmodel.cpp src/processmodel.h
+                                   src/appinfo.cpp src/appinfo.h src/procscan.cpp src/procscan.h)
+        target_include_directories(signalstest PRIVATE src)
+        target_link_libraries(signalstest PRIVATE Qt6::Core Qt6::Gui Qt6::Test KF6::I18n KF6::Service)
+        add_test(NAME signals COMMAND signalstest)
+        set_tests_properties(signals PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endif()
 endif()
 

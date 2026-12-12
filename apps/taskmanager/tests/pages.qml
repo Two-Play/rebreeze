@@ -3,7 +3,10 @@
     process list (apps found, sorting, search, opening a group, the disk
     and GPU columns) and the performance page (every tab with its facts,
     the battery, temperature, fan and NPU tabs, reordering the categories,
-    graph colours, saving and restoring them). The hardware comes from
+    graph colours, saving and restoring them), and the signals (pausing
+    and resuming a test process, the paused mark, asking before Kill, the
+    warning for the desktop's processes, other users through the fake
+    polkit helper). The hardware comes from
     the fake tree of tests/fakeroot.sh (run.sh sets it up). With
     REBREEZE_TASKMANAGER_SHOTS=folder it saves a picture of every page.
     Run it with tests/run.sh (a throw-away session).
@@ -368,7 +371,129 @@ Item {
                 System.sidebarCollapsed = false;
                 break;
             }
-            case 27:
+            // ---- signals: only the processes run.sh started for this --------
+            case 27: {
+                const pids = TestTools.env("REBREEZE_TASKMANAGER_TEST_PIDS").split(",").map(x => parseInt(x));
+                test.sleeper = pids[0];
+                test.fakeShell = pids[1];
+                check("test processes running", test.sleeper > 1 && TestTools.procState(test.sleeper) !== ""
+                      && test.fakeShell > 1 && TestTools.procState(test.fakeShell) !== "", pids);
+                m.filter = String(test.sleeper);
+                break;
+            }
+            case 28: {
+                const page = test.win.pageItem, key = "pid:" + test.sleeper;
+                // its group (whatever it belongs to) opened, so its own line shows
+                for (const g of rows())
+                    if (g.kind === "group" && g.key !== key && g.count > 1 && !m.data(m.index(m.indexOf(g.key), 0), ProcessModel.ExpandedRole))
+                        m.toggleExpanded(g.key);
+                test.target(key, "sleep");
+                const menu = page.processMenu;
+                menu.popupAtCursor(page, page.menuEntries(false, false));
+                const ids = menu.lastIds;
+                check("menu: pause, not resume, for a running process", ids.indexOf("pause") >= 0 && ids.indexOf("resume") < 0, ids);
+                check("menu: send signal with the common ones and Other…", ["sig:19", "sig:18", "sig:15", "sig:9", "sig:1", "sig:2", "otherSignal"]
+                      .every(id => ids.indexOf(id) >= 0), ids);
+                menu.close();
+                page.requestSignal(page.sigStop);
+                break;
+            }
+            case 29: {
+                const page = test.win.pageItem, key = "pid:" + test.sleeper;
+                check("stop pauses the process (state T)", TestTools.procState(test.sleeper) === "T", TestTools.procState(test.sleeper));
+                const r = rows(), line = r.find(x => x.key === key);
+                check("the list shows it paused", line !== undefined && m.data(m.index(m.indexOf(key), 0), ProcessModel.StoppedRole) === 1,
+                      r.map(x => x.key));
+                // the group line above its line (or the line itself, a process on its own)
+                const at = r.findIndex(x => x.key === key);
+                let group = null;
+                for (let i = at; i >= 0; --i) if (r[i].kind === "group") { group = r[i]; break; }
+                check("its group shows it too", group !== null && m.data(m.index(m.indexOf(group.key), 0), ProcessModel.StoppedRole) >= 1,
+                      group ? group.key : null);
+                const badges = findAll(test.win.contentItem, "pausedBadge", []).filter(b => b.visible);
+                check("paused badge shown", badges.length >= 1, badges.length);
+                // as text, or as a symbol with the text in its tooltip and accessible name
+                const texts = badges.map(b => b.Accessible.name);
+                check("paused text", texts.indexOf(i18n("Paused")) >= 0, texts);
+                test.target(key, "sleep");
+                const menu = page.processMenu;
+                menu.popupAtCursor(page, page.menuEntries(false, false));
+                check("menu: resume, not pause, for a paused process", menu.lastIds.indexOf("resume") >= 0 && menu.lastIds.indexOf("pause") < 0, menu.lastIds);
+                menu.close();
+                test.shot("processes-paused");
+                page.requestSignal(page.sigCont);
+                break;
+            }
+            case 30: {
+                const page = test.win.pageItem;
+                check("continue resumes it", TestTools.procState(test.sleeper) !== "T" && TestTools.procState(test.sleeper) !== "",
+                      TestTools.procState(test.sleeper));
+                // Kill asks first; nothing is sent until it is confirmed
+                test.target("pid:" + test.sleeper, "sleep");
+                page.requestSignal(page.sigKill);
+                check("kill asks first", page.confirmSignalDialog.visible && page.confirmSignalDialog.title === i18n("Kill “%1”?", "sleep"),
+                      page.confirmSignalDialog.title);
+                break;
+            }
+            case 31: {
+                const page = test.win.pageItem;
+                test.shot("signal-kill-confirm");
+                page.confirmSignalDialog.reject();
+                check("not killed without confirming", TestTools.procState(test.sleeper) !== "", TestTools.procState(test.sleeper));
+                // the desktop's processes: pausing one warns
+                test.target("pid:" + test.fakeShell, "plasmashell");
+                page.requestSignal(page.sigStop);
+                check("pausing the desktop warns", page.protectWarningDialog.visible, page.protectWarningDialog.title);
+                break;
+            }
+            case 32: {
+                const page = test.win.pageItem;
+                test.shot("signal-protected");
+                page.protectWarningDialog.reject();
+                check("not paused without confirming", TestTools.procState(test.fakeShell) !== "T", TestTools.procState(test.fakeShell));
+                // never the task manager itself
+                test.target("pid:" + TestTools.pid(), "rebreeze-taskmanager");
+                page.requestSignal(page.sigTerm);
+                check("refuses to signal itself", page.signalFailedDialog.visible
+                      && page.signalFailedDialog.text === i18n("The task manager does not send signals to itself."), page.signalFailedDialog.text);
+                page.signalFailedDialog.close();
+                // "Other…": all signals with number and description
+                test.target("pid:" + test.sleeper, "sleep");
+                page.otherSignalsDialog.open();
+                break;
+            }
+            case 33: {
+                const page = test.win.pageItem, list = page.signalListView;
+                check("other signals dialog", page.otherSignalsDialog.visible && list !== null && list.count === 31, list ? list.count : null);
+                test.shot("signal-other");
+                page.otherSignalsDialog.reject();
+                // another user's process: through the (fake) polkit helper, which sends nothing
+                m.filter = "";
+                if (!rows().some(x => x.kind === "section" && x.section === "system" && x.count > 0)) break;
+                const sys = rows().find(x => x.kind === "section" && x.section === "system");
+                if (sys && m.data(m.index(m.indexOf(sys.key), 0), ProcessModel.ExpandedRole) === false) m.toggleExpanded(sys.key);
+                const other = rows().find(x => x.kind === "group" && x.section === "system");
+                test.otherPid = other ? m.data(m.index(m.indexOf(other.key), 0), ProcessModel.PidRole) : 0;
+                if (test.otherPid > 1) {
+                    test.target("pid:" + test.otherPid, other.name);
+                    test.win.pageItem.selectedOwn = false;
+                    page.requestSignal(page.sigStop);
+                }
+                break;
+            }
+            case 34: {
+                const page = test.win.pageItem;
+                if (test.otherPid > 1) {
+                    const log = TestTools.readFile(TestTools.env("REBREEZE_TASKMANAGER_ELEVATE_LOG"));
+                    check("other users' processes go through polkit", log.trim().endsWith("-19 -- " + test.otherPid), log);
+                    check("a cancelled password shows an error", page.signalFailedDialog.visible
+                          && page.signalFailedDialog.text === i18n("The authorization was cancelled, so %1 was not sent.", "SIGSTOP"), page.signalFailedDialog.text);
+                    test.shot("signal-failed");
+                    page.signalFailedDialog.close();
+                }
+                break;
+            }
+            case 35:
                 console.warn("RESULT", test.passed, "passed,", test.failed, "failed");
                 Qt.exit(test.failed > 0 ? 1 : 0);
                 break;
@@ -376,4 +501,18 @@ Item {
         }
     }
     property string opened: ""
+    property int sleeper: 0
+    property int fakeShell: 0
+    property int otherPid: 0
+    // what the signal tests act on: the line of that key, or only that key
+    // (a process whose group is not opened); never anything else
+    function target(key, name) {
+        const page = win.pageItem;
+        if (!page.selectKey(key)) {
+            page.selectedKey = key;
+            page.selectedName = name;
+            page.selectedOwn = true;
+            page.refreshSelection();
+        }
+    }
 }

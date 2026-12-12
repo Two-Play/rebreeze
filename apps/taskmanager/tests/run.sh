@@ -11,6 +11,14 @@
 # real battery, sensors, fans, drives or graphics cards. The process list
 # reads the real /proc.
 #
+# Signals: the test pauses, resumes and offers to kill only processes it
+# starts itself (a "sleep" and a copy of sleep called "plasmashell", for
+# the warning about the desktop's processes); their pids go to the app in
+# REBREEZE_TASKMANAGER_TEST_PIDS. Other users' processes go to a fake
+# helper instead of pkexec, which only writes down its arguments: no
+# password prompt, nothing is sent. signalstest (next to the app, if
+# built) runs in the same throw-away session first.
+#
 #   apps/taskmanager/tests/run.sh [path to rebreeze-taskmanager] [folder for screenshots]
 #
 #   REBREEZE_TEST_SCHEME=light|dark   colour scheme (default: a copy of the user's)
@@ -34,8 +42,10 @@ cleanup() {
     [ -n "$ANIMATE" ] && kill "$ANIMATE" 2>/dev/null
     # services the private bus started (secret store, portals, …) stay
     # behind: end those with this test's runtime folder, nothing else
+    # (a paused test process first goes on, else it would not end)
     for p in $(pgrep -u "$(id -u)"); do
-        [ "$p" != $$ ] && (tr '\0' '\n' <"/proc/$p/environ") 2>/dev/null | grep -qxF "XDG_RUNTIME_DIR=$TMP/runtime" && kill "$p" 2>/dev/null
+        [ "$p" != $$ ] && (tr '\0' '\n' <"/proc/$p/environ") 2>/dev/null | grep -qxF "XDG_RUNTIME_DIR=$TMP/runtime" \
+            && kill -CONT "$p" 2>/dev/null && kill "$p" 2>/dev/null
     done
     fusermount3 -u -z "$TMP/runtime/doc" 2>/dev/null
     rm -rf --one-file-system "$TMP"
@@ -62,6 +72,18 @@ ANIMATE=$!
 export XDG_RUNTIME_DIR="$TMP/runtime"
 unset DBUS_SESSION_BUS_ADDRESS
 
+# the processes the signal tests may pause and resume: started here, with
+# the private runtime folder in their environment (the clean-up ends them)
+mkdir -p "$TMP/bin"
+cp "$(command -v sleep)" "$TMP/bin/plasmashell"
+sleep 900 </dev/null >/dev/null 2>&1 &
+SLEEPER=$!
+"$TMP/bin/plasmashell" 900 </dev/null >/dev/null 2>&1 &
+FAKESHELL=$!
+# instead of pkexec: writes down what it would run, sends nothing
+printf '#!/bin/sh\necho "$@" >>"%s"\nexit 126\n' "$TMP/elevate.log" >"$TMP/bin/elevate"
+chmod 700 "$TMP/bin/elevate"
+
 # set before the private bus starts: services it starts on demand must find
 # the nested KWin. With the real session's WAYLAND_DISPLAY and a private
 # runtime folder they abort, and every crash is reported to the real session
@@ -70,6 +92,14 @@ ulimit -c 0
 dbus-run-session -- bash -c '
     export XDG_CONFIG_HOME="$1/config" XDG_CACHE_HOME="$1/cache" XDG_STATE_HOME="$1/state" XDG_DATA_HOME="$1/data"
     export REBREEZE_TASKMANAGER_ROOT="$1/root"
+    export REBREEZE_TASKMANAGER_ELEVATE="$1/bin/elevate" REBREEZE_TASKMANAGER_ELEVATE_LOG="$1/elevate.log"
+    export REBREEZE_TASKMANAGER_TEST_PIDS="$5"
+    # the signal unit test, in the same throw-away session
+    T="$(dirname "$3")/signalstest"
+    if [ -x "$T" ]; then
+        (cd "$1" && QT_QPA_PLATFORM=offscreen REBREEZE_TASKMANAGER_ELEVATE= timeout 60 "$T" >"$1/signalstest.log" 2>&1)
+        echo $? >"$1/signalstest.status"
+    fi
     export XDG_CURRENT_DESKTOP=KDE
     kwin_wayland --virtual --width 1280 --height 800 --socket rbtest-tm --no-lockscreen >"$1/kwin.log" 2>&1 &
     K=$!
@@ -85,8 +115,15 @@ dbus-run-session -- bash -c '
     done
     sleep 1
     kill $K; sleep 1; kill -9 $K 2>/dev/null
-' _ "$TMP" "$QML" "$APP" "$SHOTS" </dev/null >/dev/null 2>&1
+' _ "$TMP" "$QML" "$APP" "$SHOTS" "$SLEEPER,$FAKESHELL" </dev/null >/dev/null 2>&1
+
+if [ -f "$TMP/signalstest.status" ]; then
+    grep -E "^(FAIL|Totals)" "$TMP/signalstest.log" | sed 's/^/signalstest: /'
+    grep -A3 "^FAIL" "$TMP/signalstest.log" | head -20
+fi
 
 grep -E "PASS|FAIL|RESULT|SHOT" "$TMP/app.log" | sed -E 's/^.*(PASS|FAIL|RESULT|SHOT)/\1/'
 grep -E "qrc:|TypeError|ReferenceError|file:" "$TMP/app.log" | grep -v /usr/ | sort -u | head -20
-exit "$(cat "$TMP/status")"
+STATUS=$(cat "$TMP/status")
+[ -f "$TMP/signalstest.status" ] && [ "$(cat "$TMP/signalstest.status")" != 0 ] && STATUS=1
+exit "$STATUS"

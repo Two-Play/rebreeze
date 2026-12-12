@@ -23,6 +23,9 @@ struct Proc {
     double cpu = 0;    // share of the whole processor, 0–100
     qint64 memory = 0; // private memory in bytes (RssAnon)
     int threads = 0;
+    // the state letter of /proc/<pid>/stat: 'R' running, 'S' sleeping,
+    // 'T' stopped by a signal (paused), 'Z' zombie, …
+    char state = 0;
     quint64 start = 0; // start time in clock ticks after boot (tells a reused pid apart)
     // disk: bytes per second read from and written to storage since the
     // previous scan (/proc/<pid>/io read_bytes + write_bytes); -1 when not

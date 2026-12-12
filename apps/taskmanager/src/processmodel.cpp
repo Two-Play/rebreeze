@@ -3,9 +3,16 @@
 */
 #include "processmodel.h"
 
-#include <QCollator>
-#include <QFileInfo>
+#include <KLazyLocalizedString>
+#include <KLocalizedString>
 
+#include <QCollator>
+#include <QFile>
+#include <QFileInfo>
+#include <QProcess>
+#include <QStandardPaths>
+
+#include <cerrno>
 #include <csignal>
 #include <unistd.h>
 
@@ -57,6 +64,7 @@ QVariant ProcessModel::data(const QModelIndex &index, int role) const
     case SectionRole: return r.section;
     case DiskRole: return r.disk;
     case GpuRole: return r.gpu;
+    case StoppedRole: return r.stopped;
     }
     return {};
 }
@@ -66,7 +74,7 @@ QHash<int, QByteArray> ProcessModel::roleNames() const
     return {{KindRole, "kind"}, {KeyRole, "key"}, {NameRole, "name"}, {IconRole, "iconName"}, {CpuRole, "cpu"},
             {MemoryRole, "memory"}, {CountRole, "count"}, {ExpandedRole, "expanded"}, {DepthRole, "depth"},
             {OwnRole, "own"}, {DetailRole, "detail"}, {PidRole, "pid"}, {SectionRole, "section"},
-            {DiskRole, "disk"}, {GpuRole, "gpu"}};
+            {DiskRole, "disk"}, {GpuRole, "gpu"}, {StoppedRole, "stopped"}};
 }
 
 void ProcessModel::setFilter(const QString &f)
@@ -98,6 +106,8 @@ void ProcessModel::setDescending(bool d)
 void ProcessModel::update(const QList<Proc> &procs)
 {
     m_procs = procs;
+    m_index.clear();
+    for (int i = 0; i < m_procs.size(); ++i) m_index.insert(m_procs.at(i).pid, i);
     rebuild();
 }
 
@@ -121,11 +131,19 @@ int ProcessModel::indexOf(const QString &key) const
     return -1;
 }
 
+QList<int> ProcessModel::pidsOfKey(const QString &key) const
+{
+    if (key.startsWith(u"pid:"_s)) {
+        bool ok = false;
+        const int pid = key.mid(4).toInt(&ok);
+        return ok && pid > 0 ? QList<int>{pid} : QList<int>{};
+    }
+    return m_pidsOf.value(key);
+}
+
 bool ProcessModel::end(const QString &key, bool force)
 {
-    QList<int> pids;
-    if (key.startsWith(u"pid:"_s)) pids << key.mid(4).toInt();
-    else pids = m_pidsOf.value(key);
+    const QList<int> pids = pidsOfKey(key);
     bool ok = !pids.isEmpty();
     for (int pid : pids) {
         if (pid <= 1 || pid == getpid()) continue;
@@ -276,6 +294,9 @@ void ProcessModel::rebuild()
             r.count = g->procs.size();
             r.own = g->own;
             r.pid = g->procs.first().pid;
+            for (const Proc &p : g->procs) {
+                if (p.state == 'T') ++r.stopped;
+            }
             r.expanded = r.count > 1 && m_expanded.contains(g->key);
             rows << r;
             if (!r.expanded) continue;
@@ -298,6 +319,7 @@ void ProcessModel::rebuild()
                 c.count = 1;
                 c.depth = 1;
                 c.pid = p.pid;
+                c.stopped = p.state == 'T' ? 1 : 0;
                 c.own = g->own;
                 rows << c;
             }
@@ -321,4 +343,255 @@ void ProcessModel::rebuild()
         m_appCount = apps;
         Q_EMIT countsChanged();
     }
+}
+
+// ---- signals ----------------------------------------------------------------
+
+namespace
+{
+struct SignalInfo {
+    int number;
+    const char *name;
+    KLazyLocalizedString description;
+};
+
+// the standard signals of Linux with what they usually do
+const QList<SignalInfo> &signalTable()
+{
+    static const QList<SignalInfo> table = {
+        {SIGHUP, "SIGHUP", kli18n("Hangup: the terminal closed; many services reload their settings")},
+        {SIGINT, "SIGINT", kli18n("Interrupt, like Ctrl+C in a terminal")},
+        {SIGQUIT, "SIGQUIT", kli18n("Quit and write a core dump")},
+        {SIGILL, "SIGILL", kli18n("Illegal instruction: ends at once with a core dump")},
+        {SIGTRAP, "SIGTRAP", kli18n("Trap for debuggers: ends with a core dump")},
+        {SIGABRT, "SIGABRT", kli18n("Abort: ends at once with a core dump")},
+        {SIGBUS, "SIGBUS", kli18n("Bus error: ends at once with a core dump")},
+        {SIGFPE, "SIGFPE", kli18n("Arithmetic error: ends at once with a core dump")},
+        {SIGKILL, "SIGKILL", kli18n("Kill: ends at once, cannot be caught")},
+        {SIGUSR1, "SIGUSR1", kli18n("User signal 1: meaning depends on the program")},
+        {SIGSEGV, "SIGSEGV", kli18n("Memory access error: ends at once with a core dump")},
+        {SIGUSR2, "SIGUSR2", kli18n("User signal 2: meaning depends on the program")},
+        {SIGPIPE, "SIGPIPE", kli18n("Broken pipe: nobody reads what it writes")},
+        {SIGALRM, "SIGALRM", kli18n("Alarm clock timer")},
+        {SIGTERM, "SIGTERM", kli18n("Terminate: asks the program to close")},
+        {SIGSTKFLT, "SIGSTKFLT", kli18n("Coprocessor stack fault (unused)")},
+        {SIGCHLD, "SIGCHLD", kli18n("A child process stopped or ended")},
+        {SIGCONT, "SIGCONT", kli18n("Continue: resumes a paused process")},
+        {SIGSTOP, "SIGSTOP", kli18n("Stop: pauses the process, cannot be caught")},
+        {SIGTSTP, "SIGTSTP", kli18n("Stop from the terminal, like Ctrl+Z")},
+        {SIGTTIN, "SIGTTIN", kli18n("Background process wants to read from the terminal: pauses")},
+        {SIGTTOU, "SIGTTOU", kli18n("Background process wants to write to the terminal: pauses")},
+        {SIGURG, "SIGURG", kli18n("Urgent data on a socket")},
+        {SIGXCPU, "SIGXCPU", kli18n("Processor time limit reached: ends with a core dump")},
+        {SIGXFSZ, "SIGXFSZ", kli18n("File size limit reached: ends with a core dump")},
+        {SIGVTALRM, "SIGVTALRM", kli18n("Virtual timer")},
+        {SIGPROF, "SIGPROF", kli18n("Profiling timer")},
+        {SIGWINCH, "SIGWINCH", kli18n("The terminal window changed its size")},
+        {SIGIO, "SIGIO", kli18n("Input or output is possible")},
+        {SIGPWR, "SIGPWR", kli18n("Power failure")},
+        {SIGSYS, "SIGSYS", kli18n("Bad system call: ends with a core dump")},
+    };
+    return table;
+}
+
+// processes whose pause would freeze the desktop (as the owner runs them)
+bool desktopProgram(const QString &name)
+{
+    static const QStringList names = {u"kwin_wayland"_s, u"kwin_wayland_wrapper"_s, u"kwin_x11"_s, u"plasmashell"_s,
+                                      u"Xwayland"_s, u"dbus-daemon"_s, u"dbus-broker"_s, u"dbus-broker-launch"_s};
+    return names.contains(name);
+}
+}
+
+QVariantList ProcessModel::signalList() const
+{
+    QVariantList out;
+    for (const SignalInfo &s : signalTable()) {
+        out << QVariantMap{{u"number"_s, s.number},
+                           {u"name"_s, QString::fromLatin1(s.name)},
+                           {u"description"_s, s.description.toString()},
+                           {u"destructive"_s, isDestructive(s.number)}};
+    }
+    return out;
+}
+
+bool ProcessModel::isStopping(int sig)
+{
+    return sig == SIGSTOP || sig == SIGTSTP || sig == SIGTTIN || sig == SIGTTOU;
+}
+
+bool ProcessModel::isDestructive(int sig)
+{
+    // ends the program at once (Kill), or does so unless the program
+    // handles it; Terminate, Interrupt and Hangup are the polite ways to
+    // close and are sent without asking, like "End task"
+    switch (sig) {
+    case SIGTERM: case SIGINT: case SIGHUP:
+    case SIGCONT: case SIGSTOP: case SIGTSTP: case SIGTTIN: case SIGTTOU:
+    case SIGCHLD: case SIGURG: case SIGWINCH:
+        return false;
+    default:
+        return sig > 0 && sig < SIGRTMIN;
+    }
+}
+
+QString ProcessModel::signalName(int sig)
+{
+    for (const SignalInfo &s : signalTable()) {
+        if (s.number == sig) return QString::fromLatin1(s.name);
+    }
+    return QString::number(sig);
+}
+
+bool ProcessModel::procInfo(int pid, QString *name, uint *uid) const
+{
+    const auto it = m_index.constFind(pid);
+    if (it != m_index.cend()) {
+        const Proc &p = m_procs.at(*it);
+        // the kernel's short name (comm), not argv[0], which a program may change
+        QFile comm(u"/proc/%1/comm"_s.arg(pid));
+        *name = comm.open(QIODevice::ReadOnly) ? QString::fromUtf8(comm.readAll().trimmed()) : p.name;
+        *uid = p.uid;
+        return true;
+    }
+    QFile comm(u"/proc/%1/comm"_s.arg(pid)), status(u"/proc/%1/status"_s.arg(pid));
+    if (!comm.open(QIODevice::ReadOnly) || !status.open(QIODevice::ReadOnly)) return false;
+    *name = QString::fromUtf8(comm.readAll().trimmed());
+    *uid = 0;
+    for (const QByteArray &l : status.readAll().split('\n')) {
+        if (l.startsWith("Uid:")) *uid = l.simplified().split(' ').value(1).toUInt();
+    }
+    return true;
+}
+
+bool ProcessModel::isProtected(int, const QString &name, uint uid) const
+{
+    // the user's own desktop; the system's message bus runs as another user
+    return uid == m_uid && desktopProgram(name);
+}
+
+QVariantMap ProcessModel::signalCheck(const QString &key, int sig) const
+{
+    QVariantMap out;
+    const QList<int> pids = pidsOfKey(key);
+    bool onlySelf = !pids.isEmpty();
+    bool elevated = false;
+    QString protectedName;
+    for (int pid : pids) {
+        if (pid == getpid()) continue;
+        onlySelf = false;
+        QString name;
+        uint uid = 0;
+        if (!procInfo(pid, &name, &uid)) continue;
+        if (uid != m_uid) elevated = true;
+        if (protectedName.isEmpty() && isProtected(pid, name, uid)) protectedName = name;
+    }
+    out[u"self"_s] = onlySelf;
+    out[u"protectedName"_s] = protectedName;
+    out[u"destructive"_s] = isDestructive(sig);
+    out[u"stopping"_s] = isStopping(sig);
+    out[u"elevated"_s] = elevated;
+    out[u"name"_s] = signalName(sig);
+    return out;
+}
+
+void ProcessModel::finish(const QString &key, int sig, bool ok, const QString &message)
+{
+    // always later, the way the elevated path reports
+    QMetaObject::invokeMethod(this, [this, key, sig, ok, message] { Q_EMIT signalResult(key, sig, ok, message); }, Qt::QueuedConnection);
+}
+
+bool ProcessModel::sendSignal(const QString &key, int sig)
+{
+    if (sig <= 0 || sig >= SIGRTMIN) {
+        finish(key, sig, false, i18n("%1 is not a signal.", sig));
+        return false;
+    }
+    const QList<int> pids = pidsOfKey(key);
+    QList<int> others; // need the administrator's rights
+    int sent = 0, gone = 0, self = 0;
+    QStringList errors;
+    for (int pid : pids) {
+        // never the task manager itself, and never init
+        if (pid == getpid()) {
+            ++self;
+            continue;
+        }
+        if (pid <= 1) continue;
+        QString name;
+        uint uid = 0;
+        if (!procInfo(pid, &name, &uid)) {
+            ++gone;
+            continue;
+        }
+        // another user's process: not even tried as this user
+        if (uid != m_uid) {
+            others << pid;
+            continue;
+        }
+        if (::kill(pid, sig) == 0) {
+            ++sent;
+        } else if (errno == ESRCH) {
+            ++gone;
+        } else if (errno == EPERM) {
+            others << pid; // e.g. a program that changed its user
+        } else {
+            errors << QString::fromLocal8Bit(strerror(errno));
+        }
+    }
+    const QString name = signalName(sig);
+
+    if (others.isEmpty()) {
+        if (sent == 0 && errors.isEmpty()) {
+            finish(key, sig, false, self > 0 ? i18n("The task manager does not send signals to itself.")
+                                             : i18n("The process has already ended."));
+            return false;
+        }
+        finish(key, sig, errors.isEmpty(), errors.isEmpty() ? QString() : i18n("Could not send %1: %2", name, errors.join(u"; "_s)));
+        return sent > 0;
+    }
+
+    // ---- with the administrator's rights: pkexec kill (polkit asks) -------------
+    QString helper = qEnvironmentVariable("REBREEZE_TASKMANAGER_ELEVATE");
+    if (helper.isEmpty()) {
+        // tests never get a real password prompt
+        if (!qEnvironmentVariableIsEmpty("REBREEZE_TASKMANAGER_TEST")) {
+            finish(key, sig, false, i18n("Could not send %1: no administrator rights in the test.", name));
+            return sent > 0;
+        }
+        helper = QStandardPaths::findExecutable(u"pkexec"_s);
+    }
+    const QString kill = QStandardPaths::findExecutable(u"kill"_s);
+    if (helper.isEmpty() || kill.isEmpty()) {
+        finish(key, sig, false, i18n("Could not send %1: the processes belong to another user, and pkexec is not installed.", name));
+        return sent > 0;
+    }
+    QStringList args = {kill, u"-%1"_s.arg(sig), u"--"_s};
+    for (int pid : std::as_const(others)) args << QString::number(pid);
+    auto *proc = new QProcess(this);
+    proc->setProcessChannelMode(QProcess::MergedChannels);
+    connect(proc, &QProcess::finished, this, [this, proc, key, sig, name, errors](int code, QProcess::ExitStatus status) {
+        proc->deleteLater();
+        const QString output = QString::fromLocal8Bit(proc->readAll()).trimmed();
+        if (status == QProcess::NormalExit && code == 0 && errors.isEmpty()) {
+            Q_EMIT signalResult(key, sig, true, QString());
+        } else if (status == QProcess::NormalExit && code == 126) {
+            // pkexec: the password dialog was closed
+            Q_EMIT signalResult(key, sig, false, i18n("The authorization was cancelled, so %1 was not sent.", name));
+        } else if (status == QProcess::NormalExit && code == 127) {
+            Q_EMIT signalResult(key, sig, false, i18n("Not authorized to send %1 to processes of other users.", name));
+        } else {
+            QStringList why = errors;
+            if (!output.isEmpty()) why << output;
+            Q_EMIT signalResult(key, sig, false, why.isEmpty() ? i18n("Could not send %1.", name)
+                                                               : i18n("Could not send %1: %2", name, why.join(u"; "_s)));
+        }
+    });
+    connect(proc, &QProcess::errorOccurred, this, [this, proc, key, sig, name](QProcess::ProcessError e) {
+        if (e != QProcess::FailedToStart) return;
+        proc->deleteLater();
+        Q_EMIT signalResult(key, sig, false, i18n("Could not send %1: pkexec could not be started.", name));
+    });
+    proc->start(helper, args);
+    return true;
 }

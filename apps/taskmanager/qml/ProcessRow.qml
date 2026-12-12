@@ -31,6 +31,8 @@ QQC2.ItemDelegate {
     // bytes per second and percent; -1: not measurable
     required property double disk
     required property double gpu
+    // how many of its processes are stopped (paused, state T)
+    required property int stopped
 
     property bool selected: false
     property real cpuWidth
@@ -44,6 +46,14 @@ QQC2.ItemDelegate {
 
     readonly property bool isSection: kind === "section"
     readonly property bool expandable: isSection || (kind === "group" && count > 1)
+    readonly property bool paused: !isSection && stopped > 0
+    // "Paused", or how many of a group's processes are
+    readonly property string pausedText: !paused ? "" : stopped >= count ? i18n("Paused")
+                                                                       : i18np("%1 paused", "%1 paused", stopped)
+    // a narrow name column: the paused mark as a symbol only (its text in
+    // the tooltip), so the name keeps its room
+    readonly property real nameRoom: width - cpuWidth - memWidth - (showDisk ? diskWidth : 0) - (showGpu ? gpuWidth : 0)
+    readonly property bool compactBadge: nameRoom < Kirigami.Units.gridUnit * (depth > 0 ? 19 : 15)
     // warm tint like in the Windows task manager: stronger the more it uses
     readonly property color heat: "#e8a33d"
 
@@ -51,7 +61,7 @@ QQC2.ItemDelegate {
     implicitHeight: isSection ? Kirigami.Units.gridUnit * 2.3 : Kirigami.Units.gridUnit * 1.9
     padding: 0
     hoverEnabled: true
-    Accessible.name: name
+    Accessible.name: paused ? i18nc("process name, paused state", "%1, %2", name, pausedText) : name
 
     function sectionTitle() {
         if (section === "apps") return i18n("Apps");
@@ -160,6 +170,48 @@ QQC2.ItemDelegate {
                         color: row.expanded ? Style.accent : Style.subText
                         size: Kirigami.Units.iconSizes.small * 0.75
                     }
+                }
+            }
+            // stopped by a signal: it does nothing until it is resumed
+            Rectangle {
+                id: pausedBadge
+                objectName: "pausedBadge"
+                visible: row.paused
+                radius: height / 2
+                color: Style.accentSoft
+                border.color: Style.cardBorder
+                implicitHeight: Kirigami.Units.gridUnit * 1.2
+                implicitWidth: pausedRow.implicitWidth + Kirigami.Units.smallSpacing * (row.compactBadge ? 3 : 4)
+                Accessible.name: row.pausedText
+                RowLayout {
+                    id: pausedRow
+                    anchors.centerIn: parent
+                    spacing: Kirigami.Units.smallSpacing
+                    Kirigami.Icon {
+                        source: "media-playback-pause"
+                        color: Style.accent
+                        isMask: true
+                        Layout.preferredWidth: Kirigami.Units.iconSizes.small * 0.75
+                        Layout.preferredHeight: Layout.preferredWidth
+                    }
+                    QQC2.Label {
+                        objectName: "pausedText"
+                        visible: !row.compactBadge
+                        text: row.pausedText
+                        color: Style.text
+                        font: Kirigami.Theme.smallFont
+                    }
+                }
+                QQC2.ToolTip.text: (row.compactBadge ? row.pausedText + " – " : "") + (row.kind === "process" || row.count === 1
+                    ? i18n("Stopped by a signal: it does nothing until it is resumed")
+                    : i18np("%1 of its processes is stopped by a signal", "%1 of its processes are stopped by a signal", row.stopped))
+                QQC2.ToolTip.visible: pausedHover.containsMouse
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                MouseArea {
+                    id: pausedHover
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.NoButton
                 }
             }
             Item {

@@ -1,6 +1,8 @@
 /*
     The running apps and processes with their processor and memory use.
     Click a column to sort (name, CPU, memory, disk, graphics card), right-click (or Del) to end a task.
+    The right-click menu also pauses and resumes processes and sends other
+    signals; processes of other users go through polkit (pkexec).
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -10,7 +12,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.TaskManager
 import ReBreeze.Ui
-import ReBreeze.Ui.Native
+import ReBreeze.Ui.Native as Native
 
 Item {
     id: page
@@ -18,10 +20,21 @@ Item {
     signal memoryHogs()
 
     readonly property var model: System.processes
+    // for the tests
+    readonly property var processMenu: contextMenu
+    readonly property var confirmSignalDialog: confirmSignal
+    readonly property var protectWarningDialog: protectWarning
+    readonly property var signalFailedDialog: signalFailed
+    readonly property var otherSignalsDialog: otherSignals
+    readonly property var signalListView: signalList
     property string selectedKey: ""
     property string selectedName: ""
     property bool selectedOwn: false
+    property int selectedCount: 0
+    property int selectedStopped: 0
     readonly property bool canEnd: selectedKey !== "" && !selectedKey.startsWith("section:") && selectedOwn
+    // signals also reach other users' processes (polkit asks for the password)
+    readonly property bool canSignal: selectedKey !== "" && !selectedKey.startsWith("section:")
     readonly property real cpuWidth: Kirigami.Units.gridUnit * 5.5
     readonly property real memWidth: Kirigami.Units.gridUnit * 6.5
     readonly property real diskWidth: Kirigami.Units.gridUnit * 6.5
@@ -45,11 +58,96 @@ Item {
         return top;
     }
 
+    function refreshSelection() {
+        const i = model.indexOf(selectedKey);
+        if (i < 0) return;
+        const idx = model.index(i, 0);
+        selectedCount = model.data(idx, ProcessModel.CountRole);
+        selectedStopped = model.data(idx, ProcessModel.StoppedRole);
+    }
     function select(r) {
         selectedKey = r.key;
         selectedName = r.name;
         selectedOwn = r.own;
+        selectedCount = r.count;
+        selectedStopped = r.stopped;
         list.currentIndex = r.index;
+    }
+    // the same by key (tests, and keeping the state current)
+    function selectKey(key) {
+        const i = model.indexOf(key);
+        if (i < 0) return false;
+        const idx = model.index(i, 0);
+        select({ key: key, index: i, name: model.data(idx, ProcessModel.NameRole), own: model.data(idx, ProcessModel.OwnRole),
+                 count: model.data(idx, ProcessModel.CountRole), stopped: model.data(idx, ProcessModel.StoppedRole) });
+        list.positionViewAtIndex(i, ListView.Center);
+        return true;
+    }
+
+    // ---- signals --------------------------------------------------------------
+    // Linux numbers of the common signals
+    readonly property int sigHup: 1
+    readonly property int sigInt: 2
+    readonly property int sigKill: 9
+    readonly property int sigTerm: 15
+    readonly property int sigCont: 18
+    readonly property int sigStop: 19
+    // the menu: End task, Pause or Resume (whichever applies), Send signal ▸
+    function menuEntries(expandable, expanded) {
+        const common = [
+            { id: "sig:" + sigStop, text: i18n("Stop (pause)"), shortcut: "SIGSTOP" },
+            { id: "sig:" + sigCont, text: i18n("Continue (resume)"), shortcut: "SIGCONT" },
+            { id: "sig:" + sigTerm, text: i18n("Terminate"), shortcut: "SIGTERM" },
+            { id: "sig:" + sigKill, text: i18n("Kill"), shortcut: "SIGKILL" },
+            { id: "sig:" + sigHup, text: i18n("Hangup"), shortcut: "SIGHUP" },
+            { id: "sig:" + sigInt, text: i18n("Interrupt"), shortcut: "SIGINT" },
+            { separator: true },
+            { id: "otherSignal", text: i18n("Other…") }
+        ];
+        const entries = [
+            { id: "end", text: i18n("End task"), icon: "process-stop", enabled: canEnd },
+            { id: "force", text: i18n("End immediately"), icon: "edit-bomb", enabled: canEnd },
+            { separator: true },
+            selectedStopped > 0
+                ? { id: "resume", text: i18n("Resume"), icon: "media-playback-start", enabled: canSignal }
+                : { id: "pause", text: i18n("Pause"), icon: "media-playback-pause", enabled: canSignal },
+            { text: i18n("Send signal"), icon: "system-run", enabled: canSignal, items: common }
+        ];
+        if (expandable)
+            entries.push({ separator: true },
+                         { id: "expand", text: expanded ? i18n("Collapse") : i18n("Show single processes") });
+        return entries;
+    }
+    // what the user chose: ask first where needed, then send
+    function requestSignal(sig) {
+        if (!canSignal) return;
+        const key = selectedKey, name = selectedName;
+        const c = model.signalCheck(key, sig);
+        if (c.self) {
+            signalFailed.text = i18n("The task manager does not send signals to itself.");
+            signalFailed.open();
+            return;
+        }
+        if (c.stopping && c.protectedName !== "") {
+            protectWarning.ask(key, name, sig, c.protectedName);
+            return;
+        }
+        if (c.destructive) {
+            confirmSignal.ask(key, name, sig, c.name, c.protectedName);
+            return;
+        }
+        sendSignal(key, sig);
+    }
+    function sendSignal(key, sig) {
+        model.sendSignal(key, sig);
+    }
+    Connections {
+        target: page.model
+        function onSignalResult(key, sig, ok, message) {
+            if (ok) return;
+            signalFailed.text = message;
+            signalFailed.open();
+        }
     }
     // end politely (SIGTERM); if it is still there after a moment, offer to force it
     function endSelected() {
@@ -90,7 +188,9 @@ Item {
         target: page.model
         property real keepY: 0
         function onModelAboutToBeReset() { keepY = list.contentY; }
+        function onDataChanged() { page.refreshSelection(); }
         function onModelReset() {
+            page.refreshSelection();
             list.currentIndex = page.model.indexOf(page.selectedKey);
             list.contentY = Math.min(keepY, Math.max(0, list.contentHeight - list.height));
         }
@@ -273,14 +373,7 @@ Item {
                         onMenu: {
                             page.select(this);
                             if (isSection) return;
-                            const entries = [
-                                { id: "end", text: i18n("End task"), icon: "process-stop", enabled: page.canEnd },
-                                { id: "force", text: i18n("End immediately"), icon: "edit-bomb", enabled: page.canEnd }
-                            ];
-                            if (expandable)
-                                entries.push({ separator: true },
-                                             { id: "expand", text: expanded ? i18n("Collapse") : i18n("Show single processes") });
-                            contextMenu.popupAtCursor(this, entries);
+                            contextMenu.popupAtCursor(this, page.menuEntries(expandable, expanded));
                         }
                     }
 
@@ -302,12 +395,172 @@ Item {
         }
     }
 
-    NativeMenu {
+    Native.NativeMenu {
         id: contextMenu
+        objectName: "processMenu"
         onTriggered: id => {
             if (id === "end") page.endSelected();
             else if (id === "force") page.forceSelected();
             else if (id === "expand") page.model.toggleExpanded(page.selectedKey);
+            else if (id === "pause") page.requestSignal(page.sigStop);
+            else if (id === "resume") page.requestSignal(page.sigCont);
+            else if (id === "otherSignal") otherSignals.open();
+            else if (id.startsWith("sig:")) page.requestSignal(parseInt(id.slice(4)));
+        }
+    }
+
+    // Kill and the other signals that end a program abruptly
+    ConfirmDialog {
+        id: confirmSignal
+        objectName: "confirmSignal"
+        property string key
+        property string name
+        property int sig: 0
+        property string signalName
+        property string desktopName
+        function ask(k, n, s, sn, desktop) {
+            key = k; name = n; sig = s; signalName = sn; desktopName = desktop;
+            open();
+        }
+        title: sig === page.sigKill ? i18n("Kill “%1”?", name) : i18n("Send %1 to “%2”?", signalName, name)
+        text: (sig === page.sigKill ? i18n("It ends immediately and loses everything it has not saved.")
+                                    : i18n("Programs that do not handle %1 end immediately and lose everything they have not saved.", signalName))
+            + (desktopName !== "" ? "\n" + i18n("“%1” is part of the desktop: the screen may freeze or go black until you log in again.", desktopName) : "")
+        acceptText: sig === page.sigKill ? i18n("Kill") : i18n("Send %1", signalName)
+        acceptIcon: "process-stop"
+        destructive: true
+        onAccepted: page.sendSignal(key, sig)
+    }
+
+    // pausing KWin, Plasma's shell, Xwayland or the session bus freezes the desktop
+    ConfirmDialog {
+        id: protectWarning
+        objectName: "protectWarning"
+        property string key
+        property string name
+        property int sig: 0
+        property string desktopName
+        function ask(k, n, s, desktop) {
+            key = k; name = n; sig = s; desktopName = desktop;
+            open();
+        }
+        title: i18n("Pause a part of the desktop?")
+        text: i18n("“%1” draws the desktop or connects its programs. While it is paused, the screen and the input may freeze, and you may not be able to reach the task manager to resume it.", desktopName)
+            + "\n" + i18n("Only do this if you can resume it another way, for example from a terminal on another console.")
+        acceptText: i18n("Pause anyway")
+        acceptIcon: "media-playback-pause"
+        destructive: true
+        onAccepted: page.sendSignal(key, sig)
+    }
+
+    ConfirmDialog {
+        id: signalFailed
+        objectName: "signalFailed"
+        title: i18n("Could not send the signal")
+        acceptText: i18n("OK")
+        cancelVisible: false
+    }
+
+    // "Other…": every signal with its number and what it does
+    FormDialog {
+        id: otherSignals
+        objectName: "otherSignals"
+        property int chosen: -1
+        title: i18n("Send a signal to “%1”", page.selectedName)
+        acceptText: i18n("Send")
+        acceptIcon: "system-run"
+        acceptEnabled: chosen > 0
+        contentWidth: Kirigami.Units.gridUnit * 26
+        onAboutToShow: {
+            chosen = -1;
+            signalList.currentIndex = -1;
+            signalList.positionViewAtBeginning();
+        }
+        onAccepted: if (chosen > 0) page.requestSignal(chosen)
+
+        QQC2.Label {
+            text: i18n("Programs can react to most signals in their own way. Stop and Kill cannot be caught.")
+            color: Style.subText
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: Kirigami.Units.gridUnit * 16
+            radius: Style.radius
+            color: Style.card
+            border.color: Style.cardBorder
+            clip: true
+            ListView {
+                id: signalList
+                objectName: "signalList"
+                anchors.fill: parent
+                anchors.margins: 1
+                clip: true
+                model: otherSignals.visible ? page.model.signalList() : []
+                boundsBehavior: Flickable.StopAtBounds
+                QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+                delegate: QQC2.ItemDelegate {
+                    id: sigRow
+                    required property var modelData
+                    required property int index
+                    readonly property bool chosen: otherSignals.chosen === modelData.number
+                    width: ListView.view.width
+                    hoverEnabled: true
+                    Accessible.name: modelData.name + ", " + modelData.description
+                    onClicked: otherSignals.chosen = modelData.number
+                    onDoubleClicked: { otherSignals.chosen = modelData.number; otherSignals.accept(); }
+                    background: Rectangle {
+                        color: sigRow.chosen ? Style.navSelected : sigRow.hovered ? Style.navHover : "transparent"
+                        Rectangle {
+                            visible: sigRow.chosen
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 3
+                            radius: 1.5
+                            height: parent.height * 0.5
+                            color: Style.accent
+                        }
+                    }
+                    contentItem: RowLayout {
+                        spacing: Kirigami.Units.largeSpacing
+                        QQC2.Label {
+                            text: sigRow.modelData.number
+                            color: Style.subText
+                            horizontalAlignment: Text.AlignRight
+                            font.features: { "tnum": 1 }
+                            Layout.preferredWidth: Kirigami.Units.gridUnit * 1.3
+                        }
+                        ColumnLayout {
+                            spacing: 0
+                            Layout.fillWidth: true
+                            RowLayout {
+                                spacing: Kirigami.Units.smallSpacing
+                                QQC2.Label {
+                                    text: sigRow.modelData.name
+                                    font.weight: Font.DemiBold
+                                }
+                                Kirigami.Icon {
+                                    visible: sigRow.modelData.destructive
+                                    source: "dialog-warning"
+                                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                                    Layout.preferredHeight: Layout.preferredWidth
+                                    QQC2.ToolTip.text: i18n("May end the program immediately: asks first")
+                                    QQC2.ToolTip.visible: warnHover.containsMouse
+                                    MouseArea { id: warnHover; anchors.fill: parent; hoverEnabled: true }
+                                }
+                            }
+                            QQC2.Label {
+                                text: sigRow.modelData.description
+                                color: Style.subText
+                                font: Kirigami.Theme.smallFont
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 

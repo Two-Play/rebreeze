@@ -167,6 +167,7 @@ QList<Proc> ProcScanner::scan()
         Proc pr;
         pr.pid = pid;
         pr.ppid = f.at(1).toInt();
+        pr.state = f.at(0).isEmpty() ? 0 : f.at(0).at(0);
         // kernel threads are not programs
         if (pid == 2 || pr.ppid == 2) continue;
         const QString comm = QString::fromUtf8(stat.mid(open + 1, close - open - 1));
