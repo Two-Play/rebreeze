@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    MIME types for 3D formats that shared-mime-info does not know yet,
+    so that "Open with" offers the ReBreeze 3D Viewer for them.
+
+    SPDX-License-Identifier: GPL-2.0-or-later
+-->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="model/x-ply">
+    <comment>PLY 3D model</comment>
+    <comment xml:lang="de">PLY-3D-Modell</comment>
+    <generic-icon name="model"/>
+    <magic priority="50">
+      <match type="string" value="ply\n" offset="0"/>
+    </magic>
+    <glob pattern="*.ply"/>
+  </mime-type>
+  <mime-type type="model/x-fbx">
+    <comment>FBX 3D model</comment>
+    <comment xml:lang="de">FBX-3D-Modell</comment>
+    <generic-icon name="model"/>
+    <magic priority="50">
+      <match type="string" value="Kaydara FBX Binary" offset="0"/>
+    </magic>
+    <glob pattern="*.fbx"/>
+  </mime-type>
+</mime-info>

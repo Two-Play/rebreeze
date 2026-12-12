@@ -1,0 +1,433 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rebreeze-modelviewer\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "3D Viewer"
+msgstr "3D-Viewer"
+
+msgid "Look at 3D models in the ReBreeze style"
+msgstr "3D-Modelle im ReBreeze-Stil ansehen"
+
+msgid "The 3D model to show"
+msgstr "Das anzuzeigende 3D-Modell"
+
+msgid "glTF 2.0"
+msgstr "glTF 2.0"
+
+msgid "glTF 2.0 (binary)"
+msgstr "glTF 2.0 (binär)"
+
+msgid "Wavefront OBJ"
+msgstr "Wavefront OBJ"
+
+msgid "STL (text)"
+msgstr "STL (Text)"
+
+msgid "STL (binary)"
+msgstr "STL (binär)"
+
+msgid "PLY (text)"
+msgstr "PLY (Text)"
+
+msgid "PLY (binary)"
+msgstr "PLY (binär)"
+
+msgid "Autodesk FBX"
+msgstr "Autodesk FBX"
+
+msgid "COLLADA"
+msgstr "COLLADA"
+
+msgid "3D Studio"
+msgstr "3D Studio"
+
+msgid "3D Manufacturing Format"
+msgstr "3D Manufacturing Format"
+
+msgid "Only files on this computer can be opened."
+msgstr "Nur Dateien auf diesem Computer können geöffnet werden."
+
+msgid "“%1” does not exist."
+msgstr "„%1“ gibt es nicht."
+
+msgid "“%1” is not a 3D model this app can open."
+msgstr "„%1“ ist kein 3D-Modell, das diese App öffnen kann."
+
+msgid "None of these files is a 3D model this app can open."
+msgstr "Keine dieser Dateien ist ein 3D-Modell, das diese App öffnen kann."
+
+msgid "Open a 3D model"
+msgstr "3D-Modell öffnen"
+
+msgid "3D models (%1)"
+msgstr "3D-Modelle (%1)"
+
+msgid "All files (*)"
+msgstr "Alle Dateien (*)"
+
+msgid "Animation %1"
+msgstr "Animation %1"
+
+msgid "3D view"
+msgstr "3D-Ansicht"
+
+msgid "Save a picture of the view"
+msgstr "Bild der Ansicht speichern"
+
+msgid "PNG picture (*.png)"
+msgstr "PNG-Bild (*.png)"
+
+msgid "The picture could not be made."
+msgstr "Das Bild konnte nicht erstellt werden."
+
+msgid "“%1” could not be saved."
+msgstr "„%1“ konnte nicht gespeichert werden."
+
+msgctxt "minutes:seconds"
+msgid "%1:%2"
+msgstr "%1:%2"
+
+msgctxt "playback speed"
+msgid "%1×"
+msgstr "%1×"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Play"
+msgstr "Abspielen"
+
+msgctxt "key"
+msgid "Space"
+msgstr "Leertaste"
+
+msgid "Animation"
+msgstr "Animation"
+
+msgid "Time"
+msgstr "Zeit"
+
+msgid "Speed"
+msgstr "Geschwindigkeit"
+
+msgid "Zoom in"
+msgstr "Vergrößern"
+
+msgctxt "tool tip: action (key)"
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
+
+msgctxt "window title: file name – app"
+msgid "%1 – 3D Viewer"
+msgstr "%1 – 3D-Viewer"
+
+msgid "Picture saved as “%1”."
+msgstr "Bild als „%1“ gespeichert."
+
+msgid "Shaded"
+msgstr "Schattiert"
+
+msgid "Wireframe"
+msgstr "Drahtgitter"
+
+msgid "Shaded with wireframe"
+msgstr "Schattiert mit Drahtgitter"
+
+msgid "Normals"
+msgstr "Normalen"
+
+msgid "UV check"
+msgstr "UV-Prüfung"
+
+msgid "Front"
+msgstr "Vorne"
+
+msgid "Back"
+msgstr "Hinten"
+
+msgid "Left"
+msgstr "Links"
+
+msgid "Right"
+msgstr "Rechts"
+
+msgid "Top"
+msgstr "Oben"
+
+msgid "Bottom"
+msgstr "Unten"
+
+msgid "Reset view"
+msgstr "Ansicht zurücksetzen"
+
+msgid "Textures"
+msgstr "Texturen"
+
+msgid "View from"
+msgstr "Ansicht von"
+
+msgid "Display"
+msgstr "Darstellung"
+
+msgid "Grid"
+msgstr "Raster"
+
+msgid "Shadow"
+msgstr "Schatten"
+
+msgid "Save picture…"
+msgstr "Bild speichern …"
+
+msgid "Show in folder"
+msgstr "Im Ordner zeigen"
+
+msgid "Info"
+msgstr "Info"
+
+msgid "Open…"
+msgstr "Öffnen …"
+
+msgid "Recent files"
+msgstr "Zuletzt geöffnet"
+
+msgid "Close model"
+msgstr "Modell schließen"
+
+msgid "Leave full screen"
+msgstr "Vollbild verlassen"
+
+msgid "Full screen"
+msgstr "Vollbild"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "View"
+msgstr "Ansicht"
+
+msgid "Look at the model from one side"
+msgstr "Das Modell von einer Seite ansehen"
+
+msgid "How the model is shown (W)"
+msgstr "Wie das Modell dargestellt wird (W)"
+
+msgid "Save picture"
+msgstr "Bild speichern"
+
+msgid "Scene"
+msgstr "Szene"
+
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "More"
+msgstr "Mehr"
+
+msgid "Remove from the list"
+msgstr "Aus der Liste entfernen"
+
+msgid "Loading…"
+msgstr "Wird geladen …"
+
+msgid "This model cannot be shown"
+msgstr "Dieses Modell kann nicht angezeigt werden"
+
+msgid "Open another file"
+msgstr "Andere Datei öffnen"
+
+msgctxt "key"
+msgid "Esc"
+msgstr "Esc"
+
+msgid "Drop to open"
+msgstr "Zum Öffnen ablegen"
+
+msgid "Back to the model"
+msgstr "Zurück zum Modell"
+
+msgid "Window"
+msgstr "Fenster"
+
+msgid "Own title bar"
+msgstr "Eigene Titelleiste"
+
+msgid "The tool bar takes the place of the title bar, with the window buttons on the right"
+msgstr "Die Werkzeugleiste ersetzt die Titelleiste, mit den Fensterknöpfen rechts"
+
+msgid "Animations"
+msgstr "Animationen"
+
+msgid "Play animations at once"
+msgstr "Animationen sofort abspielen"
+
+msgid "A model with animations starts moving when it is opened"
+msgstr "Ein Modell mit Animationen bewegt sich gleich beim Öffnen"
+
+msgid "Remember opened files"
+msgstr "Geöffnete Dateien merken"
+
+msgid "Shown with a small picture on the start page"
+msgstr "Mit einem kleinen Bild auf der Startseite gezeigt"
+
+msgid "Clear the list of recent files"
+msgstr "Liste der zuletzt geöffneten Dateien leeren"
+
+msgid "One file"
+msgid_plural "%1 files"
+msgstr[0] "Eine Datei"
+msgstr[1] "%1 Dateien"
+
+msgid "The list is empty"
+msgstr "Die Liste ist leer"
+
+msgid "Clear"
+msgstr "Leeren"
+
+msgid "All settings"
+msgstr "Alle Einstellungen"
+
+msgid "Reset the settings"
+msgstr "Einstellungen zurücksetzen"
+
+msgid "Light, background, display and the switches above as they were at the start"
+msgstr "Licht, Hintergrund, Darstellung und die Schalter oben wie zu Beginn"
+
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+msgctxt "length of an animation in seconds"
+msgid "%1 s"
+msgstr "%1 s"
+
+msgid "Close the pane"
+msgstr "Bereich schließen"
+
+msgid "Lighting"
+msgstr "Beleuchtung"
+
+msgid "Studio"
+msgstr "Studio"
+
+msgid "Outdoor"
+msgstr "Im Freien"
+
+msgid "Neutral"
+msgstr "Neutral"
+
+msgid "Background"
+msgstr "Hintergrund"
+
+msgid "Dark"
+msgstr "Dunkel"
+
+msgid "Light"
+msgstr "Hell"
+
+msgid "Gradient"
+msgstr "Verlauf"
+
+msgid "Floor"
+msgstr "Boden"
+
+msgid "Show the model"
+msgstr "Modell darstellen"
+
+msgid "The pictures on the surfaces"
+msgstr "Die Bilder auf den Oberflächen"
+
+msgid "Lit, with its materials"
+msgstr "Beleuchtet, mit seinen Materialien"
+
+msgid "Only the edges of the triangles"
+msgstr "Nur die Kanten der Dreiecke"
+
+msgid "The edges over the surface"
+msgstr "Die Kanten über der Oberfläche"
+
+msgid "The direction of each surface as a colour"
+msgstr "Die Richtung jeder Fläche als Farbe"
+
+msgid "A checker pattern shows how textures lie"
+msgstr "Ein Schachbrettmuster zeigt, wie Texturen liegen"
+
+msgid "File"
+msgstr "Datei"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Format"
+msgstr "Format"
+
+msgid "Size"
+msgstr "Größe"
+
+msgid "Modified"
+msgstr "Geändert"
+
+msgid "Model"
+msgstr "Modell"
+
+msgid "Counting…"
+msgstr "Wird gezählt …"
+
+msgid "Vertices"
+msgstr "Eckpunkte"
+
+msgid "Triangles"
+msgstr "Dreiecke"
+
+msgid "Meshes"
+msgstr "Netze"
+
+msgid "Materials"
+msgstr "Materialien"
+
+msgctxt "width × height × depth"
+msgid "%1 × %2 × %3"
+msgstr "%1 × %2 × %3"
+
+msgid "This model has no animations."
+msgstr "Dieses Modell hat keine Animationen."
+
+msgid "No model open"
+msgstr "Kein Modell geöffnet"
+
+msgid "Open a 3D file – glTF, GLB, OBJ, STL, PLY or FBX – or drop one here."
+msgstr "Öffne eine 3D-Datei – glTF, GLB, OBJ, STL, PLY oder FBX – oder lege eine hier ab."
+
+msgid "Open file"
+msgstr "Datei öffnen"
+
+msgid "Turn models around, light them and play their animations. Drop a file anywhere to open it."
+msgstr "Modelle drehen, beleuchten und ihre Animationen abspielen. Zum Öffnen eine Datei irgendwo ablegen."
+
+msgid "“%1” no longer exists."
+msgstr "„%1“ gibt es nicht mehr."
+
+msgctxt "folder · when"
+msgid "%1 · %2"
+msgstr "%1 · %2"
+
+msgid "No longer there"
+msgstr "Nicht mehr vorhanden"
+
+msgid "Clear the list"
+msgstr "Liste leeren"
+
+msgid "Minimize"
+msgstr "Minimieren"
+
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+msgid "Maximize"
+msgstr "Maximieren"
+
+msgid "Close window"
+msgstr "Fenster schließen"
