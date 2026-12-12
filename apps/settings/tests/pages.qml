@@ -641,8 +641,8 @@ QQC2.ApplicationWindow {
         () => {
             check("time format like the region", Sys.read("plasma-localerc", "Formats", "LC_TIME", "unset") === "unset");
             open("UpdatesPage.qml");
-            card("Remind me of updates").activated(2592000);
-            card("Apply system updates when restarting").switched(true);
+            card("How often to check").activated(2592000);
+            card("When to install").activated("restart");
             open("HistoryPage.qml");
             card("Keep the history for").activated(6);
             card("Remember recently used files and apps").switched(false);

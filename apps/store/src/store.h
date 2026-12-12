@@ -9,8 +9,10 @@
 #pragma once
 
 #include "catalog.h"
+#include "updatepolicy.h"
 
 #include <QAbstractListModel>
+#include <QDate>
 #include <QDBusObjectPath>
 #include <QObject>
 #include <QPointer>
@@ -39,6 +41,10 @@ public:
     QHash<QString, QString> keyErrors;
     // system packages were downloaded and are installed at the next restart
     bool restartNeeded = false;
+    // system packages: installed at the next restart (PackageKit's offline
+    // update) or right away; downloadOnly: only fetched, nothing installed
+    bool offline = true;
+    bool downloadOnly = false;
     // tests only: the simulated run ends with this error
     QString testError;
     virtual void start() = 0;
@@ -83,6 +89,20 @@ class Store : public QObject
     Q_PROPERTY(QVariantMap updateResults READ updateResults NOTIFY updateResultsChanged)
     // updates still to do (not done, not waiting for the restart)
     Q_PROPERTY(int pendingUpdates READ pendingUpdates NOTIFY updateResultsChanged)
+    // when system updates are installed: "now", "restart" or "ask" (the
+    // settings page; Discover's UseOfflineUpdates)
+    Q_PROPERTY(QString applyMode READ applyMode NOTIFY policyChanged)
+    // automatic updates are paused until this day
+    Q_PROPERTY(bool paused READ paused NOTIFY policyChanged)
+    Q_PROPERTY(QDate pausedUntil READ pausedUntil NOTIFY policyChanged)
+    // what installed updates still need: "", "session" (log out) or
+    // "system" (restart); stays for this boot (or session)
+    Q_PROPERTY(QString restartNeeded READ restartNeeded NOTIFY restartChanged)
+    // open apps that were updated and use the new version after they
+    // start again: [{key, appId, name, icon, kind}]
+    Q_PROPERTY(QVariantList restartApps READ restartApps NOTIFY restartChanged)
+    // what the updates still to do need once installed: {level, apps: [names]}
+    Q_PROPERTY(QVariantMap restartSummary READ restartSummary NOTIFY updateResultsChanged)
 
 public:
     // catalogue = false: no app catalogue (for the update watcher in the
@@ -102,6 +122,13 @@ public:
     bool restartPending() const { return m_restartPending; }
     QVariantMap updateResults() const { return m_updateResults; }
     int pendingUpdates() const;
+    QString applyMode() const { return m_policy.apply; }
+    bool paused() const { return m_policy.paused(); }
+    QDate pausedUntil() const { return m_policy.pausedUntil; }
+    const UpdatePolicy::Settings &policy() const { return m_policy; }
+    QString restartNeeded() const { return m_restartNeeded; }
+    QVariantList restartApps() const { return m_restartApps; }
+    QVariantMap restartSummary() const;
 
     const QList<App> &apps() const { return m_apps; }
     int indexOf(const QString &id) const { return m_index.value(id, -1); }
@@ -130,10 +157,34 @@ public:
     // in the background: PackageKit fetches fresh package lists first
     // (without asking for a password), then checkUpdates()
     void refreshAndCheckUpdates();
-    Q_INVOKABLE void updateAll();
+    // mode for system packages: "now", "restart", or "" for the setting
+    // ("ask" asks before, in the page)
+    Q_INVOKABLE void updateAll(const QString &mode = QString());
     // one update (its "key" from updates): a Flatpak right away, a system
-    // package downloaded and installed at the next restart, like updateAll
-    Q_INVOKABLE void update(const QString &key);
+    // package installed now or at the next restart, like updateAll
+    Q_INVOKABLE void update(const QString &key, const QString &mode = QString());
+    // the automatic run (the tray watcher): only these kinds; install =
+    // false only downloads
+    void autoUpdate(bool packages, bool flatpaks, bool install, bool offline);
+    // the settings again (after the settings page changed them)
+    Q_INVOKABLE void reloadPolicy();
+    // the connection is metered (NetworkManager)
+    Q_INVOKABLE bool metered() const;
+    // see UpdatePolicy::automaticPlan
+    Q_INVOKABLE QVariantMap automaticPlan(bool metered) const;
+    // see UpdatePolicy::classify
+    Q_INVOKABLE QVariantMap classifyRestart(const QString &kind, const QString &name, uint pkRestart, bool running) const;
+    // what the tray icon shows: {active, icon, title, detail, reboot,
+    // notify (a pop-up for new updates is wanted), security}
+    Q_INVOKABLE QVariantMap trayState(bool storeOpen) const;
+    Q_INVOKABLE void logout();
+    // quits an updated open app and starts it again
+    Q_INVOKABLE void restartApp(const QString &key);
+    // "Later": the page stops offering the restart (the tray and the
+    // settings page still show it)
+    Q_INVOKABLE void dismissRestart();
+    Q_PROPERTY(bool restartDismissed READ restartDismissed NOTIFY restartChanged)
+    bool restartDismissed() const { return m_restartDismissed; }
     // what the source tells about one update beyond the list (change log,
     // advisories, sizes); slow, so the answer comes with updateDetailsReady
     Q_INVOKABLE void requestUpdateDetails(const QString &key);
@@ -146,6 +197,10 @@ public:
     // ones; in tests every job is only simulated, nothing is changed
     Q_INVOKABLE void showTestUpdates();
     bool testMode() const { return m_test; }
+    // tests only: changes the (private) configuration, and pretends the
+    // given programs run
+    Q_INVOKABLE void testWriteConfig(const QString &file, const QString &group, const QString &key, const QVariant &value);
+    Q_INVOKABLE QStringList testRestartedApps() const { return m_testRestarted; }
 
 Q_SIGNALS:
     void loadingChanged();
@@ -157,6 +212,8 @@ Q_SIGNALS:
     void detailsReady(const QString &id, int offer, const QVariantMap &details);
     void updateResultsChanged();
     void restartPendingChanged();
+    void policyChanged();
+    void restartChanged();
     void updateDetailsReady(const QString &key, const QVariantMap &details);
 
 private:
@@ -174,6 +231,16 @@ private:
     // what already waits for the restart
     void finishCheck();
     void simulate(Job *job);
+    // restart levels of the updates (classify), once the check is done
+    void classifyUpdates();
+    // a job that installed updates now: what they need afterwards
+    void afterInstall(Job *job, bool ok);
+    void setRestartNeeded(const QString &level);
+    UpdatePolicy::Settings m_policy;
+    QString m_restartNeeded;
+    QVariantList m_restartApps;
+    bool m_restartDismissed = false;
+    QStringList m_testRestarted;
     QHash<QString, QVariantMap> m_updateDetails; // key → what was found
     QHash<QString, QString> m_flatpakInstalled; // "--user|id|branch" → version
     QVariantMap m_updateResults;

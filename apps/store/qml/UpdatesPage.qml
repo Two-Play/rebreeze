@@ -1,8 +1,11 @@
 /*
     Updates: apps (Flatpaks) are updated right away, the system's packages
-    are downloaded and installed at the next restart, so nothing changes
-    under running programs. Each update can be done on its own or all at
-    once; a click on one shows what the source tells about it.
+    right away or at the next restart, as the settings say (or as asked
+    each time). Each update shows what it needs afterwards (a restart of
+    the computer, logging out, restarting an open app, or nothing), the
+    page what all of them need, and after installing it offers just that.
+    Each update can be done on its own or all at once; a click on one shows
+    what the source tells about it.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -26,6 +29,15 @@ ScrollPage {
                                                         && !Store.jobs.some(j => (j.keys || []).indexOf(u.key) >= 0))
     // "Update all" waits in the queue or runs
     readonly property bool updatingAll: Store.jobs.some(j => j.action === "update" && j.appId === "")
+    // system packages still to do: with "ask", the page asks when
+    readonly property bool packagesToDo: page.packages.some(u => !(Store.updateResults[u.key] || {}).ok)
+    readonly property bool asks: Store.applyMode === "ask" && page.packagesToDo
+    readonly property var summary: Store.restartSummary
+    readonly property string summaryText: summary.level === "system" ? i18n("Restart required")
+        : summary.level === "session" ? i18n("Log out required")
+        : summary.level === "app" ? i18np("Restart app %2", "Restart apps %2", summary.apps.length, summary.apps.join(", "))
+        : i18n("No restart needed")
+    function dateText(d) { return Qt.formatDate(d, Qt.locale().dateFormat(Locale.LongFormat)); }
 
     Component.onCompleted: if (!Store.updatesChecked && !Store.checkingUpdates) Store.checkUpdates()
 
@@ -92,24 +104,67 @@ ScrollPage {
             onClicked: Store.checkUpdates()
         }
         AccentButton {
+            id: updateAll
             objectName: "updateAll"
             text: i18n("Update all")
             icon.name: "update-none"
             enabled: page.todo && !Store.checkingUpdates && !page.updatingAll
-            onClicked: Store.updateAll()
+            onClicked: page.asks ? whenMenu.popup(updateAll, 0, updateAll.height) : Store.updateAll()
+            WhenMenu {
+                id: whenMenu
+                objectName: "updateAllWhen"
+                onChosen: mode => Store.updateAll(mode)
+            }
         }
     }
 
-    // updates are waiting for the restart
-    Card {
-        visible: Store.restartPending
+    // what the updates still to do need once they are installed
+    RowLayout {
+        objectName: "restartSummary"
+        visible: Store.pendingUpdates > 0 && !Store.checkingUpdates
+        spacing: Kirigami.Units.smallSpacing
+        Layout.leftMargin: Kirigami.Units.smallSpacing
+        Kirigami.Icon {
+            source: page.summary.level === "system" ? "system-reboot-symbolic"
+                  : page.summary.level === "session" ? "system-log-out-symbolic"
+                  : page.summary.level === "app" ? "view-refresh-symbolic" : "checkmark"
+            isMask: true
+            color: page.summary.level === "none" ? Style.positive : Style.subText
+            Layout.preferredWidth: Kirigami.Units.iconSizes.small
+            Layout.preferredHeight: Kirigami.Units.iconSizes.small
+        }
+        QQC2.Label {
+            objectName: "restartSummaryText"
+            text: page.summaryText
+            color: Style.subText
+            elide: Text.ElideRight
+            Layout.fillWidth: true
+        }
+    }
+
+    Notice {
+        objectName: "pausedNotice"
+        visible: Store.paused
+        type: "info"
+        text: i18n("Automatic updates are paused until %1. You can still update here.", page.dateText(Store.pausedUntil))
+    }
+
+    // after installing: just what the updates need, nothing more
+    component RestartCard: Card {
+        id: rc
+        property string iconName
+        property string title
+        property string text
+        property string actionText
+        property string actionIcon
+        signal action()
         color: Qt.tint(Style.card, Style.alpha(Style.accent, 0.12))
         border.color: Style.alpha(Style.accent, 0.4)
         RowLayout {
             spacing: Kirigami.Units.largeSpacing
             Layout.fillWidth: true
             Kirigami.Icon {
-                source: "system-reboot"
+                source: rc.iconName
                 Layout.preferredWidth: Kirigami.Units.iconSizes.medium
                 Layout.preferredHeight: Kirigami.Units.iconSizes.medium
             }
@@ -117,20 +172,96 @@ ScrollPage {
                 spacing: 1
                 Layout.fillWidth: true
                 QQC2.Label {
-                    text: i18n("Restart to finish the updates")
+                    text: rc.title
                     font.weight: Font.DemiBold
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
                 }
                 QQC2.Label {
-                    text: i18n("The system updates are downloaded and are installed while the computer restarts.")
+                    text: rc.text
                     color: Style.subText
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
                 }
             }
+            QQC2.Button {
+                objectName: "later"
+                text: i18n("Later")
+                onClicked: Store.dismissRestart()
+            }
             AccentButton {
-                text: i18n("Restart now")
-                icon.name: "system-reboot"
-                onClicked: Store.restart()
+                objectName: "restartAction"
+                text: rc.actionText
+                icon.name: rc.actionIcon
+                onClicked: rc.action()
+            }
+        }
+    }
+
+    // updates are waiting for the restart (offline), or installed ones need it
+    RestartCard {
+        objectName: "restartCard"
+        visible: (Store.restartPending || Store.restartNeeded === "system") && !Store.restartDismissed
+        iconName: "system-reboot"
+        title: i18n("Restart to finish the updates")
+        text: Store.restartPending ? i18n("The system updates are downloaded and are installed while the computer restarts.")
+                                   : i18n("Some of the installed updates are only used after the computer restarts.")
+        actionText: i18n("Restart now")
+        actionIcon: "system-reboot"
+        onAction: Store.restart()
+    }
+    RestartCard {
+        objectName: "logoutCard"
+        visible: Store.restartNeeded === "session" && !Store.restartPending && !Store.restartDismissed
+        iconName: "system-log-out"
+        title: i18n("Log out to finish the updates")
+        text: i18n("Parts of the desktop were updated. They are used after you log out and in again.")
+        actionText: i18n("Log out")
+        actionIcon: "system-log-out"
+        onAction: Store.logout()
+    }
+    // open apps that were updated
+    Card {
+        objectName: "restartAppsCard"
+        visible: Store.restartApps.length > 0
+        ColumnLayout {
+            spacing: Kirigami.Units.smallSpacing
+            Layout.fillWidth: true
+            QQC2.Label {
+                text: i18np("An open app was updated", "Open apps were updated", Store.restartApps.length)
+                font.weight: Font.DemiBold
+            }
+            QQC2.Label {
+                text: i18n("They use the new version after they start again. Save your work in them first.")
+                color: Style.subText
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+            }
+            Repeater {
+                model: Store.restartApps
+                delegate: RowLayout {
+                    required property var modelData
+                    spacing: Kirigami.Units.largeSpacing
+                    Layout.fillWidth: true
+                    Kirigami.Icon {
+                        source: modelData.icon || "application-x-executable"
+                        fallback: "application-x-executable"
+                        Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                        Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                    }
+                    QQC2.Label {
+                        text: modelData.name
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+                    QQC2.Button {
+                        objectName: "restartApp:" + modelData.id
+                        text: i18n("Restart app")
+                        icon.name: "view-refresh"
+                        Accessible.name: i18n("Restart %1", modelData.name)
+                        onClicked: Store.restartApp(modelData.key)
+                    }
+                }
             }
         }
     }
@@ -158,7 +289,9 @@ ScrollPage {
         visible: page.packages.length > 0 && !Store.checkingUpdates
         iconName: "package-x-generic"
         title: i18np("%1 system package", "%1 system packages", page.packages.length)
-        subtitle: i18n("Installed at the next restart")
+        subtitle: Store.applyMode === "now" ? i18n("Installed right away")
+                : Store.applyMode === "ask" ? i18n("You choose when they are installed")
+                : i18n("Installed at the next restart")
         Repeater {
             model: Store.checkingUpdates ? [] : page.packages
             delegate: UpdateRow {
