@@ -16,6 +16,8 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include <functional>
+
 class QProcess;
 
 class ProcessModel : public QAbstractListModel
@@ -45,7 +47,10 @@ public:
         DiskRole, // bytes per second, -1: not known
         GpuRole,  // percent, -1: not known
         StoppedRole, // how many of its processes are stopped (paused, state T)
+        NiceRole,     // nice value, or kMixed when the processes of a group differ
+        PriorityRole, // "Normal", "Low (batch)", "Idle", "Mixed"
     };
+    static constexpr int kMixed = -100;
     Q_ENUM(Roles)
 
     explicit ProcessModel(QObject *parent = nullptr);
@@ -93,6 +98,24 @@ public:
     // password). The result comes as signalResult(); false when nothing
     // was sent at all.
     Q_INVOKABLE bool sendSignal(const QString &key, int sig);
+    // ---- details and priority -----------------------------------------------
+    // everything /proc tells about a process (see ProcDetails::read)
+    Q_INVOKABLE QVariantMap details(int pid) const;
+    // its environment, "" when it may not be read
+    Q_INVOKABLE QString environment(int pid) const;
+    // the processes of a key: [{ pid, name }]
+    Q_INVOKABLE QVariantList processesOf(const QString &key) const;
+    // the priority of a key's processes: { nice, policy, ioClass, ioLevel }
+    // (each -100 when they differ), valid
+    Q_INVOKABLE QVariantMap priorityOf(const QString &key) const;
+    // for all processes of a key (all their threads). Lowering the priority
+    // of own processes needs no rights; raising it, and other users'
+    // processes, go through pkexec. The result comes as priorityResult().
+    Q_INVOKABLE bool setNice(const QString &key, int nice);
+    // policy: SCHED_OTHER (0), SCHED_BATCH (3) or SCHED_IDLE (5)
+    Q_INVOKABLE bool setPolicy(const QString &key, int policy);
+    // ioClass: 1 realtime, 2 best effort (level 0–7), 3 idle
+    Q_INVOKABLE bool setIoPriority(const QString &key, int ioClass, int level);
     static bool isStopping(int sig);
     static bool isDestructive(int sig);
     static QString signalName(int sig);
@@ -103,6 +126,7 @@ Q_SIGNALS:
     void countsChanged();
     // ok: every process got the signal; message: why not
     void signalResult(const QString &key, int sig, bool ok, const QString &message);
+    void priorityResult(const QString &key, bool ok, const QString &message);
 
 private:
     struct Row {
@@ -115,6 +139,8 @@ private:
         int depth = 0;
         int pid = 0;
         int stopped = 0;
+        int nice = 0;
+        QString priority;
         bool own = false;
         bool expanded = false;
     };
@@ -131,13 +157,22 @@ private:
     struct Values {
         QString name;
         double cpu, memory, disk, gpu;
+        double rank = 0; // priority: nice, idle policy last, batch a bit lower
     };
     void rebuild();
+    void applyRows(const QList<Row> &rows);
     QList<int> pidsOfKey(const QString &key) const;
     // name (comm) and owner of a process, from the last scan or /proc
     bool procInfo(int pid, QString *name, uint *uid) const;
     bool isProtected(int pid, const QString &name, uint uid) const;
     void finish(const QString &key, int sig, bool ok, const QString &message);
+    enum class Elevated { Ok, Cancelled, NotAuthorized, Failed, CannotStart, TestMode, Missing };
+    // runs program (found in PATH, given with its full path) through pkexec
+    bool runElevated(const QString &program, const QStringList &arguments, const std::function<void(Elevated, const QString &)> &done);
+    // own processes: try(tid) for every thread, 0 or an errno; what fails
+    // with EPERM/EACCES, and other users' processes, go to elevated(pids)
+    bool changePriority(const QString &key, const QString &what, const std::function<int(int tid)> &tryOne,
+                        const std::function<bool(const QList<int> &pids, const std::function<void(Elevated, const QString &)> &)> &elevated);
     bool lessThan(const Values &a, const Values &b) const;
 
     AppInfo m_apps;

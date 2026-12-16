@@ -27,6 +27,7 @@ qt_add_executable(rebreeze-taskmanager
     src/procscan.cpp src/procscan.h
     src/appinfo.cpp src/appinfo.h
     src/processmodel.cpp src/processmodel.h
+    src/procdetails.cpp src/procdetails.h
     src/system.cpp src/system.h
     src/watcher.cpp src/watcher.h
     src/launchfailure.cpp src/launchfailure.h
@@ -43,6 +44,7 @@ qt_add_resources(rebreeze-taskmanager "qml"
         qml/Sidebar.qml
         qml/ProcessesPage.qml
         qml/ProcessRow.qml
+        qml/DetailsDialog.qml
         qml/PerformancePage.qml
         qml/SettingsPage.qml
         qml/Graph.qml
@@ -95,12 +97,15 @@ if(BUILD_TESTING)
         target_link_libraries(sensorstest PRIVATE Qt6::Core Qt6::Test KF6::I18n)
         add_test(NAME sensors COMMAND sensorstest)
         target_compile_definitions(sensorstest PRIVATE FAKEROOT_SCRIPT="${CMAKE_CURRENT_SOURCE_DIR}/tests/fakeroot.sh")
-        add_executable(signalstest tests/signalstest.cpp src/processmodel.cpp src/processmodel.h
-                                   src/appinfo.cpp src/appinfo.h src/procscan.cpp src/procscan.h)
-        target_include_directories(signalstest PRIVATE src)
-        target_link_libraries(signalstest PRIVATE Qt6::Core Qt6::Gui Qt6::Test KF6::I18n KF6::Service)
-        add_test(NAME signals COMMAND signalstest)
-        set_tests_properties(signals PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        foreach(t signals priority)
+            add_executable(${t}test tests/${t}test.cpp src/processmodel.cpp src/processmodel.h
+                                    src/procdetails.cpp src/procdetails.h
+                                    src/appinfo.cpp src/appinfo.h src/procscan.cpp src/procscan.h)
+            target_include_directories(${t}test PRIVATE src)
+            target_link_libraries(${t}test PRIVATE Qt6::Core Qt6::Gui Qt6::Test KF6::I18n KF6::Service KF6::CoreAddons)
+            add_test(NAME ${t} COMMAND ${t}test)
+            set_tests_properties(${t} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        endforeach()
     endif()
 endif()
 

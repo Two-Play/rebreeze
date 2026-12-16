@@ -54,6 +54,8 @@ class System : public QObject
     Q_PROPERTY(int warnThreshold READ warnThreshold WRITE setWarnThreshold NOTIFY settingsChanged)
     Q_PROPERTY(bool launchWatchEnabled READ launchWatchEnabled WRITE setLaunchWatchEnabled NOTIFY settingsChanged)
     Q_PROPERTY(bool sidebarCollapsed READ sidebarCollapsed WRITE setSidebarCollapsed NOTIFY settingsChanged)
+    // optional columns of the process list: "nice", "priority"
+    Q_PROPERTY(QStringList processColumns READ processColumns WRITE setProcessColumns NOTIFY settingsChanged)
     // performance page: order of the categories ("cpu", "memory", "disk",
     // "net", "gpu", "npu", "battery", "temp", "fan") and own graph colours (category → "#rrggbb"; a missing
     // category uses its default)
@@ -103,6 +105,8 @@ public:
     void setLaunchWatchEnabled(bool on);
     bool sidebarCollapsed() const;
     void setSidebarCollapsed(bool on);
+    QStringList processColumns() const;
+    void setProcessColumns(const QStringList &columns);
     bool watcherRunning() const { return m_watcherRunning; }
     QStringList performanceOrder() const;
     void setPerformanceOrder(const QStringList &order);
@@ -129,6 +133,11 @@ public:
     // bring the window to the front (also when another app has the focus)
     Q_INVOKABLE void activate(QWindow *window);
     Q_INVOKABLE void openSettings(const QString &module);
+    // the text on the clipboard; what is there now (tests)
+    Q_INVOKABLE void copyText(const QString &text);
+    Q_INVOKABLE QString clipboardText() const;
+    // the file manager with the file selected (its folder if that fails)
+    Q_INVOKABLE void showInFolder(const QString &path);
 
 Q_SIGNALS:
     void updated();
@@ -191,6 +200,11 @@ public:
     Q_INVOKABLE QString procState(int pid) const;
     // the text of a file (what the fake elevation helper wrote)
     Q_INVOKABLE QString readFile(const QString &path) const;
+    // field n of /proc/<pid>/stat as in proc(5) (19: nice), "" when gone
+    Q_INVOKABLE QString procField(int pid, int n) const;
+    // sched_getscheduler, and the class of ioprio_get (-1: not readable)
+    Q_INVOKABLE int schedPolicy(int pid) const;
+    Q_INVOKABLE int ioClass(int pid) const;
     // the task manager's own process id
     Q_INVOKABLE int pid() const;
 };

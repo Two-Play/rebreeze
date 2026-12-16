@@ -493,14 +493,204 @@ Item {
                 }
                 break;
             }
-            case 35:
+            default: {
+                const i = test.step - 1 - 35;
+                if (i < test.extra.length) {
+                    test.extra[i]();
+                    break;
+                }
                 console.warn("RESULT", test.passed, "passed,", test.failed, "failed");
                 Qt.exit(test.failed > 0 ? 1 : 0);
                 break;
             }
+            }
         }
     }
     property string opened: ""
+
+    // ---- later steps, one per tick ----------------------------------------------
+    property var scroll: ({})
+    // where a line is in the view (its top minus the scroll position), null when not made
+    function lineOffset(key) {
+        const list = win.pageItem.listView, m = System.processes;
+        const item = list.itemAtIndex(m.indexOf(key));
+        return item ? item.y - list.contentY : null;
+    }
+    readonly property var extra: [
+        // ---- opening a group keeps the scroll position and the line ----
+        function() {
+            const m = System.processes;
+            m.filter = "";
+            m.sortKey = "name";
+            for (const r of rows()) if (r.kind === "group" && m.data(m.index(m.indexOf(r.key), 0), ProcessModel.ExpandedRole)) m.toggleExpanded(r.key);
+        },
+        function() {
+            const list = win.pageItem.listView;
+            list.contentY = list.originY + Math.min(Kirigami.Units.gridUnit * 25, Math.max(0, list.contentHeight - list.height) * 0.6);
+            list.forceLayout();
+        },
+        function() {
+            const list = win.pageItem.listView, m = System.processes;
+            check("list scrolled down", list.contentY - list.originY > Kirigami.Units.gridUnit * 5, list.contentY);
+            // a group with several processes in the middle of the view
+            let found = null;
+            for (let y = list.contentY + list.height * 0.25; y < list.contentY + list.height * 0.75; y += Kirigami.Units.gridUnit) {
+                const item = list.itemAtIndex(list.indexAt(list.width / 2, y));
+                if (item && item.kind === "group" && item.count > 1 && !item.expanded) { found = item; break; }
+            }
+            check("a group in view to open", found !== null);
+            if (!found) return;
+            win.pageItem.select(found);
+            scroll = { key: found.key, offset: found.y - list.contentY, y: list.contentY };
+            m.toggleExpanded(found.key);
+        },
+        function() {
+            const list = win.pageItem.listView, m = System.processes;
+            if (!scroll.key) return;
+            const off = lineOffset(scroll.key);
+            check("opening a group keeps the scroll position", Math.abs(list.contentY - scroll.y) < 2, [scroll.y, list.contentY]);
+            check("the opened line stays in place", off !== null && Math.abs(off - scroll.offset) < 2, [scroll.offset, off]);
+            check("its processes shown", m.data(m.index(m.indexOf(scroll.key), 0), ProcessModel.ExpandedRole) === true);
+            test.shot("processes-scrolled-open");
+            m.toggleExpanded(scroll.key);
+        },
+        function() {
+            const list = win.pageItem.listView, m = System.processes;
+            if (!scroll.key) return;
+            const off = lineOffset(scroll.key);
+            check("closing it keeps the line in place", off !== null && Math.abs(off - scroll.offset) < 2 && list.contentY - list.originY > Kirigami.Units.gridUnit * 5,
+                  [scroll.offset, off, list.contentY]);
+            m.sortKey = "memory";
+        },
+        function() {
+            const list = win.pageItem.listView, m = System.processes;
+            if (!scroll.key) return;
+            const off = lineOffset(scroll.key);
+            // sorting moves the selected line to its new place; the view follows it instead of jumping to the top
+            // (unless its new place is too near the top to scroll there)
+            check("sorting keeps the selected line in place", off !== null && (Math.abs(off - scroll.offset) < 2
+                  || (Math.abs(list.contentY - list.originY) < 1 && off < scroll.offset)), [scroll.offset, off, list.contentY]);
+            m.filter = "s";
+        },
+        function() {
+            const list = win.pageItem.listView, m = System.processes;
+            check("filtering keeps a valid position", list.count > 0 && list.contentY >= list.originY - 1, [list.count, list.contentY, list.originY]);
+            m.filter = "";
+            m.sortKey = "name";
+        },
+        function() {
+            const list = win.pageItem.listView;
+            check("filter cleared, list complete", list.count > 20 && list.contentY >= list.originY - 1, [list.count, list.contentY]);
+            // ---- details of a test process ----
+            test.target("pid:" + test.sleeper, "sleep");
+            win.pageItem.showDetails();
+        },
+        function() {
+            const d = win.pageItem.detailsDialog;
+            const f = id => { const c = test.findIn(d.contentItem, "detail-" + id); return c ? c.shownText : null; };
+            check("details open", d.opened && d.pid === test.sleeper, d.pid);
+            check("details: pid, parent, program, command", f("pid") === String(test.sleeper) && /\(\d+\)$/.test(f("ppid") || "")
+                  && (f("exe") || "").endsWith("/sleep") && f("command") === "sleep 900", [f("pid"), f("ppid"), f("exe"), f("command")]);
+            check("details: state, nice, memory, files", f("state") !== d.na && f("nice") === "0" && f("rss") !== d.na && f("files") !== d.na,
+                  [f("state"), f("nice"), f("rss"), f("files")]);
+            check("environment hidden until asked", !test.findIn(d.contentItem, "environmentText").visible);
+            check("copy details text", d.detailsText().indexOf(String(test.sleeper)) >= 0 && d.detailsText().indexOf("sleep 900") >= 0);
+            test.shot("details");
+            // the lower sections (resources, where it belongs)
+            const sv = test.findIn(d.contentItem, "detailsScroll");
+            if (sv) sv.contentItem.contentY = Math.max(0, sv.contentItem.contentHeight - sv.height);
+        },
+        function() {
+            const d = win.pageItem.detailsDialog;
+            test.shot("details-more");
+            // the environment only on request (run.sh gives the test process a bare one)
+            test.findIn(d.contentItem, "showEnvironment").clicked();
+            const env = test.findIn(d.contentItem, "environmentText");
+            check("environment on request", env.visible && env.text.indexOf("REBREEZE_TEST_PROCESS=1") >= 0, env.text);
+            // another user's process (pid 1, root's; only read): what may not be read says so
+            d.showPid(1);
+        },
+        function() {
+            const d = win.pageItem.detailsDialog;
+            const f = id => { const c = test.findIn(d.contentItem, "detail-" + id); return c ? c.shownText : null; };
+            {
+                check("not available for another user's process", f("exe") === d.na && f("cwd") === d.na && f("files") === d.na
+                      && f("state") !== d.na && f("user") !== d.na, [f("exe"), f("cwd"), f("files"), f("state"), f("user"), d.info.gone, d.pid]);
+                test.shot("details-other-user");
+            }
+            d.close();
+            // ---- priority ----
+            test.target("pid:" + test.sleeper, "sleep");
+            const page = win.pageItem;
+            const ids = [];
+            const walk = list => { for (const e of list) { if (e.id) ids.push(e); if (e.items) walk(e.items); } };
+            walk(page.menuEntries(false, false));
+            const byId = id => ids.find(e => e.id === id);
+            check("priority menu: presets, policy, I/O", ["nice:-15", "nice:-5", "nice:-2", "nice:0", "nice:5", "nice:10", "nice:19", "niceCustom",
+                  "policy:0", "policy:3", "policy:5", "io:3:0", "io:2:0", "io:2:7", "io:1:4", "details"].every(id => byId(id) !== undefined), ids.map(e => e.id));
+            check("current priority checked", byId("nice:0").checked && byId("policy:0").checked && !byId("nice:10").checked && byId("io:2:4").checked,
+                  [byId("nice:0").checked, byId("policy:0").checked, byId("io:2:4").checked]);
+            page.setNice(10);
+        },
+        function() {
+            const page = win.pageItem;
+            check("nice set (in /proc)", TestTools.procField(test.sleeper, 19) === "10", TestTools.procField(test.sleeper, 19));
+            const ids = [];
+            const walk = list => { for (const e of list) { if (e.id) ids.push(e); if (e.items) walk(e.items); } };
+            walk(page.priorityEntries());
+            check("new value checked", ids.find(e => e.id === "nice:10").checked);
+            page.setPolicy(page.schedIdle);
+            page.setIo(3, 0);
+        },
+        function() {
+            const m = System.processes;
+            check("idle scheduling set", TestTools.schedPolicy(test.sleeper) === 5, TestTools.schedPolicy(test.sleeper));
+            check("idle I/O set", TestTools.ioClass(test.sleeper) === 3, TestTools.ioClass(test.sleeper));
+            // the columns
+            System.processColumns = ["nice", "priority"];
+            m.filter = String(test.sleeper);
+            for (const g of rows())
+                if (g.kind === "group" && g.count > 1 && !m.data(m.index(m.indexOf(g.key), 0), ProcessModel.ExpandedRole)) m.toggleExpanded(g.key);
+        },
+        function() {
+            const page = win.pageItem, m = System.processes;
+            test.target("pid:" + test.sleeper, "sleep");
+            const row = page.listView.itemAtIndex(m.indexOf("pid:" + test.sleeper));
+            const nice = row ? test.findIn(row, "niceText") : null, prio = row ? test.findIn(row, "priorityText") : null;
+            check("nice and priority columns", nice && nice.visible && nice.text === "10" && prio && prio.visible && prio.text === i18nc("process priority", "Idle"),
+                  [nice ? nice.text : null, prio ? prio.text : null]);
+            check("column heads", test.find(test.win.contentItem, "head-nice").visible && test.find(test.win.contentItem, "head-priority").visible);
+            test.shot("processes-priority-columns");
+            page.columnMenuItem.popupAtCursor(page, page.columnEntries());
+            check("column chooser", page.columnMenuItem.lastIds.join() === "col:nice,col:priority", page.columnMenuItem.lastIds);
+            page.columnMenuItem.close();
+            page.niceDialogItem.ask();
+        },
+        function() {
+            const page = win.pageItem;
+            const slider = test.findIn(page.niceDialogItem.contentItem, "niceSlider");
+            check("custom nice dialog", page.niceDialogItem.opened && slider && slider.value === 10, slider ? slider.value : null);
+            test.shot("nice-dialog");
+            page.niceDialogItem.reject();
+            // raising it needs rights: the fake helper (a closed password dialog)
+            page.setNice(-5);
+        },
+        function() {
+            const page = win.pageItem;
+            const log = TestTools.readFile(TestTools.env("REBREEZE_TASKMANAGER_ELEVATE_LOG"));
+            check("raising goes through polkit", log.indexOf("renice -n -5 -p " + test.sleeper) >= 0, log);
+            check("and says why it failed", page.signalFailedDialog.visible && page.signalFailedDialog.title === i18n("Could not change the priority")
+                  && page.signalFailedDialog.text === i18n("The authorization was cancelled, so %1 was not changed.", i18nc("what is changed", "the priority")),
+                  [page.signalFailedDialog.title, page.signalFailedDialog.text]);
+            check("nothing changed without rights", TestTools.procField(test.sleeper, 19) === "10");
+            test.shot("priority-failed");
+            page.signalFailedDialog.close();
+            System.processColumns = [];
+            System.processes.filter = "";
+        },
+    ]
+    // like find, but also through a popup's content
+    function findIn(item, name) { return find(item, name); }
     property int sleeper: 0
     property int fakeShell: 0
     property int otherPid: 0

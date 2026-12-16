@@ -16,8 +16,10 @@
 # the warning about the desktop's processes); their pids go to the app in
 # REBREEZE_TASKMANAGER_TEST_PIDS. Other users' processes go to a fake
 # helper instead of pkexec, which only writes down its arguments: no
-# password prompt, nothing is sent. signalstest (next to the app, if
-# built) runs in the same throw-away session first.
+# password prompt, nothing is sent or changed. The priority steps change
+# nice, scheduling and I/O class of the test's own "sleep" only.
+# signalstest and prioritytest (next to the app, if built) run in the
+# same throw-away session first.
 #
 #   apps/taskmanager/tests/run.sh [path to rebreeze-taskmanager] [folder for screenshots]
 #
@@ -76,9 +78,12 @@ unset DBUS_SESSION_BUS_ADDRESS
 # the private runtime folder in their environment (the clean-up ends them)
 mkdir -p "$TMP/bin"
 cp "$(command -v sleep)" "$TMP/bin/plasmashell"
-sleep 900 </dev/null >/dev/null 2>&1 &
+# (with a bare environment: the details dialog shows it, and screenshots
+# must not show the real one)
+TESTENV=(env -i -C "$TMP" "XDG_RUNTIME_DIR=$TMP/runtime" PATH=/usr/bin:/bin LANG=C.UTF-8 REBREEZE_TEST_PROCESS=1)
+"${TESTENV[@]}" sleep 900 </dev/null >/dev/null 2>&1 &
 SLEEPER=$!
-"$TMP/bin/plasmashell" 900 </dev/null >/dev/null 2>&1 &
+"${TESTENV[@]}" "$TMP/bin/plasmashell" 900 </dev/null >/dev/null 2>&1 &
 FAKESHELL=$!
 # instead of pkexec: writes down what it would run, sends nothing
 printf '#!/bin/sh\necho "$@" >>"%s"\nexit 126\n' "$TMP/elevate.log" >"$TMP/bin/elevate"
@@ -94,12 +99,13 @@ dbus-run-session -- bash -c '
     export REBREEZE_TASKMANAGER_ROOT="$1/root"
     export REBREEZE_TASKMANAGER_ELEVATE="$1/bin/elevate" REBREEZE_TASKMANAGER_ELEVATE_LOG="$1/elevate.log"
     export REBREEZE_TASKMANAGER_TEST_PIDS="$5"
-    # the signal unit test, in the same throw-away session
-    T="$(dirname "$3")/signalstest"
-    if [ -x "$T" ]; then
-        (cd "$1" && QT_QPA_PLATFORM=offscreen REBREEZE_TASKMANAGER_ELEVATE= timeout 60 "$T" >"$1/signalstest.log" 2>&1)
-        echo $? >"$1/signalstest.status"
-    fi
+    # the signal and priority unit tests, in the same throw-away session
+    for t in signalstest prioritytest; do
+        T="$(dirname "$3")/$t"
+        [ -x "$T" ] || continue
+        (cd "$1" && QT_QPA_PLATFORM=offscreen REBREEZE_TASKMANAGER_ELEVATE= timeout 60 "$T" >"$1/$t.log" 2>&1)
+        echo $? >"$1/$t.status"
+    done
     export XDG_CURRENT_DESKTOP=KDE
     kwin_wayland --virtual --width 1280 --height 800 --socket rbtest-tm --no-lockscreen >"$1/kwin.log" 2>&1 &
     K=$!
@@ -117,13 +123,16 @@ dbus-run-session -- bash -c '
     kill $K; sleep 1; kill -9 $K 2>/dev/null
 ' _ "$TMP" "$QML" "$APP" "$SHOTS" "$SLEEPER,$FAKESHELL" </dev/null >/dev/null 2>&1
 
-if [ -f "$TMP/signalstest.status" ]; then
-    grep -E "^(FAIL|Totals)" "$TMP/signalstest.log" | sed 's/^/signalstest: /'
-    grep -A3 "^FAIL" "$TMP/signalstest.log" | head -20
-fi
+for t in signalstest prioritytest; do
+    [ -f "$TMP/$t.status" ] || continue
+    grep -E "^(FAIL|Totals)" "$TMP/$t.log" | sed "s/^/$t: /"
+    grep -A3 "^FAIL" "$TMP/$t.log" | head -20
+done
 
 grep -E "PASS|FAIL|RESULT|SHOT" "$TMP/app.log" | sed -E 's/^.*(PASS|FAIL|RESULT|SHOT)/\1/'
 grep -E "qrc:|TypeError|ReferenceError|file:" "$TMP/app.log" | grep -v /usr/ | sort -u | head -20
 STATUS=$(cat "$TMP/status")
-[ -f "$TMP/signalstest.status" ] && [ "$(cat "$TMP/signalstest.status")" != 0 ] && STATUS=1
+for t in signalstest prioritytest; do
+    [ -f "$TMP/$t.status" ] && [ "$(cat "$TMP/$t.status")" != 0 ] && STATUS=1
+done
 exit "$STATUS"

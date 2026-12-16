@@ -15,7 +15,11 @@
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDBusServiceWatcher>
+#include <QClipboard>
 #include <QDBusInterface>
+#include <QDBusMessage>
+#include <QDesktopServices>
+#include <QUrl>
 #include <QDBusReply>
 #include <QDir>
 #include <QFile>
@@ -28,6 +32,10 @@
 #include <QStandardPaths>
 #include <QQuickWindow>
 #include <QWindow>
+
+#include <sched.h>
+#include <sys/syscall.h>
+#include <unistd.h>
 
 using namespace Qt::StringLiterals;
 
@@ -187,6 +195,39 @@ void System::setSidebarCollapsed(bool on)
     settings().writeEntry("SidebarCollapsed", on);
     settings().sync();
     Q_EMIT settingsChanged();
+}
+
+QStringList System::processColumns() const
+{
+    return settings().readEntry("ProcessColumns", QStringList());
+}
+
+void System::setProcessColumns(const QStringList &columns)
+{
+    if (columns == processColumns()) return;
+    settings().writeEntry("ProcessColumns", columns);
+    settings().sync();
+    Q_EMIT settingsChanged();
+}
+
+void System::copyText(const QString &text)
+{
+    QGuiApplication::clipboard()->setText(text);
+}
+
+QString System::clipboardText() const
+{
+    return QGuiApplication::clipboard()->text();
+}
+
+void System::showInFolder(const QString &path)
+{
+    const QUrl url = QUrl::fromLocalFile(path);
+    QDBusMessage msg = QDBusMessage::createMethodCall(u"org.freedesktop.FileManager1"_s, u"/org/freedesktop/FileManager1"_s,
+                                                      u"org.freedesktop.FileManager1"_s, u"ShowItems"_s);
+    msg << QStringList{url.toString()} << QString();
+    const QDBusMessage reply = QDBusConnection::sessionBus().call(msg, QDBus::Block, 3000);
+    if (reply.type() == QDBusMessage::ErrorMessage) QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(path).absolutePath()));
 }
 
 bool System::launchWatchEnabled() const
@@ -463,4 +504,24 @@ QString TestTools::readFile(const QString &path) const
 int TestTools::pid() const
 {
     return int(QCoreApplication::applicationPid());
+}
+
+QString TestTools::procField(int pid, int n) const
+{
+    QFile f(u"/proc/%1/stat"_s.arg(pid));
+    if (!f.open(QIODevice::ReadOnly)) return {};
+    const QByteArray stat = f.readAll();
+    const QList<QByteArray> fields = stat.mid(stat.lastIndexOf(')') + 2).trimmed().split(' ');
+    return QString::fromLatin1(fields.value(n - 3));
+}
+
+int TestTools::schedPolicy(int pid) const
+{
+    return sched_getscheduler(pid);
+}
+
+int TestTools::ioClass(int pid) const
+{
+    const long v = syscall(SYS_ioprio_get, 1, pid);
+    return v < 0 ? -1 : int(v >> 13);
 }

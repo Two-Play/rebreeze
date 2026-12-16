@@ -26,6 +26,8 @@ struct Proc {
     // the state letter of /proc/<pid>/stat: 'R' running, 'S' sleeping,
     // 'T' stopped by a signal (paused), 'Z' zombie, …
     char state = 0;
+    int nice = 0;   // -20 … 19
+    int policy = 0; // SCHED_OTHER, SCHED_BATCH, SCHED_IDLE, …
     quint64 start = 0; // start time in clock ticks after boot (tells a reused pid apart)
     // disk: bytes per second read from and written to storage since the
     // previous scan (/proc/<pid>/io read_bytes + write_bytes); -1 when not

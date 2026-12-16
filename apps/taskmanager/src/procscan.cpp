@@ -174,6 +174,8 @@ QList<Proc> ProcScanner::scan()
         const quint64 ticks = f.at(11).toULongLong() + f.at(12).toULongLong();
         const quint64 start = f.at(19).toULongLong();
         pr.threads = f.at(17).toInt();
+        pr.nice = f.at(16).toInt();
+        pr.policy = f.value(38).toInt();
         pr.start = start;
 
         const auto it = m_prev.constFind(pid);

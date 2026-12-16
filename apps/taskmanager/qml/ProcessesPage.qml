@@ -27,6 +27,13 @@ Item {
     readonly property var signalFailedDialog: signalFailed
     readonly property var otherSignalsDialog: otherSignals
     readonly property var signalListView: signalList
+    readonly property var listView: list
+    readonly property var detailsDialog: details
+    readonly property var niceDialogItem: niceDialog
+    readonly property var columnMenuItem: columnMenu
+    // false while the page goes away (a delayed call may still come)
+    property bool alive: true
+    Component.onDestruction: alive = false
     property string selectedKey: ""
     property string selectedName: ""
     property bool selectedOwn: false
@@ -43,8 +50,21 @@ Item {
     // names stay readable
     readonly property real nameMinimum: Kirigami.Units.gridUnit * 12
     readonly property real listWidth: listCard.width
-    readonly property bool showDisk: listWidth >= nameMinimum + cpuWidth + memWidth + diskWidth
-    readonly property bool showGpu: listWidth >= nameMinimum + cpuWidth + memWidth + diskWidth + gpuWidth
+    readonly property real niceWidth: Kirigami.Units.gridUnit * 3.5
+    readonly property real priorityWidth: Kirigami.Units.gridUnit * 7
+    // the optional columns (right-click the column heads)
+    readonly property bool showNice: System.processColumns.indexOf("nice") >= 0
+    readonly property bool showPriority: System.processColumns.indexOf("priority") >= 0
+    readonly property real chosenWidth: (showNice ? niceWidth : 0) + (showPriority ? priorityWidth : 0)
+    readonly property bool showDisk: listWidth >= nameMinimum + cpuWidth + memWidth + chosenWidth + diskWidth
+    readonly property bool showGpu: listWidth >= nameMinimum + cpuWidth + memWidth + chosenWidth + diskWidth + gpuWidth
+    function toggleColumn(name) {
+        const c = System.processColumns.slice();
+        const i = c.indexOf(name);
+        if (i >= 0) c.splice(i, 1);
+        else c.push(name);
+        System.processColumns = c;
+    }
     readonly property var hw: System.hardware
     // what all disks read and write together, and the busiest graphics card
     readonly property real diskTotal: {
@@ -111,19 +131,78 @@ Item {
             selectedStopped > 0
                 ? { id: "resume", text: i18n("Resume"), icon: "media-playback-start", enabled: canSignal }
                 : { id: "pause", text: i18n("Pause"), icon: "media-playback-pause", enabled: canSignal },
-            { text: i18n("Send signal"), icon: "system-run", enabled: canSignal, items: common }
+            { text: i18n("Send signal"), icon: "system-run", enabled: canSignal, items: common },
+            { text: i18n("Set priority"), icon: "view-sort-descending", enabled: canSignal, items: priorityEntries() },
+            { separator: true },
+            { id: "details", text: i18n("Details"), icon: "documentinfo", enabled: canSignal }
         ];
         if (expandable)
             entries.push({ separator: true },
                          { id: "expand", text: expanded ? i18n("Collapse") : i18n("Show single processes") });
         return entries;
     }
+    // ---- priority ---------------------------------------------------------------
+    // nice values of the presets
+    readonly property var nicePresets: [
+        { nice: -15, text: i18nc("process priority", "Very high"), root: true },
+        { nice: -5, text: i18nc("process priority", "High") },
+        { nice: -2, text: i18nc("process priority", "Above normal") },
+        { nice: 0, text: i18nc("process priority", "Normal") },
+        { nice: 5, text: i18nc("process priority", "Below normal") },
+        { nice: 10, text: i18nc("process priority", "Low") },
+        { nice: 19, text: i18nc("process priority", "Idle") }
+    ]
+    readonly property int schedOther: 0
+    readonly property int schedBatch: 3
+    readonly property int schedIdle: 5
+    function priorityEntries() {
+        const p = canSignal ? model.priorityOf(selectedKey) : ({ valid: false });
+        const nice = p.valid ? p.nice : -100, policy = p.valid ? p.policy : -100;
+        const entries = [];
+        for (const n of nicePresets)
+            entries.push({ id: "nice:" + n.nice, radio: "nice", checked: nice === n.nice,
+                           text: n.root ? i18nc("priority that needs administrator rights", "%1 (administrator)", n.text) : n.text,
+                           shortcut: i18nc("nice value in a menu", "nice %1", n.nice.toLocaleString(Qt.locale(), "f", 0)) });
+        const custom = nice !== -100 && !nicePresets.some(n => n.nice === nice);
+        entries.push({ id: "niceCustom", radio: "nice", checked: custom,
+                       text: custom ? i18n("Custom (nice %1)…", nice) : i18n("Custom…") });
+        entries.push({ separator: true });
+        entries.push({ text: i18n("CPU scheduling"), items: [
+            { id: "policy:" + schedOther, radio: "policy", checked: policy === schedOther, text: i18nc("CPU scheduling policy", "Normal"), shortcut: "SCHED_OTHER" },
+            { id: "policy:" + schedBatch, radio: "policy", checked: policy === schedBatch, text: i18nc("CPU scheduling policy", "Batch"), shortcut: "SCHED_BATCH" },
+            { id: "policy:" + schedIdle, radio: "policy", checked: policy === schedIdle, text: i18nc("CPU scheduling policy", "Idle"), shortcut: "SCHED_IDLE" }
+        ] });
+        const io = [{ id: "io:3:0", radio: "io", checked: p.valid && p.ioClass === 3, text: i18nc("I/O priority", "Idle") }, { separator: true }];
+        for (let l = 0; l <= 7; ++l)
+            io.push({ id: "io:2:" + l, radio: "io", checked: p.valid && p.ioClass === 2 && p.ioLevel === l,
+                      text: l === 0 ? i18nc("I/O priority, best effort", "Best effort %1 (highest)", l)
+                          : l === 7 ? i18nc("I/O priority, best effort", "Best effort %1 (lowest)", l)
+                          : i18nc("I/O priority, best effort", "Best effort %1", l) });
+        io.push({ separator: true },
+                { id: "io:1:4", radio: "io", checked: p.valid && p.ioClass === 1, text: i18nc("I/O priority", "Realtime (administrator)") });
+        entries.push({ text: i18n("I/O priority"), items: io });
+        return entries;
+    }
+    function setNice(n) { if (canSignal) model.setNice(selectedKey, n); }
+    function setPolicy(policy) { if (canSignal) model.setPolicy(selectedKey, policy); }
+    function setIo(cls, level) { if (canSignal) model.setIoPriority(selectedKey, cls, level); }
+    function showDetails() {
+        if (canSignal) details.show(selectedKey, selectedName);
+    }
+    function columnEntries() {
+        return [
+            { id: "col:nice", text: i18n("Nice value"), checkable: true, checked: showNice },
+            { id: "col:priority", text: i18n("Priority"), checkable: true, checked: showPriority }
+        ];
+    }
+
     // what the user chose: ask first where needed, then send
     function requestSignal(sig) {
         if (!canSignal) return;
         const key = selectedKey, name = selectedName;
         const c = model.signalCheck(key, sig);
         if (c.self) {
+            signalFailed.title = i18n("Could not send the signal");
             signalFailed.text = i18n("The task manager does not send signals to itself.");
             signalFailed.open();
             return;
@@ -145,6 +224,13 @@ Item {
         target: page.model
         function onSignalResult(key, sig, ok, message) {
             if (ok) return;
+            signalFailed.title = i18n("Could not send the signal");
+            signalFailed.text = message;
+            signalFailed.open();
+        }
+        function onPriorityResult(key, ok, message) {
+            if (ok) return;
+            signalFailed.title = i18n("Could not change the priority");
             signalFailed.text = message;
             signalFailed.open();
         }
@@ -184,16 +270,53 @@ Item {
     }
 
     // keep the selection and the scroll position when the list is rebuilt
+    // The model changes rows in place (inserts, removes, a new order), never
+    // with a reset, so the list keeps its scroll position. On top of that the
+    // selected line (or the top line in view) stays where it is on the
+    // screen when lines appear or vanish above it: opening a group, a new
+    // process, sorting.
     Connections {
         target: page.model
-        property real keepY: 0
-        function onModelAboutToBeReset() { keepY = list.contentY; }
-        function onDataChanged() { page.refreshSelection(); }
-        function onModelReset() {
-            page.refreshSelection();
-            list.currentIndex = page.model.indexOf(page.selectedKey);
-            list.contentY = Math.min(keepY, Math.max(0, list.contentHeight - list.height));
+        property string anchorKey: ""
+        property real anchorOffset: 0
+        property bool pending: false
+        function remember() {
+            if (pending) return;
+            pending = true;
+            anchorKey = "";
+            const sel = page.model.indexOf(page.selectedKey);
+            let item = sel >= 0 ? list.itemAtIndex(sel) : null;
+            if (!item || item.y + item.height <= list.contentY || item.y >= list.contentY + list.height) {
+                const top = list.indexAt(list.width / 2, list.contentY + 1);
+                item = top >= 0 ? list.itemAtIndex(top) : null;
+            }
+            if (!item) { pending = false; return; }
+            anchorKey = item.key;
+            anchorOffset = item.y - list.contentY;
         }
+        function restore() {
+            // (called later: the page may be gone by then)
+            if (!pending || !page.alive) return;
+            pending = false;
+            list.currentIndex = page.model.indexOf(page.selectedKey);
+            page.refreshSelection();
+            const at = page.model.indexOf(anchorKey);
+            if (anchorKey === "" || at < 0) return;
+            list.forceLayout();
+            const item = list.itemAtIndex(at);
+            if (!item) return;
+            const y = item.y - anchorOffset;
+            // no upper bound: contentHeight is only an estimate until all
+            // lines were made, and clamping to it is what jumped to the top
+            list.contentY = Math.max(list.originY, y);
+        }
+        function onRowsAboutToBeInserted() { remember(); }
+        function onRowsAboutToBeRemoved() { remember(); }
+        function onLayoutAboutToBeChanged() { remember(); }
+        function onRowsInserted() { Qt.callLater(restore); }
+        function onRowsRemoved() { Qt.callLater(restore); }
+        function onLayoutChanged() { Qt.callLater(restore); }
+        function onDataChanged() { page.refreshSelection(); }
     }
 
     ColumnLayout {
@@ -327,6 +450,25 @@ Item {
                         Layout.preferredWidth: page.gpuWidth
                         rightPadding: Kirigami.Units.gridUnit
                     }
+                    Head {
+                        sortKey: "nice"
+                        label: i18nc("column title", "Nice")
+                        visible: page.showNice
+                        Layout.preferredWidth: page.niceWidth
+                        rightPadding: Kirigami.Units.largeSpacing
+                    }
+                    Head {
+                        sortKey: "priority"
+                        label: i18nc("column title", "Priority")
+                        visible: page.showPriority
+                        Layout.preferredWidth: page.priorityWidth
+                        rightPadding: Kirigami.Units.gridUnit
+                    }
+                    // right-click: which columns
+                    TapHandler {
+                        acceptedButtons: Qt.RightButton
+                        onTapped: columnMenu.popupAtCursor(page, page.columnEntries())
+                    }
                 }
                 Rectangle {
                     Layout.fillWidth: true
@@ -363,7 +505,15 @@ Item {
                         gpuWidth: page.gpuWidth
                         showDisk: page.showDisk
                         showGpu: page.showGpu
+                        niceWidth: page.niceWidth
+                        priorityWidth: page.priorityWidth
+                        showNice: page.showNice
+                        showPriority: page.showPriority
                         selected: key === page.selectedKey
+                        onShowDetails: {
+                            page.select(this);
+                            page.showDetails();
+                        }
                         onClicked: {
                             list.forceActiveFocus();
                             if (isSection) page.model.toggleExpanded(key);
@@ -406,6 +556,76 @@ Item {
             else if (id === "resume") page.requestSignal(page.sigCont);
             else if (id === "otherSignal") otherSignals.open();
             else if (id.startsWith("sig:")) page.requestSignal(parseInt(id.slice(4)));
+            else if (id === "details") page.showDetails();
+            else if (id === "niceCustom") niceDialog.ask();
+            else if (id.startsWith("nice:")) page.setNice(parseInt(id.slice(5)));
+            else if (id.startsWith("policy:")) page.setPolicy(parseInt(id.slice(7)));
+            else if (id.startsWith("io:")) {
+                const p = id.split(":");
+                page.setIo(parseInt(p[1]), parseInt(p[2]));
+            }
+        }
+    }
+
+    Native.NativeMenu {
+        id: columnMenu
+        objectName: "columnMenu"
+        onTriggered: id => page.toggleColumn(id.slice(4))
+    }
+
+    DetailsDialog {
+        id: details
+    }
+
+    // a nice value of its own: -20 (highest) to 19 (lowest)
+    FormDialog {
+        id: niceDialog
+        objectName: "niceDialog"
+        function ask() {
+            const p = page.model.priorityOf(page.selectedKey);
+            niceSlider.value = p.valid && p.nice !== -100 ? p.nice : 0;
+            open();
+        }
+        title: i18n("Priority of “%1”", page.selectedName)
+        acceptText: i18n("Set")
+        acceptIcon: "dialog-ok-apply"
+        onAccepted: page.setNice(Math.round(niceSlider.value))
+
+        QQC2.Label {
+            text: i18n("The nice value: the lower, the more processor time the process gets. Raising the priority (below the current value) needs administrator rights.")
+            color: Style.subText
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.largeSpacing
+            QQC2.Label {
+                text: i18nc("highest priority end of the slider", "High")
+                color: Style.subText
+            }
+            QQC2.Slider {
+                id: niceSlider
+                objectName: "niceSlider"
+                Layout.fillWidth: true
+                from: -20
+                to: 19
+                stepSize: 1
+                snapMode: QQC2.Slider.SnapAlways
+                Accessible.name: i18n("Nice value")
+            }
+            QQC2.Label {
+                text: i18nc("lowest priority end of the slider", "Low")
+                color: Style.subText
+            }
+        }
+        QQC2.Label {
+            objectName: "niceValue"
+            Layout.alignment: Qt.AlignHCenter
+            readonly property int nice: Math.round(niceSlider.value)
+            text: i18nc("nice value and its priority name", "nice %1 · %2", nice.toLocaleString(Qt.locale(), "f", 0),
+                        page.nicePresets.reduce((best, n) => Math.abs(n.nice - nice) < Math.abs(best.nice - nice) ? n : best).text)
+            font.weight: Font.DemiBold
         }
     }
 
