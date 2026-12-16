@@ -1,0 +1,617 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rebreeze-clock\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-16 12:00+0100\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgctxt "an alarm that does not repeat"
+msgid "Once"
+msgstr "Einmalig"
+
+msgid "Every day"
+msgstr "Täglich"
+
+msgid "Weekdays"
+msgstr "Werktags"
+
+msgid "Weekends"
+msgstr "Am Wochenende"
+
+msgid "less than a minute"
+msgstr "weniger als einer Minute"
+
+msgctxt "duration"
+msgid "%1 day"
+msgid_plural "%1 days"
+msgstr[0] "%1 Tag"
+msgstr[1] "%1 Tagen"
+
+msgctxt "duration in hours"
+msgid "%1 h"
+msgstr "%1 Std."
+
+msgctxt "duration in minutes"
+msgid "%1 min"
+msgstr "%1 Min."
+
+msgctxt "time difference"
+msgid "same time"
+msgstr "gleiche Zeit"
+
+msgctxt "time difference: hours and minutes"
+msgid "%1 h %2 min"
+msgstr "%1 Std. %2 Min."
+
+msgctxt "time difference in hours"
+msgid "%1 h"
+msgstr "%1 Std."
+
+msgctxt "time difference in minutes"
+msgid "%1 min"
+msgstr "%1 Min."
+
+msgid "Clock"
+msgstr "Uhr"
+
+msgid "Alarms, timers, a stopwatch, a world clock and focus sessions"
+msgstr "Wecker, Timer, Stoppuhr, Weltuhr und Fokuszeiten"
+
+msgid "Run in the background without a window, to ring alarms and timers"
+msgstr "Ohne Fenster im Hintergrund laufen, um Wecker und Timer klingeln zu lassen"
+
+msgid "Open this page: alarms, timer, stopwatch, world, focus or settings"
+msgstr "Diese Seite öffnen: alarms, timer, stopwatch, world, focus oder settings"
+
+msgid "Lap"
+msgstr "Runde"
+
+msgid "Lap time"
+msgstr "Rundenzeit"
+
+msgid "Total"
+msgstr "Gesamt"
+
+msgid "Default alarm sound"
+msgstr "Standard-Weckton"
+
+msgctxt "a sound and its sound theme"
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
+
+msgctxt "duration in seconds"
+msgid "%1 s"
+msgstr "%1 s"
+
+msgctxt "the day at a place of the world clock"
+msgid "Today"
+msgstr "Heute"
+
+msgctxt "the day at a place of the world clock"
+msgid "Tomorrow"
+msgstr "Morgen"
+
+msgctxt "the day at a place of the world clock"
+msgid "Yesterday"
+msgstr "Gestern"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "Snoozed until %1"
+msgstr "Schlummern bis %1"
+
+msgid "Rings in %1"
+msgstr "Klingelt in %1"
+
+msgid "Alarm on"
+msgstr "Wecker an"
+
+msgid "New alarm"
+msgstr "Neuer Wecker"
+
+msgid "Edit alarm"
+msgstr "Wecker bearbeiten"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Rings %1 at %2, in %3"
+msgstr "Klingelt %1 um %2, in %3"
+
+msgid "Name (optional)"
+msgstr "Name (freiwillig)"
+
+msgid "Repeat"
+msgstr "Wiederholen"
+
+msgid "Sound"
+msgstr "Ton"
+
+msgctxt "the default alarm sound"
+msgid "Default"
+msgstr "Standard"
+
+msgid "Default (%1)"
+msgstr "Standard (%1)"
+
+msgid "Choose a file…"
+msgstr "Datei wählen …"
+
+msgid "Snooze"
+msgstr "Schlummern"
+
+msgctxt "no snoozing"
+msgid "Off"
+msgstr "Aus"
+
+msgid "1 minute"
+msgid_plural "%1 minutes"
+msgstr[0] "1 Minute"
+msgstr[1] "%1 Minuten"
+
+msgid "Delete alarm"
+msgstr "Wecker löschen"
+
+msgid "Choose a sound"
+msgstr "Ton wählen"
+
+msgid "Sounds (*.oga *.ogg *.opus *.wav *.flac *.mp3)"
+msgstr "Töne (*.oga *.ogg *.opus *.wav *.flac *.mp3)"
+
+msgid "All files (*)"
+msgstr "Alle Dateien (*)"
+
+msgid "Alarms"
+msgstr "Wecker"
+
+msgid "Next alarm in %1"
+msgstr "Nächster Wecker in %1"
+
+msgid "No alarm is on"
+msgstr "Kein Wecker ist an"
+
+msgid "Add alarm"
+msgstr "Wecker hinzufügen"
+
+msgid "Do not disturb is on"
+msgstr "Nicht stören ist an"
+
+msgid "Alarms ring all the same. Timers only show a quiet notification."
+msgstr "Wecker klingeln trotzdem. Timer zeigen nur eine stille Benachrichtigung."
+
+msgid "Alarms ring only while the clock is open"
+msgstr "Wecker klingeln nur, solange die Uhr offen ist"
+
+msgid "Install the clock's background part to hear them with the window closed (see Settings)."
+msgstr "Installieren Sie den Hintergrundteil der Uhr, um sie auch bei geschlossenem Fenster zu hören (siehe Einstellungen)."
+
+msgid "No alarms"
+msgstr "Keine Wecker"
+
+msgid "Add an alarm to wake up or to be reminded at a time of day."
+msgstr "Fügen Sie einen Wecker hinzu, um geweckt oder zu einer Uhrzeit erinnert zu werden."
+
+msgid "Add city"
+msgstr "Stadt hinzufügen"
+
+msgid "Add"
+msgstr "Hinzufügen"
+
+msgid "City, country or time zone"
+msgstr "Stadt, Land oder Zeitzone"
+
+msgctxt "a city already in the world clock"
+msgid "Added"
+msgstr "Hinzugefügt"
+
+msgid "No place found"
+msgstr "Kein Ort gefunden"
+
+msgid "Long break"
+msgstr "Lange Pause"
+
+msgid "Short break"
+msgstr "Kurze Pause"
+
+msgid "Focus"
+msgstr "Fokus"
+
+msgid "Work in rounds, with breaks in between"
+msgstr "In Runden arbeiten, mit Pausen dazwischen"
+
+msgid "Round %1 of %2"
+msgstr "Runde %1 von %2"
+
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Continue"
+msgstr "Weiter"
+
+msgid "Start focus"
+msgstr "Fokus starten"
+
+msgid "Skip to the break"
+msgstr "Zur Pause springen"
+
+msgid "Skip the break"
+msgstr "Pause überspringen"
+
+msgid "Today"
+msgstr "Heute"
+
+msgid "%2 of 1 session"
+msgid_plural "%2 of %1 sessions"
+msgstr[0] "%2 von 1 Fokuszeit"
+msgstr[1] "%2 von %1 Fokuszeiten"
+
+msgid "Goal reached"
+msgstr "Ziel erreicht"
+
+msgid "1 to go"
+msgid_plural "%1 to go"
+msgstr[0] "noch 1"
+msgstr[1] "noch %1"
+
+msgid "Lengths"
+msgstr "Längen"
+
+msgctxt "minutes, after a number"
+msgid "min"
+msgstr "Min."
+
+msgid "After the last round of a cycle"
+msgstr "Nach der letzten Runde eines Durchgangs"
+
+msgid "Rounds in a cycle"
+msgstr "Runden je Durchgang"
+
+msgid "Daily goal"
+msgstr "Tagesziel"
+
+msgid "Focus sessions a day"
+msgstr "Fokuszeiten am Tag"
+
+msgctxt "the title of a timer's small window"
+msgid "%1 (timer)"
+msgstr "%1 (Timer)"
+
+msgid "Time is up"
+msgstr "Die Zeit ist um"
+
+msgid "Stop"
+msgstr "Stopp"
+
+msgid "Start"
+msgstr "Start"
+
+msgid "Close the small window"
+msgstr "Kleines Fenster schließen"
+
+msgid "Alarm"
+msgstr "Wecker"
+
+msgid "%1, late: the computer was asleep"
+msgstr "%1, verspätet: der Rechner schlief"
+
+msgid "Snooze 1 min"
+msgid_plural "Snooze %1 min"
+msgstr[0] "1 Min. schlummern"
+msgstr[1] "%1 Min. schlummern"
+
+msgid "Dismiss"
+msgstr "Beenden"
+
+msgid "Missed alarm"
+msgstr "Verpasster Wecker"
+
+msgid "%1 at %2: nobody answered"
+msgstr "%1 um %2: niemand hat reagiert"
+
+msgid "%1 at %2, while the computer was off or asleep"
+msgstr "%1 um %2, während der Rechner aus war oder schlief"
+
+msgid "Restart"
+msgstr "Neu starten"
+
+msgid "Time for a break"
+msgstr "Zeit für eine Pause"
+
+msgid "Back to focus"
+msgstr "Zurück zum Fokus"
+
+msgid "A long break of 1 minute"
+msgid_plural "A long break of %1 minutes"
+msgstr[0] "Eine lange Pause von 1 Minute"
+msgstr[1] "Eine lange Pause von %1 Minuten"
+
+msgid "A break of 1 minute"
+msgid_plural "A break of %1 minutes"
+msgstr[0] "Eine Pause von 1 Minute"
+msgstr[1] "Eine Pause von %1 Minuten"
+
+msgid "Focus for 1 minute"
+msgid_plural "Focus for %1 minutes"
+msgstr[0] "1 Minute Fokus"
+msgstr[1] "%1 Minuten Fokus"
+
+msgid "Set for %1; the computer was asleep"
+msgstr "Gestellt auf %1; der Rechner schlief"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Time and alarms"
+msgstr "Zeit und Wecker"
+
+msgid "Time format"
+msgstr "Zeitformat"
+
+msgid "Now: %1"
+msgstr "Jetzt: %1"
+
+msgid "Automatic (24 hours)"
+msgstr "Automatisch (24 Stunden)"
+
+msgid "Automatic (12 hours)"
+msgstr "Automatisch (12 Stunden)"
+
+msgid "12 hours"
+msgstr "12 Stunden"
+
+msgid "24 hours"
+msgstr "24 Stunden"
+
+msgid "Alarm sound"
+msgstr "Weckton"
+
+msgid "Also for timers"
+msgstr "Auch für Timer"
+
+msgid "The system's alarm sound"
+msgstr "Weckton des Systems"
+
+msgid "For new alarms"
+msgstr "Für neue Wecker"
+
+msgid "Ring for"
+msgstr "Klingeln für"
+
+msgid "An alarm nobody answers falls silent after this"
+msgstr "Ein Wecker, auf den niemand reagiert, verstummt danach"
+
+msgid "Appearance"
+msgstr "Erscheinungsbild"
+
+msgid "Theme"
+msgstr "Design"
+
+msgid "As the system"
+msgstr "Wie das System"
+
+msgid "Light"
+msgstr "Hell"
+
+msgid "Dark"
+msgstr "Dunkel"
+
+msgid "Own title bar"
+msgstr "Eigene Titelleiste"
+
+msgid "The clock draws its title bar with rounded corners, instead of the system's"
+msgstr "Die Uhr zeichnet ihre Titelleiste mit runden Ecken selbst, statt der des Systems"
+
+msgid "When the window is closed"
+msgstr "Wenn das Fenster geschlossen ist"
+
+msgid "Running in the background"
+msgstr "Läuft im Hintergrund"
+
+msgid "The background part is installed"
+msgstr "Der Hintergrundteil ist installiert"
+
+msgid "Alarms and timers ring with the window closed. Closing the window keeps the clock running."
+msgstr "Wecker und Timer klingeln auch bei geschlossenem Fenster. Schließen des Fensters lässt die Uhr weiterlaufen."
+
+msgid "Install the background part with “./clock.sh install” to hear alarms and timers with the window closed."
+msgstr "Installieren Sie den Hintergrundteil mit „./clock.sh install“, um Wecker und Timer auch bei geschlossenem Fenster zu hören."
+
+msgid "Alarms wake the computer"
+msgstr "Wecker wecken den Rechner"
+
+msgid "Alarms do not wake the computer"
+msgstr "Wecker wecken den Rechner nicht"
+
+msgid "The computer wakes from sleep for the next alarm or timer."
+msgstr "Der Rechner wacht für den nächsten Wecker oder Timer aus dem Ruhezustand auf."
+
+msgid "While the computer sleeps, nothing rings. When it wakes up, an alarm up to an hour late rings at once; one more than an hour late is shown as missed."
+msgstr "Während der Rechner schläft, klingelt nichts. Beim Aufwachen klingelt ein bis zu einer Stunde verspäteter Wecker sofort; ein später fälliger wird als verpasst angezeigt."
+
+msgid "Do not disturb"
+msgstr "Nicht stören"
+
+msgid "Alarms always ring. Timers and focus sessions only show a quiet notification while do not disturb is on."
+msgstr "Wecker klingeln immer. Timer und Fokuszeiten zeigen bei „Nicht stören“ nur eine stille Benachrichtigung."
+
+msgid "Keyboard"
+msgstr "Tastatur"
+
+msgid "Alarms, Timer, Stopwatch, World clock, Focus"
+msgstr "Wecker, Timer, Stoppuhr, Weltuhr, Fokus"
+
+msgid "Stopwatch: start or stop, lap, reset"
+msgstr "Stoppuhr: starten oder anhalten, Runde, zurücksetzen"
+
+msgid "Space, L, R"
+msgstr "Leertaste, L, R"
+
+msgid "Ringing alarm: snooze, dismiss"
+msgstr "Klingelnder Wecker: schlummern, beenden"
+
+msgid "S or Space, D or Esc"
+msgstr "S oder Leertaste, D oder Esc"
+
+msgid "Close the window"
+msgstr "Fenster schließen"
+
+msgctxt "the Control key"
+msgid "Ctrl"
+msgstr "Strg"
+
+msgid "About"
+msgstr "Über"
+
+msgid "ReBreeze clock, version %1. Alarms, timers, a stopwatch, a world clock and focus sessions."
+msgstr "ReBreeze-Uhr, Version %1. Wecker, Timer, Stoppuhr, Weltuhr und Fokuszeiten."
+
+msgid "Timer"
+msgstr "Timer"
+
+msgid "Stopwatch"
+msgstr "Stoppuhr"
+
+msgid "World clock"
+msgstr "Weltuhr"
+
+msgid "Next alarm"
+msgstr "Nächster Wecker"
+
+msgid "Copy laps"
+msgstr "Runden kopieren"
+
+msgid "Lap %1: %2"
+msgstr "Runde %1: %2"
+
+msgid "Resume"
+msgstr "Fortsetzen"
+
+msgctxt "the best lap"
+msgid "Best"
+msgstr "Beste"
+
+msgctxt "the worst lap"
+msgid "Worst"
+msgstr "Langsamste"
+
+msgid "Hours"
+msgstr "Stunden"
+
+msgid "Minutes"
+msgstr "Minuten"
+
+msgid "More"
+msgstr "Mehr"
+
+msgid "Change name and length…"
+msgstr "Name und Länge ändern …"
+
+msgid "Show in a small window"
+msgstr "In kleinem Fenster zeigen"
+
+msgid "Remove timer"
+msgstr "Timer entfernen"
+
+msgid "Ends at %1"
+msgstr "Endet um %1"
+
+msgid "Paused"
+msgstr "Angehalten"
+
+msgctxt "one minute more on a timer"
+msgid "+1 min"
+msgstr "+1 Min."
+
+msgid "Show in a small window, always on top"
+msgstr "In kleinem Fenster zeigen, immer im Vordergrund"
+
+msgid "New timer"
+msgstr "Neuer Timer"
+
+msgid "Change timer"
+msgstr "Timer ändern"
+
+msgid "Seconds"
+msgstr "Sekunden"
+
+msgid "1 timer running"
+msgid_plural "%1 timers running"
+msgstr[0] "1 Timer läuft"
+msgstr[1] "%1 Timer laufen"
+
+msgid "Add timer"
+msgstr "Timer hinzufügen"
+
+msgctxt "a timer's length in hours"
+msgid "%1 h"
+msgstr "%1 Std."
+
+msgctxt "a timer's length in minutes"
+msgid "%1 min"
+msgstr "%1 Min."
+
+msgid "Start a timer of %1"
+msgstr "Timer über %1 starten"
+
+msgid "No timers"
+msgstr "Keine Timer"
+
+msgid "Start one of the lengths above, or add a timer with a name and a length of your own."
+msgstr "Starten Sie eine der Längen oben oder fügen Sie einen Timer mit eigenem Namen und eigener Länge hinzu."
+
+msgid "Minimize"
+msgstr "Minimieren"
+
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+msgid "Maximize"
+msgstr "Maximieren"
+
+msgid "Close window"
+msgstr "Fenster schließen"
+
+msgid "Analogue"
+msgstr "Analog"
+
+msgid "Digital"
+msgstr "Digital"
+
+msgid "Local time: %1"
+msgstr "Ortszeit: %1"
+
+msgctxt "day and difference to the local time: Today, +1 h"
+msgid "%1, %2"
+msgstr "%1, %2"
+
+msgid "Day"
+msgstr "Tag"
+
+msgid "Night"
+msgstr "Nacht"
+
+msgid "Remove %1"
+msgstr "%1 entfernen"
+
+msgid "No cities yet"
+msgstr "Noch keine Städte"
+
+msgid "Add cities to see their time next to yours."
+msgstr "Fügen Sie Städte hinzu, um deren Uhrzeit neben Ihrer zu sehen."
+
+msgid "Move to the front"
+msgstr "Nach vorne"
+
+msgid "Move to the back"
+msgstr "Nach hinten"
+
+msgid "Remove"
+msgstr "Entfernen"
