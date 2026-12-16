@@ -1,0 +1,17 @@
+# ReBreeze Clock, the background part: rings alarms and timers while the
+# clock's window is closed; a start of the clock opens its window in this
+# process. Installed and enabled by ./clock.sh install, removed by
+# ./clock.sh uninstall.
+[Unit]
+Description=ReBreeze clock: alarms and timers in the background
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=@BINDIR@/rebreeze-clock --background
+Type=simple
+Restart=on-failure
+Slice=app.slice
+
+[Install]
+WantedBy=graphical-session.target
