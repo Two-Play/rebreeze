@@ -16,18 +16,10 @@ cd "$(dirname "$(readlink -f "$0")")"
 TOOLBOX="${TOOLBOX:-rebreeze-dev}"
 PREFIX="$HOME/.local"
 AUTOSTART="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/org.kde.rebreeze.store.notifier.desktop"
-BUILD="${XDG_CACHE_HOME:-$HOME/.cache}/rebreeze/store-build"
+. tools/build.sh
+BUILD=$(rebreeze_build_dir store)
 
-build() {
-    if ! podman container exists "$TOOLBOX" 2>/dev/null; then
-        echo "Toolbox \"$TOOLBOX\" does not exist – see the comment at the top of settings.sh." >&2
-        exit 1
-    fi
-    toolbox run -c "$TOOLBOX" bash -c "
-        cmake -S '$PWD/apps/store' -B '$BUILD' -G Ninja \
-              -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX='$PREFIX' >'$BUILD.log' 2>&1 &&
-        cmake --build '$BUILD'"
-}
+build() { rebreeze_build apps/store "$BUILD"; }
 # installing only copies files into ~/.local: with the host's cmake, or (the
 # toolbox shares the home folder) with the toolbox's when the host has none
 install_build() {

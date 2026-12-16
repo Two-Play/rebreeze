@@ -23,7 +23,8 @@ cd "$(dirname "$(readlink -f "$0")")"
 
 TOOLBOX="${TOOLBOX:-rebreeze-dev}"
 PREFIX="$HOME/.local"
-BUILD="${XDG_CACHE_HOME:-$HOME/.cache}/rebreeze/files-build"
+. tools/build.sh
+BUILD=$(rebreeze_build_dir files)
 
 # ---- the file picker ------------------------------------------------------------
 # xdg-desktop-portal picks the backend of each portal from
@@ -110,16 +111,7 @@ picker_status() {
     if grep -qxF "$PORTAL_LINE" "$conf" 2>/dev/null; then echo "on ($conf)"; else echo "off"; fi
 }
 
-build() {
-    if ! podman container exists "$TOOLBOX" 2>/dev/null; then
-        echo "Toolbox \"$TOOLBOX\" does not exist – see the comment at the top of $0." >&2
-        exit 1
-    fi
-    toolbox run -c "$TOOLBOX" bash -c "
-        cmake -S '$PWD/apps/files' -B '$BUILD' -G Ninja \
-              -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX='$PREFIX' >'$BUILD.log' 2>&1 &&
-        cmake --build '$BUILD'"
-}
+build() { rebreeze_build apps/files "$BUILD"; }
 # installing only copies files into ~/.local: with the host's cmake, or (the
 # toolbox shares the home folder) with the toolbox's when the host has none
 install_build() {

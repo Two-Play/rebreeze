@@ -15,22 +15,13 @@ cd "$(dirname "$(readlink -f "$0")")"
 TOOLBOX="${TOOLBOX:-rebreeze-dev}"
 PREFIX="$HOME/.local"
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
-BUILD="${XDG_CACHE_HOME:-$HOME/.cache}/rebreeze/widgetstyle-build"
+. tools/build.sh
+BUILD=$(rebreeze_build_dir widgetstyle)
 # Qt only looks for plugins in its own folder and in QT_PLUGIN_PATH: the
 # session gets the folder in ~/.local through environment.d
 ENVFILE="$CONF/environment.d/rebreeze-widgetstyle.conf"
 
-build() {
-    if ! podman container exists "$TOOLBOX" 2>/dev/null; then
-        echo "Toolbox \"$TOOLBOX\" does not exist – see the comment at the top of settings.sh." >&2
-        exit 1
-    fi
-    mkdir -p "$(dirname "$BUILD")"
-    toolbox run -c "$TOOLBOX" bash -c "
-        cmake -S '$PWD/apps/widgetstyle' -B '$BUILD' -G Ninja \
-              -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX='$PREFIX' >'$BUILD.log' 2>&1 &&
-        cmake --build '$BUILD'"
-}
+build() { rebreeze_build apps/widgetstyle "$BUILD"; }
 # installing only copies files into ~/.local: with the host's cmake, or (the
 # toolbox shares the home folder) with the toolbox's when the host has none
 install_build() {

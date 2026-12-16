@@ -12,20 +12,11 @@ cd "$(dirname "$(readlink -f "$0")")"
 
 TOOLBOX="${TOOLBOX:-rebreeze-dev}"
 PREFIX="$HOME/.local"
-BUILD="${XDG_CACHE_HOME:-$HOME/.cache}/rebreeze/editor-build"
+. tools/build.sh
+BUILD=$(rebreeze_build_dir editor)
 DESKTOP=org.kde.rebreeze.editor.desktop
 
-build() {
-    if ! podman container exists "$TOOLBOX" 2>/dev/null; then
-        echo "Toolbox \"$TOOLBOX\" does not exist – see the comment at the top of settings.sh." >&2
-        exit 1
-    fi
-    mkdir -p "$(dirname "$BUILD")"
-    toolbox run -c "$TOOLBOX" bash -c "
-        cmake -S '$PWD/apps/editor' -B '$BUILD' -G Ninja \
-              -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX='$PREFIX' >'$BUILD.log' 2>&1 &&
-        cmake --build '$BUILD'"
-}
+build() { rebreeze_build apps/editor "$BUILD"; }
 
 case "${1:-}" in
     install)
