@@ -78,6 +78,7 @@ behind the window, like Windows 11).
 | [3D Viewer](docs/modelviewer.md) | 3D models (glTF/GLB, OBJ, STL, PLY, FBX) to turn around and light: preset views, studio/outdoor/neutral light, wireframe, normals and UV check, animations, info pane, pictures of the view |
 | [Editor](docs/editor.md) | text and code editor with tabs: highlighting for hundreds of languages, find and replace with regular expressions, find in files, encodings and line endings, column selection, folding, the tabs of last time |
 | [Clock](docs/clock.md) | alarms with repeat days, snooze and their own window when they ring (also with the window closed, `./clock.sh install`), several named timers with a mini window, a stopwatch with laps in hundredths, a world clock with day and night, focus sessions with a daily goal |
+| [Backup](docs/backup.md) | backs up the home folder to a USB drive, a folder or a network share with restic (encrypted on request, the password in KWallet) or rsync, every hour, day or week or when the drive is plugged in (`./backup.sh install`), keeps hourly, daily, weekly and monthly backups, restores files and older versions from a timeline, and shows the system's Btrfs snapshots with a warning before they fill the disk |
 
 The terminal (`./terminal.sh install`) works like Windows Terminal: tabs that
 grow out of the terminal below, a menu for the other shells, copy and paste

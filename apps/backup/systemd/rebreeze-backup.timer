@@ -1,0 +1,14 @@
+# ReBreeze Backup: looks every 15 minutes whether a backup is due; the
+# service decides (the schedule is in ~/.config/rebreeze-backuprc).
+# Persistent: a check missed while the computer was off runs at the start.
+[Unit]
+Description=ReBreeze backup: check whether a backup is due
+
+[Timer]
+OnBootSec=5min
+OnCalendar=*:0/15
+Persistent=true
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target
