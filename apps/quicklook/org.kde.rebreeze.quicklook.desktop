@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Quick Preview
+Name[de]=Schnellvorschau
+GenericName=File preview
+GenericName[de]=Dateivorschau
+Comment=A look at a file without opening its app
+Comment[de]=Ein Blick in eine Datei, ohne ihre App zu öffnen
+Exec=rebreeze-quicklook %F
+Icon=view-preview
+Terminal=false
+NoDisplay=true
+Categories=Qt;KDE;Utility;
+StartupNotify=false
+StartupWMClass=org.kde.rebreeze.quicklook

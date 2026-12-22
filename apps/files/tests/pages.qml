@@ -268,8 +268,46 @@ Item {
                 m.select(m.indexOfName("notiz 2.txt"));
                 key(Qt.Key_C, Qt.ControlModifier);
                 Files.paste(testDir + "/Projekte");
+                // Space: the quick preview of the folder, at the selected file
+                // (the test only remembers what it would show)
+                m.select(m.indexOfName("seite.html"));
+                t.view.currentIndex = m.indexOfName("seite.html");
+                key(Qt.Key_Space, 0, " ");
+                {
+                    const q = QuickPreview.lastRequest;
+                    check("Space: preview of the folder at the file", QuickPreview.open && QuickPreview.owner === t.view && q.mode === "show"
+                          && q.urls.length === m.count && q.urls[q.index] === m.get(m.indexOfName("seite.html")).targetUrl.toString(), q);
+                }
+                // the selection moves (up: it is the last file): the preview follows
+                key(Qt.Key_Up);
                 break;
-            case 13:
+            case 13: {
+                const q = QuickPreview.lastRequest, row = m.indexOfName("seite.html") - 1;
+                check("Space: the preview follows the selection", q.mode === "update" && q.index === row && m.isSelected(row), [q.mode, q.index, row]);
+                // the preview's arrow keys select here
+                QuickPreview.onFileChanged(m.get(1).targetUrl.toString());
+                check("Space: the preview's file selected here", m.selectionCount === 1 && m.isSelected(1) && t.view.currentIndex === 1, m.selectedRows());
+                key(Qt.Key_Space, 0, " ");
+                check("Space again: closes it", !QuickPreview.open && QuickPreview.lastRequest.mode === "hide");
+                // while typing a name, Space is part of it
+                key(Qt.Key_N, 0, "n");
+                key(Qt.Key_Space, 0, " ");
+                check("Space while typing: no preview", !QuickPreview.open);
+                key(Qt.Key_Escape);
+                // several selected: the preview goes through those
+                m.setSelected([0, 2], false);
+                t.view.currentIndex = 2;
+                key(Qt.Key_Space, 0, " ");
+                check("Space: preview of the selection", QuickPreview.open && QuickPreview.lastRequest.urls.length === 2 && QuickPreview.lastRequest.index === 1,
+                      QuickPreview.lastRequest);
+                key(Qt.Key_Space, 0, " ");
+                // in the rename field Space is a space
+                m.select(m.indexOfName("seite.html"));
+                t.view.currentIndex = m.indexOfName("seite.html");
+                t.view.startRename();
+                key(Qt.Key_Space, 0, " ");
+                check("Space while renaming: no preview", !QuickPreview.open && QuickPreview.lastRequest.mode === "hide");
+                t.view.finishRename(t.view.renamingUrl, "", false);
                 check("pasted into subfolder", projekte.indexOfName("notiz 2.txt") >= 0, projekte.count);
                 check("undo available", Files.canUndo, Files.undoText);
                 Files.undo();
@@ -277,6 +315,7 @@ Item {
                 m.select(m.indexOfName("seite.html"));
                 t.view.contextMenu.openFor(m.indexOfName("seite.html"), Qt.point(200, 60));
                 break;
+            }
             case 14: {
                 const cm = t.view.contextMenu;
                 check("context menu for the selection", cm.urls.length === 1 && cm.item.name === "seite.html", cm.urls);
