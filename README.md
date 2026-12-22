@@ -78,6 +78,7 @@ behind the window, like Windows 11).
 | [3D Viewer](docs/modelviewer.md) | 3D models (glTF/GLB, OBJ, STL, PLY, FBX) to turn around and light: preset views, studio/outdoor/neutral light, wireframe, normals and UV check, animations, info pane, pictures of the view |
 | [Editor](docs/editor.md) | text and code editor with tabs: highlighting for hundreds of languages, find and replace with regular expressions, find in files, encodings and line endings, column selection, folding, the tabs of last time |
 | [Clock](docs/clock.md) | alarms with repeat days, snooze and their own window when they ring (also with the window closed, `./clock.sh install`), several named timers with a mini window, a stopwatch with laps in hundredths, a world clock with day and night, focus sessions with a daily goal |
+| [Notes](docs/notes.md) | sticky notes on the desktop: each its own window in a soft colour, with check lists, links and pictures; an overview with search, colour filter, archive and recently deleted; one Markdown file per note (`./notes.sh install` brings them back at sign-in) |
 
 The terminal (`./terminal.sh install`) works like Windows Terminal: tabs that
 grow out of the terminal below, a menu for the other shells, copy and paste

@@ -1,0 +1,23 @@
+[Desktop Entry]
+Type=Application
+Name=Notes
+Name[de]=Notizen
+GenericName=Sticky notes
+GenericName[de]=Haftnotizen
+Comment=Sticky notes on the desktop, kept as Markdown files
+Comment[de]=Haftnotizen auf dem Desktop, als Markdown-Dateien gespeichert
+Exec=rebreeze-notes
+Icon=knotes
+Terminal=false
+Categories=Qt;KDE;Utility;
+Keywords=notes;sticky;memo;checklist;todo;markdown;
+Keywords[de]=Notizen;Haftnotiz;Zettel;Memo;Checkliste;Aufgaben;Markdown;
+StartupNotify=true
+StartupWMClass=org.kde.rebreeze.notes
+X-KDE-StartupNotify=true
+Actions=NewNote;
+
+[Desktop Action NewNote]
+Name=New note
+Name[de]=Neue Notiz
+Exec=rebreeze-notes --new
