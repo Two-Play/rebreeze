@@ -1,0 +1,774 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rebreeze-storage\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-22 12:00+0100\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "%1: %2 freed"
+msgstr "%1: %2 freigegeben"
+
+msgid "Trash"
+msgstr "Papierkorb"
+
+msgid "App caches"
+msgstr "App-Zwischenspeicher"
+
+msgid "Thumbnails"
+msgstr "Vorschaubilder"
+
+msgid "Old downloads"
+msgstr "Alte Downloads"
+
+msgid "the system disk"
+msgstr "dem Systemdatenträger"
+
+msgid "Only %1 (%2 %) free on %3."
+msgstr "Nur noch %1 (%2 %) frei auf %3."
+
+msgid "The automatic clean-up freed %1."
+msgstr "Das automatische Aufräumen hat %1 freigegeben."
+
+msgid "Almost no space left"
+msgstr "Fast kein Platz mehr"
+
+msgid "Little space left"
+msgstr "Wenig Platz übrig"
+
+msgid "Open Storage"
+msgstr "Speicher öffnen"
+
+msgid "Storage"
+msgstr "Speicher"
+
+msgid "This app's own"
+msgstr "Gehört zu dieser App"
+
+msgid "In use by %1"
+msgstr "Wird von %1 benutzt"
+
+msgid "Loose files"
+msgstr "Einzelne Dateien"
+
+msgid "%1 file directly in the cache folder"
+msgid_plural "%1 files directly in the cache folder"
+msgstr[0] "%1 Datei direkt im Cache-Ordner"
+msgstr[1] "%1 Dateien direkt im Cache-Ordner"
+
+msgid "Failed attempts"
+msgstr "Fehlgeschlagene Versuche"
+
+msgid "Size: %1"
+msgstr "Größe: %1"
+
+msgid "%1 picture"
+msgid_plural "%1 pictures"
+msgstr[0] "%1 Bild"
+msgstr[1] "%1 Bilder"
+
+msgid "Newest version"
+msgstr "Neueste Version"
+
+msgid "Older version, newest is %1"
+msgstr "Ältere Version, die neueste ist %1"
+
+msgid "From %1"
+msgstr "Aus %1"
+
+msgid "Newer than %1 day"
+msgid_plural "Newer than %1 days"
+msgstr[0] "Jünger als %1 Tag"
+msgstr[1] "Jünger als %1 Tage"
+
+msgid "Without its deletion date"
+msgstr "Ohne Löschdatum"
+
+msgid "Runtime %1, %2 installation"
+msgstr "Laufzeitumgebung %1, Installation „%2“"
+
+msgid "Data of a removed app"
+msgstr "Daten einer entfernten App"
+
+msgid "Flatpak could not remove the runtimes: %1"
+msgstr "Flatpak konnte die Laufzeitumgebungen nicht entfernen: %1"
+
+msgid "Logs older than %1 week"
+msgid_plural "Logs older than %1 weeks"
+msgstr[0] "Protokolle älter als %1 Woche"
+msgstr[1] "Protokolle älter als %1 Wochen"
+
+msgid "All logs together take this much"
+msgstr "So viel belegen alle Protokolle zusammen"
+
+msgid "Removing old logs"
+msgstr "Das Entfernen alter Protokolle"
+
+msgid "Downloaded packages and package lists"
+msgstr "Heruntergeladene Pakete und Paketlisten"
+
+msgid "Downloaded again when needed"
+msgstr "Werden bei Bedarf neu geladen"
+
+msgid "Emptying the package cache"
+msgstr "Das Leeren des Paket-Zwischenspeichers"
+
+msgid "%1 package"
+msgid_plural "%1 packages"
+msgstr[0] "%1 Paket"
+msgstr[1] "%1 Pakete"
+
+msgid "Running now"
+msgstr "Läuft gerade"
+
+msgid "The newest"
+msgid_plural "One of the %1 newest"
+msgstr[0] "Der neueste"
+msgstr[1] "Einer der %1 neuesten"
+
+msgid "Removing old kernels"
+msgstr "Das Entfernen alter Kernel"
+
+msgid "Toolbox"
+msgstr "Toolbox"
+
+msgid "Toolbox: never removed"
+msgstr "Toolbox: wird nie entfernt"
+
+msgid "Stopped container of %1 (podman)"
+msgstr "Gestoppter Container von %1 (podman)"
+
+msgid "Untagged image"
+msgstr "Image ohne Namen"
+
+msgid "Left over from a build (podman)"
+msgstr "Rest eines Builds (podman)"
+
+msgid "Not used by any container (podman)"
+msgstr "Von keinem Container benutzt (podman)"
+
+msgid "Stopped container of %1 (Docker)"
+msgstr "Gestoppter Container von %1 (Docker)"
+
+msgid "Left over from a build (Docker)"
+msgstr "Rest eines Builds (Docker)"
+
+msgid "Not used by any container (Docker)"
+msgstr "Von keinem Container benutzt (Docker)"
+
+msgid "Virtual disk of Docker Desktop"
+msgstr "Virtuelle Festplatte von Docker Desktop"
+
+msgid "Can grow up to its limit"
+msgstr "Kann bis zu ihrer Grenze wachsen"
+
+msgid "Change its limit in Docker Desktop's settings (Resources)"
+msgstr "Die Grenze in den Einstellungen von Docker Desktop ändern (Resources)"
+
+msgid "Crash report"
+msgstr "Absturzbericht"
+
+msgid "Removing crash reports"
+msgstr "Das Entfernen der Absturzberichte"
+
+msgid "Folder"
+msgstr "Ordner"
+
+msgid "%1 is not in a folder that was chosen: not moved."
+msgstr "%1 liegt in keinem gewählten Ordner: nicht verschoben."
+
+msgid "Oldest copy: stays"
+msgstr "Älteste Kopie: bleibt"
+
+msgid "One copy of every file stays: %1 not moved."
+msgstr "Von jeder Datei bleibt eine Kopie: %1 nicht verschoben."
+
+msgid "Reading the snapshots"
+msgstr "Das Lesen der Schnappschüsse"
+
+msgid "Snapper does not let this user read the snapshots."
+msgstr "Snapper lässt diesen Benutzer die Schnappschüsse nicht lesen."
+
+msgid "Timeline snapshot"
+msgstr "Zeitleisten-Schnappschuss"
+
+msgid "Made by the timeline (%1)"
+msgstr "Von der Zeitleiste angelegt (%1)"
+
+msgid "Before a change"
+msgstr "Vor einer Änderung"
+
+msgid "After a change"
+msgstr "Nach einer Änderung"
+
+msgid "Made around a software change (%1)"
+msgstr "Bei einer Softwareänderung angelegt (%1)"
+
+msgid "Snapshot"
+msgstr "Schnappschuss"
+
+msgid "Made by hand (%1)"
+msgstr "Von Hand angelegt (%1)"
+
+msgid "Made by hand: kept unless you choose it"
+msgstr "Von Hand angelegt: bleibt, außer Sie wählen ihn"
+
+msgid "Deleting snapshots of %1"
+msgstr "Das Löschen der Schnappschüsse von %1"
+
+msgid "Files you deleted are kept in the Trash until it is emptied. Emptying removes them for good."
+msgstr "Gelöschte Dateien bleiben im Papierkorb, bis er geleert wird. Beim Leeren werden sie endgültig entfernt."
+
+msgid "Only what is in the Trash for longer than"
+msgstr "Nur was länger im Papierkorb liegt als"
+
+msgid " days"
+msgstr " Tage"
+
+msgid "Apps keep downloaded and computed files here to be faster. They make them again when needed. Caches of running apps stay."
+msgstr "Apps legen hier heruntergeladene und berechnete Dateien ab, um schneller zu sein. Bei Bedarf legen sie sie neu an. Zwischenspeicher laufender Apps bleiben."
+
+msgid "Small previews of pictures and videos. They are made again when a folder is opened."
+msgstr "Kleine Vorschauen von Bildern und Videos. Sie werden neu erstellt, wenn ein Ordner geöffnet wird."
+
+msgid "Files in the Downloads folder that have not changed for a long time. Nothing is chosen at first; what you choose goes to the Trash."
+msgstr "Dateien im Download-Ordner, die sich lange nicht geändert haben. Zuerst ist nichts gewählt; was Sie wählen, kommt in den Papierkorb."
+
+msgid "Older than"
+msgstr "Älter als"
+
+msgid "Btrfs snapshots"
+msgstr "Btrfs-Schnappschüsse"
+
+msgid "Snapper keeps earlier states of the system and the home folder. Old ones can take a lot of space, because files that were changed or deleted since are still kept in them. Snapshots of the timeline are chosen; ones made by hand stay unless you choose them."
+msgstr "Snapper bewahrt frühere Stände des Systems und des persönlichen Ordners auf. Alte können viel Platz belegen, weil seitdem geänderte oder gelöschte Dateien darin noch enthalten sind. Schnappschüsse der Zeitleiste sind gewählt; von Hand angelegte bleiben, außer Sie wählen sie."
+
+msgid "Flatpak leftovers"
+msgstr "Flatpak-Reste"
+
+msgid "Runtimes no installed app needs any more, and the data that removed apps left in ~/.var/app. Graphics drivers and themes stay. The data of removed apps is not chosen at first: you may want it when you install the app again."
+msgstr "Laufzeitumgebungen, die keine installierte App mehr braucht, und Daten entfernter Apps in ~/.var/app. Grafiktreiber und Designs bleiben. Die Daten entfernter Apps sind zuerst nicht gewählt: Sie brauchen sie vielleicht, wenn Sie die App wieder installieren."
+
+msgid "Container images"
+msgstr "Container-Images"
+
+msgid "Images of podman and Docker that no container uses, and stopped containers. Images left over from builds are chosen; toolboxes always stay."
+msgstr "Images von podman und Docker, die kein Container benutzt, und gestoppte Container. Reste von Builds sind gewählt; Toolboxen bleiben immer."
+
+msgid "Docker Desktop"
+msgstr "Docker Desktop"
+
+msgid "Docker Desktop keeps its images in one virtual disk. Removing images inside Docker Desktop makes room in it; the file itself only shrinks when its limit is lowered in Docker Desktop."
+msgstr "Docker Desktop hält seine Images in einer virtuellen Festplatte. Images in Docker Desktop zu entfernen schafft darin Platz; die Datei selbst schrumpft erst, wenn ihre Grenze in Docker Desktop gesenkt wird."
+
+msgid "Old IDE versions"
+msgstr "Alte IDE-Versionen"
+
+msgid "JetBrains IDEs keep a folder for every version, also after an update. The newest version of each IDE stays; its settings in ~/.config are not touched."
+msgstr "JetBrains-IDEs behalten für jede Version einen Ordner, auch nach einem Update. Die neueste Version jeder IDE bleibt; ihre Einstellungen in ~/.config werden nicht angerührt."
+
+msgid "System logs"
+msgstr "Systemprotokolle"
+
+msgid "The journal keeps the messages of the system and its services. Older entries are only needed to look into past problems."
+msgstr "Das Journal enthält die Meldungen des Systems und seiner Dienste. Ältere Einträge braucht man nur, um vergangenen Problemen nachzugehen."
+
+msgid "Keep the logs of the last"
+msgstr "Die Protokolle behalten der letzten"
+
+msgid " weeks"
+msgstr " Wochen"
+
+msgid "Package cache"
+msgstr "Paket-Zwischenspeicher"
+
+msgid "Packages and package lists dnf downloaded for updates and installations."
+msgstr "Pakete und Paketlisten, die dnf für Updates und Installationen geladen hat."
+
+msgid "Old kernels"
+msgstr "Alte Kernel"
+
+msgid "Earlier kernels stay installed so the computer can start one of them if a new kernel has a problem. The running kernel always stays."
+msgstr "Frühere Kernel bleiben installiert, damit der Computer einen davon starten kann, falls ein neuer Kernel Probleme macht. Der laufende Kernel bleibt immer."
+
+msgid "Keep the newest"
+msgstr "Die neuesten behalten"
+
+msgid "Crash reports"
+msgstr "Absturzberichte"
+
+msgid "Memory images of programs that crashed (core dumps). Only needed to look into those crashes."
+msgstr "Speicherabbilder abgestürzter Programme (Core-Dumps). Nur nötig, um diesen Abstürzen nachzugehen."
+
+msgid "Duplicate files"
+msgstr "Doppelte Dateien"
+
+msgid "Files with the same content in the chosen folders, compared by their content. The oldest copy of each stays; the others are chosen and go to the Trash."
+msgstr "Dateien mit gleichem Inhalt in den gewählten Ordnern, verglichen nach ihrem Inhalt. Die älteste Kopie bleibt jeweils; die anderen sind gewählt und kommen in den Papierkorb."
+
+msgid "Files of at least"
+msgstr "Dateien ab"
+
+msgid " KiB"
+msgstr " KiB"
+
+msgid "Large old files"
+msgstr "Große alte Dateien"
+
+msgid "Large files in your folders that were not opened or changed for a long time. Nothing is chosen at first; what you choose goes to the Trash."
+msgstr "Große Dateien in Ihren Ordnern, die lange nicht geöffnet oder geändert wurden. Zuerst ist nichts gewählt; was Sie wählen, kommt in den Papierkorb."
+
+msgid "Larger than"
+msgstr "Größer als"
+
+msgid " MiB"
+msgstr " MiB"
+
+msgid "Not used for"
+msgstr "Nicht benutzt seit"
+
+msgid "Move to Trash"
+msgstr "In den Papierkorb"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Changing the timeline limits of %1"
+msgstr "Das Ändern der Zeitleisten-Grenzen von %1"
+
+msgid "See what takes space on the disks and free it safely"
+msgstr "Sehen, was Platz auf den Datenträgern belegt, und ihn sicher freigeben"
+
+msgid "Run the automatic clean-up and the low-space warning without a window"
+msgstr "Das automatische Aufräumen und die Warnung bei wenig Platz ohne Fenster ausführen"
+
+msgid "Open this page: overview, cleanup, snapshots or automatic"
+msgstr "Diese Seite öffnen: overview, cleanup, snapshots oder automatic"
+
+msgctxt "size not known"
+msgid "unknown"
+msgstr "unbekannt"
+
+msgid "It took too long and was stopped."
+msgstr "Es hat zu lange gedauert und wurde abgebrochen."
+
+msgid "%1 was cancelled: the password was not entered."
+msgstr "%1 wurde abgebrochen: Das Passwort wurde nicht eingegeben."
+
+msgid "%1 is not allowed for this user."
+msgstr "%1 ist für diesen Benutzer nicht erlaubt."
+
+msgid "%1 failed: pkexec could not be started."
+msgstr "%1 ist fehlgeschlagen: pkexec konnte nicht gestartet werden."
+
+msgid "%1 failed: a program it needs is not installed."
+msgstr "%1 ist fehlgeschlagen: Ein nötiges Programm ist nicht installiert."
+
+msgid "%1 was not done: administrator actions are blocked in test mode."
+msgstr "%1 wurde nicht ausgeführt: Im Testmodus sind Administrator-Aktionen gesperrt."
+
+msgid "%1 failed."
+msgstr "%1 ist fehlgeschlagen."
+
+msgid "%1 failed: %2"
+msgstr "%1 ist fehlgeschlagen: %2"
+
+msgid "%1 is not inside %2: not removed."
+msgstr "%1 liegt nicht in %2: nicht entfernt."
+
+msgid "%1 is a mounted file system: not removed."
+msgstr "%1 ist ein eingehängtes Dateisystem: nicht entfernt."
+
+msgid "%1 is not inside %2: not moved."
+msgstr "%1 liegt nicht in %2: nicht verschoben."
+
+msgid "%1 could not be moved to the Trash."
+msgstr "%1 konnte nicht in den Papierkorb verschoben werden."
+
+msgid "Automatic clean-up"
+msgstr "Automatisch aufräumen"
+
+msgid "Keeps the disk tidy and warns before it is full"
+msgstr "Hält den Datenträger aufgeräumt und warnt, bevor er voll ist"
+
+msgid "The timer that runs these is not installed. The install script sets it up (./storage.sh install); until then they only run with the button below."
+msgstr "Der Timer, der dies ausführt, ist nicht installiert. Das Installationsskript richtet ihn ein (./storage.sh install); bis dahin laufen die Regeln nur mit der Schaltfläche unten."
+
+msgid "Clean up automatically"
+msgstr "Automatisch aufräumen"
+
+msgid "Runs the rules below on a schedule"
+msgstr "Führt die Regeln unten nach Zeitplan aus"
+
+msgid "How often"
+msgstr "Wie oft"
+
+msgid "Every day"
+msgstr "Täglich"
+
+msgid "Every week"
+msgstr "Wöchentlich"
+
+msgid "Every month"
+msgstr "Monatlich"
+
+msgid "Rules"
+msgstr "Regeln"
+
+msgid "Empty the Trash"
+msgstr "Papierkorb leeren"
+
+msgid "What has been in it for longer than"
+msgstr "Was länger darin liegt als"
+
+msgid "Caches not used for; never those of running apps"
+msgstr "Zwischenspeicher, unbenutzt seit; nie die laufender Apps"
+
+msgid "Previews older than the caches' days"
+msgstr "Vorschauen älter als die Tage der Zwischenspeicher"
+
+msgid "Old downloads to the Trash"
+msgstr "Alte Downloads in den Papierkorb"
+
+msgid "Files in Downloads not changed for"
+msgstr "Dateien in Downloads, unverändert seit"
+
+msgid "Also when space runs low"
+msgstr "Auch wenn der Platz knapp wird"
+
+msgid "Runs the rules as soon as the disk gets nearly full, not only on schedule"
+msgstr "Führt die Regeln aus, sobald der Datenträger fast voll ist, nicht nur nach Zeitplan"
+
+msgid "Low-space warning"
+msgstr "Warnung bei wenig Platz"
+
+msgid "Warn when space runs low"
+msgstr "Warnen, wenn der Platz knapp wird"
+
+msgid "A notification when the system disk or the home folder's disk is nearly full"
+msgstr "Eine Benachrichtigung, wenn der Systemdatenträger oder der des persönlichen Ordners fast voll ist"
+
+msgid "Warn below"
+msgstr "Warnen unter"
+
+msgid "Free space, in percent of the disk"
+msgstr "Freier Platz, in Prozent des Datenträgers"
+
+msgid "Warn urgently below"
+msgstr "Dringend warnen unter"
+
+msgid "Shown even when notifications are silenced"
+msgstr "Wird auch angezeigt, wenn Benachrichtigungen stumm sind"
+
+msgid "Last run"
+msgstr "Letzter Lauf"
+
+msgid "Not run yet"
+msgstr "Noch nicht gelaufen"
+
+msgid "Run the rules now"
+msgstr "Regeln jetzt ausführen"
+
+msgid "Run the rules now?"
+msgstr "Regeln jetzt ausführen?"
+
+msgid "the Trash older than %1 days is emptied"
+msgstr "der Papierkorb älter als %1 Tage wird geleert"
+
+msgid "caches not used for %1 days are removed"
+msgstr "seit %1 Tagen unbenutzte Zwischenspeicher werden entfernt"
+
+msgid "old thumbnails are removed"
+msgstr "alte Vorschaubilder werden entfernt"
+
+msgid "downloads older than %1 days go to the Trash"
+msgstr "Downloads älter als %1 Tage kommen in den Papierkorb"
+
+msgid "Now %1."
+msgstr "Jetzt: %1."
+
+msgid "No rule is on: nothing happens."
+msgstr "Keine Regel ist an: Es passiert nichts."
+
+msgid "Run"
+msgstr "Ausführen"
+
+msgid "Measuring…"
+msgstr "Wird gemessen …"
+
+msgid "Cleaning up…"
+msgstr "Wird aufgeräumt …"
+
+msgid "Nothing of this kind on this computer"
+msgstr "Nichts davon auf diesem Computer"
+
+msgid "Can only be read with administrator rights"
+msgstr "Nur mit Administratorrechten lesbar"
+
+msgid "Not looked for yet"
+msgstr "Noch nicht gesucht"
+
+msgid "%1 on the disk"
+msgstr "%1 auf dem Datenträger"
+
+msgid "Nothing to clean up"
+msgstr "Nichts aufzuräumen"
+
+msgid "size not known"
+msgstr "Größe unbekannt"
+
+msgid "%1 · %2 chosen"
+msgstr "%1 · %2 gewählt"
+
+msgid "%1 · nothing chosen"
+msgstr "%1 · nichts gewählt"
+
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "Find duplicates"
+msgstr "Duplikate suchen"
+
+msgid "Look again"
+msgstr "Neu ansehen"
+
+msgid "Needs administrator rights: the system asks for the password."
+msgstr "Braucht Administratorrechte: Das System fragt nach dem Passwort."
+
+msgid "Done: %2 freed (%1 item)"
+msgid_plural "Done: %2 freed (%1 items)"
+msgstr[0] "Fertig: %2 freigegeben (%1 Eintrag)"
+msgstr[1] "Fertig: %2 freigegeben (%1 Einträge)"
+
+msgid "Not everything could be removed."
+msgstr "Nicht alles konnte entfernt werden."
+
+msgid "%1 item"
+msgid_plural "%1 items"
+msgstr[0] "%1 Eintrag"
+msgstr[1] "%1 Einträge"
+
+msgid "Choose all"
+msgstr "Alle wählen"
+
+msgid "Choose none"
+msgstr "Keine wählen"
+
+msgid "Show all %1"
+msgstr "Alle %1 zeigen"
+
+msgid "Move %1 item to the Trash?"
+msgid_plural "Move %1 items to the Trash?"
+msgstr[0] "%1 Eintrag in den Papierkorb verschieben?"
+msgstr[1] "%1 Einträge in den Papierkorb verschieben?"
+
+msgid "Delete %1 item?"
+msgid_plural "Delete %1 items?"
+msgstr[0] "%1 Eintrag löschen?"
+msgstr[1] "%1 Einträge löschen?"
+
+msgid "%1 from “%2” go to the Trash. You can restore them from there."
+msgstr "%1 aus „%2“ kommen in den Papierkorb. Von dort lassen sie sich wiederherstellen."
+
+msgid "%1 from “%2” are removed for good. The system asks for the administrator password."
+msgstr "%1 aus „%2“ werden endgültig entfernt. Das System fragt nach dem Administratorpasswort."
+
+msgid "%1 from “%2” are removed for good. This cannot be undone."
+msgstr "%1 aus „%2“ werden endgültig entfernt. Das lässt sich nicht rückgängig machen."
+
+msgid "This includes %1 snapshot made by hand."
+msgid_plural "This includes %1 snapshots made by hand."
+msgstr[0] "Darunter ist %1 von Hand angelegter Schnappschuss."
+msgstr[1] "Darunter sind %1 von Hand angelegte Schnappschüsse."
+
+msgid "… and %1 more"
+msgstr "… und %1 weitere"
+
+msgid "Clean up"
+msgstr "Aufräumen"
+
+msgid "Choose what goes; you are asked before anything is removed"
+msgstr "Wählen Sie, was weg soll; vor dem Entfernen wird nachgefragt"
+
+msgid "%1 chosen"
+msgstr "%1 gewählt"
+
+msgid "Clean each category with its button. What goes to the Trash can be restored from there."
+msgstr "Jede Kategorie mit ihrer Schaltfläche aufräumen. Was in den Papierkorb kommt, lässt sich von dort wiederherstellen."
+
+msgid "Categories"
+msgstr "Kategorien"
+
+msgid "Look in these folders:"
+msgstr "In diesen Ordnern suchen:"
+
+msgid "Show in Files"
+msgstr "In Dateien zeigen"
+
+msgid "%1: not everything could be removed"
+msgstr "%1: Nicht alles konnte entfernt werden"
+
+msgid "Timeline limits of %1 changed"
+msgstr "Zeitleisten-Grenzen von %1 geändert"
+
+msgid "Automatic clean-up: %1 freed"
+msgstr "Automatisch aufgeräumt: %1 freigegeben"
+
+msgid "Apps (RPM)"
+msgstr "Apps (RPM)"
+
+msgid "Apps (Flatpak)"
+msgstr "Apps (Flatpak)"
+
+msgid "System"
+msgstr "System"
+
+msgid "Documents"
+msgstr "Dokumente"
+
+msgid "Pictures"
+msgstr "Bilder"
+
+msgid "Videos"
+msgstr "Videos"
+
+msgid "Music"
+msgstr "Musik"
+
+msgid "Downloads"
+msgstr "Downloads"
+
+msgid "Caches"
+msgstr "Zwischenspeicher"
+
+msgid "Other"
+msgstr "Sonstiges"
+
+msgid "System disk"
+msgstr "Systemdatenträger"
+
+msgid "Looking at your files… %1 so far"
+msgstr "Ihre Dateien werden angesehen … bisher %1"
+
+msgid "What takes space on the disks"
+msgstr "Was Platz auf den Datenträgern belegt"
+
+msgid "Stop"
+msgstr "Anhalten"
+
+msgid "Only %1 free on the system disk. Programs may fail when it is full."
+msgstr "Nur noch %1 frei auf dem Systemdatenträger. Ist er voll, können Programme versagen."
+
+msgid "Disks"
+msgstr "Datenträger"
+
+msgid "%1 free of %2"
+msgstr "%1 von %2 frei"
+
+msgid "%1 used · %2 · %3"
+msgstr "%1 belegt · %2 · %3"
+
+msgid "What takes the space"
+msgstr "Was den Platz belegt"
+
+msgid "%1 used of %2 on the disks of the system and your home folder"
+msgstr "%1 von %2 belegt auf den Datenträgern des Systems und Ihres persönlichen Ordners"
+
+msgid "The size of the snapshots is known once they were read on the Snapshots page; until then it counts as System."
+msgstr "Die Größe der Schnappschüsse ist bekannt, sobald sie auf der Seite „Schnappschüsse“ gelesen wurden; bis dahin zählt sie zum System."
+
+msgid "Largest folders"
+msgstr "Größte Ordner"
+
+msgid "Largest files"
+msgstr "Größte Dateien"
+
+msgid "Overview"
+msgstr "Übersicht"
+
+msgid "Snapshots"
+msgstr "Schnappschüsse"
+
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "%1 free"
+msgstr "%1 frei"
+
+msgid "%1 chosen of %2"
+msgstr "%1 von %2 gewählt"
+
+msgid "Delete %1 snapshot"
+msgid_plural "Delete %1 snapshots"
+msgstr[0] "%1 Schnappschuss löschen"
+msgstr[1] "%1 Schnappschüsse löschen"
+
+msgid "Snapper is not set up on this computer, so there are no snapshots to clean up."
+msgstr "Snapper ist auf diesem Computer nicht eingerichtet, es gibt also keine Schnappschüsse aufzuräumen."
+
+msgid "Snapper does not let this user read the snapshots"
+msgstr "Snapper lässt diesen Benutzer die Schnappschüsse nicht lesen"
+
+msgid "Read as administrator"
+msgstr "Als Administrator lesen"
+
+msgid "%1 (configuration “%2”)"
+msgstr "%1 (Konfiguration „%2“)"
+
+msgid "%1 snapshot"
+msgid_plural "%1 snapshots"
+msgstr[0] "%1 Schnappschuss"
+msgstr[1] "%1 Schnappschüsse"
+
+msgid "%1 from the timeline"
+msgid_plural "%1 from the timeline"
+msgstr[0] "%1 aus der Zeitleiste"
+msgstr[1] "%1 aus der Zeitleiste"
+
+msgid "Timeline on"
+msgstr "Zeitleiste an"
+
+msgid "Timeline off"
+msgstr "Zeitleiste aus"
+
+msgid "Snapper knows the size of a snapshot only when Btrfs quotas are on."
+msgstr "Snapper kennt die Größe eines Schnappschusses nur, wenn Btrfs-Quotas an sind."
+
+msgid "The timeline keeps at most:"
+msgstr "Die Zeitleiste behält höchstens:"
+
+msgid "Hourly"
+msgstr "Stündlich"
+
+msgid "Daily"
+msgstr "Täglich"
+
+msgid "Weekly"
+msgstr "Wöchentlich"
+
+msgid "Monthly"
+msgstr "Monatlich"
+
+msgid "Yearly"
+msgstr "Jährlich"
+
+msgid "Suggested limits"
+msgstr "Empfohlene Grenzen"
+
+msgid "Apply limits"
+msgstr "Grenzen übernehmen"
+
+msgid "Choose the timeline's"
+msgstr "Die der Zeitleiste wählen"
+
+msgid "Made by hand"
+msgstr "Von Hand"
+
+msgid "Timeline"
+msgstr "Zeitleiste"
+
+msgid "Software change"
+msgstr "Softwareänderung"
