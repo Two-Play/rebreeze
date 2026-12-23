@@ -1,6 +1,6 @@
 /*
     A card that opens downwards (accordion, like the expanders of the
-    Windows 11 settings): icon, title and description on top, an
+    settings app): icon, title and description on top, an
     optional control in the header (control: e.g. a switch) and the
     dependent settings inside, as flat rows below a line.
 
@@ -64,7 +64,11 @@ Rectangle {
                 QQC2.Switch {
                     visible: exp.switchable
                     checked: exp.isOn
-                    onToggled: exp.switched(checked)
+                    // the owner decides: renew the binding after the signal
+                    onToggled: {
+                        exp.switched(checked);
+                        checked = Qt.binding(() => exp.isOn);
+                    }
                     Accessible.name: exp.title
                 }
                 Item {

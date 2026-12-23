@@ -29,6 +29,7 @@
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QDBusConnection>
+#include <QDir>
 #include <QDBusMessage>
 #include <QIcon>
 #include <QQmlApplicationEngine>
@@ -109,8 +110,11 @@ int main(int argc, char **argv)
     Glass::applyControlStyle();
 
     System system;
-    // first start: Ctrl+Shift+Esc opens the task manager, and the watcher runs
-    if (test.isEmpty()) {
+    // first start: Ctrl+Shift+Esc opens the task manager, and the watcher runs;
+    // only for the installed program, never for one started from a build folder
+    const QString appDir = QCoreApplication::applicationDirPath();
+    const bool installed = appDir.startsWith(u"/usr/"_s) || appDir == QDir::homePath() + u"/.local/bin"_s;
+    if (test.isEmpty() && installed) {
         KConfigGroup g = KSharedConfig::openConfig(u"rebreeze-taskmanagerrc"_s)->group(u"General"_s);
         if (!g.readEntry("ShortcutRegistered", false)) system.registerShortcut();
         system.startWatcher();

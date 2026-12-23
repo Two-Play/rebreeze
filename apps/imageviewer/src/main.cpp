@@ -4,7 +4,7 @@
       rebreeze-imageviewer [picture or folder …]
 
     Shows a picture and lets one go through the other pictures of its
-    folder, in the look of the Windows 11 Photos viewer.
+    folder, in the ReBreeze look.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */

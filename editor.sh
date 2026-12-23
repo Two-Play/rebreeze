@@ -21,7 +21,7 @@ build() { rebreeze_build apps/editor "$BUILD"; }
 case "${1:-}" in
     install)
         build
-        cmake --install "$BUILD" >/dev/null
+        rebreeze_install "$BUILD"
         update-desktop-database "$PREFIX/share/applications" 2>/dev/null || true
         kbuildsycoca6 >/dev/null 2>&1 || true
         echo "• ReBreeze editor installed: $PREFIX/bin/rebreeze-editor"
@@ -32,7 +32,14 @@ case "${1:-}" in
         ;;
     test)
         build
-        exec apps/editor/tests/run.sh "$BUILD/rebreeze-editor" "${@:2}"
+        status=0
+        apps/editor/tests/run.sh "$BUILD/rebreeze-editor" "${@:2}" || status=1
+        # the tests must never touch the user's document portal
+        if [ -d "/run/user/$(id -u)/doc" ] && ! findmnt "/run/user/$(id -u)/doc" >/dev/null 2>&1; then
+            echo "WARNING: the document portal is not mounted any more – systemctl --user restart xdg-document-portal.service" >&2
+            status=1
+        fi
+        exit $status
         ;;
     uninstall)
         rm -f "$PREFIX/bin/rebreeze-editor" \

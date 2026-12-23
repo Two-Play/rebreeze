@@ -1,5 +1,5 @@
 /*
-    Command bar like the Windows 11 Explorer: New, then cut, copy, paste,
+    Command bar: New, then cut, copy, paste,
     rename and delete as symbols, sorting and view as menus, the rest
     behind "…". On the right the trash actions and the details pane.
 
@@ -48,7 +48,8 @@ RowLayout {
     }
     function sortEntries() {
         const sort = (k, text) => ({ id: "sort:" + k, text: text, radio: "sort", checked: Files.sortKey === k });
-        const group = (k, text) => ({ id: "group:" + k, text: text, radio: "group", checked: Files.groupKey === k });
+        // headings only exist in the details view
+        const group = (k, text) => ({ id: "group:" + k, text: text, radio: "group", checked: Files.groupKey === k, enabled: Files.viewMode === "details" });
         return [
             sort("name", i18n("Name")), sort("modified", i18n("Date modified")), sort("type", i18n("Type")), sort("size", i18n("Size")),
             sep(),
@@ -73,10 +74,10 @@ RowLayout {
             toggle("detailsPane", i18n("Details pane"), "view-split-left-right", Files.showDetailsPane, { shortcut: "Alt+P" }),
             toggle("hidden", i18n("Hidden items"), "view-hidden", Files.showHidden, { shortcut: "Ctrl+H" }),
             toggle("extensions", i18n("File name extensions"), "", Files.showExtensions),
-            toggle("checkboxes", i18n("Item check boxes"), "", Files.checkboxes),
-            sep(),
-            toggle("titleBar", i18n("Tabs in the title bar"), "window", Files.ownTitleBar),
-            toggle("restoreTabs", i18n("Reopen tabs on start"), "", Files.restoreTabs)]
+            toggle("checkboxes", i18n("Item check boxes"), "", Files.checkboxes)]
+            // the app's own settings do not belong in a file dialog
+            .concat(picker ? [] : [sep(), toggle("titleBar", i18n("Tabs in the title bar"), "window", Files.ownTitleBar),
+                                   toggle("restoreTabs", i18n("Reopen tabs on start"), "", Files.restoreTabs)])
             // two folders side by side; a dialog has no room for that
             .concat(picker ? [] : [toggle("split", i18n("Split view"), "", tab.splitPane,
                                           { shortcut: "Ctrl+Shift+S" })]);
@@ -233,7 +234,8 @@ RowLayout {
         icon.name: "archive-extract"
         text: i18n("Extract all")
         showText: true
-        onClicked: bar.insideArchive ? bar.tab.extractAll() : Archives.extract(bar.folder.selectedUrls(), bar.folder.url, true)
+        onClicked: bar.insideArchive ? bar.tab.extractAll()
+                                      : bar.folder.selectedUrls().forEach(u => Archives.extract([u], bar.folder.isSearch ? Files.parentUrl(u) : bar.folder.url, true))
     }
 
     // ---- trash ----------------------------------------------------------------

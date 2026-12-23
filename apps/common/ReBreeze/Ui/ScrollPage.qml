@@ -25,6 +25,10 @@ QQC2.ScrollView {
     readonly property real columnX: column.x
 
     contentWidth: availableWidth
+    // room below the last entry, as much as at the sides: it does not
+    // stick to the bottom edge when scrolled to the end
+    property real bottomMargin: Kirigami.Units.gridUnit * 1.5
+    contentHeight: column.implicitHeight + bottomMargin
     // sized by the window: breaks the implicitWidth ↔ availableWidth loop
     implicitWidth: Kirigami.Units.gridUnit * 20
     implicitHeight: Kirigami.Units.gridUnit * 20
@@ -50,6 +54,39 @@ QQC2.ScrollView {
             Layout.fillWidth: true
             Accessible.ignored: true
         }
+    }
+
+    // keyboard: the focused element scrolls into view; Page up/down, Home
+    // and End scroll the page (keys a control handles itself never get here)
+    function ensureVisible(item) {
+        const flick = page.contentItem;
+        if (!item || !flick || flick.contentY === undefined) return;
+        for (let p = item; p; p = p.parent) {
+            if (p === column) break;
+            if (p === null || p === page) return;   // not part of this page
+        }
+        const top = item.mapToItem(flick.contentItem, 0, 0).y;
+        const bottom = top + item.height;
+        const margin = Kirigami.Units.gridUnit;
+        const maxY = Math.max(0, flick.contentHeight - flick.height);
+        if (top - margin < flick.contentY)
+            flick.contentY = Math.max(0, top - margin);
+        else if (bottom + margin > flick.contentY + flick.height)
+            flick.contentY = Math.min(maxY, bottom + margin - flick.height);
+    }
+    Connections {
+        target: page.Window.window
+        function onActiveFocusItemChanged() { page.ensureVisible(page.Window.window.activeFocusItem); }
+    }
+    Keys.onPressed: event => {
+        const flick = page.contentItem;
+        const maxY = Math.max(0, flick.contentHeight - flick.height);
+        if (event.key === Qt.Key_PageDown) flick.contentY = Math.min(maxY, flick.contentY + flick.height * 0.9);
+        else if (event.key === Qt.Key_PageUp) flick.contentY = Math.max(0, flick.contentY - flick.height * 0.9);
+        else if (event.key === Qt.Key_Home) flick.contentY = 0;
+        else if (event.key === Qt.Key_End) flick.contentY = maxY;
+        else return;
+        event.accepted = true;
     }
 
     ColumnLayout {

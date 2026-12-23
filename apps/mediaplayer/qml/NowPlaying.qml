@@ -1,7 +1,7 @@
 /*
     The playing view: a video fills it; for music the big cover with
-    title, artist and album over a blurred copy of the cover, like the
-    Windows 11 media player. A double click switches full screen, the
+    title, artist and album over a blurred copy of the cover.
+    A double click switches full screen, the
     button at the top left goes back to the library.
 
     SPDX-License-Identifier: GPL-2.0-or-later
@@ -75,6 +75,7 @@ Rectangle {
             Layout.fillWidth: true
             Kirigami.Heading {
                 objectName: "bigTitle"
+                textFormat: Text.PlainText
                 text: view.item ? view.item.title : i18n("Nothing is playing")
                 level: 1
                 font.pointSize: Style.titleSize * 1.15
@@ -85,12 +86,14 @@ Rectangle {
                 Layout.fillWidth: true
             }
             QQC2.Label {
+                textFormat: Text.PlainText
                 text: view.item ? (view.item.artist || i18n("Unknown artist")) : ""
                 font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.25
                 elide: Text.ElideRight
                 Layout.fillWidth: true
             }
             QQC2.Label {
+                textFormat: Text.PlainText
                 text: !view.item ? "" : view.item.year > 0 && view.item.album ? i18nc("album · year", "%1 · %2", view.item.album, String(view.item.year))
                                                         : (view.item.album || "")
                 color: Style.subText
@@ -136,7 +139,7 @@ Rectangle {
         }
     }
 
-    // back to the library (a click on the title bar of Windows' player)
+    // back to the library
     QQC2.ToolButton {
         id: backButton
         objectName: "backButton"

@@ -1,5 +1,5 @@
 /*
-    One notification, like a toast of Windows 11: the app's icon and name
+    One notification as a toast: the app's icon and name
     small on top (the close button appears on hover), the picture on the
     left, the title in bold and the text below, a progress bar, and the
     app's actions as buttons of equal width. A click on the card is the
@@ -238,7 +238,7 @@ Item {
                         maximumLineCount: 4
                         elide: Text.ElideRight
                         Layout.fillWidth: true
-                        onLinkActivated: link => Qt.openUrlExternally(link)
+                        onLinkActivated: link => Server.openLink(link)
                         HoverHandler { cursorShape: parent.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor }
                     }
                 }

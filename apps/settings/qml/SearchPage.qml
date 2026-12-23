@@ -14,6 +14,10 @@ QQC2.ScrollView {
     id: page
 
     property string query
+    // what Enter opens
+    function openFirst() {
+        if (results.length > 0) moduleClicked(results[0].open || results[0].id);
+    }
     signal moduleClicked(string id)
     // own pages first (by title or description), then the KDE modules;
     // a module that has an own page shows as that page
@@ -24,7 +28,7 @@ QQC2.ScrollView {
         const out = [];
         for (const id in Nav.own) {
             const e = Nav.entry(id);
-            const text = (e.title + " " + e.description).toLowerCase();
+            const text = (e.title + " " + e.description + " " + (Nav.keywords[id] || "")).toLowerCase();
             if (words.every(w => text.indexOf(w) >= 0)) {
                 seen[id] = true;
                 out.push(e);
@@ -35,7 +39,8 @@ QQC2.ScrollView {
             const e = Nav.entry(m.id);
             if (!e || seen[e.id]) continue;
             seen[e.id] = true;
-            out.push(e);
+            // the module id goes on: "kcm_touchpad" opens the mouse page on its touchpad
+            out.push(Object.assign({}, e, { open: m.id }));
         }
         return out.filter(e => e !== null);
     }
@@ -92,7 +97,7 @@ QQC2.ScrollView {
                 iconName: modelData.icon
                 title: modelData.title
                 subtitle: Nav.area(Nav.areaOf(modelData.id)).name + (modelData.description ? " · " + modelData.description : "")
-                onClicked: page.moduleClicked(modelData.id)
+                onClicked: page.moduleClicked(modelData.open || modelData.id)
             }
         }
     }

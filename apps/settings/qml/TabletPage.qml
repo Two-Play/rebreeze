@@ -58,7 +58,13 @@ OwnPage {
         return a && a.length === 4 ? Array.from(a) : [0, 0, 1, 1];
     }
     // "stretch", "fit" (keep the aspect ratio) or "portion"
-    readonly property string mapping: {
+    // the mode the user chose is kept: what the numbers look like can fit
+    // several (a whole-screen "part" is also "stretch"); without a choice it
+    // is worked out from the numbers
+    property string chosenMapping: ""
+    onPenChanged: chosenMapping = ""
+    readonly property string mapping: chosenMapping !== "" ? chosenMapping : derivedMapping
+    readonly property string derivedMapping: {
         const o = area("outputArea"), i = area("inputArea");
         const full = r => r[0] === 0 && r[1] === 0 && r[2] === 1 && r[3] === 1;
         if (full(o) && full(i)) return "stretch";
@@ -73,6 +79,7 @@ OwnPage {
         return { tablet: size[0] / size[1], screen: s.size.width / s.size.height };
     }
     function setMapping(v) {
+        chosenMapping = v;
         if (v === "stretch" || v === "portion") {
             InputDevices.setArea(pen, "outputArea", 0, 0, 1, 1);
             if (val(pen, "supportsInputArea")) InputDevices.setArea(pen, "inputArea", 0, 0, 1, 1);

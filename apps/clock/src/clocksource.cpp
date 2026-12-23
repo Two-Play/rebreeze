@@ -3,6 +3,8 @@
 */
 #include "clocksource.h"
 
+#include <time.h>
+
 #include <KLocalizedString>
 
 #include <QDBusConnection>
@@ -19,12 +21,15 @@ namespace
 {
 qint64 steadyNow()
 {
-    static QElapsedTimer t = [] {
-        QElapsedTimer e;
-        e.start();
-        return e;
+    // CLOCK_BOOTTIME goes on while the computer sleeps (CLOCK_MONOTONIC stands still)
+    static const qint64 start = [] {
+        timespec ts;
+        clock_gettime(CLOCK_BOOTTIME, &ts);
+        return qint64(ts.tv_sec) * 1000 + ts.tv_nsec / 1000000;
     }();
-    return t.elapsed();
+    timespec ts;
+    clock_gettime(CLOCK_BOOTTIME, &ts);
+    return qint64(ts.tv_sec) * 1000 + ts.tv_nsec / 1000000 - start;
 }
 }
 

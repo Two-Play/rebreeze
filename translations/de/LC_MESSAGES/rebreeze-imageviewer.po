@@ -342,3 +342,6 @@ msgstr "OK"
 
 msgid "Cancel"
 msgstr "Abbrechen"
+
+msgid "Change…"
+msgstr "Ändern …"

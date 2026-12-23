@@ -94,7 +94,7 @@ ColumnLayout {
                     }
                 }
                 QQC2.RoundButton {
-                    visible: tile.modelData.removable && !tile.current && (tile.hovered || hovered)
+                    visible: tile.modelData.removable && !tile.current && (tile.hovered || tile.visualFocus || tile.activeFocus || hovered || activeFocus)
                     anchors.top: parent.top
                     anchors.right: parent.right
                     icon.name: "edit-delete"
@@ -118,7 +118,7 @@ ColumnLayout {
     FileDialog {
         id: installDialog
         title: i18n("Install a Plasma style")
-        currentFolder: "file://" + Sys.homePath()
+        currentFolder: Nav.fileUrl(Sys.homePath())
         nameFilters: [i18n("Theme archives (*.zip *.tar.gz *.tgz *.tar.bz2 *.tar.xz)")]
         onAccepted: {
             const err = LookThemes.installPackage(String(selectedFile), "Plasma/Theme");

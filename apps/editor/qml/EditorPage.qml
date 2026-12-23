@@ -117,6 +117,8 @@ Rectangle {
             EditorView {
                 id: editor
                 objectName: "editor"
+                Accessible.role: Accessible.EditableText
+                Accessible.name: doc.fileName !== "" ? doc.fileName : i18n("Text")
                 anchors.fill: parent
                 anchors.rightMargin: vbar.visible ? vbar.width / 2 : 0
                 anchors.bottomMargin: hbar.visible ? hbar.height / 2 : 0

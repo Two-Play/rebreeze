@@ -31,7 +31,12 @@ QQC2.AbstractButton {
     hoverEnabled: true
     padding: Kirigami.Units.largeSpacing
     onClicked: if (hasDefault) Server.invoke(notificationId, "default", Window.window)
-    Accessible.name: summary
+    // the title as plain text (it comes with HTML entities)
+    readonly property string plainSummary: summary.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;/g, "'").replace(/&amp;/g, "&")
+    // the cross shows on hover and on keyboard focus
+    readonly property bool showClose: hovered || activeFocus || closeButton.activeFocus
+    focusPolicy: Qt.StrongFocus
+    Accessible.name: plainSummary
 
     background: Rectangle {
         radius: Style.radius
@@ -96,7 +101,7 @@ QQC2.AbstractButton {
                         Layout.fillWidth: true
                     }
                     QQC2.Label {
-                        visible: !item.hovered
+                        visible: !item.showClose
                         text: item.when
                         font: Kirigami.Theme.smallFont
                         color: Style.subText
@@ -105,8 +110,9 @@ QQC2.AbstractButton {
                     QQC2.AbstractButton {
                         id: closeButton
                         objectName: "close"
-                        visible: item.hovered
+                        visible: item.showClose
                         hoverEnabled: true
+                        focusPolicy: Qt.StrongFocus
                         implicitWidth: Kirigami.Units.gridUnit * 1.2
                         implicitHeight: implicitWidth
                         onClicked: Server.dismiss(item.notificationId)
@@ -137,7 +143,7 @@ QQC2.AbstractButton {
                     maximumLineCount: 3
                     elide: Text.ElideRight
                     Layout.fillWidth: true
-                    onLinkActivated: link => Qt.openUrlExternally(link)
+                    onLinkActivated: link => Server.openLink(link)
                 }
                 UsageBar {
                     visible: item.progress >= 0

@@ -1,5 +1,5 @@
 /*
-    Right-click menus, like the Windows 11 Explorer: on files the frequent
+    Right-click menus: on files the frequent
     actions (cut, copy, rename, delete) as a row of symbols on top, then
     open, open with, and the rest; on the free space view, sorting, new
     and paste. Shown as real QMenus, like Dolphin's.
@@ -127,7 +127,8 @@ Item {
         const mode = (m, size, text, key) => ({ id: "mode:" + m + ":" + (size || 0), text: text, radio: "mode", shortcut: key || "",
                                                 checked: Files.viewMode === m && (!size || Files.iconSize === size) });
         const sort = (k, text) => ({ id: "sort:" + k, text: text, radio: "sort", checked: Files.sortKey === k });
-        const group = (k, text) => ({ id: "group:" + k, text: text, radio: "group", checked: Files.groupKey === k });
+        // headings only exist in the details view
+        const group = (k, text) => ({ id: "group:" + k, text: text, radio: "group", checked: Files.groupKey === k, enabled: Files.viewMode === "details" });
         return [
             { text: i18n("View"), icon: "view-list-icons", items: [
                 mode("icons", 160, i18n("Large icons")), mode("icons", 96, i18n("Medium icons")), mode("icons", 64, i18n("Small icons")),
@@ -184,8 +185,9 @@ Item {
         case "newWindow": return Files.newWindow(urls[0]);
         case "openWithDialog": return Files.openWithDialog(urls);
         case "restore": return Files.restore(urls);
-        case "extractHere": return Archives.extract(urls, folder.url, false);
-        case "extractTo": return Archives.extract(urls, folder.url, true);
+        // in search results the folder is the search: each archive goes next to itself
+        case "extractHere": return urls.forEach(u => Archives.extract([u], folder.isSearch ? Files.parentUrl(u) : folder.url, false));
+        case "extractTo": return urls.forEach(u => Archives.extract([u], folder.isSearch ? Files.parentUrl(u) : folder.url, true));
         case "pasteInto": return Files.paste(urls[0]);
         case "pin": return Places.addPlace(urls[0], item.name);
         case "copyPath": return Files.copyPath(urls);

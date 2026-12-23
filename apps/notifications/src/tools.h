@@ -27,6 +27,8 @@ public:
                             const QStringList &actions = {}, const QVariantMap &hints = {}, int timeout = -1, uint replacesId = 0);
     // the same with a picture as image-data (a gradient in two colours)
     Q_INVOKABLE uint notifyWithImage(const QString &appName, const QString &summary, const QString &body, const QColor &from, const QColor &to);
+    // image-data with wrong numbers (tests): the service must ignore the picture
+    Q_INVOKABLE uint notifyWithBadImage(int width, int height, int stride, int pixelBytes);
     Q_INVOKABLE void close(uint id);
     Q_INVOKABLE QStringList capabilities();
     Q_INVOKABLE QString serverName();

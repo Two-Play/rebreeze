@@ -76,3 +76,15 @@ msgstr "Einen laufenden Benachrichtigungsdienst ablösen"
 
 msgid "The notification popups of the desktop in the ReBreeze look"
 msgstr "Die Benachrichtigungen des Desktops im ReBreeze-Stil"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Change…"
+msgstr "Ändern …"
+
+msgid "Copy"
+msgstr "Kopieren"

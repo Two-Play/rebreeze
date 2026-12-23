@@ -149,6 +149,12 @@ void Desktop::setColorScheme(const QString &id)
         p->deleteLater();
         Q_EMIT changed();
     });
+    connect(p, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError e) {
+        if (e != QProcess::FailedToStart) return;
+        qWarning("plasma-apply-colorscheme could not be started");
+        p->deleteLater();
+        Q_EMIT changed();
+    });
     p->start(u"plasma-apply-colorscheme"_s, {id});
 }
 

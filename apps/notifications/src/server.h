@@ -52,7 +52,6 @@ struct Notification {
     bool resident = false;
     bool transient = false;
     int progress = -1;    // hint "value", 0 … 100
-    QString category;
     QDateTime time;
     int serial = 0;       // changes on every replace (popups restart their time)
     bool explicitTimeout = false; // the app chose the time: it expires
@@ -99,8 +98,6 @@ class Server : public QAbstractListModel, protected QDBusContext
     Q_PROPERTY(bool registered READ registered NOTIFY registeredChanged)
     // in the bus's queue for the name: it comes when the holder lets it go
     Q_PROPERTY(bool waiting READ waiting NOTIFY registeredChanged)
-    // popups at most at once; the others wait
-    Q_PROPERTY(int maxShown MEMBER m_maxShown NOTIFY layoutChanged)
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
     // waiting for room
     Q_PROPERTY(int queued READ queued NOTIFY countChanged)
@@ -163,9 +160,13 @@ public:
     // the notification centre was opened: all seen
     Q_INVOKABLE void markRead();
     // closes every notification in the history (of one app)
-    Q_INVOKABLE void clearHistory(const QString &appName = {});
+    // the notifications of one app (its name exactly, also an empty one)
+    Q_INVOKABLE void clearHistory(const QString &appName);
+    Q_INVOKABLE void clearAll();
 
     // from the popups
+    // a link of a body: only http, https and mailto are opened
+    Q_INVOKABLE void openLink(const QString &link);
     Q_INVOKABLE void expire(uint id);
     Q_INVOKABLE void dismiss(uint id);
     // the user picked an action ("default" for a click on the popup);
@@ -189,7 +190,6 @@ Q_SIGNALS:
     Q_SCRIPTABLE void ActivationToken(uint id, const QString &activationToken);
 
     void registeredChanged();
-    void layoutChanged();
     void countChanged();
     void unreadChanged();
     void quietChanged();
@@ -201,6 +201,7 @@ private:
     void fillQueue();
     int rowOf(uint id) const;
     static QString safeBody(const QString &body);
+    static QString safeIcon(const QString &icon);
     QString imageFrom(uint id, const QVariantMap &hints);
 
     QList<Notification> m_shown;

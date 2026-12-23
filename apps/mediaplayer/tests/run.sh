@@ -27,6 +27,11 @@ cleanup() {
         [ "$p" != $$ ] && (tr '\0' '\n' <"/proc/$p/environ") 2>/dev/null | grep -qxF "XDG_RUNTIME_DIR=$TMP/runtime" && kill "$p" 2>/dev/null
     done
     fusermount3 -u -z "$TMP/runtime/doc" 2>/dev/null
+    # never through a mount into the user's files
+    if findmnt -rn -o TARGET | grep -q "^$TMP/"; then
+        echo "WARNING: a mount is left below $TMP – not removed" >&2
+        return
+    fi
     rm -rf --one-file-system "$TMP"
 }
 trap cleanup EXIT
@@ -93,6 +98,9 @@ ulimit -c 0
 dbus-run-session -- bash -c '
     export XDG_CONFIG_HOME="$1/config" XDG_CACHE_HOME="$1/cache" XDG_STATE_HOME="$1/state" XDG_DATA_HOME="$1/data"
     export XDG_CURRENT_DESKTOP=KDE
+    # a test home; the real one still provides the icon themes
+    export XDG_DATA_DIRS="$HOME/.local/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+    mkdir -p "$1/home"; export HOME="$1/home"
     kwin_wayland --virtual --width 1280 --height 800 --socket rbtest-mp --no-lockscreen >"$1/kwin.log" 2>&1 &
     K=$!
     sleep 3
@@ -112,4 +120,8 @@ dbus-run-session -- bash -c '
 grep -E "PASS|FAIL|RESULT|SHOT" "$TMP/app.log" | sed -E 's/^.*(PASS|FAIL|RESULT|SHOT)/\1/'
 grep -E "qrc:|TypeError|ReferenceError|file:|media error" "$TMP/app.log" | grep -v /usr/ | sort -u | head -30
 [ -n "${REBREEZE_TEST_LOG:-}" ] && cp "$TMP/app.log" "$REBREEZE_TEST_LOG"
+# the user's real document portal must still be there
+if [ -d "/run/user/$(id -u)/doc" ] && ! findmnt "/run/user/$(id -u)/doc" >/dev/null 2>&1; then
+    echo "WARNING: the document portal at /run/user/$(id -u)/doc is not mounted any more" >&2
+fi
 exit "$(cat "$TMP/status")"

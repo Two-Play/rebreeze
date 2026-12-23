@@ -83,6 +83,7 @@ ulimit -c 0
 dbus-run-session -- bash -c '
     export XDG_CONFIG_HOME="$1/config" XDG_CACHE_HOME="$1/cache" XDG_STATE_HOME="$1/state" XDG_DATA_HOME="$1/data"
     export XDG_CURRENT_DESKTOP=KDE
+    mkdir -p "$1/home"; export HOME="$1/home"
     kwin_wayland --virtual --width 1280 --height 800 --socket rbtest-iv --no-lockscreen >"$1/kwin.log" 2>&1 &
     K=$!
     sleep 3
@@ -103,4 +104,8 @@ dbus-run-session -- bash -c '
 grep -E "PASS|FAIL|RESULT|SHOT" "$TMP/app.log" | sed -E 's/^.*(PASS|FAIL|RESULT|SHOT)/\1/'
 grep -E "qrc:|TypeError|ReferenceError|file:" "$TMP/app.log" | grep -v /usr/ | sort -u | head -20
 [ -n "${REBREEZE_TEST_KEEPLOG:-}" ] && cp "$TMP/app.log" "$REBREEZE_TEST_KEEPLOG"
+# the user's real document portal must still be there
+if [ -d "/run/user/$(id -u)/doc" ] && ! findmnt "/run/user/$(id -u)/doc" >/dev/null 2>&1; then
+    echo "WARNING: the document portal at /run/user/$(id -u)/doc is not mounted any more" >&2
+fi
 exit "$(cat "$TMP/status")"

@@ -11,6 +11,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "gallery.h"
+#include "glass.h"
 
 #include <KAboutData>
 #include <KLocalizedQmlContext>
@@ -43,10 +44,9 @@ int main(int argc, char **argv)
     parser.process(app);
     about.processCommandLine(&parser);
 
-    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
-        // the controls as every ReBreeze app has them
-        QQuickStyle::setStyle(u"ReBreeze.Style"_s);
-    }
+    // the controls as every ReBreeze app has them (also the shared setting
+    // for the system's controls)
+    Glass::applyControlStyle();
 
     Gallery gallery;
     QQmlApplicationEngine engine;

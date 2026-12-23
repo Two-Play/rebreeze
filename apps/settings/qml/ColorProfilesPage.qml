@@ -87,7 +87,7 @@ OwnPage {
         const want = { display: "display-device", printer: "output-device", scanner: "input-device", camera: "input-device", webcam: "input-device" }[deviceKind];
         return !want || profileKind === want || profileKind === "colorspace-conversion";
     }
-    function dateText(ms) { return ms > 0 ? Qt.formatDate(new Date(ms), Qt.DefaultLocaleShortDate) : ""; }
+    function dateText(ms) { return ms > 0 ? Qt.formatDate(new Date(ms), Qt.locale().dateFormat(Locale.ShortFormat)) : ""; }
 
     Notice {
         visible: page.message !== ""

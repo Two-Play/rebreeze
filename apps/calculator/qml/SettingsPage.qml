@@ -38,7 +38,7 @@ ScrollPage {
                 { label: i18n("Copy, paste"), value: "Ctrl+C, Ctrl+V" },
                 { label: i18n("Positive or negative"), value: "F9" },
                 { label: i18n("Reciprocal, square, square root"), value: "R, Q, @" },
-                { label: i18n("Memory store, recall, add, subtract, clear"), value: "Ctrl+M, Ctrl+R, Ctrl+P, Ctrl+Q, Ctrl+L" },
+                { label: i18n("Memory store, recall, add, subtract, clear"), value: "Ctrl+M, Ctrl+R, Ctrl+P, Ctrl+Shift+M, Ctrl+L" },
                 { label: i18n("Power, factorial, π, e"), value: "^, !, P, E" },
                 { label: i18n("sin, cos, tan, log, ln"), value: "S, O, T, L, N" },
                 { label: i18n("Degrees, radians, gradians"), value: "F3, F4, F5" },

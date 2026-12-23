@@ -48,6 +48,8 @@ public:
     // with polkitd for the session; false (and a message) if that failed
     bool registerWithPolkit();
     void unregisterFromPolkit();
+    // registers again whenever polkitd (re)starts: it forgets its agents then
+    void watchPolkit();
 
     // shows the request (after the ones before it); done is called once
     // with its result ("success" or "cancelled")

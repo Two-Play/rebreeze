@@ -99,6 +99,20 @@ OwnPage {
         if (level === id) level = "";
         save(ids.filter(r => r !== id), map);
     }
+    function askRemove(id) {
+        removeAsk.ruleId = id;
+        removeAsk.open();
+    }
+    ConfirmDialog {
+        id: removeAsk
+        property string ruleId: ""
+        title: i18n("Remove this rule?")
+        text: i18n("The rule \"%1\" is deleted.", page.describe(ruleId))
+        acceptText: i18n("Remove")
+        acceptIcon: "edit-delete"
+        destructive: true
+        onAccepted: page.removeRule(ruleId)
+    }
     function duplicateRule(id) {
         const copy = Object.assign({}, rule(id));
         copy.Description = i18n("Copy of %1", describe(id));
@@ -403,7 +417,7 @@ OwnPage {
                     }
                     QQC2.ToolButton {
                         icon.name: "edit-delete"
-                        onClicked: page.removeRule(card.modelData)
+                        onClicked: page.askRemove(card.modelData)
                         QQC2.ToolTip.text: i18n("Remove rule")
                         QQC2.ToolTip.visible: hovered
                         Accessible.name: QQC2.ToolTip.text
@@ -613,7 +627,7 @@ OwnPage {
         SettingCard {
             iconName: "edit-delete"
             title: i18n("Remove this rule")
-            onClicked: page.removeRule(editor.id)
+            onClicked: page.askRemove(editor.id)
         }
     }
 
@@ -724,7 +738,7 @@ OwnPage {
     FileDialog {
         id: importPicker
         title: i18n("Import window rules")
-        currentFolder: "file://" + Sys.homePath()
+        currentFolder: Nav.fileUrl(Sys.homePath())
         nameFilters: [i18n("Window rules (*.kwinrule)"), i18n("All files (*)")]
         onAccepted: page.importRules(String(selectedFile))
     }
@@ -734,7 +748,7 @@ OwnPage {
         title: i18n("Export window rules")
         fileMode: FileDialog.SaveFile
         defaultSuffix: "kwinrule"
-        currentFolder: "file://" + Sys.homePath()
+        currentFolder: Nav.fileUrl(Sys.homePath())
         nameFilters: [i18n("Window rules (*.kwinrule)")]
         onAccepted: page.exportRules(String(selectedFile), list)
     }

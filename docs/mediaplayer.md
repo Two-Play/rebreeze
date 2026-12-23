@@ -4,8 +4,8 @@
 
 ![Media player](screenshots/mediaplayer.png)
 
-`apps/mediaplayer` plays music and videos, laid out like the Windows 11
-media player and built from the same parts as the other ReBreeze apps.
+`apps/mediaplayer` plays music and videos with a library, a play queue
+and a playing view, built from the same parts as the other ReBreeze apps.
 
 - **Library**: the songs and videos of the music and video folders (the XDG
   folders, more can be added in the settings), read in the background with

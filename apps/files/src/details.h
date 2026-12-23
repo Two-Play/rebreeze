@@ -27,6 +27,8 @@ class FileDetails : public QObject
     Q_PROPERTY(QVariantMap checksums READ checksums NOTIFY checksumsChanged)
     // the algorithm being computed, "" when none
     Q_PROPERTY(QString hashing READ hashing NOTIFY checksumsChanged)
+    // methods whose file could not be read
+    Q_PROPERTY(QStringList failed READ failed NOTIFY checksumsChanged)
     Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
 
 public:
@@ -40,6 +42,7 @@ public:
     bool canHash() const;
     QVariantMap checksums() const { return m_checksums; }
     QString hashing() const { return m_hashing; }
+    QStringList failed() const { return m_failed; }
     double progress() const { return m_progress; }
 
     // "md5", "sha1", "sha256", "sha512"
@@ -65,6 +68,8 @@ private:
     bool m_loading = false;
     QVariantMap m_checksums;
     QString m_hashing;
+    QString m_pending;
+    QStringList m_failed;
     double m_progress = 0;
     // shared with the worker threads, so a closed window stops them
     std::shared_ptr<std::atomic_bool> m_stop = std::make_shared<std::atomic_bool>(false);

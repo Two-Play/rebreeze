@@ -1,0 +1,511 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rebreeze-installer\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "Apps"
+msgstr "Apps"
+
+msgid "Each app is built on this computer; that takes a few minutes per app."
+msgstr "Jede App wird auf diesem Computer gebaut; das dauert pro App ein paar Minuten."
+
+msgid "Select none"
+msgstr "Keine auswählen"
+
+msgid "Select all"
+msgstr "Alle auswählen"
+
+msgid "No toolbox “%1”"
+msgstr "Keine Toolbox „%1“"
+
+msgid "The apps are built in a toolbox. Start the setup with ./setup.sh to create it, then come back. The theme can be installed without the apps."
+msgstr "Die Apps werden in einer Toolbox gebaut. Starte die Einrichtung mit ./setup.sh, um sie anzulegen, und komm dann zurück. Das Design lässt sich auch ohne die Apps installieren."
+
+msgid "ReBreeze apps"
+msgstr "ReBreeze-Apps"
+
+msgid "Installed – will be updated"
+msgstr "Installiert – wird aktualisiert"
+
+msgid "Installed – will be removed"
+msgstr "Installiert – wird entfernt"
+
+msgid "Set up automatically"
+msgstr "Automatisch einrichten"
+
+msgid "Make them the default apps"
+msgstr "Als Standard-Apps festlegen"
+
+msgid "Opens with them from now on: %1"
+msgstr "Öffnet ab jetzt mit: %1"
+
+msgid "Pictures, music and videos, folders and the terminal – choose Photos, Media Player, Files or Terminal above"
+msgstr "Bilder, Musik und Videos, Ordner und das Terminal – wähle dafür oben Fotos, Medienwiedergabe, Dateien oder Terminal"
+
+msgid "Files for open and save dialogs"
+msgstr "Dateien als Öffnen- und Speichern-Dialog"
+
+msgid "Firefox, Chromium and Flatpak apps show the Files dialog instead of KDE's"
+msgstr "Firefox, Chromium und Flatpak-Apps zeigen den Dialog von Dateien statt des KDE-Dialogs"
+
+msgid "Part of the new panel"
+msgstr "Teil der neuen Leiste"
+
+msgid "Desktop"
+msgstr "Desktop"
+
+msgid "Your panels stay as they are – only the widgets in them are swapped."
+msgstr "Deine Leisten bleiben, wie sie sind – nur die Widgets darin werden ausgetauscht."
+
+msgid "Panel"
+msgstr "Leiste"
+
+msgid "Animated taskbar"
+msgstr "Animierte Taskleiste"
+
+msgid "Already in your panel"
+msgstr "Schon in deiner Leiste"
+
+msgid "Gliding active pill, live window previews, jump lists, progress and badges"
+msgstr "Gleitende Markierung, Live-Fenstervorschau, Sprunglisten, Fortschritt und Zähler"
+
+msgid "No taskbar found in your panels"
+msgstr "Keine Taskleiste in deinen Leisten gefunden"
+
+msgid "Start menu"
+msgstr "Startmenü"
+
+msgid "Search, pinned apps, all apps, recent files and power in one menu"
+msgstr "Suche, angeheftete Apps, alle Apps, zuletzt verwendete Dateien und Ein/Aus in einem Menü"
+
+msgid "No app launcher found in your panels"
+msgstr "Kein Anwendungsstarter in deinen Leisten gefunden"
+
+msgid "Quick settings"
+msgstr "Schnelleinstellungen"
+
+msgid "One tray button for Wi-Fi, Bluetooth, volume, brightness and power"
+msgstr "Ein Knopf im Systemabschnitt für WLAN, Bluetooth, Lautstärke, Helligkeit und Energie"
+
+msgid "No system tray found in your panels"
+msgstr "Kein Systemabschnitt in deinen Leisten gefunden"
+
+msgid "Icons"
+msgstr "Symbole"
+
+msgid "ReBreeze Fluent icons"
+msgstr "ReBreeze-Fluent-Symbole"
+
+msgid "In use now – updated to the new accent colour"
+msgstr "Jetzt in Gebrauch – wird an die neue Akzentfarbe angepasst"
+
+msgid "Outline symbols, folders in the accent colour, app tiles. Off: Breeze with accent folders"
+msgstr "Umriss-Symbole, Ordner in der Akzentfarbe, App-Kacheln. Aus: Breeze mit Ordnern in der Akzentfarbe"
+
+msgid "Layout"
+msgstr "Anordnung"
+
+msgid "New centred panel"
+msgstr "Neue zentrierte Leiste"
+
+msgid "One floating panel at the bottom with the apps in the centre"
+msgstr "Eine schwebende Leiste unten mit den Apps in der Mitte"
+
+msgid "All panels are replaced"
+msgstr "Alle Leisten werden ersetzt"
+
+msgid "Your panels, pinned apps, widgets and the wallpaper are reset to the ReBreeze defaults. A copy of the old settings is kept for removing ReBreeze."
+msgstr "Deine Leisten, angehefteten Apps, Widgets und das Hintergrundbild werden auf die ReBreeze-Vorgaben zurückgesetzt. Eine Kopie der alten Einstellungen bleibt für das Entfernen von ReBreeze erhalten."
+
+msgid "For the taskbar, start menu and quick settings Plasma restarts briefly; the screen may flicker."
+msgstr "Für Taskleiste, Startmenü und Schnelleinstellungen startet Plasma kurz neu; der Bildschirm kann dabei flackern."
+
+msgid "Sign-in screen"
+msgstr "Anmeldebildschirm"
+
+msgid "Installed. It needs administrator rights: change it with ./sddm.sh in a terminal."
+msgstr "Installiert. Er braucht Administratorrechte: ändere ihn mit ./sddm.sh in einem Terminal."
+
+msgid "Needs administrator rights, so it is not part of this setup: run ./sddm.sh --test in a terminal to try it."
+msgstr "Braucht Administratorrechte und ist deshalb nicht Teil dieser Einrichtung: probiere ihn mit ./sddm.sh --test in einem Terminal aus."
+
+msgid "Appearance"
+msgstr "Aussehen"
+
+msgid "Everything here can be changed later in the settings."
+msgstr "Alles hier lässt sich später in den Einstellungen ändern."
+
+msgid "Mode"
+msgstr "Modus"
+
+msgid "Dark"
+msgstr "Dunkel"
+
+msgid "Light"
+msgstr "Hell"
+
+msgid "Accent colour"
+msgstr "Akzentfarbe"
+
+msgid "Sounds"
+msgstr "Klänge"
+
+msgid "The sound tools (python3-numpy, ffmpeg) are missing: your current sounds stay."
+msgstr "Die Klang-Werkzeuge (python3-numpy, ffmpeg) fehlen: deine jetzigen Klänge bleiben."
+
+msgid "Glass"
+msgstr "Glas"
+
+msgid "Bright and short"
+msgstr "Hell und kurz"
+
+msgid "Depth"
+msgstr "Tiefe"
+
+msgid "Full, with some bass"
+msgstr "Voll, mit etwas Bass"
+
+msgid "Aura"
+msgstr "Aura"
+
+msgid "Round and airy"
+msgstr "Rund und luftig"
+
+msgid "Listen"
+msgstr "Anhören"
+
+msgid "ReBreeze Setup"
+msgstr "ReBreeze-Einrichtung"
+
+msgctxt "accent colour"
+msgid "Ice blue"
+msgstr "Eisblau"
+
+msgctxt "accent colour"
+msgid "Platinum"
+msgstr "Platin"
+
+msgctxt "accent colour"
+msgid "Petrol"
+msgstr "Petrol"
+
+msgctxt "accent colour"
+msgid "Amber"
+msgstr "Bernstein"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Clearly laid out, every KDE module on its own page"
+msgstr "Übersichtlich aufgebaut, jedes KDE-Modul auf einer eigenen Seite"
+
+msgid "Files"
+msgstr "Dateien"
+
+msgid "File manager with tabs, breadcrumbs, previews and a details pane"
+msgstr "Dateiverwaltung mit Tabs, Pfadleiste, Vorschauen und Detailbereich"
+
+msgid "Task Manager"
+msgstr "Task-Manager"
+
+msgid "Processes grouped by app, live graphs, Ctrl+Shift+Esc"
+msgstr "Prozesse nach App gruppiert, Live-Diagramme, Strg+Umschalt+Esc"
+
+msgid "Store"
+msgstr "Store"
+
+msgid "Fedora packages and Flatpaks, updates with a tray notifier"
+msgstr "Fedora-Pakete und Flatpaks, Aktualisierungen mit Hinweis im Systemabschnitt"
+
+msgid "Terminal"
+msgstr "Terminal"
+
+msgid "Tabs, several shells, find and colour schemes"
+msgstr "Tabs, mehrere Shells, Suche und Farbschemata"
+
+msgid "Media Player"
+msgstr "Medienwiedergabe"
+
+msgid "Music and videos with a library, play queue and media controls"
+msgstr "Musik und Videos mit Bibliothek, Warteschlange und Mediensteuerung"
+
+msgid "Photos"
+msgstr "Fotos"
+
+msgid "Pictures with film strip, zoom, slide show and camera details"
+msgstr "Bilder mit Filmstreifen, Zoom, Diashow und Kameradaten"
+
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+msgid "Notification popups as toasts at the bottom right, in place of Plasma's"
+msgstr "Benachrichtigungen als Einblendungen unten rechts statt der von Plasma"
+
+msgid "Dialog style"
+msgstr "Dialogstil"
+
+msgid "KDE dialogs with wider margins, a footer band and an accent button"
+msgstr "KDE-Dialoge mit breiteren Rändern, einem Fußbereich und einer Akzent-Schaltfläche"
+
+msgid "Password prompt"
+msgstr "Passwortabfrage"
+
+msgid "The administrator password prompt as a ReBreeze dialog"
+msgstr "Die Abfrage des Administratorpassworts als ReBreeze-Dialog"
+
+msgid "Remove %1"
+msgstr "%1 entfernen"
+
+msgid "Remove the theme and restore the earlier settings"
+msgstr "Design entfernen und frühere Einstellungen wiederherstellen"
+
+msgid "Colours, window style, sounds and effects"
+msgstr "Farben, Fensterstil, Klänge und Effekte"
+
+msgid "KDE taskbar"
+msgstr "KDE-Taskleiste"
+
+msgid "KDE launcher"
+msgstr "KDE-Anwendungsstarter"
+
+msgid "Quick settings in the tray"
+msgstr "Schnelleinstellungen im Systemabschnitt"
+
+msgid "KDE tray"
+msgstr "KDE-Systemabschnitt"
+
+msgid "Update %1"
+msgstr "%1 aktualisieren"
+
+msgid "Install %1"
+msgstr "%1 installieren"
+
+msgid "Files as the open and save dialog"
+msgstr "Dateien als Öffnen- und Speichern-Dialog"
+
+msgid "Default apps"
+msgstr "Standard-Apps"
+
+msgid "Welcome"
+msgstr "Willkommen"
+
+msgid "Summary"
+msgstr "Zusammenfassung"
+
+msgid "Removing"
+msgstr "Entfernen"
+
+msgid "Installing"
+msgstr "Installation"
+
+msgid "Setup is still working. Please wait until the current step is done – you can cancel the steps after it."
+msgstr "Die Einrichtung arbeitet noch. Bitte warte, bis der aktuelle Schritt fertig ist – die Schritte danach kannst du abbrechen."
+
+msgid "Dry run: nothing is changed, the commands are only shown."
+msgstr "Probelauf: Es wird nichts verändert, die Befehle werden nur angezeigt."
+
+msgid "Step %1 of %2"
+msgstr "Schritt %1 von %2"
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Next"
+msgstr "Weiter"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "Install"
+msgstr "Installieren"
+
+msgid "Removing ReBreeze …"
+msgstr "ReBreeze wird entfernt …"
+
+msgid "Installing ReBreeze …"
+msgstr "ReBreeze wird installiert …"
+
+msgid "Finished with problems"
+msgstr "Mit Problemen abgeschlossen"
+
+msgid "Cancelled"
+msgstr "Abgebrochen"
+
+msgid "ReBreeze is removed"
+msgstr "ReBreeze ist entfernt"
+
+msgid "ReBreeze is ready"
+msgstr "ReBreeze ist bereit"
+
+msgid "One step did not work – see the output below."
+msgid_plural "%1 steps did not work – see the output below."
+msgstr[0] "Ein Schritt hat nicht geklappt – siehe die Ausgabe unten."
+msgstr[1] "%1 Schritte haben nicht geklappt – siehe die Ausgabe unten."
+
+msgid "Sign out and in again once so that every app picks up the change."
+msgstr "Melde dich einmal ab und wieder an, damit jede App die Änderung übernimmt."
+
+msgid "Skipped"
+msgstr "Übersprungen"
+
+msgid "Did not work"
+msgstr "Hat nicht geklappt"
+
+msgid "Building … %1 %"
+msgstr "Wird gebaut … %1 %"
+
+msgid "Output"
+msgstr "Ausgabe"
+
+msgid "Everything the scripts wrote"
+msgstr "Alles, was die Skripte ausgegeben haben"
+
+msgid "Cancel the remaining steps"
+msgstr "Restliche Schritte abbrechen"
+
+msgid "Show log file"
+msgstr "Protokolldatei zeigen"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Sign out now"
+msgstr "Jetzt abmelden"
+
+msgid "Plasma %1"
+msgstr "Plasma %1"
+
+msgid "KDE Plasma"
+msgstr "KDE Plasma"
+
+msgid "Everything goes to your home folder; no administrator password is needed. Remove it again at any time with this assistant."
+msgstr "Alles landet in deinem persönlichen Ordner; ein Administratorpasswort ist nicht nötig. Mit diesem Assistenten lässt sich alles jederzeit wieder entfernen."
+
+msgid "Remove ReBreeze"
+msgstr "ReBreeze entfernen"
+
+msgid "Ready to install"
+msgstr "Bereit zur Installation"
+
+msgid "The settings from before the first installation come back."
+msgstr "Die Einstellungen von vor der ersten Installation kommen zurück."
+
+msgid "These steps run one after the other. You can watch them and read their output."
+msgstr "Diese Schritte laufen nacheinander. Du kannst zusehen und ihre Ausgabe lesen."
+
+msgid "Also remove the apps"
+msgstr "Auch die Apps entfernen"
+
+msgid "%1 step"
+msgid_plural "%1 steps"
+msgstr[0] "%1 Schritt"
+msgstr[1] "%1 Schritte"
+
+msgid "All panels are replaced by the new centred panel."
+msgstr "Alle Leisten werden durch die neue zentrierte Leiste ersetzt."
+
+msgid "%1 apps are built – that can take a while. You can use the computer meanwhile."
+msgstr "%1 Apps werden gebaut – das kann eine Weile dauern. Du kannst den Computer währenddessen weiter benutzen."
+
+msgid "Plasma may restart briefly. At the end, sign out and in again once so that every app shows the new look."
+msgstr "Plasma startet eventuell kurz neu. Melde dich am Ende einmal ab und wieder an, damit jede App das neue Aussehen zeigt."
+
+msgid "Welcome back"
+msgstr "Willkommen zurück"
+
+msgid "Welcome to ReBreeze"
+msgstr "Willkommen bei ReBreeze"
+
+msgid "A modern, calm look for KDE Plasma – with its own apps in the same style."
+msgstr "Ein modernes, ruhiges Aussehen für KDE Plasma – mit eigenen Apps im selben Stil."
+
+msgid "Your system"
+msgstr "Dein System"
+
+msgid "Looking at your system …"
+msgstr "Dein System wird geprüft …"
+
+msgid "KDE Plasma %1"
+msgstr "KDE Plasma %1"
+
+msgid "KDE Plasma not found"
+msgstr "KDE Plasma nicht gefunden"
+
+msgid "ReBreeze needs Plasma 6."
+msgstr "ReBreeze braucht Plasma 6."
+
+msgid "Klassy is installed"
+msgstr "Klassy ist installiert"
+
+msgid "Klassy is missing"
+msgstr "Klassy fehlt"
+
+msgid "Window decoration and control style"
+msgstr "Fensterdekoration und Bedienelement-Stil"
+
+msgid "Needed for the window decoration. Install the package “klassy” (for example from the Store or with “sudo dnf install klassy”) and check again."
+msgstr "Wird für die Fensterdekoration gebraucht. Installiere das Paket „klassy“ (zum Beispiel aus dem Store oder mit „sudo dnf install klassy“) und prüfe noch einmal."
+
+msgid "Sound tools are there"
+msgstr "Klang-Werkzeuge sind vorhanden"
+
+msgid "No sound tools"
+msgstr "Keine Klang-Werkzeuge"
+
+msgid "The three sound themes can be made"
+msgstr "Die drei Klangschemata können erzeugt werden"
+
+msgid "For the sound themes install python3-numpy and ffmpeg. Everything else works without them."
+msgstr "Installiere für die Klangschemata python3-numpy und ffmpeg. Alles andere funktioniert auch ohne."
+
+msgid "Toolbox “%1” for the apps"
+msgstr "Toolbox „%1“ für die Apps"
+
+msgid "No toolbox for the apps"
+msgstr "Keine Toolbox für die Apps"
+
+msgid "The ReBreeze apps can be built and installed"
+msgstr "Die ReBreeze-Apps können gebaut und installiert werden"
+
+msgid "The apps are built in a toolbox; ./setup.sh can set it up. The theme works without it."
+msgstr "Die Apps werden in einer Toolbox gebaut; ./setup.sh kann sie einrichten. Das Design funktioniert auch ohne."
+
+msgid "ReBreeze is installed"
+msgstr "ReBreeze ist installiert"
+
+msgid "Colour scheme now: %1"
+msgstr "Farbschema jetzt: %1"
+
+msgid "Check again"
+msgstr "Erneut prüfen"
+
+msgid "What would you like to do?"
+msgstr "Was möchtest du tun?"
+
+msgid "Change or update"
+msgstr "Ändern oder aktualisieren"
+
+msgid "Pick colours, panel and apps again; updates everything to this version"
+msgstr "Farben, Leiste und Apps neu wählen; bringt alles auf diesen Stand"
+
+msgid "Restore the settings from before the first installation"
+msgstr "Die Einstellungen von vor der ersten Installation wiederherstellen"
+
+msgid "Install and set up ReBreeze"
+msgstr "ReBreeze installieren und einrichten"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Change…"
+msgstr "Ändern …"
+
+msgid "Copy"
+msgstr "Kopieren"

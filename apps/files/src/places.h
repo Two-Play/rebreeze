@@ -1,7 +1,7 @@
 /*
     The navigation on the left: KDE's places (the same list as in Dolphin
-    and the file dialogs) with role names for QML, grouped like the
-    Explorer: quick access, this PC (drives with their fill level),
+    and the file dialogs) with role names for QML, in groups:
+    quick access, this PC (drives with their fill level),
     network.
 
     SPDX-License-Identifier: GPL-2.0-or-later
@@ -45,6 +45,8 @@ public:
     Q_INVOKABLE QVariantMap placeFor(const QUrl &url) const;
     Q_INVOKABLE void addPlace(const QUrl &url, const QString &name);
     Q_INVOKABLE void removePlace(int row);
+    // the row now showing this place, -1 when it is gone (menus must not keep row numbers)
+    Q_INVOKABLE int rowOfUrl(const QUrl &url) const;
     Q_INVOKABLE bool isPinned(const QUrl &url) const;
 
 Q_SIGNALS:

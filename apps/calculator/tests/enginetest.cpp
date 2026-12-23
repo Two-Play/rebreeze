@@ -32,6 +32,7 @@ class EngineTest : public QObject
                 else if (name == u"del"_s) e.key(Qt::Key_Delete, 0, {});
                 else if (name == u"enter"_s) e.key(Qt::Key_Return, 0, {});
                 else if (name == u"neg"_s) e.key(Qt::Key_F9, 0, {});
+                else if (name == u"ctrl+shift+m"_s) e.key(Qt::Key_M, Qt::ControlModifier | Qt::ShiftModifier, {});
                 else if (name.startsWith(u"ctrl+"_s)) e.key(Qt::Key_A + name.at(5).unicode() - 'a', Qt::ControlModifier, {});
                 else if (name.startsWith(u"fn:"_s)) e.unary(name.mid(3));
                 else if (name.startsWith(u"op:"_s)) e.binary(name.mid(3));
@@ -74,6 +75,10 @@ private Q_SLOTS:
         QCOMPARE((d("1") / d("3") * d("3") - d("1")).toString(), u"0"_s);
         QCOMPARE(Decimal::remainder(d("-7"), d("3")).toString(), u"-1"_s);
         QCOMPARE(Decimal::remainder(d("7.5"), d("2")).toString(), u"1.5"_s);
+        // the quotient has far more digits than the precision: still exact
+        QCOMPARE(Decimal::remainder(d("1e50"), d("3")).toString(), u"1"_s);
+        QCOMPARE(Decimal::remainder(d("-1e50"), d("3")).toString(), u"-1"_s);
+        QCOMPARE(Decimal::remainder(d("1e61"), d("7")).toString(), u"3"_s);
         QCOMPARE(Decimal::sqrt(d("16")).toString(), u"4"_s);
         QCOMPARE(Decimal::sqrt(d("0.25")).toString(), u"0.5"_s);
         QCOMPARE(Decimal::sqrt(d("2")).format(32, u'.', u','), u"1.4142135623730950488016887242097"_s);
@@ -177,7 +182,7 @@ private Q_SLOTS:
         QCOMPARE(e->memory().size(), 1);
         type(*e, u"3{ctrl+p}"_s);
         QCOMPARE(e->memory().first().toMap().value(u"text"_s).toString(), u"10"_s);
-        type(*e, u"1{ctrl+q}"_s);
+        type(*e, u"1{ctrl+shift+m}"_s);
         QCOMPARE(e->memory().first().toMap().value(u"text"_s).toString(), u"9"_s);
         type(*e, u"{esc}{ctrl+r}"_s);
         QCOMPARE(e->display(), u"9"_s);
@@ -257,6 +262,49 @@ private Q_SLOTS:
         QCOMPARE(calc(S, u"2.1{fn:ceil}"_s), u"3"_s);
         QCOMPARE(calc(S, u"1{fn:exp}"_s), u"2.7182818284590452353602874713527"_s);
         QCOMPARE(calc(S, u"3#"_s), u"27"_s);
+        // another operator replaces the last one, with the precedence of the new one
+        QCOMPARE(calc(S, u"2-3*-4="_s), u"-5"_s);
+        QCOMPARE(calc(S, u"8/2^/2="_s), u"2"_s);
+        QCOMPARE(calc(S, u"2+3*+4="_s), u"9"_s);
+        // a minus after an opening bracket is a sign
+        QCOMPARE(calc(S, u"5*(-3)="_s), u"-15"_s);
+        QCOMPARE(calc(S, u"2+(-3*4)="_s), u"-10"_s);
+    }
+    void smallThings()
+    {
+        // 0,500 is a half, not five hundred
+        std::unique_ptr<Engine> e(make(Engine::Standard));
+        QVERIFY(e->paste(u"0,500"_s));
+        QCOMPARE(e->value(), u"0.5"_s);
+        // 2000.5! is big, but no overflow
+        QVERIFY(!calc(Engine::Scientific, u"2000.5!"_s).contains(u"Overflow"_s));
+        QCOMPARE(calc(Engine::Scientific, u"9000!"_s), u"Overflow"_s);
+        // the scientific notation belongs to the scientific mode
+        std::unique_ptr<Engine> f(make(Engine::Scientific));
+        f->setScientificNotation(true);
+        f->setMode(Engine::Standard);
+        type(*f, u"1234+0="_s);
+        QCOMPARE(f->display(), u"1,234"_s);
+        // Ctrl+Shift+M subtracts from the memory
+        type(*f, u"{ctrl+m}"_s);
+        f->key(Qt::Key_M, Qt::ControlModifier | Qt::ShiftModifier, {});
+        QCOMPARE(f->memory().size(), 1);
+        QCOMPARE(f->memory().first().toMap().value(u"text"_s).toString(), u"0"_s);
+    }
+    void pastedExpressions()
+    {
+        const auto pasted = [](int mode, const QString &text) {
+            std::unique_ptr<Engine> e(make(mode));
+            [&] { QVERIFY(e->paste(text)); }();
+            return e->display();
+        };
+        QCOMPARE(pasted(Engine::Scientific, u"2*-3="_s), u"-6"_s);
+        QCOMPARE(pasted(Engine::Scientific, u"5*(-3)="_s), u"-15"_s);
+        QCOMPARE(pasted(Engine::Standard, u"2*-3="_s), u"-6"_s);
+        QCOMPARE(pasted(Engine::Standard, u"-2+5="_s), u"3"_s);
+        // grouping and decimal point inside one expression
+        QCOMPARE(pasted(Engine::Standard, u"1,234.5+1="_s), u"1,235.5"_s);
+        QCOMPARE(pasted(Engine::Standard, u"1.234,5+1="_s), u"1,235.5"_s);
     }
     void trigonometry()
     {

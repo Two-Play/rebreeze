@@ -129,5 +129,8 @@ int main(int argc, char **argv)
     qml.rootContext()->setContextProperty(u"startPage"_s, page);
     qml.load(test.isEmpty() ? QUrl(u"qrc:/qml/Main.qml"_s) : QUrl::fromLocalFile(test));
     if (qml.rootObjects().isEmpty()) return 1;
+    // only now, with the surface connected: what is due rings or is missed
+    alarms.check();
+    timers.check();
     return app.exec();
 }

@@ -64,10 +64,13 @@ Rectangle {
         scrollbackLines: Config.scrollbackLines
         copyOnSelect: Config.copyOnSelect
         focus: true
+        Accessible.role: Accessible.Terminal
+        Accessible.name: page.title !== "" ? page.title : i18n("Terminal")
 
         Component.onCompleted: start()
         onFinished: code => {
-            if (code === 0) {
+            // closes unless the program could not start (127) or was killed by a signal
+            if (code !== 127 && code <= 128) {
                 page.closeRequested();
             } else {
                 page.ended = true;

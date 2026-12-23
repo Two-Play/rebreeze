@@ -138,6 +138,13 @@ QString App::absolutePath(const QString &path) const
     return QFileInfo(path).absoluteFilePath();
 }
 
+QString App::canonicalPath(const QString &path) const
+{
+    const QFileInfo info(path);
+    const QString real = info.canonicalFilePath();
+    return real.isEmpty() ? info.absoluteFilePath() : real;
+}
+
 QString App::fileName(const QString &path) const
 {
     return QFileInfo(path).fileName();
@@ -254,8 +261,12 @@ QString App::sessionFolder() const
 
 bool App::saveSession(const QVariantList &tabs, int current)
 {
+    // a second editor must not overwrite or delete the first one's texts
+    if (!m_ownsSession) return false;
     const QString folder = sessionFolder();
-    QDir().mkpath(folder + u"/texts"_s);
+    // the unsaved texts are private
+    QDir().mkpath(folder + u"/texts"_s, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+    bool complete = true;
     QJsonArray list;
     QSet<QString> kept;
     int n = 0;
@@ -267,13 +278,18 @@ bool App::saveSession(const QVariantList &tabs, int current)
             // the unsaved text in a file of its own
             const QString name = u"texts/%1.txt"_s.arg(++n);
             QSaveFile f(folder + u'/' + name);
+            bool written = false;
             if (f.open(QIODevice::WriteOnly)) {
-                f.write(text.toUtf8());
-                if (f.commit()) {
+                f.setPermissions(QFile::ReadOwner | QFile::WriteOwner);
+                const QByteArray bytes = text.toUtf8();
+                written = f.write(bytes) == bytes.size() && f.commit();
+                if (written) {
                     o[u"textFile"_s] = name;
                     kept.insert(name);
                 }
             }
+            // the text is not safe: the caller must say so
+            if (!written) complete = false;
         }
         list.append(o);
     }
@@ -284,8 +300,18 @@ bool App::saveSession(const QVariantList &tabs, int current)
     QJsonObject root{{u"version"_s, 1}, {u"current"_s, current}, {u"tabs"_s, list}};
     QSaveFile f(folder + u"/session.json"_s);
     if (!f.open(QIODevice::WriteOnly)) return false;
-    f.write(QJsonDocument(root).toJson());
-    return f.commit();
+    f.setPermissions(QFile::ReadOwner | QFile::WriteOwner);
+    const QByteArray json = QJsonDocument(root).toJson();
+    return f.write(json) == json.size() && f.commit() && complete;
+}
+
+void App::clearSession()
+{
+    if (!m_ownsSession) return;
+    const QString folder = sessionFolder();
+    QDir texts(folder + u"/texts"_s);
+    for (const QString &f : texts.entryList(QDir::Files)) texts.remove(f);
+    QFile::remove(folder + u"/session.json"_s);
 }
 
 QVariantMap App::loadSession() const

@@ -36,10 +36,11 @@ class Request : public QObject
     Q_PROPERTY(QString message MEMBER m_message CONSTANT)
     Q_PROPERTY(QString iconName MEMBER m_iconName CONSTANT)
     Q_PROPERTY(QString vendor MEMBER m_vendor CONSTANT)
-    Q_PROPERTY(QString vendorUrl MEMBER m_vendorUrl CONSTANT)
     Q_PROPERTY(QString description MEMBER m_description CONSTANT)
     // the program that asks (pkexec's program, or the caller's command)
     Q_PROPERTY(QString program MEMBER m_program CONSTANT)
+    // what pkexec was asked to run ("" for other actions)
+    Q_PROPERTY(QString commandLine READ commandLine CONSTANT)
     // further details of the mechanism: [{ key, value }]
     Q_PROPERTY(QVariantList details READ details CONSTANT)
     // [{ name, userName, displayName, icon }]
@@ -67,6 +68,7 @@ public:
 
     QString cookie() const { return m_cookie; }
     QVariantList details() const;
+    QString commandLine() const;
     QVariantList identities() const;
     int identity() const { return m_identity; }
     void setIdentity(int index);

@@ -732,3 +732,12 @@ msgstr "Maximieren"
 
 msgid "Close window"
 msgstr "Fenster schließen"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Change…"
+msgstr "Ändern …"

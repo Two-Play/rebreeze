@@ -256,7 +256,11 @@ Rectangle {
                 icon.name: "select-rectangular"
                 tip: i18n("Only in the selection")
                 checked: bar.inSelection
-                onToggled: bar.inSelection = checked
+                onToggled: {
+                    // the selection is kept now: finding moves it away
+                    bar.inSelection = checked && view.setSearchRegion(true);
+                    if (!checked) view.setSearchRegion(false);
+                }
             }
         }
 

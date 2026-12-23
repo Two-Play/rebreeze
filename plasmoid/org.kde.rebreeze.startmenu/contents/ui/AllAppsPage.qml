@@ -1,6 +1,6 @@
 /*
     All apps: an alphabetical list with a letter above each group. A click on
-    a letter opens a letter grid to jump to another group (as in Windows 11).
+    a letter opens a letter grid to jump to another group.
     Or by category: the categories of the application menu, each opening the
     list of its apps.
     SPDX-License-Identifier: LGPL-2.1-or-later
@@ -367,7 +367,10 @@ Item {
         anchors.fill: parent
         visible: false
         color: root.darkTheme ? Qt.alpha("#101012", 0.92) : Qt.alpha("#f7f7f8", 0.94)
-        onVisibleChanged: if (visible) pickerGrid.forceActiveFocus()
+        onVisibleChanged: {
+            if (visible) pickerGrid.forceActiveFocus();
+            else allApps.enterFromTop();   // the focus must not stay in the hidden grid
+        }
 
         MouseArea {
             anchors.fill: parent

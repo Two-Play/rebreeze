@@ -894,14 +894,17 @@ void EditorView::insertText(const QString &text)
         columnInsert(t);
         return;
     }
-    m_cursor.beginEditBlock();
+    // a plain insert is no block of its own: Qt joins typed characters into
+    // one undo step; replacing something is one step with the insert
+    const bool replacing = m_cursor.hasSelection() || (m_overwrite && !t.contains(u'\n'));
+    if (replacing) m_cursor.beginEditBlock();
     if (m_overwrite && !m_cursor.hasSelection() && !t.contains(u'\n')) {
         // replaces as many characters as are typed, within the line
         const int left = m_cursor.block().length() - 1 - m_cursor.positionInBlock();
         m_cursor.movePosition(QTextCursor::NextCharacter, QTextCursor::KeepAnchor, std::min<int>(left, t.size()));
     }
     m_cursor.insertText(t);
-    m_cursor.endEditBlock();
+    if (replacing) m_cursor.endEditBlock();
     m_preferredX = -1;
     cursorMoved();
     ensureCursorVisible();
@@ -1740,7 +1743,7 @@ void EditorView::unfoldAround(int position)
 const QString &EditorView::plainText() const
 {
     if (!m_textCacheValid) {
-        m_textCache = doc() ? doc()->toPlainText() : QString();
+        m_textCache = doc() ? doc()->toRawText().replace(QChar::ParagraphSeparator, u'\n').replace(QChar::LineSeparator, u'\n') : QString();
         m_textCacheValid = true;
     }
     return m_textCache;
@@ -1978,6 +1981,16 @@ bool EditorView::replace(const QString &pattern, const QString &replacement, int
     return find(pattern, flags & ~Backward);
 }
 
+bool EditorView::setSearchRegion(bool on)
+{
+    m_region = QTextCursor();
+    if (!on || !doc() || !m_cursor.hasSelection()) return false;
+    m_region = QTextCursor(doc());
+    m_region.setPosition(m_cursor.selectionStart());
+    m_region.setPosition(m_cursor.selectionEnd(), QTextCursor::KeepAnchor);
+    return true;
+}
+
 int EditorView::replaceAll(const QString &pattern, const QString &replacement, int flags)
 {
     if (pattern.isEmpty() || !doc()) return 0;
@@ -1990,9 +2003,12 @@ int EditorView::replaceAll(const QString &pattern, const QString &replacement, i
     }
     const QString &t = plainText();
     int from = 0, to = int(t.size());
-    if ((flags & InSelection) && m_cursor.hasSelection()) {
-        from = m_cursor.selectionStart();
-        to = m_cursor.selectionEnd();
+    if (flags & InSelection) {
+        // the region of the find bar, else what is selected now; none: nothing to do
+        const QTextCursor &r = m_region.hasSelection() ? m_region : m_cursor;
+        if (!r.hasSelection()) return 0;
+        from = r.selectionStart();
+        to = r.selectionEnd();
     }
     // the new text of the region from the first to the last match, put in
     // with one change (one undo step, fast with many matches)
@@ -2026,6 +2042,10 @@ int EditorView::replaceAll(const QString &pattern, const QString &replacement, i
     if ((flags & InSelection)) {
         m_cursor.setPosition(from);
         m_cursor.setPosition(int(regionStart) + int(out.size()) + (to - int(last)), QTextCursor::KeepAnchor);
+        if (m_region.hasSelection()) {
+            m_region.setPosition(from);
+            m_region.setPosition(m_cursor.selectionEnd(), QTextCursor::KeepAnchor);
+        }
     } else {
         m_cursor.setPosition(std::min(pos, doc()->characterCount() - 1));
     }

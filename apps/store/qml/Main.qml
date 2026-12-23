@@ -1,7 +1,7 @@
 /*
     Main window: navigation with the categories and the running jobs on
-    the left, the page on the rounded surface on the right (like the
-    Windows 11 Store). Pages: home, browse (a category or a search), one
+    the left, the page on the rounded surface on the right.
+    Pages: home, browse (a category or a search), one
     app, installed apps, updates. Back with Alt+Left or the mouse button.
 
     SPDX-License-Identifier: GPL-2.0-or-later
@@ -278,7 +278,9 @@ QQC2.ApplicationWindow {
         property string appId
         readonly property var info: appId !== "" ? Store.app(appId) : ({})
         title: i18n("Remove %1?", info.name || "")
-        text: i18n("The app is removed from this computer. Your own files stay.")
+        readonly property var installedOffer: (info.offers || []).find(o => o.installed)
+        text: (installedOffer ? i18n("The app is removed from this computer (%1). Your own files stay.", installedOffer.label)
+                              : i18n("The app is removed from this computer. Your own files stay."))
         acceptText: i18n("Remove")
         acceptIcon: "edit-delete"
         destructive: true

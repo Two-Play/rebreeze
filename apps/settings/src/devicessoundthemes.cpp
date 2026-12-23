@@ -11,6 +11,7 @@
 #include <QDirIterator>
 #include <QFileInfo>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QSet>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -159,12 +160,23 @@ QStringList DevicesSoundThemes::install(const QString &path)
         const QFileInfo index(it.next());
         const KConfig config(index.absoluteFilePath(), KConfig::SimpleConfig);
         if (!config.hasGroup(u"Sound Theme"_s)) continue;
-        const QString id = index.dir().dirName();
+        // a flat archive has the theme at its top: named after the archive, not the temporary folder
+        const bool flat = index.absolutePath() == QDir(root).absolutePath();
+        const QString id = flat ? QFileInfo(path).completeBaseName().remove(QRegularExpression(u"\\.tar$"_s)) : index.dir().dirName();
+        if (id.isEmpty() || id.startsWith(u'.') || id.contains(u'/')) continue;
         const QString dest = target + u'/' + id;
-        if (QFileInfo::exists(dest)) QDir(dest).removeRecursively();
+        // copied next to the old theme first: a failed copy keeps what is there
+        const QString fresh = dest + u".new"_s;
+        QDir(fresh).removeRecursively();
         QProcess cp;
-        cp.start(u"cp"_s, {u"-r"_s, index.absolutePath(), dest});
-        if (cp.waitForFinished(60000) && cp.exitCode() == 0) installed << id;
+        cp.start(u"cp"_s, {u"-r"_s, u"--"_s, index.absolutePath(), fresh});
+        if (!(cp.waitForFinished(60000) && cp.exitStatus() == QProcess::NormalExit && cp.exitCode() == 0)) {
+            QDir(fresh).removeRecursively();
+            continue;
+        }
+        if (QFileInfo::exists(dest)) QDir(dest).removeRecursively();
+        if (QDir().rename(fresh, dest)) installed << id;
+        else QDir(fresh).removeRecursively();
     }
     if (installed.isEmpty() && m_error.isEmpty()) m_error = i18n("The file contains no sound theme.");
     if (!installed.isEmpty()) {

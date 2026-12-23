@@ -4,6 +4,8 @@
 #include "appslocale.h"
 #include "registry.h"
 
+#include <KLocalizedString>
+
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
@@ -323,7 +325,8 @@ void AppsLocale::findPacks(const QStringList &locales)
         std::sort(missing.begin(), missing.end(), [](const QVariant &a, const QVariant &b) {
             return a.toMap().value(u"name"_s).toString() < b.toMap().value(u"name"_s).toString();
         });
-        Q_EMIT packsFound(locales, missing, error);
+        // no package of any known name (the names are those of Fedora): say so instead of nothing
+        Q_EMIT packsFound(locales, missing, error.isEmpty() && packages.isEmpty() ? i18n("No language packages known to this system were found.") : error);
     };
     // filter: newest (1 << 16); installed and available ones both come
     t->call(u"Resolve"_s, {QVariant::fromValue<qulonglong>(1ull << 16), names});

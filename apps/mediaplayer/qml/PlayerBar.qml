@@ -1,5 +1,5 @@
 /*
-    The control bar at the bottom, like the Windows 11 media player: what
+    The control bar at the bottom: what
     plays on the left (a click opens the playing view), the time line and
     the buttons in the middle, volume, full screen and more on the right.
 
@@ -140,6 +140,7 @@ Rectangle {
                         Layout.maximumWidth: Kirigami.Units.gridUnit * 14
                         QQC2.Label {
                             objectName: "barTitle"
+                            textFormat: Text.PlainText
                             text: bar.item ? bar.item.title : i18n("Nothing is playing")
                             color: bar.textColor
                             font.weight: Font.DemiBold
@@ -147,9 +148,12 @@ Rectangle {
                             Layout.fillWidth: true
                         }
                         QQC2.Label {
-                            text: bar.item ? (bar.item.artist || (bar.item.video ? i18n("Video") : i18n("Unknown artist")))
+                            objectName: "barSubtitle"
+                            textFormat: Text.PlainText
+                            text: bar.player.errorString !== "" ? i18n("Cannot play this file: %1", bar.player.errorString)
+                                : bar.item ? (bar.item.artist || (bar.item.video ? i18n("Video") : i18n("Unknown artist")))
                                            : i18n("Choose something in the library")
-                            color: bar.subColor
+                            color: bar.player.errorString !== "" ? Style.negative : bar.subColor
                             elide: Text.ElideRight
                             font: Kirigami.Theme.smallFont
                             Layout.fillWidth: true
@@ -197,7 +201,7 @@ Rectangle {
                     enabled: bar.player.queue.length > 0
                     onClicked: bar.player.toggle()
                     Accessible.name: bar.player.playing ? i18n("Pause") : i18n("Play")
-                    // round, the symbol alone in the middle (like Windows 11)
+                    // round, the symbol alone in the middle
                     background: Rectangle {
                         radius: width / 2
                         color: !playButton.enabled ? Style.alpha(Style.accent, 0.35)

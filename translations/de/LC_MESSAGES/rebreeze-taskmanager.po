@@ -1440,3 +1440,9 @@ msgstr "die Prozessorzuteilung"
 msgctxt "what is changed"
 msgid "the I/O priority"
 msgstr "die E/A-Priorität"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Change…"
+msgstr "Ändern …"

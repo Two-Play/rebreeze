@@ -2,7 +2,7 @@
     "KPackageStructure": "KWin/Effect",
     "KPlugin": {
         "Category": "Appearance",
-        "Description": "Context menus slide open smoothly and fade in, like in Windows 11",
+        "Description": "Context menus slide open smoothly and fade in",
         "EnabledByDefault": false,
         "Id": "rebreeze-menus",
         "License": "GPL",

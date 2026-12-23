@@ -177,6 +177,8 @@ Item {
             }
             case 3:
                 check("hidden shown", names().indexOf(".versteckt") >= 0, names());
+                // type-ahead from before the first row (-2) must not read outside the list
+                check("find after -2", m.find("B", -2) === m.indexOfName("Bilder") && m.find("zzz", -2) === -1, m.find("B", -2));
                 Files.showHidden = false;
                 m.filter = "notiz";
                 break;

@@ -269,7 +269,7 @@ ColumnLayout {
     FileDialog {
         id: installDialog
         title: i18n("Install a colour scheme")
-        currentFolder: "file://" + Sys.homePath()
+        currentFolder: Nav.fileUrl(Sys.homePath())
         nameFilters: [i18n("Colour schemes (*.colors)")]
         onAccepted: {
             const id = LookThemes.installScheme(String(selectedFile));

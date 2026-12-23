@@ -102,7 +102,7 @@ public:
     QString defaultApp() const { return m_defaultApp; }
 
     // levels as above, -1 keeps them as they are; "" when it worked
-    Q_INVOKABLE QString apply(const QString &newName, int owner, int group, int others, bool executable, bool recursive, const QString &appId);
+    Q_INVOKABLE QString apply(const QString &newName, int owner, int group, int others, bool executable, const QString &appId);
 
 Q_SIGNALS:
     void urlsChanged();
@@ -118,6 +118,7 @@ private:
 
     QList<QUrl> m_urls;
     KFileItemList m_items;
+    int m_generation = 0;
     int m_pending = 0;
     bool m_ready = false;
     QPointer<KIO::DirectorySizeJob> m_sizeJob;

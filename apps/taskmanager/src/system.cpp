@@ -132,9 +132,23 @@ void System::setPaused(bool p)
 {
     if (m_paused == p) return;
     m_paused = p;
-    if (p) m_timer.stop();
+    if (p || m_hidden) m_timer.stop();
     else m_timer.start(interval());
     Q_EMIT pausedChanged();
+}
+
+void System::setHidden(bool h)
+{
+    if (m_hidden == h) return;
+    m_hidden = h;
+    if (h) {
+        m_timer.stop();
+    } else if (!m_paused) {
+        // back in view: current numbers at once, then on as before
+        sample();
+        m_timer.start(interval());
+    }
+    Q_EMIT hiddenChanged();
 }
 
 QString System::uptime() const
@@ -155,7 +169,7 @@ void System::setInterval(int ms)
 {
     settings().writeEntry("Interval", ms);
     settings().sync();
-    if (!m_paused) m_timer.start(interval());
+    if (!m_paused && !m_hidden) m_timer.start(interval());
     Q_EMIT settingsChanged();
 }
 
@@ -213,11 +227,6 @@ void System::setProcessColumns(const QStringList &columns)
 void System::copyText(const QString &text)
 {
     QGuiApplication::clipboard()->setText(text);
-}
-
-QString System::clipboardText() const
-{
-    return QGuiApplication::clipboard()->text();
 }
 
 void System::showInFolder(const QString &path)

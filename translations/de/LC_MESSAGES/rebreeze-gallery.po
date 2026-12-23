@@ -1,0 +1,25 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rebreeze-gallery\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-23 12:00+0100\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+# Only the texts of the shared library (apps/common) are translated; the
+# gallery's own pages are developer documentation and stay English.
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Change…"
+msgstr "Ändern …"
+
+msgid "Copy"
+msgstr "Kopieren"

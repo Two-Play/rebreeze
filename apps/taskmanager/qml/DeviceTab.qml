@@ -1,7 +1,7 @@
 /*
     One entry in the list of devices on the performance page: name, the
-    current value and a small graph – like the left column of the Windows
-    11 task manager.
+    current value and a small graph, for the left column of the
+    performance page.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */

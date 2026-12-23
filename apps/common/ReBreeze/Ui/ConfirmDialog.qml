@@ -29,6 +29,7 @@ FormDialog {
     contentWidth: Kirigami.Units.gridUnit * 21
 
     QQC2.Label {
+        textFormat: Text.PlainText
         text: dialog.text
         color: Style.text
         wrapMode: Text.WordWrap

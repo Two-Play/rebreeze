@@ -23,7 +23,14 @@ Item {
         list.currentIndex = Math.max(0, Math.min(list.count - 1, list.currentIndex + step));
         list.positionViewAtIndex(list.currentIndex, ListView.Contain);
     }
+    // Enter while the runners are still searching waits for them: the best
+    // match of the previous text must not be started
+    property bool triggerWhenDone: false
     function triggerCurrent() {
+        if (root.runnerModel.querying) {
+            triggerWhenDone = true;
+            return;
+        }
         if (matches && list.currentIndex >= 0 && matches.trigger(list.currentIndex, "", null))
             menu.launched();
     }
@@ -51,6 +58,13 @@ Item {
         function onQueryChanged() {
             list.currentIndex = 0;
             list.positionViewAtBeginning();
+            if (root.runnerModel.query === "") search.triggerWhenDone = false;
+        }
+        function onQueryingChanged() {
+            if (!root.runnerModel.querying && search.triggerWhenDone) {
+                search.triggerWhenDone = false;
+                search.triggerCurrent();
+            }
         }
     }
 

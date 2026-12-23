@@ -79,7 +79,7 @@ OwnPage {
             chevron: false
             QQC2.Button {
                 text: i18n("Change…")
-                onClicked: { picker.folderName = row.modelData[0]; picker.folderTitle = row.modelData[1]; picker.currentFolder = "file://" + row.current; picker.open(); }
+                onClicked: { picker.folderName = row.modelData[0]; picker.folderTitle = row.modelData[1]; picker.currentFolder = Nav.fileUrl(row.current); picker.open(); }
                 Accessible.name: i18n("Change %1", row.title)
             }
         }

@@ -35,7 +35,11 @@ OwnPage {
         if (index === 0) level = "";
         else if (index === 1) level = "sim";
     }
-    onLevelChanged: contentItem.contentY = 0
+    onLevelChanged: {
+        contentItem.contentY = 0;
+        // no SIM is open on the first level: do not keep a dead object
+        if (level === "") sim = null;
+    }
 
     property string message: ""
 
@@ -284,6 +288,15 @@ OwnPage {
             visible: pinDialog.mode === "unlock" && page.sim !== null
             text: page.sim ? i18n("Attempts left: %1", page.sim.unlockRetriesLeft) : ""
         }
+        QQC2.Label {
+            // with the PUK the SIM is lost for good after the last wrong try
+            visible: pinDialog.mode === "unlock" && page.sim !== null && page.sim.unlockRetriesLeft > 0 && page.sim.unlockRetriesLeft <= 3
+            text: pinDialog.needsPuk ? i18n("Careful: after %1 more wrong tries the SIM is blocked for good and the provider has to replace it.", page.sim ? page.sim.unlockRetriesLeft : 0)
+                                     : i18n("Careful: after %1 more wrong tries the SIM asks for the PUK code.", page.sim ? page.sim.unlockRetriesLeft : 0)
+            color: Style.negative
+            wrapMode: Text.Wrap
+            Layout.fillWidth: true
+        }
         QQC2.Label { visible: pinDialog.needsPuk; text: i18n("PUK") }
         Kirigami.PasswordField {
             id: pukField
@@ -356,7 +369,7 @@ OwnPage {
                     }
                     QQC2.ToolButton {
                         icon.name: "edit-delete"
-                        onClicked: if (page.simModem) page.simModem.removeProfile(apn.connectionUni)
+                        onClicked: page.ask(i18n("Remove this access point?"), apn.name || "", () => { if (page.simModem) page.simModem.removeProfile(apn.connectionUni); })
                         QQC2.ToolTip.text: i18n("Remove")
                         QQC2.ToolTip.visible: hovered
                         Accessible.name: QQC2.ToolTip.text
@@ -495,5 +508,21 @@ OwnPage {
             InfoRow { label: i18n("SIM path"); value: modemCard.d ? modemCard.d.simPath : "" }
             InfoRow { label: i18n("Connection"); value: page.simModem ? page.simModem.activeConnectionUni : "" }
         }
+    }
+
+    // asks before something is removed
+    function ask(title, text, action) {
+        sure.title = title;
+        sure.text = text;
+        sure.action = action;
+        sure.open();
+    }
+    ConfirmDialog {
+        id: sure
+        property var action: null
+        acceptText: i18n("Remove")
+        acceptIcon: "edit-delete"
+        destructive: true
+        onAccepted: if (action) action()
     }
 }

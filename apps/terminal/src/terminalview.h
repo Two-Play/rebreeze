@@ -187,7 +187,7 @@ private:
     QColor color(quint32 c, bool foreground) const;
     QFont fontFor(quint16 attrs) const;
     int firstVisible() const;
-    Pos posAt(QPointF p, bool clampToScreen = true) const;
+    Pos posAt(QPointF p) const;
     QPoint cellAt(QPointF p) const;
     bool selected(qint64 line, int col) const;
     void expandSelection();
@@ -240,7 +240,6 @@ private:
     QString m_findText;
     bool m_findCase = false;
     Pos m_match{-1, 0};
-    int m_matchLength = 0;
     int m_matchCount = 0;
     int m_matchIndex = 0;
 };

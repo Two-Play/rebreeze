@@ -1,5 +1,5 @@
 /*
-    The tabs above the terminals, as in Windows Terminal: the active tab
+    The tabs above the terminals: the active tab
     in the terminal's colour, a + for a new tab with the default shell and
     a ⌄ beside it with the other shells and the settings. Tabs glide to
     their place and can be dragged to another position.
@@ -35,9 +35,16 @@ Item {
 
     readonly property real buttonsWidth: plus.width + more.width + Kirigami.Units.smallSpacing * 4
         + (titleBar ? windowButtons.width + Kirigami.Units.gridUnit * 3 : 0)
+    // room for the tabs: the buttons beside them keep their place
+    readonly property real tabsRoom: Math.max(0, width - buttonsWidth - Kirigami.Units.smallSpacing * 4)
     readonly property real tabWidth: model.count === 0 ? 0
         : Math.max(Kirigami.Units.gridUnit * 4,
-                   Math.min(Kirigami.Units.gridUnit * 13, (width - buttonsWidth - Kirigami.Units.smallSpacing * 4) / model.count))
+                   Math.min(Kirigami.Units.gridUnit * 13, tabsRoom / model.count))
+    // more tabs than fit at their smallest width: the row scrolls, with the
+    // current tab (or the one being dragged) in view
+    readonly property real tabsOverflow: Math.max(0, model.count * tabWidth - tabsRoom)
+    readonly property real scrollX: tabsOverflow <= 0 ? 0
+        : Math.max(0, Math.min(tabsOverflow, currentIndex * tabWidth - (tabsRoom - tabWidth) / 2))
 
     // free space: a double click opens a new tab, or as title bar maximizes;
     // dragging it moves the window
@@ -58,7 +65,7 @@ Item {
         onTapped: strip.newRequested("")
     }
 
-    // window buttons, as in Windows 11 and the Files app: wide, flat,
+    // window buttons, as in the Files app: wide, flat,
     // close turns red
     Row {
         id: windowButtons
@@ -123,7 +130,29 @@ Item {
         x: Kirigami.Units.smallSpacing * 3
         anchors.bottom: parent.bottom
         height: parent.height - Kirigami.Units.smallSpacing * 1.5
+        width: Math.min(strip.model.count * strip.tabWidth, strip.tabsRoom)
+        clip: strip.tabsOverflow > 0
+        // turning the wheel over the tabs goes to the neighbour
+        WheelHandler {
+            enabled: strip.tabsOverflow > 0
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: wheel => {
+                const d = wheel.angleDelta.y !== 0 ? wheel.angleDelta.y : wheel.angleDelta.x;
+                const to = strip.currentIndex + (d < 0 ? 1 : -1);
+                if (d !== 0 && to >= 0 && to < strip.model.count) strip.activated(to);
+            }
+        }
+
+        Item {
+        id: tabsContent
+        objectName: "tabsContent"
+        x: -strip.scrollX
+        Behavior on x {
+            enabled: strip.dragIndex < 0
+            NumberAnimation { duration: Style.animDuration; easing.type: Easing.OutCubic }
+        }
         width: strip.model.count * strip.tabWidth
+        height: parent.height
 
         Repeater {
             model: strip.model
@@ -157,7 +186,7 @@ Item {
                     yAxis.enabled: false
                     onActiveChanged: {
                         if (active) {
-                            const p = row.mapFromItem(null, centroid.scenePosition.x, 0);
+                            const p = tabsContent.mapFromItem(null, centroid.scenePosition.x, 0);
                             strip.grabOffset = p.x - tabButton.index * strip.tabWidth;
                             strip.dragX = tabButton.index * strip.tabWidth;
                             strip.dragIndex = tabButton.index;
@@ -168,7 +197,7 @@ Item {
                     }
                     onCentroidChanged: {
                         if (!active || strip.dragIndex < 0) return;
-                        const p = row.mapFromItem(null, centroid.scenePosition.x, 0);
+                        const p = tabsContent.mapFromItem(null, centroid.scenePosition.x, 0);
                         strip.dragX = Math.max(0, Math.min((strip.model.count - 1) * strip.tabWidth, p.x - strip.grabOffset));
                         const to = Math.round(strip.dragX / strip.tabWidth);
                         if (to !== strip.dragIndex) {
@@ -190,6 +219,7 @@ Item {
                 }
                 transform: Translate { id: rise }
             }
+        }
         }
     }
 

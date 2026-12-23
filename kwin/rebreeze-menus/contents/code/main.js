@@ -1,5 +1,5 @@
 /*
-    ReBreeze Menus – context and drop-down menus roll open like in Windows 11:
+    ReBreeze Menus – context and drop-down menus roll open:
     the menu is revealed from the edge at the mouse pointer, the content glides
     along a little, and it fades in briefly. When closing, it disappears almost
     instantly.
@@ -26,7 +26,7 @@ var DISTANCE = 14;       // px the content glides along while rolling out
 function isMenu(w) {
     if (!w || !w.visible) return false;
     if (w.tooltip || w.onScreenDisplay || w.notification || w.criticalNotification) return false;
-    return w.popupMenu || w.dropdownMenu || w.comboBox || w.popupWindow === true;
+    return w.popupMenu || w.dropdownMenu || w.comboBox;
 }
 
 var menuEffect = {

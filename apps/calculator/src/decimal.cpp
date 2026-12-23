@@ -363,6 +363,26 @@ Decimal Decimal::ceil() const
 Decimal Decimal::remainder(const Decimal &a, const Decimal &b)
 {
     if (b.isZero()) return Decimal();
+    // a quotient with more digits than the precision: the rounded quotient
+    // is useless, divide the digits exactly
+    if (!a.isZero() && a.magnitude() - b.magnitude() >= Precision - 2 && a.magnitude() <= MaxExponent) {
+        const int e = std::min(a.m_exponent, b.m_exponent);
+        Digits x(a.m_exponent - e, 0), y(b.m_exponent - e, 0);
+        x.insert(x.end(), a.m_digits.begin(), a.m_digits.end());
+        y.insert(y.end(), b.m_digits.begin(), b.m_digits.end());
+        Digits rest;   // little-endian
+        for (size_t i = x.size(); i-- > 0;) {
+            rest.insert(rest.begin(), x[i]);
+            trimHigh(rest);
+            while (compareMagnitude(rest, y) >= 0) rest = subtractMagnitude(rest, y);
+        }
+        Decimal r;
+        r.m_digits = rest;
+        r.m_exponent = e;
+        r.m_negative = a.m_negative;
+        r.normalize();
+        return r;
+    }
     const Decimal q = (a / b).truncated();
     Decimal r = a - b * q;
     // the rounded quotient may be one off
@@ -547,7 +567,7 @@ QString normalizedNumber(QString t, QChar point, QChar group)
         qsizetype end = at + 1;
         while (end < t.size() && t.at(end).isDigit()) ++end;
         if (dots + commas > 1) t.remove(c);
-        else if (c != point && end - at - 1 == 3 && c == group) t.remove(c);
+        else if (c != point && end - at - 1 == 3 && c == group && t.left(at).remove(u'-') != QStringLiteral("0")) t.remove(c);
         else decimal = c;
     }
     if (!decimal.isNull()) t.replace(decimal, u'.');

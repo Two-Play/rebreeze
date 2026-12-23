@@ -23,7 +23,7 @@ ScrollPage {
 
     Sample {
         title: "ContentSurface"
-        description: i18n("The surface right of the navigation that holds the pages, rounded only in the top-left corner, towards the window – like Windows 11. Put it in a RowLayout next to the navigation; this window is built that way.")
+        description: i18n("The surface right of the navigation that holds the pages, rounded only in the top-left corner, towards the window. Put it in a RowLayout next to the navigation; this window is built that way.")
         code: `
             RowLayout {
                 ColumnLayout { Layout.preferredWidth: Style.sidebarWidth; NavItem { … } }
@@ -135,7 +135,7 @@ ScrollPage {
 
     Sample {
         title: "WindowGlass"
-        description: i18n("Makes a window take part in the see-through look (Mica, like Windows 11): while the shared setting is on, the window shows the wallpaper under it, strongly blurred and tinted. Colour the window with Style.windowBackground and its surfaces with the glass tokens.")
+        description: i18n("Makes a window take part in the see-through look (Mica): while the shared setting is on, the window shows the wallpaper under it, strongly blurred and tinted. Colour the window with Style.windowBackground and its surfaces with the glass tokens.")
         code: `
             ApplicationWindow {
                 id: win

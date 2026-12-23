@@ -52,6 +52,11 @@ if [ -f "$(dirname "$APP")/rebreeze-polkit-agent.mo" ]; then
 fi
 
 export XDG_RUNTIME_DIR="$TMP/runtime"
+# all private folders before the private bus starts: what the bus starts
+# inherits them (and finds nothing of the real session)
+export XDG_CONFIG_HOME="$TMP/config" XDG_CACHE_HOME="$TMP/cache" XDG_STATE_HOME="$TMP/state" XDG_DATA_HOME="$TMP/data"
+export XDG_DATA_DIRS="$TMP/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export XDG_CURRENT_DESKTOP=KDE
 unset DBUS_SESSION_BUS_ADDRESS
 # never the real system bus (polkitd lives there)
 export DBUS_SYSTEM_BUS_ADDRESS="unix:path=$TMP/no-system-bus"
@@ -73,9 +78,6 @@ for variant in light:ReBreezeEisblauLight dark:ReBreezeEisblau; do
     if [ -n "$SHOTS" ]; then out="$SHOTS/$name"; mkdir -p "$out"; fi
     echo "== $name ($scheme)"
     dbus-run-session -- bash -c '
-        export XDG_CONFIG_HOME="$1/config" XDG_CACHE_HOME="$1/cache" XDG_STATE_HOME="$1/state" XDG_DATA_HOME="$1/data"
-        export XDG_DATA_DIRS="$1/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
-        export XDG_CURRENT_DESKTOP=KDE
         kwin_wayland --virtual --width 1280 --height 800 --socket rbtest-pk --no-lockscreen >"$1/kwin.log" 2>&1 &
         K=$!
         sleep 3
@@ -98,4 +100,8 @@ for variant in light:ReBreezeEisblauLight dark:ReBreezeEisblau; do
     s=$(cat "$TMP/status")
     [ "$s" = 0 ] || status=$s
 done
+# the real document portal must still be mounted (see CLAUDE.md)
+if [ -d "/run/user/$(id -u)/doc" ] && ! findmnt -t fuse.portal "/run/user/$(id -u)/doc" >/dev/null 2>&1; then
+    echo "WARNING: /run/user/$(id -u)/doc is no longer a fuse.portal mount – systemctl --user restart xdg-document-portal.service" >&2
+fi
 exit "$status"

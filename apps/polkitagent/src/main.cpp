@@ -80,6 +80,7 @@ int main(int argc, char **argv)
         return 0;
     }
     if (!agent.registerWithPolkit()) return 1;
+    agent.watchPolkit();
 
     // stopped by systemd or Ctrl+C: tell polkitd first
     KSignalHandler::self()->watchSignal(SIGTERM);

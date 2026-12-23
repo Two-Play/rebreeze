@@ -4,7 +4,7 @@
 
 `icons.sh` installs the own icon theme **ReBreeze Fluent**
 (`icons/ReBreezeFluent`, drawn by `tools/gen-icon-theme.py`), in a soft,
-Windows-11-like look:
+rounded look:
 
 - **symbols** (actions, status, toolbars, menus): clear 1 px outlines on a
   16 px grid with round ends. They use KDE's `ColorScheme` stylesheet, so they

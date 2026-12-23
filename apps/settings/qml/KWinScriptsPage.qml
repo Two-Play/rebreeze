@@ -170,14 +170,18 @@ OwnPage {
             InfoRow { visible: value !== ""; label: i18n("Made by"); value: page.current ? page.current.authors : "" }
             InfoRow { visible: value !== ""; label: i18n("Licence"); value: page.current ? page.current.license : "" }
             InfoRow {
-                visible: page.current !== null && page.current.website !== ""
+                id: webRow
+                // only web addresses; the text of a script is not markup
+                readonly property string site: page.current && /^https?:\/\/\S+$/i.test(page.current.website) ? page.current.website : ""
+                visible: site !== ""
                 label: i18n("Website")
                 QQC2.Label {
-                    text: page.current ? "<a href=\"" + page.current.website + "\">" + page.current.website + "</a>" : ""
+                    readonly property string safe: webRow.site.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+                    text: "<a href=\"" + safe + "\">" + safe + "</a>"
                     textFormat: Text.StyledText
                     elide: Text.ElideRight
                     Layout.fillWidth: true
-                    onLinkActivated: link => Qt.openUrlExternally(link)
+                    onLinkActivated: link => { if (/^https?:\/\//i.test(link)) Qt.openUrlExternally(link); }
                 }
             }
             InfoRow { label: i18n("Name"); value: page.current ? page.current.id : "" }
@@ -200,7 +204,7 @@ OwnPage {
     FileDialog {
         id: picker
         title: i18n("Choose a window script")
-        currentFolder: "file://" + Sys.homePath()
+        currentFolder: Nav.fileUrl(Sys.homePath())
         nameFilters: [i18n("Window scripts (*.kwinscript)"), i18n("All files (*)")]
         onAccepted: page.install(String(selectedFile))
     }

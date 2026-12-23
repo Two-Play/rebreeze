@@ -43,6 +43,13 @@
             case 2:
                 searchField.input.forceActiveFocus();
                 searchField.insertText("dolphin");
+                // Enter while the runners still search must wait, not start the old best match
+                // (cleared again at once: nothing is launched)
+                if (root.runnerModel.querying) {
+                    searchPage.triggerCurrent();
+                    check("Enter waits while searching", searchPage.triggerWhenDone);
+                    searchPage.triggerWhenDone = false;
+                }
                 break;
             case 3: {
                 const results = root.runnerModel.count > 0 ? root.runnerModel.modelForRow(0).count : 0;
@@ -121,8 +128,21 @@
             case 16:
                 actionMenu.close();
                 break;
-            case 17:
+            case 17: {
                 check("dropdown closes", !actionMenu.menu.visible);
+                // entries of the launcher model (jump list actions)
+                let got = null;
+                actionMenu.menu.popupType = 0;
+                check("model actions open", actionMenu.show(menu, 40, 200, [], [{ text: "New Window", icon: "window-new", actionId: "newwin", actionArgument: 7 }],
+                      (id, arg) => { got = [id, arg]; }) && actionMenu.menu.count === 1, actionMenu.menu.count);
+                const item = actionMenu.menu.itemAt(0);
+                check("model action shows its text", item && item.text === "New Window", item ? item.text : null);
+                if (item) item.clicked();
+                check("model action reaches the handler", got !== null && got[0] === "newwin" && got[1] === 7, got);
+                actionMenu.close();
+                break;
+            }
+            case 18:
                 running = false;
                 console.warn("RESULT", passed, "passed,", failed, "failed");
                 break;

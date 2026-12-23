@@ -39,7 +39,8 @@ Item {
     property bool selectedOwn: false
     property int selectedCount: 0
     property int selectedStopped: 0
-    readonly property bool canEnd: selectedKey !== "" && !selectedKey.startsWith("section:") && selectedOwn
+    // other users' processes too: polkit asks for the password
+    readonly property bool canEnd: selectedKey !== "" && !selectedKey.startsWith("section:")
     // signals also reach other users' processes (polkit asks for the password)
     readonly property bool canSignal: selectedKey !== "" && !selectedKey.startsWith("section:")
     readonly property real cpuWidth: Kirigami.Units.gridUnit * 5.5
@@ -80,12 +81,21 @@ Item {
 
     function refreshSelection() {
         const i = model.indexOf(selectedKey);
-        if (i < 0) return;
+        if (i < 0) {
+            // the row is gone (ended, filtered out, folded): nothing is selected
+            // any more, so Del cannot end a process nobody sees
+            // (only a row that was picked in the list: selectedListed)
+            if (selectedKey !== "" && selectedListed) { selectedKey = ""; selectedName = ""; selectedOwn = false; selectedCount = 0; selectedStopped = 0; selectedListed = false; }
+            return;
+        }
         const idx = model.index(i, 0);
         selectedCount = model.data(idx, ProcessModel.CountRole);
         selectedStopped = model.data(idx, ProcessModel.StoppedRole);
     }
+    // the selection came from a row of the list (select()), not from a key set directly
+    property bool selectedListed: false
     function select(r) {
+        selectedListed = true;
         selectedKey = r.key;
         selectedName = r.name;
         selectedOwn = r.own;
@@ -235,37 +245,63 @@ Item {
             signalFailed.open();
         }
     }
-    // end politely (SIGTERM); if it is still there after a moment, offer to force it
+    // end politely (SIGTERM); if it is still there after a moment, offer to force it.
+    // Goes the same way as every signal: the check for the desktop's own
+    // processes, polkit for other users', and a message that says what failed
     function endSelected() {
         if (!canEnd) return;
-        const key = selectedKey;
-        if (model.end(key, false)) {
-            stillThere.key = key;
-            stillThere.name = selectedName;
-            stillThere.restart();
-        } else {
-            failed.open();
+        const key = selectedKey, name = selectedName;
+        const c = model.signalCheck(key, sigTerm);
+        if (c.self) {
+            signalFailed.title = i18n("Could not send the signal");
+            signalFailed.text = i18n("The task manager does not send signals to itself.");
+            signalFailed.open();
+            return;
         }
+        if (c.protectedName !== "") {
+            endProtected.ask(key, name, c.protectedName);
+            return;
+        }
+        endNow(key, name);
+    }
+    function endNow(key, name) {
+        if (model.sendSignal(key, sigTerm)) stillThere.watch(key, name);
     }
     function forceSelected() {
         if (!canEnd) return;
-        confirmForce.key = selectedKey;
-        confirmForce.name = selectedName;
+        askForce(selectedKey, selectedName, false);
+    }
+    function askForce(key, name, notResponding) {
+        const c = model.signalCheck(key, sigKill);
+        if (c.self) return;
+        confirmForce.key = key;
+        confirmForce.name = name;
+        confirmForce.desktopName = c.protectedName;
+        confirmForce.notResponding = notResponding;
         confirmForce.open();
     }
 
+    // "still running?" a moment after a polite end: each task has its own
+    // time, and the questions come one after the other
     Timer {
         id: stillThere
-        property string key
-        property string name
-        interval: 3000
+        objectName: "stillThere"
+        property var waiting: [] // { key, name, due }
+        function watch(key, name) {
+            waiting = waiting.filter(w => w.key !== key).concat([{ key: key, name: name, due: Date.now() + 3000 }]);
+        }
+        interval: 250
+        repeat: true
+        running: waiting.length > 0
         onTriggered: {
-            if (page.model.countOf(key) > 0) {
-                confirmForce.key = key;
-                confirmForce.name = name;
-                confirmForce.notResponding = true;
-                confirmForce.open();
-            }
+            if (confirmForce.visible) return;
+            const now = Date.now();
+            const i = waiting.findIndex(w => w.due <= now);
+            if (i < 0) return;
+            const w = waiting[i];
+            waiting = waiting.filter((x, n) => n !== i);
+            // ended, a zombie its parent has not collected yet, or this program: no question
+            if (page.model.aliveCount(w.key) > 0) page.askForce(w.key, w.name, true);
         }
     }
 
@@ -362,7 +398,7 @@ Item {
                 anchors.margins: 1
                 spacing: 0
 
-                // column heads: total use above the name, like Windows
+                // column heads: total use above the name
                 RowLayout {
                     spacing: 0
                     Layout.fillWidth: true
@@ -538,6 +574,7 @@ Item {
                         anchors.centerIn: parent
                         visible: list.count === 0
                         text: page.model.filter !== "" ? i18n("No process matches “%1”", page.model.filter) : i18n("Reading processes…")
+                        textFormat: Text.PlainText
                         color: Style.subText
                     }
                 }
@@ -771,6 +808,7 @@ Item {
                                 }
                             }
                             QQC2.Label {
+                                textFormat: Text.PlainText
                                 text: sigRow.modelData.description
                                 color: Style.subText
                                 font: Kirigami.Theme.smallFont
@@ -789,21 +827,34 @@ Item {
         property string key
         property string name
         property bool notResponding: false
+        property string desktopName
         title: notResponding ? i18n("“%1” is still running", name) : i18n("End “%1” immediately?", name)
         text: (notResponding ? i18n("It did not close by itself – maybe it is not responding.") + "\n" : "")
             + i18n("Ending it immediately loses everything it has not saved.")
+            + (desktopName !== "" ? "\n" + i18n("“%1” is part of the desktop: the screen may freeze or go black until you log in again.", desktopName) : "")
         acceptText: i18n("End immediately")
         acceptIcon: "process-stop"
         destructive: true
-        onAccepted: if (!page.model.end(key, true)) failed.open()
+        onAccepted: page.sendSignal(key, page.sigKill)
         onClosed: notResponding = false
     }
 
+    // ending KWin, Plasma's shell, Xwayland or the session bus ends the session
     ConfirmDialog {
-        id: failed
-        title: i18n("Could not end the task")
-        text: i18n("It belongs to another user or to the system.")
-        acceptText: i18n("OK")
-        cancelVisible: false
+        id: endProtected
+        objectName: "endProtected"
+        property string key
+        property string name
+        property string desktopName
+        function ask(k, n, desktop) {
+            key = k; name = n; desktopName = desktop;
+            open();
+        }
+        title: i18n("End a part of the desktop?")
+        text: i18n("“%1” draws the desktop or connects its programs. If it ends, the screen may freeze or go black and you may be logged out, losing what is not saved.", desktopName)
+        acceptText: i18n("End anyway")
+        acceptIcon: "process-stop"
+        destructive: true
+        onAccepted: page.endNow(key, name)
     }
 }

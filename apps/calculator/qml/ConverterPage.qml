@@ -69,7 +69,8 @@ Item {
         if (!signed || typed === "0") return;
         typed = typed.startsWith("-") ? typed.substring(1) : "-" + typed;
     }
-    function copy() { Units.copy(text(active).split(Qt.locale().groupSeparator).join("")); }
+    // the result is the other value: the one that was converted
+    function copy() { Units.copy(text(1 - active).split(Qt.locale().groupSeparator).join("")); }
     function paste() {
         const v = Units.parseNumber(Units.clipboardText());
         if (v === "" || (v.startsWith("-") && !signed)) return false;

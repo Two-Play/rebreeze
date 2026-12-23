@@ -1,12 +1,13 @@
 #!/bin/bash
 # Builds and runs the tests of ReBreeze.Ui in the toolbox (see settings.sh).
 # The test uses its own configuration and no D-Bus, the real desktop is not
-# touched.
+# touched. Builds like the apps (tools/build.sh: one build folder per
+# checkout; REBREEZE_JOBS limits the compilers running at once).
 set -eu
-HERE=$(cd "$(dirname "$0")" && pwd)
-BUILD="${XDG_CACHE_HOME:-$HOME/.cache}/rebreeze/common-tests"
-toolbox run -c "${TOOLBOX:-rebreeze-dev}" bash -c "
-    mkdir -p '$BUILD' &&
-    cmake -S '$HERE' -B '$BUILD' -G Ninja >'$BUILD.log' 2>&1 &&
-    cmake --build '$BUILD' >>'$BUILD.log' 2>&1 &&
-    '$BUILD/glasstest'" || { grep -E "error|Error" "$BUILD.log" | head -20; exit 1; }
+cd "$(dirname "$(readlink -f "$0")")/../../.."
+TOOLBOX="${TOOLBOX:-rebreeze-dev}"
+PREFIX="$HOME/.local"
+. tools/build.sh
+BUILD=$(rebreeze_build_dir common-tests)
+rebreeze_build apps/common/tests "$BUILD"
+toolbox run -c "$TOOLBOX" "$BUILD/glasstest"

@@ -63,7 +63,7 @@ QQC2.ItemDelegate {
     readonly property real nameRoom: width - cpuWidth - memWidth - (showDisk ? diskWidth : 0) - (showGpu ? gpuWidth : 0)
                                      - (showNice ? niceWidth : 0) - (showPriority ? priorityWidth : 0)
     readonly property bool compactBadge: nameRoom < Kirigami.Units.gridUnit * (depth > 0 ? 19 : 15)
-    // warm tint like in the Windows task manager: stronger the more it uses
+    // warm tint: stronger the more it uses
     readonly property color heat: "#e8a33d"
 
     width: ListView.view ? ListView.view.width : implicitWidth
@@ -119,6 +119,7 @@ QQC2.ItemDelegate {
             QQC2.Label {
                 id: nameLabel
                 text: row.isSection ? i18nc("section title and number of entries", "%1 (%2)", row.sectionTitle(), row.count) : row.name
+                textFormat: Text.PlainText
                 font.weight: row.isSection ? Font.DemiBold : Font.Normal
                 elide: Text.ElideRight
                 // as wide as the name (shorter only when the line is full),

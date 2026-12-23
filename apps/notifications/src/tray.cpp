@@ -27,7 +27,7 @@ Tray::Tray(Server *server, QObject *parent)
     m_dnd->setCheckable(true);
     connect(m_dnd, &QAction::triggered, this, [this](bool on) { m_server->setDoNotDisturb(on); });
     QAction *clear = menu->addAction(QIcon::fromTheme(u"edit-clear-all"_s), i18n("Clear all notifications"));
-    connect(clear, &QAction::triggered, this, [this] { m_server->clearHistory(); });
+    connect(clear, &QAction::triggered, this, [this] { m_server->clearAll(); });
     m_item->setContextMenu(menu);
 
     connect(m_item, &KStatusNotifierItem::activateRequested, this, [this] { activate(); });
@@ -47,7 +47,8 @@ void Tray::setOpen(bool open)
     if (open == m_open) return;
     m_open = open;
     // what the centre shows is seen
-    if (open) m_server->markRead();
+    // (also when it closes: what came in meanwhile was in view)
+    m_server->markRead();
     Q_EMIT openChanged();
 }
 

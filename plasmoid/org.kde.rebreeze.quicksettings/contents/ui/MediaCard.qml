@@ -1,5 +1,5 @@
 /*
-    Media playback like in Windows 11: app, cover, title and artist, a progress
+    Media playback: app, cover, title and artist, a progress
     bar with times, and back · play/pause · forward (play in the accent colour).
     Shown in its own box above the quick settings (MediaFlyout).
     SPDX-License-Identifier: LGPL-2.1-or-later
@@ -63,6 +63,7 @@ Item {
             PlasmaComponents3.Label {
                 Layout.fillWidth: true
                 text: card.player ? card.player.identity : ""
+                textFormat: Text.PlainText
                 font: Kirigami.Theme.smallFont
                 elide: Text.ElideRight
             }
@@ -111,6 +112,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     text: card.player && card.player.track ? card.player.track : (card.player ? card.player.identity : "")
+                    textFormat: Text.PlainText
                     font.weight: Font.DemiBold
                     font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.15
                     maximumLineCount: 2
@@ -122,6 +124,7 @@ Item {
                     Layout.preferredWidth: 1
                     visible: text !== ""
                     text: card.player ? [card.player.artist, card.player.album].filter(x => x).join(" · ") : ""
+                    textFormat: Text.PlainText
                     elide: Text.ElideRight
                     opacity: 0.7
                 }

@@ -40,7 +40,8 @@ T.ComboBox {
     baselineOffset: contentItem.y + contentItem.baselineOffset
 
     hoverEnabled: true
-    wheelEnabled: true
+    // ReBreeze: scrolling a page must never change a setting
+    wheelEnabled: false
 
     // ReBreeze: the role with each entry's icon ("" = no icons)
     property string iconRole: ""

@@ -1,5 +1,5 @@
 /*
-    The settings, opened as a tab of their own (like Windows Terminal):
+    The settings, opened as a tab of their own:
     the shell of a new tab, font and size, colour scheme with a preview,
     the cursor, the scrollback and a few habits, and the shortcuts.
 
@@ -225,6 +225,8 @@ Rectangle {
                     [i18n("Find"), "Ctrl+Shift+F"],
                     [i18n("Larger, smaller, normal text"), "Ctrl+Plus, Ctrl+Minus, Ctrl+0"],
                     [i18n("Scroll back"), "Shift+Page Up, Shift+Page Down"],
+                    [i18n("Paste the selection"), "Shift+Insert"],
+                    [i18n("Next and previous tab (alternative)"), "Ctrl+Page Down, Ctrl+Page Up"],
                     [i18n("Settings"), "Ctrl+,"]
                 ]
                 InfoRow {

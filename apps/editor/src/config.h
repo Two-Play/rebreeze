@@ -10,6 +10,7 @@
 #include <KSharedConfig>
 
 #include <QObject>
+#include <QTimer>
 #include <QVariant>
 
 class QWindow;
@@ -48,6 +49,7 @@ class Config : public QObject
 
 public:
     explicit Config(QObject *parent = nullptr);
+    ~Config() override;
 
     QString fontFamily() const;
     void setFontFamily(const QString &v);
@@ -110,4 +112,6 @@ private:
 
     KSharedConfigPtr m_config;
     mutable QVariantList m_fonts;
+    // writing to the disk waits until the settings stand still (a slider moves them often)
+    QTimer m_syncTimer;
 };

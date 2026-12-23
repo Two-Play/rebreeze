@@ -5,7 +5,7 @@
 ![Terminal](screenshots/terminal.png)
 
 `apps/terminal` (`rebreeze-terminal`) is a terminal with tabs in the look of
-the other ReBreeze apps, laid out like Windows Terminal: the active tab grows
+the other ReBreeze apps, the active tab grows
 out of the terminal below it and has its colour, **+** opens a tab with the
 default shell, the **⌄** beside it one with another shell from `/etc/shells`
 or the settings.
@@ -34,7 +34,7 @@ or the settings.
   chosen for all ReBreeze apps).
 - **Title bar**: *Tabs in the title bar* in the settings switches between the
   system's title bar and the app's own (client-side, like Files): tabs in
-  the title bar, Windows-11 window buttons, rounded corners, drag the free
+  the title bar, wide flat window buttons, rounded corners, drag the free
   space to move, double click to maximize. It applies at once.
 - `rebreeze-terminal --workdir <folder>` starts in a folder,
   `rebreeze-terminal -e <command> [args]` runs a command instead of the shell.

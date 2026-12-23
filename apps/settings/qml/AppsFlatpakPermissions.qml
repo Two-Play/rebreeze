@@ -133,7 +133,7 @@ ColumnLayout {
         visible: root.anyChange
         text: i18n("Some permissions differ from what the app asks for.")
         actionText: i18n("Undo all")
-        onAction: AppsPermissions.resetFlatpak(root.appId)
+        onAction: root.ask(i18n("Undo all changes?"), i18n("All permissions go back to what the app asks for."), () => AppsPermissions.resetFlatpak(root.appId))
     }
 
     Repeater {
@@ -323,5 +323,21 @@ ColumnLayout {
             model: addDialog.kind === "fs" ? root.fsModes : root.busPolicies
             textRole: "text"
         }
+    }
+
+    // asks before something is removed
+    function ask(title, text, action) {
+        sure.title = title;
+        sure.text = text;
+        sure.action = action;
+        sure.open();
+    }
+    ConfirmDialog {
+        id: sure
+        property var action: null
+        acceptText: i18n("Remove")
+        acceptIcon: "edit-delete"
+        destructive: true
+        onAccepted: if (action) action()
     }
 }

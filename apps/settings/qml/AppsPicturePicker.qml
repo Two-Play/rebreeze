@@ -113,7 +113,7 @@ FormDialog {
     FileDialog {
         id: fileDialog
         nameFilters: [i18n("Pictures (*.png *.jpg *.jpeg *.webp *.bmp *.gif)")]
-        currentFolder: "file://" + Sys.homePath()
-        onAccepted: dialog.chosen = decodeURIComponent(String(selectedFile).replace(/^file:\/\//, ""))
+        currentFolder: Nav.fileUrl(Sys.homePath())
+        onAccepted: dialog.chosen = Nav.localPath(selectedFile)
     }
 }

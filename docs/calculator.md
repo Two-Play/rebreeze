@@ -71,7 +71,7 @@ computed in `long double` and rounded to 17 significant digits.
 | `s o t`, `l n`, `p e` | sin, cos, tan, log, ln, π, e (Scientific) |
 | `x`, `y`, `v` | exp, xʸ, F-E (Scientific) |
 | `& \| ^ ~ < >`, A–F | AND, OR, XOR, NOT, shifts, hex digits (Programmer) |
-| Ctrl+M, R, P, Q, L | MS, MR, M+, M−, MC |
+| Ctrl+M, R, P, Ctrl+Shift+M, L | MS, MR, M+, M−, MC (Ctrl+Q quits) |
 | Ctrl+C, Ctrl+V | copy the number, paste a number or an expression (`12.5*(3+4)=`) |
 | Alt+1 … Alt+4 | Standard, Scientific, Programmer, Date calculation |
 | Ctrl+H, Ctrl+Shift+D | history, clear history |

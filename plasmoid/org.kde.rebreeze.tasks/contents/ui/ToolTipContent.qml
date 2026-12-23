@@ -156,6 +156,7 @@ Item {
                 PlasmaComponents.Label {
                     Layout.fillWidth: true
                     text: card.title
+                    textFormat: Text.PlainText
                     elide: Text.ElideRight
                     font.weight: card.active ? Font.DemiBold : Font.Normal
                 }

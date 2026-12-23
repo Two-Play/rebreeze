@@ -32,6 +32,7 @@ RowLayout {
         radius: width / 2
         color: Style.accentSoft
         QQC2.Label {
+            textFormat: Text.PlainText
             visible: header.iconName === ""
             anchors.centerIn: parent
             text: header.initial.toUpperCase()
@@ -51,11 +52,13 @@ RowLayout {
         spacing: 0
         Layout.fillWidth: true
         QQC2.Label {
+            textFormat: Text.PlainText
             text: header.title
             elide: Text.ElideRight
             Layout.fillWidth: true
         }
         QQC2.Label {
+            textFormat: Text.PlainText
             visible: text !== ""
             text: header.subtitle
             color: Style.subText

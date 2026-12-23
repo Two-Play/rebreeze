@@ -28,15 +28,7 @@ UNIT=plasma-polkit-agent.service
 DROPIN="$CONF/systemd/user/$UNIT.d/rebreeze.conf"
 
 build() { rebreeze_build apps/polkitagent "$BUILD"; }
-# installing only copies files into ~/.local: with the host's cmake, or (the
-# toolbox shares the home folder) with the toolbox's when the host has none
-install_build() {
-    if command -v cmake >/dev/null; then
-        cmake --install "$BUILD" >/dev/null
-    else
-        toolbox run -c "$TOOLBOX" cmake --install "$BUILD" >/dev/null
-    fi
-}
+install_build() { rebreeze_install "$BUILD"; }
 # the agent of the session again, with the unit as it is now
 restart_agent() {
     systemctl --user daemon-reload
@@ -63,10 +55,17 @@ ExecStart=$PREFIX/bin/rebreeze-polkit-agent
 BusName=org.kde.rebreeze.polkitagent
 UNIT
         restart_agent start
+        sleep 1
         if systemctl --user is-active --quiet "$UNIT"; then
             echo "• ReBreeze polkit agent installed and running: $PREFIX/bin/rebreeze-polkit-agent"
         else
-            echo "• ReBreeze polkit agent installed, but it did not start – see: journalctl --user -u $UNIT" >&2
+            # a session without any agent cannot ask for a password: KDE's agent back
+            echo "• ReBreeze polkit agent did not start – see: journalctl --user -u $UNIT" >&2
+            rm -f "$DROPIN"
+            rmdir "$(dirname "$DROPIN")" 2>/dev/null || true
+            restart_agent start
+            echo "• The drop-in was removed again, KDE's agent is back" >&2
+            exit 1
         fi
         ;;
     run)

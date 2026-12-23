@@ -34,14 +34,21 @@ QQC2.ApplicationWindow {
         }
     }
 
+    // the window takes the focus: typing meant for another window must not answer the alarm
+    property bool keysReady: false
+    onVisibleChanged: {
+        keysReady = false;
+        if (visible) keysDelay.restart();
+    }
+    Timer { id: keysDelay; interval: 1500; onTriggered: ring.keysReady = true }
     Shortcut {
         sequences: ["Space", "S"]
-        enabled: ring.alarm !== null && ring.alarm.snooze > 0
+        enabled: ring.keysReady && ring.alarm !== null && ring.alarm.snooze > 0
         onActivated: Alarms.snooze(ring.alarm.alarmId)
     }
     Shortcut {
         sequences: ["Escape", "D"]
-        enabled: ring.alarm !== null
+        enabled: ring.keysReady && ring.alarm !== null
         onActivated: Alarms.dismiss(ring.alarm.alarmId)
     }
 

@@ -137,6 +137,48 @@ int ProcessModel::countOf(const QString &key) const
     return m_pidsOf.value(key).size();
 }
 
+// state letter and start time of /proc/<pid>/stat, read now; false: no such process
+static bool statNow(int pid, char *state, quint64 *start)
+{
+    QFile f(u"/proc/%1/stat"_s.arg(pid));
+    if (!f.open(QIODevice::ReadOnly)) return false;
+    const QByteArray stat = f.readAll();
+    const int close = stat.lastIndexOf(')'); // the name may hold blanks and brackets
+    if (close < 0) return false;
+    const QList<QByteArray> fields = stat.mid(close + 2).split(' ');
+    if (fields.size() < 20) return false;
+    *state = fields.at(0).isEmpty() ? 0 : fields.at(0).at(0);
+    *start = fields.at(19).toULongLong(); // field 22: starttime
+    return true;
+}
+
+bool ProcessModel::samePid(int pid) const
+{
+    char state = 0;
+    quint64 start = 0;
+    if (!statNow(pid, &state, &start)) return false;
+    const auto it = m_index.constFind(pid);
+    // not in the last reading: nothing to compare with
+    if (it == m_index.cend() || m_procs.at(*it).start == 0) return true;
+    return m_procs.at(*it).start == start;
+}
+
+int ProcessModel::aliveCount(const QString &key) const
+{
+    int alive = 0;
+    for (int pid : pidsOfKey(key)) {
+        if (pid == getpid()) continue;
+        char state = 0;
+        quint64 start = 0;
+        // gone, or only waiting for its parent to collect it (zombie, dead)
+        if (!statNow(pid, &state, &start) || state == 'Z' || state == 'X') continue;
+        // the number went to another process since: the one asked about has ended
+        if (!samePid(pid)) continue;
+        ++alive;
+    }
+    return alive;
+}
+
 int ProcessModel::indexOf(const QString &key) const
 {
     for (int i = 0; i < m_rows.size(); ++i) {
@@ -153,17 +195,6 @@ QList<int> ProcessModel::pidsOfKey(const QString &key) const
         return ok && pid > 0 ? QList<int>{pid} : QList<int>{};
     }
     return m_pidsOf.value(key);
-}
-
-bool ProcessModel::end(const QString &key, bool force)
-{
-    const QList<int> pids = pidsOfKey(key);
-    bool ok = !pids.isEmpty();
-    for (int pid : pids) {
-        if (pid <= 1 || pid == getpid()) continue;
-        if (::kill(pid, force ? SIGKILL : SIGTERM) != 0) ok = false;
-    }
-    return ok;
 }
 
 void ProcessModel::applyRows(const QList<Row> &rows)
@@ -323,6 +354,11 @@ void ProcessModel::rebuild()
         return false;
     };
 
+    // a search that only a child matches opens its group, so the hit is seen
+    auto onlyChildMatches = [&](const Group &g) {
+        return !needle.isEmpty() && !g.name.contains(needle, Qt::CaseInsensitive) && !g.detail.contains(needle, Qt::CaseInsensitive);
+    };
+
     // ---- rows -----------------------------------------------------------------
     QList<Row> rows;
     QHash<QString, QList<int>> pidsOf;
@@ -383,7 +419,7 @@ void ProcessModel::rebuild()
             r.nice = samePriority ? g->procs.first().nice : kMixed;
             r.priority = samePriority ? ProcDetails::priorityText(g->procs.first().nice, g->procs.first().policy)
                                       : i18nc("processes of a group have different priorities", "Mixed");
-            r.expanded = r.count > 1 && m_expanded.contains(g->key);
+            r.expanded = r.count > 1 && (m_expanded.contains(g->key) || onlyChildMatches(*g));
             rows << r;
             if (!r.expanded) continue;
             QList<Proc> procs = g->procs;
@@ -476,11 +512,13 @@ const QList<SignalInfo> &signalTable()
     return table;
 }
 
-// processes whose pause would freeze the desktop (as the owner runs them)
+// processes whose pause would freeze the desktop, or whose end would end the
+// session (as the owner runs them; "systemd" is the user's own manager)
 bool desktopProgram(const QString &name)
 {
     static const QStringList names = {u"kwin_wayland"_s, u"kwin_wayland_wrapper"_s, u"kwin_x11"_s, u"plasmashell"_s,
-                                      u"Xwayland"_s, u"dbus-daemon"_s, u"dbus-broker"_s, u"dbus-broker-launch"_s};
+                                      u"Xwayland"_s, u"dbus-daemon"_s, u"dbus-broker"_s, u"dbus-broker-launch"_s,
+                                      u"systemd"_s, u"plasma_session"_s, u"ksmserver"_s, u"kded6"_s};
     return names.contains(name);
 }
 }
@@ -528,6 +566,9 @@ QString ProcessModel::signalName(int sig)
 bool ProcessModel::procInfo(int pid, QString *name, uint *uid) const
 {
     const auto it = m_index.constFind(pid);
+    // the process the list showed has ended and its number belongs to another
+    // one now: as good as gone, nothing is sent or changed
+    if (it != m_index.cend() && !samePid(pid)) return false;
     if (it != m_index.cend()) {
         const Proc &p = m_procs.at(*it);
         // the kernel's short name (comm), not argv[0], which a program may change
@@ -673,17 +714,21 @@ bool ProcessModel::sendSignal(const QString &key, int sig)
 bool ProcessModel::runElevated(const QString &program, const QStringList &arguments, const std::function<void(Elevated, const QString &)> &done)
 {
     auto later = [this, done](Elevated e) { QMetaObject::invokeMethod(this, [done, e] { done(e, QString()); }, Qt::QueuedConnection); };
-    QString helper = qEnvironmentVariable("REBREEZE_TASKMANAGER_ELEVATE");
+    // the helper may only be replaced in a test; programs and pkexec are only
+    // looked for in the system folders, never in the user's $PATH
+    const bool test = !qEnvironmentVariableIsEmpty("REBREEZE_TASKMANAGER_TEST");
+    const QStringList systemDirs{u"/usr/bin"_s, u"/bin"_s};
+    QString helper = test ? qEnvironmentVariable("REBREEZE_TASKMANAGER_ELEVATE") : QString();
     if (helper.isEmpty()) {
         // tests never get a real password prompt
-        if (!qEnvironmentVariableIsEmpty("REBREEZE_TASKMANAGER_TEST")) {
+        if (test) {
             later(Elevated::TestMode);
             return false;
         }
-        helper = QStandardPaths::findExecutable(u"pkexec"_s);
+        helper = QStandardPaths::findExecutable(u"pkexec"_s, systemDirs);
     }
     // the program with its full path: pkexec runs it as root
-    const QString path = QStandardPaths::findExecutable(program);
+    const QString path = QStandardPaths::findExecutable(program, systemDirs);
     if (helper.isEmpty() || path.isEmpty()) {
         later(Elevated::Missing);
         return false;

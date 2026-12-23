@@ -105,6 +105,7 @@ Item {
         }
     }
 
+    property int detailsWaits: 0
     Timer {
         interval: 2000
         repeat: true
@@ -337,6 +338,8 @@ Item {
                 const real = findAll(page(), "updateRow:");
                 if (real.length > 0) {
                     const r = real[real.length - 1];
+                    // the real list can be long (many Flatpaks): give the answer a few more ticks
+                    if (!r.detailsLoaded && detailsWaits++ < 5) { test.step = 120; break; }
                     check("real update details answered", r.detailsLoaded, r.entry.key);
                     test.scrollTo(r);
                     test.shot("updates-real");

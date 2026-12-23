@@ -11,10 +11,18 @@ SettingCard {
     property bool isOn
     signal switched(bool on)
     chevron: false
+    // the switch inside is the tab stop and the accessible control
+    activeFocusOnTab: false
     onClicked: card.switched(!card.isOn)
     QQC2.Switch {
+        id: sw
         checked: card.isOn
-        onToggled: card.switched(checked)
+        // the owner decides: when it keeps isOn (failed, cancelled), the
+        // switch goes back; the binding is renewed after every toggle
+        onToggled: {
+            card.switched(checked);
+            checked = Qt.binding(() => card.isOn);
+        }
         Accessible.name: card.title
     }
 }

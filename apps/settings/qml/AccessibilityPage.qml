@@ -73,4 +73,11 @@ OwnPage {
     PrivAccessHearing { page: accessPage }
     PrivAccessKeyboard { page: accessPage }
     PrivAccessMouse { page: accessPage }
+    SectionLabel { text: i18n("More") }
+    SettingCard {
+        iconName: "input-keyboard-virtual"
+        title: Nav.entry("@virtualkeyboard").title
+        subtitle: Nav.entry("@virtualkeyboard").description
+        onClicked: accessPage.moduleClicked("@virtualkeyboard")
+    }
 }

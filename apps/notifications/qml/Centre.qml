@@ -111,7 +111,7 @@ Window {
                 visible: Server.history.count > 0
                 flat: true
                 text: i18n("Clear all")
-                onClicked: Server.clearHistory()
+                onClicked: Server.clearAll()
             }
             // do not disturb: the bell, crossed out while on
             QQC2.AbstractButton {

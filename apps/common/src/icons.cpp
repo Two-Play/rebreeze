@@ -32,12 +32,19 @@ Icons *Icons::self()
 
 Icons::Icons(QObject *parent)
     : QObject(parent)
+    , m_theme(QIcon::themeName())
 {
+    // a new colour scheme often comes with another symbol theme
+    // (the signal is deprecated, but the only one that fires for a scheme set in this process)
+    QT_IGNORE_DEPRECATIONS(connect(qGuiApp, &QGuiApplication::paletteChanged, this, &Icons::themeMayHaveChanged);)
 }
 
-bool Icons::exists(const QString &name) const
+void Icons::themeMayHaveChanged()
 {
-    return !name.isEmpty() && QIcon::hasThemeIcon(name);
+    if (QIcon::themeName() == m_theme) return;
+    m_theme = QIcon::themeName();
+    m_monochrome.clear();
+    Q_EMIT changed();
 }
 
 QString Icons::symbolic(const QString &name)
@@ -52,6 +59,8 @@ QString Icons::symbolic(const QString &name)
 bool Icons::monochrome(const QString &name)
 {
     if (name.isEmpty() || name.contains(u'/') || name.contains(u':')) return name.isEmpty();
+    // the cache belongs to one theme
+    themeMayHaveChanged();
     auto it = m_monochrome.constFind(name);
     if (it != m_monochrome.constEnd()) return *it;
 

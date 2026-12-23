@@ -699,6 +699,7 @@ Item {
     function target(key, name) {
         const page = win.pageItem;
         if (!page.selectKey(key)) {
+            page.selectedListed = false; // a process that is not a row of the list
             page.selectedKey = key;
             page.selectedName = name;
             page.selectedOwn = true;

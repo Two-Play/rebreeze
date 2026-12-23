@@ -2,8 +2,7 @@
     Main window: a top bar (menu button that collapses the navigation,
     app name, search in the middle, "always on top" pin), below it the
     navigation on the left and the page on a slightly darker, rounded
-    surface – the frame of the settings app, laid out like the Windows 11
-    task manager.
+    surface – the frame of the settings app.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -19,14 +18,16 @@ QQC2.ApplicationWindow {
 
     width: Kirigami.Units.gridUnit * 54
     height: Kirigami.Units.gridUnit * 38
-    minimumWidth: Kirigami.Units.gridUnit * 44
-    minimumHeight: Kirigami.Units.gridUnit * 24
+    minimumWidth: Kirigami.Units.gridUnit * 34
+    minimumHeight: Kirigami.Units.gridUnit * 20
     visible: true
     title: i18n("Task Manager")
     // see-through with the desktop blurred behind, when the shared glass
     // setting is on (ReBreeze.Ui)
     color: Style.windowBackground
     WindowGlass { window: win }
+    // minimized or hidden: the readings stop until the window is back
+    Binding { target: System; property: "hidden"; value: !win.visible || win.visibility === Window.Minimized }
 
     // "processes", "performance", "settings"
     property string page: "processes"
@@ -181,7 +182,7 @@ QQC2.ApplicationWindow {
                 onPageClicked: name => win.show(name)
             }
 
-            // content surface, rounded towards the window like Windows 11
+            // content surface, rounded towards the window
             ContentSurface {
 
                 Loader {

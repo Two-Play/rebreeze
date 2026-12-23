@@ -63,3 +63,13 @@ string(REGEX REPLACE "\nExec=([^\n/])" "\nExec=${KDE_INSTALL_FULL_BINDIR}/\\1" _
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.gallery.desktop "${_desktop}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/org.kde.rebreeze.gallery.desktop)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.gallery.desktop DESTINATION ${KDE_INSTALL_APPDIR})
+
+# German translation of the shared library's texts (source strings are English)
+find_program(MSGFMT msgfmt)
+set(PO ${CMAKE_CURRENT_SOURCE_DIR}/../../translations/de/LC_MESSAGES/rebreeze-gallery.po)
+if(MSGFMT AND EXISTS ${PO})
+    set(MO ${CMAKE_CURRENT_BINARY_DIR}/rebreeze-gallery.mo)
+    add_custom_command(OUTPUT ${MO} COMMAND ${MSGFMT} -o ${MO} ${PO} DEPENDS ${PO})
+    add_custom_target(translations ALL DEPENDS ${MO})
+    install(FILES ${MO} DESTINATION ${KDE_INSTALL_LOCALEDIR}/de/LC_MESSAGES)
+endif()

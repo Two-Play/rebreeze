@@ -7,7 +7,7 @@ an adjustable radius, opacity and hairline border, plus matching
 mask-* (blur area) and shadow-* elements.
 
 Also widgets/plasmoidheading: the header and footer of popups (tray, clock …)
-like the flyouts of Windows 11: the header blends into the popup and only a
+as flyouts: the header blends into the popup and only a
 hairline separates it, the footer is a darker strip along the bottom edge.
 
 Anything not generated here falls back to breeze-dark.
@@ -27,7 +27,7 @@ FRAMES = {
 
 # Per variant: (darkening, opacity of the window color)
 #   Base (compositing without blur), translucent (with blur), opaque/solid (opaque)
-# Acrylic principle as on Windows: under the window color lies a semi-dark
+# Acrylic principle: under the window color lies a semi-dark
 # black layer. Bright windows behind it only shine through muted –
 # over white this gives roughly #343436 instead of light gray; over dark it stays dark.
 # (KWin 6.8 no longer has its own contrast effect that could take this over.)

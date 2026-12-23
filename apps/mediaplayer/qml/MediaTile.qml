@@ -48,7 +48,7 @@ QQC2.AbstractButton {
                 round: tile.round
                 fallbackIcon: tile.round ? "view-media-artist" : (tile.video ? "video-x-generic-symbolic" : "media-album-cover")
             }
-            // a play button over the cover while hovered, like Windows
+            // a play button over the cover while hovered
             QQC2.RoundButton {
                 anchors.left: parent.left
                 anchors.bottom: parent.bottom
@@ -65,6 +65,7 @@ QQC2.AbstractButton {
             }
         }
         QQC2.Label {
+            textFormat: Text.PlainText
             text: tile.name
             color: tile.current ? Style.accent : Style.text
             font.weight: Font.DemiBold
@@ -73,6 +74,7 @@ QQC2.AbstractButton {
             Layout.fillWidth: true
         }
         QQC2.Label {
+            textFormat: Text.PlainText
             text: tile.detail
             visible: text !== ""
             color: Style.subText

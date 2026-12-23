@@ -23,6 +23,19 @@ SettingCard {
     property real comboWidth: Kirigami.Units.gridUnit * 11
     signal activated(var value)
     chevron: false
+    activeFocusOnTab: false   // the control inside is the tab stop
+    readonly property int valueIndex: {
+        for (let i = 0; i < card.model.length; ++i)
+            if (card.model[i].value === card.value) return i;
+        return -1;
+    }
+    // a Binding, not a plain currentIndex: choosing from the list sets
+    // currentIndex from JS, which would break a plain binding for good
+    Binding {
+        target: combo
+        property: "currentIndex"
+        value: card.valueIndex
+    }
     QQC2.ComboBox {
         id: combo
         wheelEnabled: false
@@ -32,11 +45,6 @@ SettingCard {
         valueRole: "value"
         // icons in the list (ReBreeze.Style; other styles have no iconRole)
         Component.onCompleted: if (combo.iconRole !== undefined) combo.iconRole = "icon"
-        currentIndex: {
-            for (let i = 0; i < card.model.length; ++i)
-                if (card.model[i].value === card.value) return i;
-            return -1;
-        }
         displayText: currentIndex >= 0 ? currentText : ""
         onActivated: index => card.activated(card.model[index].value)
         Accessible.name: card.title

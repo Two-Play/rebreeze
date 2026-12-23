@@ -44,6 +44,22 @@ Item {
 
     z: mouseArea.dragging ? 10 : 0
 
+    // keyboard and screen reader: a button that is focusable with Tab
+    activeFocusOnTab: true
+    Accessible.role: Accessible.Button
+    Accessible.name: (model.display || "") + (isWindow ? (isActive ? ", " + i18n("active") : isMinimized ? ", " + i18n("minimized") : "") : isLauncher ? ", " + i18n("pinned") : "")
+    Accessible.focusable: true
+    Accessible.onPressAction: task.activate()
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+            task.activate();
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Menu) {
+            task.openContextMenu();
+            event.accepted = true;
+        }
+    }
+
     onIsActiveChanged: isActive ? becameActive(task) : becameInactive(task)
     // Only report after ListView.onAdd, so the bar knows whether the icon is
     // still flying in (the active pill then waits for it)
@@ -113,7 +129,7 @@ Item {
     }
 
     // --- Fly in and out of non-pinned apps ----------------------------------
-    // Order as in Windows 11: when opening, the other apps first move aside,
+    // Order: when opening, the other apps first move aside,
     // then the new one flies in; when closing, it flies out first, then the
     // others move up (ListView.delayRemove holds the space).
     // A window that replaces a startup entry of the same app does not fly in
@@ -203,12 +219,12 @@ Item {
         if (job) return job.state === "error" && job.percent <= 0 ? 1 : Math.max(0, Math.min(100, job.percent)) / 100;
         return 0;
     }
-    // as on Windows: green running, orange paused or waiting for you, red error
+    // green running, orange paused or waiting for you, red error
     readonly property string progressState: job && job.state === "error" ? "error"
         : (job && job.state === "paused") || demandsAttention ? "paused" : "normal"
     readonly property int badgeCount: smart !== null && smart.countVisible === true ? smart.count : 0
 
-    // --- Stack behind the background (multiple windows, as in Windows 11) ---
+    // --- Stack behind the background (multiple windows) -------------------
     // On the right (or bottom with a vertical bar) a narrow edge of a second
     // surface peeks out – only this edge is drawn, so the semi-transparent
     // surfaces don't overlap.
@@ -614,7 +630,11 @@ Item {
 
     // --- Context menu --------------------------------------------------------
     readonly property url launcherUrl: model.LauncherUrlWithoutIcon || ""
-    readonly property bool pinned: launcherUrl.toString() !== "" && tasksModel.launcherPosition(launcherUrl) !== -1
+    // (launcherList is read so that the binding follows pinning and unpinning)
+    readonly property bool pinned: {
+        const pinnedLaunchers = tasksModel.launcherList;
+        return launcherUrl.toString() !== "" && pinnedLaunchers !== undefined && tasksModel.launcherPosition(launcherUrl) !== -1;
+    }
 
     property bool menuOpen: false
     function openContextMenu() {

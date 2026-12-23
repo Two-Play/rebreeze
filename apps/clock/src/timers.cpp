@@ -22,7 +22,7 @@ TimerModel::TimerModel(QObject *parent)
     m_ticker.setInterval(200);
     connect(&m_ticker, &QTimer::timeout, this, &TimerModel::check);
     connect(ClockSource::instance(), &ClockSource::jumped, this, &TimerModel::check);
-    check();
+    // no check() here: the first one is main's, once the surface is connected
     updateTicking();
 }
 
@@ -314,6 +314,13 @@ void TimerModel::load()
         t.endsAt = g.readEntry("EndsAt", qint64(0));
         t.state = State(std::clamp(g.readEntry("State", 0), 0, 3));
         if (t.state == Running && t.endsAt == 0) t.state = Idle;
+        // it rang before the app ended: it is not ringing again at each start
+        if (t.state == Ringing) {
+            t.state = Idle;
+            t.remaining = t.duration;
+            t.total = t.duration;
+            t.endsAt = 0;
+        }
         m_timers << t;
     }
 }

@@ -15,4 +15,6 @@ namespace Shell
 QString pick(const QString &passwdShell, const QString &envShell);
 // the default shell of the user running this program
 QString login();
+// true for the common shells (by the name of the program), false for any other program
+bool isShell(const QString &program);
 }

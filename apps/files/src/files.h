@@ -11,6 +11,7 @@
 
 #include <KConfigGroup>
 
+#include <QElapsedTimer>
 #include <QObject>
 #include <QSet>
 #include <QWindow>
@@ -21,6 +22,12 @@
 
 class QQuickItem;
 class KJob;
+
+// folder path and a name: "/" + "x" is "/x", not "//x" (under a root)
+inline QString joinPath(const QString &folder, const QString &name)
+{
+    return folder.endsWith(u'/') ? folder + name : folder + u'/' + name;
+}
 
 class Files : public QObject
 {
@@ -138,7 +145,7 @@ public:
     Q_INVOKABLE void undo();
 
     // drag and drop: action "copy", "move" or "" (Ctrl copies, Shift moves,
-    // otherwise the Explorer rule: move on the same drive, copy to another)
+    // otherwise: move on the same drive, copy to another)
     Q_INVOKABLE void drop(const QList<QUrl> &urls, const QUrl &target, const QString &action);
     Q_INVOKABLE bool sameDevice(const QList<QUrl> &urls, const QUrl &target) const;
     Q_INVOKABLE void startDrag(QQuickItem *source, const QList<QUrl> &urls, const QString &iconName);
@@ -178,7 +185,18 @@ Q_SIGNALS:
     // an operation was cancelled, failed or left something out
     void operationProblem(const QString &message);
 
+public:
+    // jobs started through track() that have not finished (the portal does not
+    // quit on its idle timer while there are any)
+    static int runningJobs() { return s_running; }
+
 private:
+    inline static int s_running = 0;
+    void clearCutClipboard(const QStringList &was);
+    mutable QStringList m_cutUrls;
+    mutable bool m_cutValid = false;
+    mutable QElapsedTimer m_singleClickAge;
+    mutable bool m_singleClick = false;
     // notes what a copy, move, trash or delete job really did
     void track(KJob *job, const QString &title, const QList<QUrl> &sources, bool keepsSources);
     void setOperation(int id, const QVariantMap &values);

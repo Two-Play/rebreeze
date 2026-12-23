@@ -43,7 +43,10 @@ ScrollPage {
 
     // looking, or nothing to do: in the middle of what is visible, not part
     // of the scrolling column (so it never ends up below the window)
-    readonly property bool upToDate: Store.updatesChecked && !Store.checkingUpdates && Store.updates.length === 0 && !Store.restartPending
+    readonly property bool upToDate: Store.updatesChecked && !Store.checkingUpdates && !Store.updatesFailed && Store.updates.length === 0 && !Store.restartPending
+    // the check could not ask PackageKit or flatpak and found nothing:
+    // that is no "up to date"
+    readonly property bool checkFailed: Store.updatesChecked && !Store.checkingUpdates && Store.updatesFailed && Store.updates.length === 0
     background: Item {
         objectName: "emptyState"
         QQC2.BusyIndicator {
@@ -89,7 +92,39 @@ ScrollPage {
                 Layout.alignment: Qt.AlignHCenter
             }
         }
+        ColumnLayout {
+            objectName: "checkFailed"
+            anchors.centerIn: parent
+            visible: page.checkFailed
+            spacing: Kirigami.Units.largeSpacing
+            Kirigami.Icon {
+                Layout.alignment: Qt.AlignHCenter
+                source: "dialog-warning"
+                implicitWidth: Kirigami.Units.iconSizes.huge
+                implicitHeight: implicitWidth
+            }
+            QQC2.Label {
+                text: i18n("Could not check for updates")
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.3
+                font.weight: Font.DemiBold
+                Layout.alignment: Qt.AlignHCenter
+            }
+            QQC2.Label {
+                text: i18n("PackageKit or Flatpak did not answer, or there is no network connection.")
+                textFormat: Text.PlainText
+                color: Style.subText
+                horizontalAlignment: Text.AlignHCenter
+                Layout.alignment: Qt.AlignHCenter
+            }
+            QQC2.Button {
+                text: i18n("Try again")
+                icon.name: "view-refresh"
+                Layout.alignment: Qt.AlignHCenter
+                onClicked: Store.refreshAndCheckUpdates()
+            }
+        }
     }
+
 
     PageTitle {
         title: i18n("Updates")
@@ -101,7 +136,7 @@ ScrollPage {
             text: i18n("Check again")
             icon.name: "view-refresh"
             enabled: !Store.checkingUpdates && !page.updating
-            onClicked: Store.checkUpdates()
+            onClicked: Store.refreshAndCheckUpdates()
         }
         AccentButton {
             id: updateAll

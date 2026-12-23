@@ -1,5 +1,5 @@
 /*
-    Quick settings tile like in Windows 11: a rounded button (accent when on),
+    Quick settings tile: a rounded button (accent when on),
     optionally split with a chevron for details, and the name below it.
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
@@ -116,6 +116,7 @@ ColumnLayout {
         Layout.preferredWidth: 1
         Layout.minimumWidth: 0
         text: tile.text
+        textFormat: Text.PlainText
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
         maximumLineCount: 1

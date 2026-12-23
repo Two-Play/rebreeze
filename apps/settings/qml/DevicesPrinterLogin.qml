@@ -1,5 +1,5 @@
 /*
-    User name and password for a printer that wants a login (Windows/SMB
+    User name and password for a printer that wants a login (SMB
     shares, IPP servers with authentication). Like KDE's printer module
     they become part of the printer's address (smb://user:password@…),
     where CUPS' backends take them from.

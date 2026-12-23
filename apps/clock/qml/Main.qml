@@ -105,7 +105,8 @@ QQC2.ApplicationWindow {
     Shortcut { sequence: "Ctrl+5"; onActivated: win.openPage("focus") }
     Shortcut { sequences: [StandardKey.Preferences]; onActivated: win.openPage("settings") }
     Shortcut { sequences: [StandardKey.Close]; onActivated: win.close() }
-    Shortcut { sequences: [StandardKey.Quit]; onActivated: Qt.quit() }
+    // the background part keeps ringing: it only closes the window
+    Shortcut { sequences: [StandardKey.Quit]; onActivated: System.background ? win.close() : Qt.quit() }
 
     // ---- what rings -------------------------------------------------------------------
     Ringer {

@@ -20,15 +20,7 @@ AUTOSTART="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/org.kde.rebreeze.store.no
 BUILD=$(rebreeze_build_dir store)
 
 build() { rebreeze_build apps/store "$BUILD"; }
-# installing only copies files into ~/.local: with the host's cmake, or (the
-# toolbox shares the home folder) with the toolbox's when the host has none
-install_build() {
-    if command -v cmake >/dev/null; then
-        cmake --install "$BUILD" >/dev/null
-    else
-        toolbox run -c "$TOOLBOX" cmake --install "$BUILD" >/dev/null
-    fi
-}
+install_build() { rebreeze_install "$BUILD"; }
 
 case "${1:-}" in
     install)
@@ -54,6 +46,7 @@ case "${1:-}" in
         rm -f "$PREFIX/bin/rebreeze-store" "$AUTOSTART" \
               "$PREFIX/share/applications/org.kde.rebreeze.store.desktop" \
               "$PREFIX/share/applications/org.kde.rebreeze.store.notifier.desktop" \
+              "$PREFIX/etc/xdg/autostart/org.kde.rebreeze.store.notifier.desktop" \
               "$PREFIX/share/locale/de/LC_MESSAGES/rebreeze-store.mo"
         echo "• ReBreeze store removed"
         ;;

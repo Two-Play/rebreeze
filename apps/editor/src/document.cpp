@@ -230,6 +230,10 @@ bool Document::load(const QString &path, const QString &encoding)
         setError(i18n("“%1” does not exist.", info.fileName()));
         return false;
     }
+    if (!info.isFile()) {
+        setError(i18n("“%1” is not a regular file.", info.fileName()));
+        return false;
+    }
     if (f.size() > openLimit) {
         setError(i18n("“%1” is too large to open here (%2).", info.fileName(), QLocale().formattedDataSize(f.size())));
         return false;
@@ -238,7 +242,12 @@ bool Document::load(const QString &path, const QString &encoding)
         setError(i18n("“%1” cannot be read: %2", info.fileName(), f.errorString()));
         return false;
     }
-    const QByteArray bytes = f.readAll();
+    // never more than the limit, whatever the file claims to be
+    const QByteArray bytes = f.read(openLimit + 1);
+    if (bytes.size() > openLimit) {
+        setError(i18n("“%1” is too large to open here (%2).", info.fileName(), QLocale().formattedDataSize(bytes.size())));
+        return false;
+    }
     TextCodec::Decoded d = TextCodec::decode(bytes, encoding);
     if (d.binary && encoding.isEmpty()) {
         setError(i18n("“%1” is not a text file. It may be a program, a picture or an archive, which this editor cannot show.", info.fileName()));
@@ -252,6 +261,7 @@ bool Document::load(const QString &path, const QString &encoding)
     m_encoding = d.encoding;
     m_lineEnding = d.lineEnding;
     m_mixed = d.mixedLineEndings;
+    m_bom = d.hadBom;
     Q_EMIT formatChanged();
     setPath(path);
     detectMimeType(bytes.left(4096));
@@ -270,6 +280,19 @@ bool Document::reload(const QString &encoding)
 {
     if (m_path.isEmpty()) return false;
     return load(m_path, encoding);
+}
+
+void Document::markChangedOnDisk()
+{
+    if (m_changedOnDisk) return;
+    m_changedOnDisk = true;
+    Q_EMIT diskStateChanged();
+}
+
+bool Document::changedOnDiskNow()
+{
+    checkDisk();
+    return m_changedOnDisk;
 }
 
 void Document::keepChanges()
@@ -295,12 +318,16 @@ bool Document::save()
         setError(i18n("Some characters cannot be written in %1. Choose another encoding, such as UTF-8.", m_encoding));
         return false;
     }
-    const QByteArray bytes = TextCodec::encode(text, m_encoding, m_lineEnding);
+    const QByteArray bytes = TextCodec::encode(text, m_encoding, m_lineEnding, nullptr, m_bom);
     // the watcher sees our own writing too; what is written is known
+    const QByteArray oldHash = m_diskHash;
     m_diskHash = hashOf(bytes);
     QSaveFile f(m_path);
+    // a file in a folder that cannot be written to, but is itself writable
+    f.setDirectWriteFallback(true);
     if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size() || !f.commit()) {
         setError(i18n("“%1” could not be saved: %2", fileName(), f.errorString()));
+        m_diskHash = oldHash;
         return false;
     }
     setError(QString());
@@ -333,6 +360,7 @@ void Document::setEncoding(const QString &encoding)
 {
     if (m_encoding == encoding || !TextCodec::encodings().contains(encoding)) return;
     m_encoding = encoding;
+    m_bom = true;   // a chosen encoding gets its mark
     m_doc->setModified(true);
     Q_EMIT formatChanged();
 }
@@ -358,7 +386,8 @@ QStringList Document::encodings() const
 
 QString Document::text() const
 {
-    return m_doc->toPlainText();
+    // not toPlainText(): that turns a no-break space into a plain one
+    return m_doc->toRawText().replace(QChar::ParagraphSeparator, u'\n').replace(QChar::LineSeparator, u'\n');
 }
 
 void Document::setText(const QString &text)

@@ -74,8 +74,19 @@ OwnPage {
         }
         reload();
     }
+    // a new wallet becomes the default only when it exists (kwalletd creates
+    // it when its password is set); a cancelled password leaves the old default
+    property string wantWallet: ""
+    property bool wantLocal: false
+    onWalletsChanged: {
+        if (wantWallet !== "" && wallets.indexOf(wantWallet) >= 0) {
+            set(wantLocal ? "Local Wallet" : "Default Wallet", wantWallet);
+            wantWallet = "";
+        }
+    }
     function newWallet(name, local) {
-        set(local ? "Local Wallet" : "Default Wallet", name);
+        wantWallet = name;
+        wantLocal = local;
         // opening a wallet that does not exist makes kwalletd create it and
         // ask for its password
         Sys.callAsync("session", kw, kwPath, "org.kde.KWallet", "openAsync", [name, 0, "rebreeze-settings", false]);
@@ -289,7 +300,7 @@ OwnPage {
         property bool local: false
         title: i18n("New wallet")
         acceptText: i18n("Create")
-        acceptEnabled: walletName.text.trim() !== "" && page.wallets.indexOf(walletName.text.trim()) < 0
+        acceptEnabled: walletName.text.trim() !== "" && walletName.text.indexOf("/") < 0 && page.wallets.indexOf(walletName.text.trim()) < 0
         onAboutToShow: { walletName.text = ""; walletName.forceActiveFocus(); }
         onAccepted: page.newWallet(walletName.text.trim(), local)
         QQC2.Label {

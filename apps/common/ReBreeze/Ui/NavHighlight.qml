@@ -1,7 +1,6 @@
 /*
     Background of a navigation entry: hover and selection surface with
-    the accent pill on the left (like the Windows 11 navigation and the
-    taskbar). Used by NavItem and by entries that need more than that
+    the accent pill on the left (like the taskbar). Used by NavItem and by entries that need more than that
     (e.g. the places of the file manager).
 
     SPDX-License-Identifier: GPL-2.0-or-later

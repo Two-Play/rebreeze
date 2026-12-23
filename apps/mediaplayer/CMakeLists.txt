@@ -1,5 +1,5 @@
 # ReBreeze Media Player: music and videos in the look of the other ReBreeze
-# apps, laid out like the Windows 11 media player.
+# apps: library, play queue and a playing view.
 #
 # Build (in a toolbox with the same Fedora release as the host):
 #   cmake -B build -G Ninja -DCMAKE_INSTALL_PREFIX=$HOME/.local && cmake --build build

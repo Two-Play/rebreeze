@@ -445,7 +445,7 @@ ScrollPage {
             // long texts start folded
             Layout.maximumHeight: expanded || implicitHeight < Kirigami.Units.gridUnit * 10 ? implicitHeight : Kirigami.Units.gridUnit * 8
             clip: true
-            onLinkActivated: link => Qt.openUrlExternally(link)
+            onLinkActivated: link => Store.openUrl(link)
         }
         QQC2.Button {
             visible: description.implicitHeight >= Kirigami.Units.gridUnit * 10
@@ -498,7 +498,7 @@ ScrollPage {
                         text: i18n("Release notes")
                         icon.name: "internet-services"
                         display: QQC2.AbstractButton.TextBesideIcon
-                        onClicked: Qt.openUrlExternally(modelData.url)
+                        onClicked: Store.openUrl(modelData.url)
                     }
                 }
                 QQC2.Label {
@@ -507,7 +507,7 @@ ScrollPage {
                     textFormat: Text.RichText
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
-                    onLinkActivated: link => Qt.openUrlExternally(link)
+                    onLinkActivated: link => Store.openUrl(link)
                 }
             }
         }
@@ -644,7 +644,7 @@ ScrollPage {
                     QQC2.ToolTip.visible: hovered
                     QQC2.ToolTip.text: modelData.url
                     QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-                    onClicked: Qt.openUrlExternally(modelData.url)
+                    onClicked: Store.openUrl(modelData.url)
                 }
             }
         }

@@ -180,7 +180,7 @@ QString Engine::radixText(int radix) const
 QString Engine::formatValue(const Decimal &v) const
 {
     if (m_mode == Programmer) return radixDigits(v, m_radix, true);
-    return v.format(digits(), m_point, m_group, m_scientific);
+    return v.format(digits(), m_point, m_group, m_scientific && m_mode == Scientific);
 }
 
 QString Engine::formatTyped() const
@@ -385,8 +385,14 @@ Outcome factorial(const Decimal &x, Decimal *r)
 {
     if (!x.isInteger()) {
         const long double g = std::tgamma(x.toLongDouble() + 1);
-        if (!std::isfinite(g)) return Outcome::Overflow;
-        *r = Decimal::fromLongDouble(g, 17);
+        if (std::isfinite(g)) {
+            *r = Decimal::fromLongDouble(g, 17);
+            return Outcome::Ok;
+        }
+        // beyond the range of long double, but not of Decimal: through the logarithm
+        const long double l10 = std::lgamma(x.toLongDouble() + 1) / std::log(10.0L);
+        if (!std::isfinite(l10) || l10 > Decimal::MaxExponent) return Outcome::Overflow;
+        *r = tenTo(l10);
         return Outcome::Ok;
     }
     if (x.isNegative()) return Outcome::Invalid;
@@ -779,15 +785,21 @@ void Engine::binary(const QString &op)
         m_current = v;
         m_haveEntry = true;
     }
-    if (!m_haveEntry && !m_ops.isEmpty() && m_ops.last() != u"("_s) {
-        // another operator instead of the last one
-        m_ops.last() = op;
-        m_tokens.last() = symbol(op);
-        Q_EMIT changed();
+    if (op == u"sub"_s && !m_haveEntry && !m_ops.isEmpty() && m_ops.last() == u"("_s) {
+        // a minus right after an opening bracket is a sign
+        startNegative();
         return;
     }
-    m_operands.push_back(entryValue());
-    m_tokens << entryText();
+    const bool replace = !m_haveEntry && !m_ops.isEmpty() && m_ops.last() != u"("_s;
+    if (replace) {
+        // another operator instead of the last one: the operand before it
+        // is reduced as if the new operator had been typed
+        m_ops.removeLast();
+        m_tokens.removeLast();
+    } else {
+        m_operands.push_back(entryValue());
+        m_tokens << entryText();
+    }
     while (!m_ops.isEmpty() && m_ops.last() != u"("_s
            && (precedence(m_ops.last()) > precedence(op) || (precedence(m_ops.last()) == precedence(op) && !rightAssociative(op)))) {
         if (!reduceTop()) return;
@@ -798,6 +810,16 @@ void Engine::binary(const QString &op)
     m_currentText.clear();
     m_typing = false;
     m_haveEntry = false;
+    Q_EMIT changed();
+}
+
+// a minus that is the sign of the next number, not an operator
+void Engine::startNegative()
+{
+    m_typed = u"-"_s;
+    m_typing = true;
+    m_currentText.clear();
+    m_haveEntry = true;
     Q_EMIT changed();
 }
 
@@ -1073,7 +1095,7 @@ QString Engine::copyText() const
     if (hasError()) return QString();
     if (m_mode == Programmer) return radixDigits(entryValue(), m_radix, false);
     if (m_typing && !m_typed.isEmpty()) return QString(m_typed).replace(u'.', m_point);
-    return m_current.format(digits(), m_point, QChar(), m_scientific);
+    return m_current.format(digits(), m_point, QChar(), m_scientific && m_mode == Scientific);
 }
 
 void Engine::copyToClipboard() const
@@ -1085,7 +1107,12 @@ void Engine::copyToClipboard() const
 bool Engine::pasteFromClipboard()
 {
     auto *gui = qobject_cast<QGuiApplication *>(QCoreApplication::instance());
-    return gui && paste(gui->clipboard()->text());
+    if (!gui) return false;
+    const QString text = gui->clipboard()->text();
+    if (paste(text)) return true;
+    // something that is no number or expression: say so
+    if (!text.trimmed().isEmpty()) fail(Failure::Invalid);
+    return false;
 }
 
 QString Engine::normalizeNumber(QString t) const
@@ -1110,7 +1137,7 @@ bool Engine::paste(const QString &text)
         }
         if (hasError() || m_afterEquals) clear();
         m_typing = false;   // a new number, not more digits of this one
-        for (QChar c : std::as_const(t)) typedChar(c);
+        typeExpression(t, u"+-*/&|^<>(%"_s);
         return true;
     }
     const QString number = normalizeNumber(t);
@@ -1140,10 +1167,33 @@ bool Engine::paste(const QString &text)
     static const QString allowed = u"0123456789.,+-*/^()%="_s;
     for (QChar c : std::as_const(t))
         if (!allowed.contains(c)) return false;
+    // every number on its own: "1,234.5" is one number, not two points
+    QString expr;
+    static const QRegularExpression numberRun(u"[0-9.,]+"_s);
+    qsizetype at = 0;
+    for (auto it = numberRun.globalMatch(t); it.hasNext();) {
+        const QRegularExpressionMatch m = it.next();
+        const QString n = normalizeNumber(m.captured());
+        if (n.isEmpty()) return false;
+        expr += t.mid(at, m.capturedStart() - at) + n;
+        at = m.capturedEnd();
+    }
+    expr += t.mid(at);
     if (hasError() || m_afterEquals) clear();
     m_typing = false;
-    for (QChar c : std::as_const(t)) typedChar(c);
+    typeExpression(expr, u"+-*/^(%"_s);
     return true;
+}
+
+// pasted text as keys; a minus after one of "signs" is the sign of a number
+void Engine::typeExpression(const QString &text, const QString &signs)
+{
+    QChar prev;
+    for (QChar c : text) {
+        if (c == u'-' && !prev.isNull() && signs.contains(prev)) startNegative();
+        else typedChar(c);
+        prev = c;
+    }
 }
 
 bool Engine::typedChar(QChar c)
@@ -1228,9 +1278,8 @@ bool Engine::key(int key, int modifiers, const QString &text)
     if (modifiers & (Qt::AltModifier | Qt::MetaModifier)) return false;
     if (modifiers & Qt::ControlModifier) {
         switch (key) {
-        case Qt::Key_M: memoryStore(); return true;
+        case Qt::Key_M: if (modifiers & Qt::ShiftModifier) memorySubtract(); else memoryStore(); return true;
         case Qt::Key_P: memoryAdd(); return true;
-        case Qt::Key_Q: memorySubtract(); return true;
         case Qt::Key_R: memoryRecall(); return true;
         case Qt::Key_L: memoryClear(); return true;
         case Qt::Key_C: copyToClipboard(); return true;

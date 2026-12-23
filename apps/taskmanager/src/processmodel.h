@@ -1,5 +1,5 @@
 /*
-    The process list like in the Windows 11 task manager: three sections
+    The process list: three sections
     (apps, background processes, processes of other users), within them
     groups (all processes of one app or one service together) that can be
     opened to show their single processes.
@@ -72,11 +72,11 @@ public:
     void update(const QList<Proc> &procs);
 
     Q_INVOKABLE void toggleExpanded(const QString &key);
-    // ends all processes of a group ("app:…", "unit:…", "root:…") or one process ("pid:…");
-    // force: SIGKILL instead of SIGTERM. Returns false if not all could be ended.
-    Q_INVOKABLE bool end(const QString &key, bool force);
     // pids of a key (for the confirmation text)
     Q_INVOKABLE int countOf(const QString &key) const;
+    // of those, the ones still running right now: not ended, not a zombie,
+    // not this program, and not a new process with a reused number
+    Q_INVOKABLE int aliveCount(const QString &key) const;
     // row of a key, -1 if not shown
     Q_INVOKABLE int indexOf(const QString &key) const;
 
@@ -86,8 +86,8 @@ public:
     // what to ask before sending sig to a key:
     //   self: true when the key holds only the task manager itself
     //   protectedName: a process of the desktop (KWin, Plasma's shell, the
-    //     compositor's Xwayland, the session's message bus) that a stop
-    //     would freeze; "" when there is none
+    //     compositor's Xwayland, the session's message bus and manager) that
+    //     a stop would freeze or an end would end the session; "" when there is none
     //   destructive: the signal ends the program abruptly (Kill, Abort, …)
     //   stopping: the signal pauses it
     //   elevated: some processes belong to another user or to the system
@@ -164,6 +164,8 @@ private:
     QList<int> pidsOfKey(const QString &key) const;
     // name (comm) and owner of a process, from the last scan or /proc
     bool procInfo(int pid, QString *name, uint *uid) const;
+    // still the process of the last reading (same start time), not a reused number
+    bool samePid(int pid) const;
     bool isProtected(int pid, const QString &name, uint uid) const;
     void finish(const QString &key, int sig, bool ok, const QString &message);
     enum class Elevated { Ok, Cancelled, NotAuthorized, Failed, CannotStart, TestMode, Missing };

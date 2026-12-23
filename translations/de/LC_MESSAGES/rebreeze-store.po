@@ -1345,3 +1345,6 @@ msgstr "Jetzt installieren"
 
 msgid "Install at the next restart"
 msgstr "Beim nächsten Neustart installieren"
+
+msgid "Copy"
+msgstr "Kopieren"

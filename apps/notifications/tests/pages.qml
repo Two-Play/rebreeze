@@ -41,7 +41,7 @@ QtObject {
     function body(id) {
         for (let i = 0; i < Server.count; ++i) {
             const idx = Server.index(i, 0);
-            if (Server.data(idx, 257) === id) return { summary: Server.data(idx, 260), body: Server.data(idx, 261), progress: Server.data(idx, 267) };
+            if (Server.data(idx, 257) === id) return { summary: Server.data(idx, 260), body: Server.data(idx, 261), progress: Server.data(idx, 267), image: Server.data(idx, 264) };
         }
         return null;
     }
@@ -180,6 +180,9 @@ QtObject {
                 check("bell opens the centre", c !== null && c.visible && Tray.open, c ? c.visible : null);
                 check("opening marks all as seen", Server.unread === 0 && Tray.iconName === "notifications", [Server.unread, Tray.iconName]);
                 check("centre lists them", test.find(c.contentItem, "entry-" + test.ids.mail) !== null && test.find(c.contentItem, "entry-" + test.ids.chat2) !== null);
+                check("accessible name is the plain title", test.find(c.contentItem, "entry-" + test.ids.mail).Accessible.name === "New mail", test.find(c.contentItem, "entry-" + test.ids.mail).Accessible.name);
+                test.find(c.contentItem, "entry-" + test.ids.mail).forceActiveFocus();
+                check("cross shows on keyboard focus", test.find(test.find(c.contentItem, "entry-" + test.ids.mail), "close").visible);
                 test.shot("centre");
                 test.find(c.contentItem, "entry-" + test.ids.chat2).clicked();
                 break;
@@ -240,6 +243,98 @@ QtObject {
                 break;
             }
             case 28:
+                // image-data with numbers that do not fit its buffer: no picture, no crash
+                // (at most four popups at once, so in two rounds)
+                test.ids.bad = [
+                    Tools.notifyWithBadImage(8, 8, 0, 8 * 8 * 4),            // stride 0
+                    Tools.notifyWithBadImage(8, 8, 8, 8 * 8 * 4),            // stride shorter than a row
+                    Tools.notifyWithBadImage(8, 8, 8 * 4, 8 * 4),            // buffer shorter than the rows
+                    Tools.notifyWithBadImage(100000, 100000, 400000, 64)];   // huge
+                break;
+            case 29: {
+                const imgs = test.ids.bad.map(id => { const b = test.body(id); return b ? b.image : "missing"; });
+                check("image-data with wrong numbers is ignored", test.ids.bad.every(id => id > 0) && imgs.every(i => i === ""), imgs);
+                for (const id of test.ids.bad) Tools.close(id);
+                test.ids.bad = [
+                    Tools.notifyWithBadImage(8, 100000, 1 << 30, 64),        // stride * rows overflows an int
+                    Tools.notifyWithBadImage(8, 8, -32, 8 * 8 * 4)];         // negative stride
+                test.ids.good = Tools.notifyWithBadImage(8, 8, 8 * 4, 8 * 8 * 4);
+                break;
+            }
+            case 30: {
+                const imgs = test.ids.bad.map(id => { const b = test.body(id); return b ? b.image : "missing"; });
+                check("image-data with overflowing numbers is ignored", test.ids.bad.every(id => id > 0) && imgs.every(i => i === ""), imgs);
+                const g = test.body(test.ids.good);
+                check("image-data that fits is kept", g && g.image.indexOf("image://notification/") === 0, g ? g.image : null);
+                for (const id of test.ids.bad) Tools.close(id);
+                Tools.close(test.ids.good);
+                break;
+            }
+            case 31:
+                // markup the sender escaped is text; links only to http, https, mailto
+                test.ids.esc = Tools.notify("Test", "dialog-information", "Markup", "&lt;b&gt;not bold&lt;/b&gt; &lt;a href=\"https://x.org\"&gt;y&lt;/a&gt; 1 < 2 & 3", [], {}, 0);
+                test.ids.links = Tools.notify("Test", "dialog-information", "Links",
+                                              "<a href=\"javascript:alert(1)\">js</a> <a href=\"file:///etc/passwd\">file</a> <a href='mailto:a@b.org'>mail</a> <A HREF=\"HTTP://x.org/?a=1&b=2\">web</A> <a href=\"https://x.org\">open", [], {}, 0);
+                break;
+            case 32: {
+                const e = test.body(test.ids.esc);
+                check("escaped markup stays text", e && e.body.indexOf("<b>") < 0 && e.body.indexOf("<a ") < 0 && e.body.indexOf("&lt;b&gt;not bold&lt;/b&gt;") === 0, e ? e.body : null);
+                check("loose characters are escaped", e && e.body.indexOf("1 &lt; 2 &amp; 3") > 0, e ? e.body : null);
+                const l = test.body(test.ids.links);
+                check("links to other schemes are dropped", l && l.body.indexOf("javascript") < 0 && l.body.indexOf("file:") < 0 && l.body.indexOf("js ") === 0, l ? l.body : null);
+                check("http, https and mailto links kept, balanced", l && l.body.indexOf("<a href=\"mailto:a@b.org\">mail</a>") > 0
+                      && l.body.indexOf("<a href=\"HTTP://x.org/?a=1&amp;b=2\">web</a>") > 0 && l.body.endsWith("<a href=\"https://x.org\">open</a>"), l ? l.body : null);
+                Tools.close(test.ids.esc);
+                Tools.close(test.ids.links);
+                break;
+            }
+            case 33:
+                // pictures and icons: files and icon names only
+                test.ids.icon = Tools.notify("Test", "http://example.org/a.png", "Icons", "scheme", [], { "image-path": "qrc:/secret.png" }, 0);
+                break;
+            case 34: {
+                const i = test.body(test.ids.icon);
+                check("image-path with another scheme is dropped", i && i.image === "", i ? i.image : null);
+                check("app icon with a scheme is dropped", Server.data(Server.index(0, 0), 259) === "" || Server.data(Server.index(0, 0), 259).indexOf("http") < 0, Server.data(Server.index(0, 0), 259));
+                Tools.close(test.ids.icon);
+                // an update of one in the history pops up again
+                test.ids.upd = Tools.notify("Chat", "im-user", "Test User", "first", [], {}, -1);
+                break;
+            }
+            case 35:
+                Server.expire(test.ids.upd);
+                break;
+            case 36:
+                check("expired into the history", Server.count === 0 && Server.history.count === 1, [Server.count, Server.history.count]);
+                Tools.notify("Chat", "im-user", "Test User", "second", [], {}, -1, test.ids.upd);
+                break;
+            case 37:
+                check("an update of one in the history pops up again", Server.count === 1 && Server.history.count === 0, [Server.count, Server.history.count]);
+                Tools.close(test.ids.upd);
+                // a group without a name is not "everything"
+                test.ids.n1 = Tools.notify("", "im-user", "No app", "x", [], {}, -1);
+                test.ids.n2 = Tools.notify("Other", "im-user", "Other app", "y", [], {}, -1);
+                break;
+            case 38:
+                Server.expire(test.ids.n1);
+                Server.expire(test.ids.n2);
+                break;
+            case 39:
+                check("two in the history", Server.history.count === 2, Server.history.count);
+                Server.clearHistory("");
+                break;
+            case 40:
+                check("clearing the unnamed group keeps the others", Server.history.count === 1 && Server.history.data(Server.history.index(0, 0), 258) === "Other", Server.history.count);
+                Server.clearAll();
+                // far too many at once: the overflow goes to the history
+                for (let i = 1; i <= 16; ++i) Tools.notify("Flood", "mail-unread", "Mail " + i, "x", [], {}, 0);
+                break;
+            case 41:
+                check("the queue is limited, the rest is in the history", Server.count === 4 && Server.queued === 8 && Server.history.count === 4, [Server.count, Server.queued, Server.history.count]);
+                while (Server.count > 0) Tools.close(Server.data(Server.index(0, 0), 257));
+                Server.clearAll();
+                break;
+            case 42:
                 check("bell closes the centre", !Tray.open && !Tools.window("notificationCentre").visible);
                 console.warn("RESULT", test.passed, "passed,", test.failed, "failed");
                 Qt.exit(test.failed > 0 ? 1 : 0);

@@ -47,6 +47,8 @@ class System : public QObject
     Q_PROPERTY(int coreCount READ coreCount CONSTANT)
     Q_PROPERTY(int historyLength READ historyLength CONSTANT)
     Q_PROPERTY(bool paused READ paused WRITE setPaused NOTIFY pausedChanged)
+    // the window is minimized or hidden: nothing is read until it is back
+    Q_PROPERTY(bool hidden READ hidden WRITE setHidden NOTIFY hiddenChanged)
     // settings (rebreeze-taskmanagerrc)
     Q_PROPERTY(int interval READ interval WRITE setInterval NOTIFY settingsChanged)
     Q_PROPERTY(bool alwaysOnTop READ alwaysOnTop WRITE setAlwaysOnTop NOTIFY settingsChanged)
@@ -92,6 +94,8 @@ public:
     int historyLength() const { return 60; }
     bool paused() const { return m_paused; }
     void setPaused(bool p);
+    bool hidden() const { return m_hidden; }
+    void setHidden(bool h);
 
     int interval() const;
     void setInterval(int ms);
@@ -133,15 +137,15 @@ public:
     // bring the window to the front (also when another app has the focus)
     Q_INVOKABLE void activate(QWindow *window);
     Q_INVOKABLE void openSettings(const QString &module);
-    // the text on the clipboard; what is there now (tests)
+    // puts text on the clipboard
     Q_INVOKABLE void copyText(const QString &text);
-    Q_INVOKABLE QString clipboardText() const;
     // the file manager with the file selected (its folder if that fails)
     Q_INVOKABLE void showInFolder(const QString &path);
 
 Q_SIGNALS:
     void updated();
     void pausedChanged();
+    void hiddenChanged();
     void settingsChanged();
     void watcherChanged();
     void shortcutChanged();
@@ -166,6 +170,7 @@ private:
     QVariantList m_cpuHistory, m_memHistory, m_cores;
     QString m_cpuName;
     bool m_paused = false;
+    bool m_hidden = false;
     bool m_watcherRunning = false;
     int m_scriptCount = 0;
 };

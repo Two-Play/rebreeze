@@ -21,6 +21,7 @@ ColumnLayout {
     PlasmaComponents.Label {
         Layout.fillWidth: true
         text: controls.player ? controls.player.track : ""
+        textFormat: Text.PlainText
         elide: Text.ElideRight
         font.weight: Font.DemiBold
         horizontalAlignment: Text.AlignHCenter
@@ -29,6 +30,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.topMargin: -Kirigami.Units.smallSpacing
         text: controls.player ? controls.player.artist : ""
+        textFormat: Text.PlainText
         visible: text !== ""
         elide: Text.ElideRight
         opacity: 0.7

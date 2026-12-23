@@ -47,6 +47,12 @@ OwnPage {
     property string level: ""
     property string editPath: ""
     property var detail: null
+    property string detailPath: ""
+    function closeDetails() {
+        detail = null;
+        detailPath = "";
+        level = "";
+    }
     trail: level === "saved" ? [i18n("Saved connections")]
          : level === "edit" ? [i18n("Saved connections"), editor.name || i18n("Connection")]
          : level === "details" && detail ? [detail.ItemUniqueName] : []
@@ -112,6 +118,14 @@ OwnPage {
     }
     function secured(security) {
         return security !== PlasmaNM.Enums.NoneSecurity && security !== PlasmaNM.Enums.UnknownSecurity;
+    }
+    // networks that need a user name and certificates: no single password
+    function enterprise(security) {
+        return ["DynamicWep", "Leap", "WpaEap", "Wpa2Eap", "Wpa3Eap", "Wpa3SuiteB192"].some(n => PlasmaNM.Enums[n] !== undefined && PlasmaNM.Enums[n] === security);
+    }
+    // the shortest password of the network's security (WEP keys: 5 characters)
+    function minPassword(security) {
+        return security === PlasmaNM.Enums.StaticWep ? 5 : 8;
     }
     // NetworkManager's type of a saved connection → [section, icon]
     function kindOf(type) {
@@ -365,6 +379,11 @@ OwnPage {
         readonly property bool saved: model.Uuid !== ""
         readonly property bool needsPassword: !saved && page.secured(model.SecurityType)
         property bool askPassword: false
+        // the details level of a connection that goes away (or is no longer
+        // in use) must not stay open as an empty dead end
+        readonly property bool shownInDetails: page.level === "details" && page.detailPath !== "" && page.detailPath === String(model.ConnectionPath)
+        onIsActiveChanged: if (!isActive && shownInDetails) page.closeDetails()
+        Component.onDestruction: if (shownInDetails) page.closeDetails()
         iconName: model.Type === PlasmaNM.Enums.Wireless ? model.ConnectionIcon : page.typeIcon(model.Type)
         title: model.ItemUniqueName
         subtitle: {
@@ -387,11 +406,16 @@ OwnPage {
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 10
                 placeholderText: i18n("Password")
                 onAccepted: connectButton.clicked()
+                Keys.onEscapePressed: { card.askPassword = false; text = ""; }
             }
             QQC2.Button {
                 id: connectButton
                 text: card.isActive || card.activating ? i18n("Disconnect") : i18n("Connect")
-                enabled: !card.askPassword || password.text.length >= 8
+                // a network with a user name and certificates is set up in the editor, not with a password
+                enabled: (!card.askPassword || password.text.length >= page.minPassword(card.model.SecurityType))
+                         && !(card.needsPassword && page.enterprise(card.model.SecurityType))
+                QQC2.ToolTip.text: i18n("This network needs a user name or certificates. Set it up under “Saved connections”.")
+                QQC2.ToolTip.visible: hovered && card.needsPassword && page.enterprise(card.model.SecurityType)
                 onClicked: {
                     if (card.isActive || card.activating) {
                         handler.deactivateConnection(card.model.ConnectionPath, card.model.DevicePath);
@@ -409,7 +433,7 @@ OwnPage {
             QQC2.ToolButton {
                 visible: card.isActive
                 icon.name: "documentinfo"
-                onClicked: { page.detail = card.model; page.level = "details"; }
+                onClicked: { page.detail = card.model; page.detailPath = String(card.model.ConnectionPath); page.level = "details"; }
                 QQC2.ToolTip.text: i18n("Details")
                 QQC2.ToolTip.visible: hovered
                 Accessible.name: QQC2.ToolTip.text
@@ -425,7 +449,10 @@ OwnPage {
             QQC2.ToolButton {
                 visible: card.saved && !card.isActive
                 icon.name: "edit-delete"
-                onClicked: handler.removeConnection(card.model.ConnectionPath)
+                onClicked: {
+                    const path = card.model.ConnectionPath;
+                    page.ask(i18n("Forget this network?"), i18n("Its saved settings and password are deleted."), () => handler.removeConnection(path));
+                }
                 QQC2.ToolTip.text: i18n("Forget")
                 QQC2.ToolTip.visible: hovered
                 Accessible.name: QQC2.ToolTip.text
@@ -718,5 +745,21 @@ OwnPage {
             title: i18n("Settings of this connection")
             onClicked: page.edit(page.detail.ConnectionPath)
         }
+    }
+
+    // asks before something is removed
+    function ask(title, text, action) {
+        sure.title = title;
+        sure.text = text;
+        sure.action = action;
+        sure.open();
+    }
+    ConfirmDialog {
+        id: sure
+        property var action: null
+        acceptText: i18n("Remove")
+        acceptIcon: "edit-delete"
+        destructive: true
+        onAccepted: if (action) action()
     }
 }

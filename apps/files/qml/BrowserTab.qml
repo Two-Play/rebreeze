@@ -121,7 +121,7 @@ Item {
             browser.picked(urls);
             return;
         }
-        // a zip, 7z or tar opens as a folder, like in the Explorer
+        // a zip, 7z or tar opens as a folder
         if (urls.length === 1 && mimes && Archives.canBrowse(mimes[0])) {
             const inside = Archives.browseUrl(urls[0], mimes[0]);
             if (inside.toString() !== "") {
@@ -381,7 +381,9 @@ Item {
                 Sidebar {
                     id: sidebar
                     Layout.fillHeight: true
-                    Layout.preferredWidth: Files.sidebarWidth > 0 ? Files.sidebarWidth : Style.sidebarWidth
+                    // while the edge is dragged: the new width, written to the settings on release
+                    property real dragWidth: -1
+                    Layout.preferredWidth: dragWidth > 0 ? dragWidth : Files.sidebarWidth > 0 ? Files.sidebarWidth : Style.sidebarWidth
                     visible: browser.sidebarShown
                     tab: browser.sideTarget
                     // above the content surface, so its edge can be grabbed
@@ -403,7 +405,11 @@ Item {
                         }
                         onPositionChanged: mouse => {
                             const dx = mapToItem(null, mouse.x, 0).x - startX;
-                            Files.sidebarWidth = Math.round(Math.max(Kirigami.Units.gridUnit * 8, Math.min(Kirigami.Units.gridUnit * 24, startW + dx)));
+                            sidebar.dragWidth = Math.round(Math.max(Kirigami.Units.gridUnit * 8, Math.min(Kirigami.Units.gridUnit * 24, startW + dx)));
+                        }
+                        onReleased: {
+                            if (sidebar.dragWidth > 0) Files.sidebarWidth = sidebar.dragWidth;
+                            sidebar.dragWidth = -1;
                         }
                         onDoubleClicked: Files.sidebarWidth = 0
                     }

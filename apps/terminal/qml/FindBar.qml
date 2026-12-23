@@ -1,6 +1,6 @@
 /*
     The find bar in the upper right corner of a terminal (Ctrl+Shift+F),
-    like in Windows Terminal: the text, match case, up and down, the count.
+    as a bar: the text, match case, up and down, the count.
     Enter finds the next match upwards (the newest output is at the bottom),
     Shift+Enter downwards, Escape closes.
 

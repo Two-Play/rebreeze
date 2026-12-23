@@ -1,5 +1,5 @@
 # ReBreeze widget style: Breeze for Qt widget apps, with dialogs in the
-# Windows 11 look (button row in a footer band, accent-coloured main
+# ReBreeze look (button row in a footer band, accent-coloured main
 # button). A QProxyStyle around Breeze (or the style named in kdeglobals
 # [ReBreeze] BaseWidgetStyle), see docs/theme.md.
 #

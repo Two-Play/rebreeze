@@ -1,5 +1,5 @@
 /*
-    Archives (zip, 7z, tar.gz, …), like the Explorer: opened as folders
+    Archives (zip, 7z, tar.gz, …): opened as folders
     through KIO's archive workers, extracted with KIO (progress in the
     notifications, Ctrl+Z takes it back) and made with 7z or tar.
 

@@ -14,6 +14,7 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusReply>
 #include <QDateTime>
+#include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -93,6 +94,11 @@ public:
     }
     bool valid() const { return !m_path.isEmpty(); }
     QString error() const { return m_error; }
+    // PackageKit ends the transaction with Finished (not "success")
+    void cancel()
+    {
+        if (valid()) QDBusConnection::systemBus().asyncCall(QDBusMessage::createMethodCall(kPk, m_path, kPkTransaction, u"Cancel"_s));
+    }
 
     void call(const QString &method, const QVariantList &args)
     {
@@ -455,16 +461,23 @@ class PackageJob : public Job
     Q_OBJECT
 public:
     QString package;
+    void cancel() override
+    {
+        Job::cancel();
+        if (m_tx) m_tx->cancel();
+    }
     void start() override
     {
         status = action == "install"_L1 ? i18n("Looking up the package…") : i18n("Preparing…");
         Q_EMIT changed();
         auto *t = new PkTransaction(this);
+        m_tx = t;
         if (!t->valid()) return fail(t->error());
         auto ids = std::make_shared<QStringList>();
         connect(t, &PkTransaction::package, this, [ids](uint, const QString &id, const QString &) { ids->append(id); });
         connect(t, &PkTransaction::done, this, [this, t, ids](bool ok) {
             t->deleteLater();
+            if (cancelled) return fail({});
             if (!ok || ids->isEmpty()) return fail(ok ? i18n("The package %1 was not found.", package) : t->error());
             run(pickPackage(*ids));
         });
@@ -478,6 +491,7 @@ private:
         status = action == "install"_L1 ? i18n("Installing…") : i18n("Removing…");
         Q_EMIT changed();
         auto *t = new PkTransaction(this);
+        m_tx = t;
         if (!t->valid()) return fail(t->error());
         connect(t, &PkTransaction::percentage, this, [this](int p) { advance(p); });
         connect(t, &PkTransaction::done, this, [this, t](bool ok) {
@@ -489,7 +503,11 @@ private:
         // never take other packages along: an app that others need stays
         else t->call(u"RemovePackages"_s, {QVariant::fromValue(quint64(0)), QStringList{id}, false, false});
     }
-    void fail(const QString &message) { Q_EMIT finished(false, message.isEmpty() ? i18n("PackageKit did not say why.") : message); }
+    void fail(const QString &message)
+    {
+        Q_EMIT finished(false, cancelled ? i18n("Cancelled.") : message.isEmpty() ? i18n("PackageKit did not say why.") : message);
+    }
+    QPointer<PkTransaction> m_tx;
 };
 
 // ------------------------------------------------------------------------
@@ -499,6 +517,11 @@ class FlatpakJob : public Job
     Q_OBJECT
 public:
     QStringList arguments;
+    void cancel() override
+    {
+        Job::cancel();
+        if (m_proc.state() != QProcess::NotRunning) m_proc.terminate();
+    }
     void start() override
     {
         status = action == "install"_L1 ? i18n("Downloading…")
@@ -510,7 +533,7 @@ public:
         connect(&m_proc, &QProcess::readyReadStandardError, this, [this] { m_err += QString::fromUtf8(m_proc.readAllStandardError()); });
         connect(&m_proc, &QProcess::finished, this, [this](int code, QProcess::ExitStatus st) {
             if (st == QProcess::NormalExit && code == 0) Q_EMIT finished(true, {});
-            else Q_EMIT finished(false, m_err.trimmed().section(u'\n', -1).trimmed());
+            else Q_EMIT finished(false, cancelled ? i18n("Cancelled.") : m_err.trimmed().section(u'\n', -1).trimmed());
         });
         connect(&m_proc, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
             if (e == QProcess::FailedToStart) Q_EMIT finished(false, i18n("The flatpak tool could not be started."));
@@ -557,6 +580,11 @@ public:
     // the Flatpaks to update, per installation ("--user", "--system")
     QHash<QString, QStringList> flatpaks;
     bool packages = false;
+    // false for automatic runs: PackageKit must not pop up a password question
+    bool interactive = true;
+    // the package ids of the updates that were shown: only these are installed,
+    // not whatever PackageKit lists at the moment the job runs
+    QStringList packageIds;
     // the update keys of each step ("--user", "--system", "packages"), so a
     // step that fails marks only its own updates as failed
     QHash<QString, QStringList> stepKeys;
@@ -570,10 +598,21 @@ public:
         m_total = std::max<int>(1, m_steps.size());
         step();
     }
+    // stops the part that runs; the parts that are left are not started
+    void cancel() override
+    {
+        Job::cancel();
+        if (m_childJob) m_childJob->cancel();
+        if (m_childTx) m_childTx->cancel();
+    }
 
 private:
     void step()
     {
+        if (cancelled && !m_steps.isEmpty()) {
+            m_steps.clear();
+            m_errors.append(i18n("Cancelled."));
+        }
         if (m_steps.isEmpty()) {
             Q_EMIT finished(m_errors.isEmpty(), m_errors.join(u'\n'));
             return;
@@ -585,6 +624,7 @@ private:
         Q_EMIT changed();
         auto *job = new FlatpakJob;
         job->setParent(this);
+        m_childJob = job;
         job->action = u"update"_s;
         job->arguments = QStringList{u"update"_s, s, u"-y"_s, u"--noninteractive"_s} + (downloadOnly ? QStringList{u"--no-deploy"_s} : QStringList())
             + flatpaks.value(s);
@@ -613,7 +653,8 @@ private:
     {
         status = i18n("Looking for system updates…");
         Q_EMIT changed();
-        auto *t = new PkTransaction(this);
+        auto *t = new PkTransaction(this, interactive);
+        m_childTx = t;
         if (!t->valid()) {
             failStep(u"packages"_s, t->error());
             return step();
@@ -623,8 +664,18 @@ private:
         connect(t, &PkTransaction::done, this, [this, t, ids](bool ok) {
             t->deleteLater();
             if (!ok) failStep(u"packages"_s, t->error());
-            if (!ok || ids->isEmpty()) return step();
-            download(*ids);
+            if (!ok || ids->isEmpty() || cancelled) return step();
+            if (packageIds.isEmpty()) return download(*ids);
+            QStringList use;
+            for (const QString &id : std::as_const(packageIds))
+                if (ids->contains(id)) use.append(id);
+            // updates of the list that changed meanwhile: said at the end
+            m_changed = use.size() < packageIds.size();
+            if (use.isEmpty()) {
+                failStep(u"packages"_s, i18n("The updates changed since the check. Check again."));
+                return step();
+            }
+            download(use);
         });
         t->call(u"GetUpdates"_s, {QVariant::fromValue(quint64(0))});
     }
@@ -632,7 +683,12 @@ private:
     {
         status = offline || downloadOnly ? i18n("Downloading system updates…") : i18n("Installing system updates…");
         Q_EMIT changed();
-        auto *t = new PkTransaction(this);
+        auto *t = new PkTransaction(this, interactive);
+        m_childTx = t;
+        if (!t->valid()) {
+            failStep(u"packages"_s, t->error());
+            return step();
+        }
         connect(t, &PkTransaction::percentage, this, [this](int p) { part(p); });
         connect(t, &PkTransaction::done, this, [this, t](bool ok) {
             t->deleteLater();
@@ -640,6 +696,7 @@ private:
                 failStep(u"packages"_s, t->error());
                 return step();
             }
+            if (m_changed) failStep(u"packages"_s, i18n("Some updates changed since the check and were left out. Check again."));
             // installed already, or only fetched for later
             if (!offline || downloadOnly) return step();
             // install them while the computer restarts
@@ -653,6 +710,9 @@ private:
     }
     QStringList m_steps;
     QStringList m_errors;
+    bool m_changed = false;
+    QPointer<Job> m_childJob;
+    QPointer<PkTransaction> m_childTx;
 };
 
 // ------------------------------------------------------------------------
@@ -759,6 +819,35 @@ void Store::loaded(QList<App> apps)
     Q_EMIT loadingChanged();
 }
 
+namespace
+{
+// Waits for a process once: `done(ok, missing)` is called when it finishes
+// (ok = exit code 0), when the program cannot start (missing) or after
+// `timeoutMs` (the process is killed). The process is deleted afterwards.
+void watchProcess(QProcess *p, int timeoutMs, std::function<void(bool ok, bool missing)> done)
+{
+    auto over = std::make_shared<bool>(false);
+    auto finish = [p, over, done](bool ok, bool missing) {
+        if (*over) return;
+        *over = true;
+        done(ok, missing);
+        p->deleteLater();
+    };
+    QObject::connect(p, &QProcess::finished, p, [p, finish](int code, QProcess::ExitStatus status) {
+        finish(status == QProcess::NormalExit && code == 0, false);
+        Q_UNUSED(p)
+    });
+    QObject::connect(p, &QProcess::errorOccurred, p, [finish](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart) finish(false, true);
+    });
+    QTimer::singleShot(timeoutMs, p, [p] {
+        if (p->state() != QProcess::NotRunning) p->kill();
+    });
+}
+// a flatpak call that hangs (network, a locked installation) must not keep the check going
+constexpr int kFlatpakTimeout = 120000;
+}
+
 void Store::reload()
 {
     readInstalled();
@@ -776,23 +865,33 @@ void Store::readInstalled()
         return QSet<QString>(l.begin(), l.end());
     }();
 
-    QProcess rpm;
-    rpm.start(u"rpm"_s, {u"-qa"_s, u"--qf"_s, u"%{NAME}\\n"_s});
-    rpm.waitForFinished(20000);
-    const auto names = QString::fromUtf8(rpm.readAllStandardOutput()).split(u'\n', Qt::SkipEmptyParts);
-    m_rpms = QSet<QString>(names.begin(), names.end());
-
-    for (App &a : m_apps) {
-        for (Offer &o : a.offers) {
-            if (o.kind == "flatpak"_L1) {
-                o.installed = userApps.contains(o.ref) || systemApps.contains(o.ref);
-                o.installation = userApps.contains(o.ref) ? u"user"_s : u"system"_s;
-            } else {
-                o.installed = m_rpms.contains(o.ref);
+    auto apply = [this, userApps, systemApps] {
+        for (App &a : m_apps) {
+            for (Offer &o : a.offers) {
+                if (o.kind == "flatpak"_L1) {
+                    o.installed = userApps.contains(o.ref) || systemApps.contains(o.ref);
+                    o.installation = userApps.contains(o.ref) ? u"user"_s : u"system"_s;
+                } else {
+                    o.installed = m_rpms.contains(o.ref);
+                }
             }
         }
-    }
-    Q_EMIT installedChanged();
+        Q_EMIT installedChanged();
+    };
+    // the Flatpaks right away, the packages once rpm has answered (it can take
+    // seconds: the window must not wait for it)
+    apply();
+    if (m_rpmQuery) return; // one already asks; it answers for both
+    auto *rpm = new QProcess(this);
+    m_rpmQuery = rpm;
+    watchProcess(rpm, 30000, [this, rpm, apply](bool ok, bool) {
+        m_rpmQuery = nullptr;
+        if (!ok) return;
+        const auto names = QString::fromUtf8(rpm->readAllStandardOutput()).split(u'\n', Qt::SkipEmptyParts);
+        m_rpms = QSet<QString>(names.begin(), names.end());
+        apply();
+    });
+    rpm->start(u"rpm"_s, {u"-qa"_s, u"--qf"_s, u"%{NAME}\n"_s});
 }
 
 int Store::installedCount() const
@@ -1094,6 +1193,20 @@ QVariantList Store::jobs() const
     return out;
 }
 
+void Store::cancel(const QString &appId)
+{
+    for (int i = 0; i < m_queue.size(); ++i) {
+        Job *j = m_queue.at(i);
+        if (j->appId != appId) continue;
+        m_queue.removeAt(i);
+        // updates: the rows go back to "still to do" (no result was made)
+        j->deleteLater();
+        Q_EMIT jobsChanged();
+        return;
+    }
+    if (m_running && m_running->appId == appId) m_running->cancel();
+}
+
 void Store::enqueue(Job *job)
 {
     job->setParent(this);
@@ -1303,6 +1416,13 @@ int Store::pendingUpdates() const
     });
 }
 
+void Store::openUrl(const QString &url)
+{
+    const QUrl u(url);
+    const QString scheme = u.scheme().toLower();
+    if (u.isValid() && (scheme == "http"_L1 || scheme == "https"_L1 || scheme == "mailto"_L1)) QDesktopServices::openUrl(u);
+}
+
 void Store::checkUpdates()
 {
     if (m_checking > 0) return;
@@ -1326,13 +1446,18 @@ void Store::checkUpdates()
     auto list = [this, done](const QString &where, const QString &remote) {
         auto *p = new QProcess(this);
         p->setProcessEnvironment(cLocale());
-        connect(p, &QProcess::finished, this, [this, p, where, done] {
+        watchProcess(p, kFlatpakTimeout, [this, p, where, done](bool ok, bool missing) {
+            // flatpak itself missing is no failure; a failed listing is: its updates are unknown
+            if (!ok && !missing) m_updatesFailed = true;
             const auto lines = QString::fromUtf8(p->readAllStandardOutput()).split(u'\n', Qt::SkipEmptyParts);
             for (const QString &line : lines) {
                 const QStringList f = line.split(u'\t');
                 const QString id = f.value(0).trimmed();
                 const QString ref = f.value(8).trimmed();
                 if (id.isEmpty()) continue;
+                // runtimes come with their translations and debug data: only the runtime itself is listed
+                const bool runtime = ref.startsWith("runtime/"_L1);
+                if (runtime && (id.endsWith(".Locale"_L1) || id.endsWith(".Debug"_L1) || id.endsWith(".Sources"_L1))) continue;
                 const QString key = u"flatpak|"_s + where + u'|' + (ref.isEmpty() ? id : ref);
                 const bool known = std::any_of(m_updates.begin(), m_updates.end(), [&key](const QVariant &v) {
                     return v.toMap().value(u"key"_s).toString() == key;
@@ -1351,7 +1476,8 @@ void Store::checkUpdates()
                     {u"version"_s, f.value(1).trimmed()},
                     {u"origin"_s, origin},
                     {u"source"_s, sourceName(origin)},
-                    {u"detail"_s, i18n("%1 (Flatpak)", sourceName(origin))},
+                    {u"detail"_s, runtime ? i18n("System component, %1 (Flatpak)", sourceName(origin)) : i18n("%1 (Flatpak)", sourceName(origin))},
+                    {u"component"_s, runtime},
                     {u"installation"_s, where},
                     {u"branch"_s, f.value(3).trimmed()},
                     {u"arch"_s, f.value(4).trimmed()},
@@ -1361,15 +1487,15 @@ void Store::checkUpdates()
                     {u"ref"_s, ref},
                 });
             }
-            p->deleteLater();
             done();
         });
-        p->start(u"flatpak"_s, {u"remote-ls"_s, where, u"--updates"_s, u"--app"_s,
+        p->start(u"flatpak"_s, {u"remote-ls"_s, where, u"--updates"_s,
                                 u"--columns=application,version,origin,branch,arch,runtime,download-size,installed-size,ref"_s, remote});
     };
     for (const QString &where : {u"--user"_s, u"--system"_s}) {
         auto *p = new QProcess(this);
-        connect(p, &QProcess::finished, this, [this, p, where, list, done] {
+        watchProcess(p, kFlatpakTimeout, [this, p, where, list, done](bool ok, bool missing) {
+            if (!ok && !missing) m_updatesFailed = true;
             const auto lines = QString::fromUtf8(p->readAllStandardOutput()).split(u'\n', Qt::SkipEmptyParts);
             for (const QString &line : lines) {
                 const QString name = line.section(u'\t', 0, 0).trimmed();
@@ -1378,21 +1504,19 @@ void Store::checkUpdates()
                 ++m_checking;
                 list(where, name);
             }
-            p->deleteLater();
             done();
         });
         p->start(u"flatpak"_s, {u"remotes"_s, where, u"--columns=name,options"_s});
 
         // the versions that are installed now
         auto *installed = new QProcess(this);
-        connect(installed, &QProcess::finished, this, [this, installed, where, done] {
+        watchProcess(installed, kFlatpakTimeout, [this, installed, where, done](bool, bool) {
             const auto lines = QString::fromUtf8(installed->readAllStandardOutput()).split(u'\n', Qt::SkipEmptyParts);
             for (const QString &line : lines) {
                 const QStringList f = line.split(u'\t');
                 if (f.size() < 3) continue;
                 m_flatpakInstalled.insert(where + u'|' + f.at(0).trimmed() + u'|' + f.at(1).trimmed(), f.at(2).trimmed());
             }
-            installed->deleteLater();
             done();
         });
         installed->start(u"flatpak"_s, {u"list"_s, where, u"--app"_s, u"--columns=application,branch,version"_s});
@@ -1465,7 +1589,10 @@ void Store::checkUpdates()
             {u"packageId"_s, pid},
             {u"arch"_s, pid.section(u';', 2, 2)},
             {u"repo"_s, repo},
-            {u"source"_s, repo.startsWith("rpmfusion"_L1) ? u"RPM Fusion"_s : repo.startsWith("copr:"_L1) ? u"Copr"_s : u"Fedora"_s},
+            {u"source"_s, repo.startsWith("rpmfusion"_L1) ? u"RPM Fusion"_s
+                         : repo.startsWith("copr:"_L1) ? u"Copr"_s
+                         : (repo == "fedora"_L1 || repo == "updates"_L1 || repo == "updates-testing"_L1 || repo.isEmpty()) ? u"Fedora"_s
+                                                                                                                     : repo},
             {u"type"_s, updateType(info)},
             {u"security"_s, info == 8},
         });
@@ -1620,6 +1747,7 @@ void Store::updateAll(const QString &mode)
             job->stepKeys[where].append(key);
         } else {
             job->packages = true;
+            if (!u.value(u"packageId"_s).toString().isEmpty()) job->packageIds.append(u.value(u"packageId"_s).toString());
             job->stepKeys[u"packages"_s].append(key);
         }
         job->keys.append(key);
@@ -1642,6 +1770,7 @@ void Store::autoUpdate(bool packages, bool flatpaks, bool install, bool offline)
     auto *job = new UpdateJob;
     job->offline = offline || UpdatePolicy::atomic();
     job->downloadOnly = !install;
+    job->interactive = false;
     for (const QVariant &v : std::as_const(m_updates)) {
         const QVariantMap u = v.toMap();
         const QString key = u.value(u"key"_s).toString();
@@ -1656,6 +1785,7 @@ void Store::autoUpdate(bool packages, bool flatpaks, bool install, bool offline)
             job->stepKeys[where].append(key);
         } else {
             job->packages = true;
+            if (!u.value(u"packageId"_s).toString().isEmpty()) job->packageIds.append(u.value(u"packageId"_s).toString());
             job->stepKeys[u"packages"_s].append(key);
         }
         job->keys.append(key);
@@ -1942,7 +2072,10 @@ QString programOf(const QString &desktopId)
     if (!service) return {};
     const QStringList args = QProcess::splitCommand(service->exec());
     const QString program = QFileInfo(args.value(0)).fileName();
-    return program == "env"_L1 || program == "flatpak"_L1 ? QString() : program;
+    if (program == "env"_L1 || program == "flatpak"_L1) return {};
+    // an interpreter says nothing about the app: every script of the user runs under it
+    static const QRegularExpression interpreter(u"^(python[0-9.]*|java|electron[0-9]*|node(js)?|sh|bash|zsh|fish|perl|ruby|dotnet|mono|wine(64)?|xdg-open|gio)$"_s);
+    return interpreter.match(program).hasMatch() ? QString() : program;
 }
 }
 

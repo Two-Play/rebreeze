@@ -1,7 +1,7 @@
 /*
     A category on the home page: a rounded block with its first apps and its
     name. A click on an app starts it, a click anywhere else opens the list of
-    the category (as the category view of Windows 11).
+    the category.
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
 import QtQuick

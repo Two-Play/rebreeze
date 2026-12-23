@@ -88,8 +88,8 @@ Decoded decode(const QByteArray &bytes, const QString &forcedEncoding)
     QByteArrayView data(bytes);
     // the byte order mark is not part of the text
     if (r.encoding == u"UTF-8-BOM" && data.startsWith("\xEF\xBB\xBF")) data = data.sliced(3);
-    else if (r.encoding == u"UTF-16LE" && data.startsWith("\xFF\xFE")) data = data.sliced(2);
-    else if (r.encoding == u"UTF-16BE" && data.startsWith("\xFE\xFF")) data = data.sliced(2);
+    else if (r.encoding == u"UTF-16LE") { if (data.startsWith("\xFF\xFE")) data = data.sliced(2); else r.hadBom = false; }
+    else if (r.encoding == u"UTF-16BE") { if (data.startsWith("\xFE\xFF")) data = data.sliced(2); else r.hadBom = false; }
     QStringDecoder decoder(converterFor(r.encoding), QStringConverter::Flag::Stateless);
     QString text = decoder.decode(data);
 
@@ -128,15 +128,15 @@ QString lineEndingChars(const QString &lineEnding)
     return u"\n"_s;
 }
 
-QByteArray encode(const QString &text, const QString &encoding, const QString &lineEnding, bool *ok)
+QByteArray encode(const QString &text, const QString &encoding, const QString &lineEnding, bool *ok, bool bom)
 {
     QString t = text;
     if (lineEnding != u"LF") t.replace(u'\n', lineEndingChars(lineEnding));
     // the byte order mark by hand: the encoder does not write one for every encoding
     QByteArray bytes;
     if (encoding == u"UTF-8-BOM") bytes = QByteArrayLiteral("\xEF\xBB\xBF");
-    else if (encoding == u"UTF-16LE") bytes = QByteArrayLiteral("\xFF\xFE");
-    else if (encoding == u"UTF-16BE") bytes = QByteArrayLiteral("\xFE\xFF");
+    else if (encoding == u"UTF-16LE" && bom) bytes = QByteArrayLiteral("\xFF\xFE");
+    else if (encoding == u"UTF-16BE" && bom) bytes = QByteArrayLiteral("\xFE\xFF");
     QStringEncoder encoder(converterFor(encoding), QStringConverter::Flag::Stateless);
     bytes += encoder.encode(t);
     if (ok) *ok = !encoder.hasError();

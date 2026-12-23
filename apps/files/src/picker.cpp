@@ -2,6 +2,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "picker.h"
+#include "files.h"
 
 #include <KIO/StatJob>
 #include <KLocalizedString>
@@ -177,7 +178,13 @@ void PickerRequest::finish(const QVariantMap &result)
         const QUrl folder = urls.isEmpty() ? QUrl() : PickerPortal::toLocal(QUrl(urls.first().toString()));
         if (folder.isLocalFile()) {
             const QDir dir(folder.toLocalFile());
-            for (const QString &name : std::as_const(saveFiles)) {
+            for (const QString &given : std::as_const(saveFiles)) {
+                // the app's name is only a name: no folder part, never "." or ".."
+                const QString name = given.mid(given.lastIndexOf(u'/') + 1);
+                if (name.isEmpty() || name == u"."_s || name == u".."_s) {
+                    qCWarning(PICKER) << "left out, not a file name:" << given;
+                    continue;
+                }
                 uris.append(QString::fromUtf8(QUrl::fromLocalFile(dir.filePath(name)).toEncoded()));
             }
         }
@@ -243,7 +250,11 @@ PickerPortal::PickerPortal(QQmlEngine *engine, QObject *parent)
     // D-Bus activated: gone again a while after the last dialog
     m_idle.setSingleShot(true);
     m_idle.setInterval(qEnvironmentVariableIsSet("REBREEZE_FILES_TEST") ? 600000 : 300000);
-    connect(&m_idle, &QTimer::timeout, qApp, &QCoreApplication::quit);
+    // not while jobs started here (copy, move, trash …) still run
+    connect(&m_idle, &QTimer::timeout, qApp, [this] {
+        if (Files::runningJobs() > 0 || !m_requests.isEmpty()) m_idle.start();
+        else QCoreApplication::quit();
+    });
 }
 
 bool PickerPortal::start()

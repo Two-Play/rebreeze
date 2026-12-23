@@ -21,7 +21,7 @@ QQC2.Button {
 
     text: Units.longDate(date)
     icon.name: "view-calendar"
-    focusPolicy: Qt.NoFocus
+    focusPolicy: Qt.StrongFocus
     implicitWidth: Math.max(implicitContentWidth + leftPadding + rightPadding, Kirigami.Units.gridUnit * 14)
     onClicked: {
         const d = field.date.split("-");
@@ -42,6 +42,16 @@ QQC2.Button {
         padding: Kirigami.Units.largeSpacing
         modal: false
         focus: true
+        // PageUp/PageDown: month, with Shift: year
+        function step(months) {
+            const m = grid.year * 12 + grid.month + months;
+            grid.year = Math.floor(m / 12);
+            grid.month = ((m % 12) + 12) % 12;
+        }
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_PageUp) { step(event.modifiers & Qt.ShiftModifier ? -12 : -1); event.accepted = true; }
+            else if (event.key === Qt.Key_PageDown) { step(event.modifiers & Qt.ShiftModifier ? 12 : 1); event.accepted = true; }
+        }
         background: Rectangle {
             radius: Style.radiusLarge
             color: Style.raisedSolid
@@ -60,22 +70,28 @@ QQC2.Button {
                     Layout.leftMargin: Kirigami.Units.smallSpacing
                 }
                 QQC2.ToolButton {
+                    icon.name: "arrow-left-double"
+                    display: QQC2.AbstractButton.IconOnly
+                    text: i18n("Previous year")
+                    onClicked: popup.step(-12)
+                }
+                QQC2.ToolButton {
                     icon.name: "go-up"
                     display: QQC2.AbstractButton.IconOnly
                     text: i18n("Previous month")
-                    onClicked: {
-                        if (grid.month === 0) { grid.month = 11; grid.year--; }
-                        else grid.month--;
-                    }
+                    onClicked: popup.step(-1)
                 }
                 QQC2.ToolButton {
                     icon.name: "go-down"
                     display: QQC2.AbstractButton.IconOnly
                     text: i18n("Next month")
-                    onClicked: {
-                        if (grid.month === 11) { grid.month = 0; grid.year++; }
-                        else grid.month++;
-                    }
+                    onClicked: popup.step(1)
+                }
+                QQC2.ToolButton {
+                    icon.name: "arrow-right-double"
+                    display: QQC2.AbstractButton.IconOnly
+                    text: i18n("Next year")
+                    onClicked: popup.step(12)
                 }
             }
             QQC2.DayOfWeekRow {

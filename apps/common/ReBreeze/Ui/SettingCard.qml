@@ -79,18 +79,31 @@ QQC2.AbstractButton {
             spacing: 1
             Layout.fillWidth: true
             QQC2.Label {
+                textFormat: Text.PlainText
                 text: card.title
                 color: Style.text
                 elide: Text.ElideRight
                 Layout.fillWidth: true
+                HoverHandler { id: titleHover }
+                QQC2.ToolTip.visible: titleHover.hovered && truncated
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                QQC2.ToolTip.text: card.title
             }
             QQC2.Label {
+                textFormat: Text.PlainText
                 text: card.subtitle
                 visible: text !== ""
                 color: Style.subText
                 font: Kirigami.Theme.smallFont
+                // up to three lines, then cut; the whole text as a tooltip
+                wrapMode: Text.Wrap
+                maximumLineCount: 3
                 elide: Text.ElideRight
                 Layout.fillWidth: true
+                HoverHandler { id: subtitleHover }
+                QQC2.ToolTip.visible: subtitleHover.hovered && truncated
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                QQC2.ToolTip.text: card.subtitle
             }
         }
         Item {

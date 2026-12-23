@@ -1,5 +1,5 @@
 /*
-    The terminal window: tabs on top (like Windows Terminal), below them
+    The terminal window: tabs on top, below them
     the page of the current tab – a terminal or the settings. The window is
     see-through when the shared setting is on (WindowGlass).
 
@@ -121,7 +121,8 @@ QQC2.ApplicationWindow {
         if (i < 0 || i >= tabModel.count) return;
         const page = pageAt(i);
         if (!force && Config.confirmClose && page && page.hasRunningProcess()) {
-            askClose.tabIndex = i;
+            askClose.tabUid = tabModel.get(i).uid;
+            askClose.keepUid = -1;
             askClose.title = i18n("Close this tab?");
             askClose.text = i18n("“%1” is still running in it and will be ended.", page.view.foregroundProcess());
             askClose.open();
@@ -137,11 +138,31 @@ QQC2.ApplicationWindow {
         else if (currentIndex === i) currentIndex = Math.min(i, tabModel.count - 1);
         focusLater.restart();
     }
-    function closeOtherTabs(keep) {
+    function indexOfUid(uid) {
+        for (let i = 0; i < tabModel.count; ++i)
+            if (tabModel.get(i).uid === uid) return i;
+        return -1;
+    }
+    // closes the other terminal tabs (the settings tab stays); asks first if a program runs in one
+    function closeOtherTabs(keep, force) {
         const uid = tabModel.get(keep).uid;
+        let running = 0;
+        for (let i = 0; i < tabModel.count; ++i) {
+            const page = pageAt(i);
+            if (tabModel.get(i).uid !== uid && tabModel.get(i).kind === "terminal" && page && page.hasRunningProcess()) running++;
+        }
+        if (!force && Config.confirmClose && running > 0) {
+            askClose.tabUid = -1;
+            askClose.keepUid = uid;
+            askClose.title = i18n("Close the other tabs?");
+            askClose.text = i18np("A program is still running in one of them and will be ended.", "Programs are still running in %1 of them and will be ended.", running);
+            askClose.open();
+            return;
+        }
         for (let i = tabModel.count - 1; i >= 0; --i)
-            if (tabModel.get(i).uid !== uid) tabModel.remove(i);
-        activate(0);
+            if (tabModel.get(i).uid !== uid && tabModel.get(i).kind === "terminal") tabModel.remove(i);
+        const at = indexOfUid(uid);
+        activate(at >= 0 ? at : 0);
     }
     function duplicateTab(i) {
         const t = tabModel.get(i);
@@ -171,7 +192,8 @@ QQC2.ApplicationWindow {
         }
         if (terminals > 1 || running) {
             close.accepted = false;
-            askClose.tabIndex = -1;
+            askClose.tabUid = -1;
+            askClose.keepUid = -1;
             askClose.title = i18n("Close all tabs?");
             askClose.text = running ? i18n("Programs are still running in this window and will be ended.")
                                     : i18np("%1 tab is open.", "%1 tabs are open.", terminals);
@@ -181,16 +203,22 @@ QQC2.ApplicationWindow {
     ConfirmDialog {
         id: askClose
         objectName: "askClose"
-        property int tabIndex: -1
-        acceptText: tabIndex < 0 ? i18n("Close all") : i18n("Close")
+        // what is asked: one tab (tabUid), all but one (keepUid) or the window (both -1)
+        property int tabUid: -1
+        property int keepUid: -1
+        acceptText: keepUid >= 0 ? i18n("Close others") : tabUid < 0 ? i18n("Close all") : i18n("Close")
         acceptIcon: "window-close"
         destructive: true
         onAccepted: {
-            if (tabIndex < 0) {
+            if (keepUid >= 0) {
+                const k = win.indexOfUid(keepUid);
+                if (k >= 0) win.closeOtherTabs(k, true);
+            } else if (tabUid < 0) {
                 win.quitting = true;
                 win.close();
             } else {
-                win.closeTab(tabIndex, true);
+                const t = win.indexOfUid(tabUid);
+                if (t >= 0) win.closeTab(t, true);
             }
         }
     }
@@ -372,7 +400,7 @@ QQC2.ApplicationWindow {
         property int tabIndex: -1
         onTriggered: id => {
             if (id === "duplicate") win.duplicateTab(tabIndex);
-            else if (id === "closeOthers") win.closeOtherTabs(tabIndex);
+            else if (id === "closeOthers") win.closeOtherTabs(tabIndex, false);
             else if (id === "close") win.closeTab(tabIndex, false);
         }
     }

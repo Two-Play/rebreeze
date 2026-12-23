@@ -3,8 +3,8 @@
     calibrator: 1. the brightest the screen can show (a dot on a square of
     the brightest white, made darker until it is barely visible), 2. how
     bright normal content (100 % on the brightness slider) is, next to
-    test gradients, 3. a summary, and whether Windows games and apps may
-    assume this calibration. Writes the same values: the peak brightness
+    test gradients, 3. a summary, and whether games and apps under Wine or
+    Proton may assume this calibration. Writes the same values: the peak brightness
     override and the SDR brightness of the screen (kscreen-doctor), and
     kwinrc [Windows_HDR] Reference and MaxLuminance.
 
@@ -337,12 +337,12 @@ Window {
                     objectName: "forWindows"
                     Layout.alignment: Qt.AlignHCenter
                     checked: true
-                    text: i18n("Windows games and apps may assume this calibration")
+                    text: i18n("Games and apps under Wine or Proton may assume this calibration")
                     palette.windowText: "white"
                 }
                 Hint {
                     Layout.maximumWidth: root.tenPercent * 2.5
-                    text: i18n("Many Windows games and apps have their own HDR calibration, which conflicts with this one. With this option their own settings work as expected on this screen.")
+                    text: i18n("Many games and apps under Wine or Proton have their own HDR calibration, which conflicts with this one. With this option their own settings work as expected on this screen.")
                 }
             }
         }

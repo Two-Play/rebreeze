@@ -296,7 +296,7 @@ Rectangle {
                                 text: i18n("Release notes")
                                 icon.name: "internet-services"
                                 display: QQC2.AbstractButton.TextBesideIcon
-                                onClicked: Qt.openUrlExternally(modelData.url)
+                                onClicked: Store.openUrl(modelData.url)
                             }
                         }
                         QQC2.Label {
@@ -305,7 +305,7 @@ Rectangle {
                             textFormat: Text.RichText
                             wrapMode: Text.Wrap
                             Layout.fillWidth: true
-                            onLinkActivated: link => Qt.openUrlExternally(link)
+                            onLinkActivated: link => Store.openUrl(link)
                         }
                     }
                 }
@@ -313,10 +313,10 @@ Rectangle {
                     objectName: "updateText"
                     visible: text !== ""
                     text: row.details.updateText || ""
-                    textFormat: Text.MarkdownText
+                    textFormat: Text.PlainText
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
-                    onLinkActivated: link => Qt.openUrlExternally(link)
+                    onLinkActivated: link => Store.openUrl(link)
                 }
                 ColumnLayout {
                     visible: (row.details.changelog || "") !== ""
@@ -469,7 +469,7 @@ Rectangle {
                                         QQC2.ToolTip.visible: hovered
                                         QQC2.ToolTip.text: modelData.url
                                         QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-                                        onClicked: Qt.openUrlExternally(modelData.url)
+                                        onClicked: Store.openUrl(modelData.url)
                                     }
                                 }
                             }

@@ -1,7 +1,7 @@
 /*
     ReBreeze Quick Settings
 
-    Network, volume and battery as one button in the panel, like in Windows 11.
+    Network, volume and battery as one button in the panel.
     A click opens the quick settings: tiles (Wi-Fi, Bluetooth, airplane mode,
     power saving, night light, do not disturb), sliders for brightness and
     volume, and detail pages for networks, devices, outputs and power modes.
@@ -42,7 +42,8 @@ PlasmoidItem {
         onNewData: sourceName => disconnectSource(sourceName)
     }
     function openSettings(module) {
-        runner.connectSource(`rebreeze-settings ${module} || systemsettings ${module}`);
+        // the apps are in ~/.local/bin, often not in the PATH of Plasma
+        runner.connectSource(`PATH="$HOME/.local/bin:$PATH"; rebreeze-settings ${module} || systemsettings ${module}`);
         root.expanded = false;
     }
 

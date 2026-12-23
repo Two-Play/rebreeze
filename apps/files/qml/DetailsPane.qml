@@ -1,5 +1,5 @@
 /*
-    Details pane on the right (Alt+P), like the Explorer's: a large preview
+    Details pane on the right (Alt+P): a large preview
     and the facts of the selected item, a summary of several, or the
     folder itself when nothing is selected.
 
@@ -24,6 +24,9 @@ QQC2.ScrollView {
         const rows = tab.isHome ? [] : folder.selectedRows();
         item = rows.length === 1 ? folder.get(rows[0]) : {};
     }
+    // the other side after F6, and the first look
+    onTabChanged: refresh()
+    Component.onCompleted: refresh()
     Connections {
         target: pane.folder
         function onSelectionChanged() { pane.refresh(); }
@@ -68,6 +71,7 @@ QQC2.ScrollView {
             elide: Text.ElideRight
             font.weight: Font.DemiBold
             font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.1
+            textFormat: Text.PlainText
             text: pane.count === 1 ? (pane.item.name || "")
                 : pane.count > 1 ? i18np("%1 item selected", "%1 items selected", pane.count)
                 : pane.tab.title
@@ -129,6 +133,7 @@ QQC2.ScrollView {
         }
         QQC2.Label {
             text: parent.value
+            textFormat: Text.PlainText
             wrapMode: Text.WrapAnywhere
             Layout.fillWidth: true
         }

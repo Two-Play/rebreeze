@@ -191,6 +191,8 @@ DevicesCameras::DevicesCameras(QObject *parent)
 
 DevicesCameras::~DevicesCameras()
 {
+    // the worker uses this object: it must be over first
+    if (m_thread) m_thread->wait();
     QMutexLocker lock(&m_mutex);
     delete m_lib;
 }
@@ -506,5 +508,6 @@ void DevicesCameras::run(const QString &op, const QString &model, const QString 
         }, Qt::QueuedConnection);
     });
     connect(thread, &QThread::finished, thread, &QObject::deleteLater);
+    m_thread = thread;
     thread->start();
 }

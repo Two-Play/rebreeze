@@ -10,6 +10,7 @@
 */
 #include "app.h"
 #include "config.h"
+#include "glass.h"
 #include "library.h"
 #include "mpris.h"
 
@@ -24,7 +25,6 @@
 #include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
-#include <QQuickStyle>
 
 using namespace Qt::StringLiterals;
 
@@ -70,7 +70,7 @@ int main(int argc, char **argv)
     instance.m_startUrls = urls;
     bus.registerObject(u"/MediaPlayer"_s, &instance, QDBusConnection::ExportScriptableSlots);
 
-    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) QQuickStyle::setStyle(u"ReBreeze.Style"_s);
+    Glass::applyControlStyle();
 
     Config config;
     Library library(&config);

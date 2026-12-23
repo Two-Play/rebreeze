@@ -15,7 +15,7 @@ Item {
     property Item from: null       // own widget, starting point of the search
     property int animDuration: 200
     readonly property var launcherPlugins: ["org.kde.plasma.kickoff", "org.kde.plasma.kicker",
-                                            "org.kde.plasma.kickerdash"]
+                                            "org.kde.plasma.kickerdash", "org.kde.rebreeze.startmenu"]
 
     property var attached: []
 

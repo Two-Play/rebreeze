@@ -53,7 +53,10 @@ case "${1:-}" in
         SHOTS="${2:-}"
         status=0
         echo "• engine"
-        toolbox run -c "$TOOLBOX" bash -c "cd '$BUILD' && QT_QPA_PLATFORM=offscreen LANGUAGE=en ./enginetest" | tail -2 || status=1
+        # in a test home of its own, never in the user's settings and session
+        unithome=$(mktemp -d /tmp/rbcalc-unit.XXXXXX)
+        toolbox run -c "$TOOLBOX" bash -c "cd '$BUILD' && HOME='$unithome' XDG_CONFIG_HOME='$unithome/config' XDG_DATA_HOME='$unithome/data' XDG_CACHE_HOME='$unithome/cache' QT_QPA_PLATFORM=offscreen LANGUAGE=en ./enginetest" | tail -2 || status=1
+        rm -rf --one-file-system "$unithome"
         for run in dark light de; do
             echo "• window: $run"
             case $run in

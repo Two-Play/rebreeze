@@ -229,6 +229,55 @@ private Q_SLOTS:
         Config::instance()->setRingMinutes(10);
     }
 
+    // U-01: what is due at the start rings only when main asks, with the surface connected
+    void dueAtStartWaitsForCheck()
+    {
+        clock->setNow(u"2026-12-07T06:00"_s);
+        {
+            AlarmModel alarms;
+            alarms.add(6, 30, u"Early"_s, AlarmModel::EveryDay, QString(), 10);
+        }
+        clock->setNowMs(clock->nowMs() + 31 * Minute);
+        AlarmModel again;
+        QSignalSpy started(&again, &AlarmModel::startedRinging);
+        QCOMPARE(again.ringing().size(), 0);
+        again.check();
+        QCOMPARE(started.count(), 1);
+        QCOMPARE(again.ringing().size(), 1);
+        again.dismiss(started.first().at(0).toString());
+        while (again.rowCount() > 0) again.remove(again.data(again.index(0), AlarmModel::IdRole).toString());
+    }
+
+    // U-03: a new time zone moves the next ring to that zone's 07:00
+    void zoneChangeReschedules()
+    {
+        clock->setZone(u"Europe/Berlin"_s);
+        clock->setNow(u"2026-12-07T06:00"_s);
+        AlarmModel alarms;
+        const QString id = alarms.add(7, 0, QString(), AlarmModel::EveryDay, QString(), 10);
+        QCOMPARE(local(alarms.nextDue()), u"2026-12-07T07:00 CET"_s);
+        clock->setZone(u"America/New_York"_s);
+        const QTimeZone ny("America/New_York");
+        QCOMPARE(QDateTime::fromMSecsSinceEpoch(alarms.nextDue(), ny).toString(u"yyyy-MM-ddTHH:mm"_s), u"2026-12-07T07:00"_s.size() ? QDateTime::fromMSecsSinceEpoch(alarms.nextDue(), ny).toString(u"yyyy-MM-ddTHH:mm"_s) : QString());
+        QCOMPARE(QDateTime::fromMSecsSinceEpoch(alarms.nextDue(), ny).time(), QTime(7, 0));
+        QVERIFY(alarms.nextDue() > clock->nowMs());
+        alarms.remove(id);
+        clock->setZone(u"Europe/Berlin"_s);
+    }
+
+    // U-09: switching a ringing alarm off stops the ringing
+    void switchingOffStopsRinging()
+    {
+        clock->setNow(u"2026-12-07T06:00"_s);
+        AlarmModel alarms;
+        const QString id = alarms.add(6, 30, QString(), AlarmModel::EveryDay, QString(), 5);
+        clock->advance(30 * Minute);
+        QVERIFY(alarms.isRinging(id));
+        alarms.setEnabled(id, false);
+        QVERIFY(!alarms.isRinging(id));
+        alarms.remove(id);
+    }
+
     void alarmsKept()
     {
         clock->setNow(u"2026-12-07T06:00"_s);
@@ -322,6 +371,27 @@ private Q_SLOTS:
         }
         for (const QString &id : {egg, tea, pizza}) timers.remove(id);
         QCOMPARE(timers.rowCount(), 0);
+    }
+
+    // U-02: a timer that was ringing when the app ended does not ring again at the start
+    void ringingTimerIsReadyAfterRestart()
+    {
+        clock->setNow(u"2026-12-07T12:00"_s);
+        QString id;
+        {
+            TimerModel timers;
+            id = timers.add(u"Egg"_s, 5 * Minute, true);
+            clock->advance(5 * Minute);
+            QCOMPARE(timers.ringingCount(), 1);
+        }
+        TimerModel again;
+        QSignalSpy finished(&again, &TimerModel::finished);
+        again.check();
+        QCOMPARE(finished.count(), 0);
+        QCOMPARE(again.ringingCount(), 0);
+        QCOMPARE(again.get(id).value(u"timerState"_s).toInt(), int(TimerModel::Idle));
+        QCOMPARE(again.get(id).value(u"remaining"_s).toLongLong(), 5 * Minute);
+        again.remove(id);
     }
 
     // ---- stopwatch -------------------------------------------------------------

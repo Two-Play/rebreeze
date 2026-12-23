@@ -101,6 +101,25 @@ OwnPage {
         : Updates.restartNeeded === "session" ? i18n("Log out required") : i18n("No restart needed")
     Component.onCompleted: Updates.refresh()
 
+    // "Check now": busy until the time of the last check changes; when it
+    // does not within a minute, say so
+    property bool checking: false
+    property bool checkFailed: false
+    property var checkedBefore: null
+    Timer { id: checkTimeout; interval: 60000; onTriggered: { page.checking = false; page.checkFailed = true; } }
+    Connections {
+        target: Updates
+        function onChanged() {
+            if (page.checking && String(Updates.lastCheck) !== String(page.checkedBefore)) { page.checking = false; checkTimeout.stop(); }
+        }
+    }
+    Notice {
+        visible: page.checkFailed
+        Layout.fillWidth: true
+        type: "warning"
+        text: i18n("The check did not finish. Is there a connection to the update servers?")
+    }
+
     // ---- the state ---------------------------------------------------------
     SettingCard {
         objectName: "updateStatus"
@@ -114,8 +133,10 @@ OwnPage {
                 objectName: "checkNow"
                 text: i18n("Check now")
                 icon.name: "view-refresh"
-                onClicked: Updates.checkNow()
+                enabled: !page.checking
+                onClicked: { page.checkedBefore = Updates.lastCheck; page.checking = true; page.checkFailed = false; checkTimeout.restart(); Updates.checkNow(); }
             }
+            QQC2.BusyIndicator { visible: page.checking; running: visible; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
             AccentButton {
                 text: page.hasStore ? i18n("Open Store") : i18n("Open Discover")
                 icon.name: "system-software-update"
@@ -357,12 +378,14 @@ OwnPage {
         required property var modelData
         property bool open: false
         property var packages: modelData.packages || []
+        // the list was asked for and has come (or does not exist for this source)
+        property bool loaded: modelData.source !== "dnf" || packages.length > 0
         objectName: "historyEntry:" + modelData.id
         spacing: 0
         Layout.fillWidth: true
         Connections {
             target: Updates
-            function onPackagesReady(id, list) { if (id === entry.modelData.id && entry.modelData.source === "dnf") entry.packages = list; }
+            function onPackagesReady(id, list) { if (id === entry.modelData.id && entry.modelData.source === "dnf") { entry.packages = list; entry.loaded = true; } }
         }
         Rectangle {
             implicitHeight: 1
@@ -412,6 +435,7 @@ OwnPage {
                     }
                     QQC2.Label {
                         text: page.whenText(entry.modelData.when) + (entry.modelData.title ? "  ·  " + entry.modelData.title : "")
+                        textFormat: Text.PlainText
                         color: Style.subText
                         font: Kirigami.Theme.smallFont
                         elide: Text.ElideRight
@@ -436,7 +460,7 @@ OwnPage {
             Layout.bottomMargin: Kirigami.Units.smallSpacing * 2
             QQC2.Label {
                 visible: entry.packages.length === 0
-                text: i18n("Reading…")
+                text: entry.loaded ? i18n("No packages are listed for this entry.") : i18n("Reading…")
                 color: Style.subText
             }
             Repeater {
@@ -447,6 +471,7 @@ OwnPage {
                     Layout.fillWidth: true
                     QQC2.Label {
                         text: modelData.name
+                        textFormat: Text.PlainText
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }

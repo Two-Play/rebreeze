@@ -2,6 +2,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "pty.h"
+#include "shell.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -66,6 +67,12 @@ bool Pty::start(const QString &program, const QStringList &args, const QString &
 
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     for (const QString &name : {u"COLUMNS"_s, u"LINES"_s, u"TERMCAP"_s, u"DESKTOP_STARTUP_ID"_s, u"XDG_ACTIVATION_TOKEN"_s}) env.remove(name);
+    // the test switches of this program do not belong in a user's shell
+    for (const QString &name : env.keys()) {
+        if (name.startsWith(u"REBREEZE_"_s)) env.remove(name);
+    }
+    // the shell that is started, not the one the program itself was started from
+    if (Shell::isShell(path)) env.insert(u"SHELL"_s, path);
     env.insert(u"TERM"_s, u"xterm-256color"_s);
     env.insert(u"COLORTERM"_s, u"truecolor"_s);
     env.insert(u"TERM_PROGRAM"_s, u"rebreeze-terminal"_s);

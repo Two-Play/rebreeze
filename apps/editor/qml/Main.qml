@@ -93,8 +93,12 @@ QQC2.ApplicationWindow {
         return -1;
     }
     function indexOfPath(path) {
-        for (let i = 0; i < tabModel.count; ++i)
-            if (tabModel.get(i).kind === "editor" && tabModel.get(i).path === path) return i;
+        // a link and its target are one file
+        const real = App.canonicalPath(path);
+        for (let i = 0; i < tabModel.count; ++i) {
+            const t = tabModel.get(i);
+            if (t.kind === "editor" && t.path !== "" && (t.path === path || App.canonicalPath(t.path) === real)) return i;
+        }
         return -1;
     }
     // "New 1", "New 2" …: the smallest number not in use
@@ -140,6 +144,8 @@ QQC2.ApplicationWindow {
                 doc.restoreText(init.text, true);
             } else if (init.text !== undefined && init.modified) {
                 doc.restoreText(init.text, true);
+                // the file changed since the text was kept: say so before it is overwritten
+                if (init.diskHash && init.diskHash !== doc.diskHash()) doc.markChangedOnDisk();
             }
             Config.addRecentFile(doc.filePath);
         } else {
@@ -234,7 +240,7 @@ QQC2.ApplicationWindow {
     }
 
     // ---- saving -------------------------------------------------------------
-    function saveTab(i, done) {
+    function saveTab(i, done, overwrite) {
         const p = pageAt(i);
         if (!p || !p.document) {
             if (done) done(true);
@@ -242,6 +248,13 @@ QQC2.ApplicationWindow {
         }
         if (p.document.filePath === "") {
             saveTabAs(i, done);
+            return;
+        }
+        // another program changed the file: not overwritten without asking
+        if (!overwrite && !p.document.deletedOnDisk && p.document.changedOnDiskNow()) {
+            askOverwrite.uid = tabModel.get(i).uid;
+            askOverwrite.done = done || null;
+            askOverwrite.open();
             return;
         }
         if (!p.document.save()) {
@@ -353,12 +366,13 @@ QQC2.ApplicationWindow {
     }
 
     property bool quitting: false
+    // only the first editor keeps the session (a second one would overwrite its texts)
+    readonly property bool sessionOn: Config.restoreSession && App.ownsSession
+    onSessionOnChanged: lastSession = ""
     onClosing: close => {
         if (quitting) return;
-        if (Config.restoreSession) {
-            saveSession();
-            return;
-        }
+        // the session is kept; if that failed (disk full), ask as without one
+        if (sessionOn && saveSession()) return;
         let unsaved = 0;
         for (let i = 0; i < tabModel.count; ++i) {
             const p = pageAt(i);
@@ -387,11 +401,12 @@ QQC2.ApplicationWindow {
             list.push({
                 path: d.filePath, untitled: d.untitledName, encoding: d.encoding, lineEnding: d.lineEnding,
                 language: d.language, cursor: p.view.cursorPosition, contentY: p.view.contentY,
-                modified: d.modified, text: unsaved ? d.text() : ""
+                modified: d.modified, text: unsaved ? d.text() : "", diskHash: d.filePath !== "" ? d.diskHash() : ""
             });
         }
         return list;
     }
+    property string lastSession: ""
     function saveSession() {
         let current = 0, n = 0;
         for (let i = 0; i < tabModel.count; ++i) {
@@ -400,7 +415,13 @@ QQC2.ApplicationWindow {
             if (i === currentIndex) current = n;
             n++;
         }
-        return App.saveSession(sessionTabs(), current);
+        const tabs = sessionTabs();
+        // nothing new since the last time: nothing to write
+        const sig = JSON.stringify([tabs, current]);
+        if (sig === lastSession) return true;
+        const ok = App.saveSession(tabs, current);
+        if (ok) lastSession = sig;
+        return ok;
     }
     function restoreSession() {
         const s = App.loadSession();
@@ -417,7 +438,7 @@ QQC2.ApplicationWindow {
     Timer {
         interval: 20000
         repeat: true
-        running: Config.restoreSession && !win.quitting
+        running: win.sessionOn && !win.quitting
         onTriggered: win.saveSession()
     }
 
@@ -432,7 +453,12 @@ QQC2.ApplicationWindow {
         case "save": saveTab(currentIndex); return;
         case "saveAs": saveTabAs(currentIndex); return;
         case "saveAll": saveAll(); return;
-        case "reload": if (d && d.filePath !== "") d.reload(); return;
+        case "reload":
+            if (d && d.filePath !== "") {
+                if (d.modified) { askReopen.encoding = ""; askReopen.open(); }
+                else if (!d.reload()) showMessage(i18n("Cannot reload the file"), d.errorString);
+            }
+            return;
         case "close": closeTab(currentIndex, false); return;
         case "closeOthers": closeOtherTabs(currentIndex); return;
         case "closeAll": closeAllTabs(); return;
@@ -452,7 +478,6 @@ QQC2.ApplicationWindow {
         case "zoomOut": Config.zoom = Config.zoom - 10; return;
         case "zoomReset": Config.zoom = 100; return;
         case "fullScreen": if (visibility === Window.FullScreen) showNormal(); else showFullScreen(); return;
-        case "titleBar": Config.ownTitleBar = !Config.ownTitleBar; return;
         }
         if (id.startsWith("open:")) { openFiles([id.substring(5)], 0); return; }
         if (!v) return;
@@ -545,7 +570,7 @@ QQC2.ApplicationWindow {
             askReopen.open();
             return;
         }
-        d.reload(enc);
+        if (!d.reload(enc)) showMessage(i18n("Cannot reload the file"), d.errorString);
     }
 
     // ---- menu contents ---------------------------------------------------------
@@ -1017,7 +1042,15 @@ QQC2.ApplicationWindow {
             const i = win.indexOfUid(uid);
             const p = win.pageAt(i);
             if (!p) return;
-            const ok = p.document.saveAs(App.toLocalFile(selectedFile));
+            const target = App.toLocalFile(selectedFile);
+            const other = win.indexOfPath(target);
+            if (other >= 0 && other !== i) {
+                // two tabs on one file would overwrite each other
+                win.showMessage(i18n("Not saved"), i18n("“%1” is open in another tab. Close that tab first.", App.fileName(target)));
+                if (done) done(false);
+                return;
+            }
+            const ok = p.document.saveAs(target);
             if (!ok) win.showMessage(i18n("Not saved"), p.document.errorString);
             else Config.addRecentFile(p.document.filePath);
             if (done) done(ok);
@@ -1084,15 +1117,35 @@ QQC2.ApplicationWindow {
         }
     }
     ConfirmDialog {
+        id: askOverwrite
+        objectName: "askOverwrite"
+        property int uid: -1
+        property var done: null
+        title: i18n("The file was changed by another program")
+        text: i18n("Saving replaces the new version on the disk with yours. Reloading shows the new version and loses your changes.")
+        acceptText: i18n("Overwrite")
+        acceptIcon: "document-save"
+        otherText: i18n("Reload")
+        otherIcon: "view-refresh"
+        destructive: true
+        onAccepted: win.saveTab(win.indexOfUid(uid), done, true)
+        onOther: {
+            const p = win.pageAt(win.indexOfUid(uid));
+            if (p && p.document) p.document.reload();
+            if (done) done(false);
+        }
+        onRejected: if (done) done(false)
+    }
+    ConfirmDialog {
         id: askReopen
         objectName: "askReopen"
         property string encoding
-        title: i18n("Reopen with %1?", encoding)
+        title: encoding === "" ? i18n("Reload the file?") : i18n("Reopen with %1?", encoding)
         text: i18n("The changes that are not saved are lost.")
-        acceptText: i18n("Reopen")
+        acceptText: encoding === "" ? i18n("Reload") : i18n("Reopen")
         acceptIcon: "view-refresh"
         destructive: true
-        onAccepted: if (win.currentDocument) win.currentDocument.reload(encoding)
+        onAccepted: if (win.currentDocument && !win.currentDocument.reload(encoding)) win.showMessage(i18n("Cannot reload the file"), win.currentDocument.errorString)
     }
     ConfirmDialog {
         id: message
@@ -1152,7 +1205,7 @@ QQC2.ApplicationWindow {
 
     Component.onCompleted: {
         ownFrame = Config.ownTitleBar;
-        if (Config.restoreSession) restoreSession();
+        if (sessionOn) restoreSession();
         if (App.startFiles.length > 0) openFiles(App.startFiles, App.startLine);
         if (tabModel.count === 0) newDocument();
     }

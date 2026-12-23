@@ -110,6 +110,21 @@ private Q_SLOTS:
         QCOMPARE(e.title(), QStringLiteral("my title"));
         QCOMPARE(e.workingDirectory(), QStringLiteral("/tmp/x"));
     }
+    void pasteNestedEndMarker()
+    {
+        // "ESC[20" + "ESC[201~" + "1~": removing the inner marker once would
+        // leave a real end marker behind
+        const QString evil = QStringLiteral("a\x1b[20\x1b[201~1~b\x1b[201~rm -rf x");
+        QByteArray p = Emulator::pastePayload(evil, true);
+        QVERIFY(p.startsWith("\x1b[200~"));
+        QVERIFY(p.endsWith("\x1b[201~"));
+        const QByteArray inner = p.mid(6, p.size() - 12);
+        QVERIFY(!inner.contains('\x1b'));
+        QVERIFY(!inner.contains("\x1b[201~"));
+        // without the mode nothing raw goes through either
+        p = Emulator::pastePayload(QStringLiteral("x\x1b[31m\x03y\tz\r\nw\x7f"), false);
+        QCOMPARE(p, QByteArray("x[31my\tz\rw"));
+    }
     void resizeKeepsText()
     {
         Emulator e(10, 4);
@@ -120,6 +135,29 @@ private Q_SLOTS:
         e.resize(10, 4);
         QCOMPARE(e.screenText(), QStringLiteral("1\n2\n3\n4"));
         QCOMPARE(e.cursorY(), 3);
+    }
+    void narrowKeepsScrollback()
+    {
+        // the scrollback is not cut when the window gets narrower
+        Emulator e(10, 2);
+        e.feed("abcdefghij\r\n2\r\n3");
+        QCOMPARE(e.scrollbackSize(), 1);
+        e.resize(4, 2);
+        QCOMPARE(e.line(0).text().trimmed(), QStringLiteral("abcdefghij"));
+        e.resize(10, 2);
+        QCOMPARE(e.line(0).text().trimmed(), QStringLiteral("abcdefghij"));
+    }
+    void parserLimits()
+    {
+        Emulator e(10, 2);
+        // overlong forms ("/" as two bytes, NUL as three), a surrogate, past Unicode
+        e.feed("\xc0\xaf" "\xe0\x80\x80" "\xed\xa0\x80" "\xf4\x90\x80\x80" "ok");
+        QCOMPARE(e.line(0).text().trimmed(), QStringLiteral("\ufffd\ufffd\ufffd\ufffdok"));
+        // an endless parameter list and a huge repeat neither hang nor crash
+        Emulator f(10, 2);
+        f.feed("\x1b[" + QByteArray(100000, ';') + "m" + "x\x1b[60000b");
+        QCOMPARE(f.line(f.lineCount() - 1).text().trimmed().right(1), QStringLiteral("x"));
+        QVERIFY(f.scrollbackSize() <= 20);
     }
     void scrollbackLimit()
     {

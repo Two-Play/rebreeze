@@ -5,7 +5,7 @@
 ![Settings](screenshots/settings.png)
 
 `apps/settings` is an own settings app in the ReBreeze look (C++/QML),
-structured like the Windows 11 settings: System, Bluetooth & devices,
+structured in clear areas: System, Bluetooth & devices,
 Network & internet, Personalization, Apps, Accounts, Time & language,
 Desktop & windows, Accessibility, Privacy & security and Update on the
 left, search on top, pages as calm cards on the right. Still in progress.
@@ -18,10 +18,11 @@ The important settings have own pages that apply changes at once:
   adaptive sync; risky changes are undone after 15 s unless kept), sound
   (devices, volume with a live level, volume per app), notifications, power
   (power mode, screen off, sleep, power button), night light, multitasking
-  (snapping, Alt+Tab, virtual desktops), about (hardware, versions, rename the PC)
+  (snapping, Alt+Tab, virtual desktops), remote desktop, background services,
+  sign in and out, folders, about (hardware, versions, rename the PC)
 - **Devices**: Bluetooth, mouse and touchpad, keyboard (layouts, key repeat),
   game controllers (battery, live test), printers (state, default printer,
-  queue, test page), on-screen keyboard, removable media
+  queue, test page), removable media
 - **Personalization**: background (wallpapers, fit, lock screen), themes
   (colour scheme, icons, pointer and global theme as previews, Plasma style;
   application style, GTK theme and window frame with a picture of every
@@ -29,18 +30,19 @@ The important settings have own pages that apply changes at once:
   the blurred wallpaper behind the window, never the windows behind), rounded
   or square corners (windows, panel, start menu and popups), controls of the
   ReBreeze apps in their own design or from the application style, fonts,
-  lock screen, system sounds, start screen, day and night
-- **Apps**: default apps, autostart, file types, keyboard shortcuts, window
-  scripts, window rules, background services
+  lock screen, system sounds, start screen, desktop effects
+- **Apps**: default apps, autostart, file types, app permissions, web search
+  keywords, window rules, legacy X11 apps, rendering
 - **Accounts, time & language**: your account, sign in and out, date & time,
-  language & region (display language, formats, spell checking), password wallet
+  language & region (display language, formats, spell checking), day and
+  night, password wallet
 - **Desktop & windows**: general behaviour (single click, animation speed,
   touch mode), window behaviour (focus, title bar, placement, snapping),
-  screen edges, desktop effects, activities
-- **Network**: Wi-Fi, connections, airplane mode, proxy, remote desktop
+  screen edges, keyboard shortcuts, window scripts, activities
+- **Network**: Wi-Fi, connections, airplane mode, proxy, hotspot, mobile network
 - **Accessibility, privacy, update**: zoom, colour filters, sticky/slow/bounce
-  keys, pointer size; search, file search, activity history, web search
-  keywords, feedback (the levels beside what each one sends, with the data
+  keys, pointer size, on-screen keyboard; search, file search, activity history,
+  feedback (the levels beside what each one sends, with the data
   of the last real report); updates: automatic updates (system packages
   and Flatpaks apart), how often and at what time, download only or also
   install, system updates right away, at the next restart or asked each

@@ -6,6 +6,8 @@
 #include "pty.h"
 #include "shell.h"
 
+#include <KLocalizedString>
+
 #include <QClipboard>
 #include <QCursor>
 #include <QFileInfo>
@@ -232,7 +234,7 @@ bool TerminalView::start()
     const QString program = m_program.isEmpty() ? defaultShell() : m_program;
     if (!m_pty->start(program, m_arguments, m_workingDirectory, m_emu->columns(), m_emu->rows())) {
         m_exitCode = 127;
-        showOutput(u"\x1b[31m"_s + program + u": not found\x1b[0m\r\n"_s);
+        showOutput(u"\x1b[31m"_s + i18n("%1: not found", program) + u"\x1b[0m\r\n"_s);
         Q_EMIT finished(127);
         return false;
     }
@@ -255,7 +257,10 @@ void TerminalView::updateTitle()
 
 bool TerminalView::hasRunningProcess() const
 {
-    return m_pty->running() && m_pty->foregroundPid() != m_pty->pid();
+    if (!m_pty->running()) return false;
+    // a program started with -e (not a shell) is itself the running program
+    if (!m_program.isEmpty() && !Shell::isShell(m_program)) return true;
+    return m_pty->foregroundPid() != m_pty->pid();
 }
 
 QString TerminalView::foregroundProcess() const
@@ -709,9 +714,8 @@ void TerminalView::paint(QPainter *p)
 
 // ---- selection -----------------------------------------------------------------
 
-TerminalView::Pos TerminalView::posAt(QPointF p, bool clampToScreen) const
+TerminalView::Pos TerminalView::posAt(QPointF p) const
 {
-    Q_UNUSED(clampToScreen)
     const int col = std::clamp(int(std::round((p.x() - m_padding) / m_cellW)), 0, m_emu->columns());
     const int row = std::clamp(int(std::floor((p.y() - m_padding) / m_cellH)), 0, m_emu->rows() - 1);
     return {m_emu->dropped() + firstVisible() + row, col};
@@ -829,14 +833,7 @@ void TerminalView::paste()
 void TerminalView::pasteText(const QString &text)
 {
     if (text.isEmpty() || !m_pty->running()) return;
-    QString t = text;
-    t.replace(u"\r\n"_s, u"\r"_s).replace(u'\n', u'\r');
-    QByteArray data = t.toUtf8();
-    if (m_emu->bracketedPaste()) {
-        // a pasted "end of paste" must not end the block early
-        data.replace("\x1b[201~", "");
-        data = "\x1b[200~" + data + "\x1b[201~";
-    }
+    const QByteArray data = Emulator::pastePayload(text, m_emu->bracketedPaste());
     write(data);
     scrollToBottom();
 }
@@ -913,7 +910,6 @@ bool TerminalView::find(const QString &text, bool caseSensitive, bool forward)
         if (pick < 0) pick = int(hits.size()) - 1;
     }
     m_match = {hits[pick].line, hits[pick].col};
-    m_matchLength = hits[pick].length;
     m_matchIndex = pick + 1;
 
     // scroll so the match can be seen, in the middle if it was far off
@@ -950,7 +946,7 @@ bool TerminalView::event(QEvent *e)
         const int key = k->key();
         bool app = false;
         if (ctrl && shift && key >= Qt::Key_A && key <= Qt::Key_Z) app = true;
-        if (ctrl && (key == Qt::Key_Tab || key == Qt::Key_Backtab)) app = true;
+        if (ctrl && (key == Qt::Key_Tab || key == Qt::Key_Backtab || key == Qt::Key_PageUp || key == Qt::Key_PageDown)) app = true;
         if (ctrl && !alt && (key == Qt::Key_Plus || key == Qt::Key_Equal || key == Qt::Key_Minus || key == Qt::Key_0 || key == Qt::Key_Comma)) app = true;
         if (ctrl && alt && key >= Qt::Key_1 && key <= Qt::Key_9) app = true;
         if (!app) {

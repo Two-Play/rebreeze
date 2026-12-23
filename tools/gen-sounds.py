@@ -7,8 +7,7 @@ tiefe: more modern and fuller – one octave lower, warm mallet attack
        (FM, sounds like wood/stone and then turns into a pure tone), soft
        sub bass with a slight downward glide, a hint of breath noise, wide
        chorus and a large, dark room.
-aura:  in the style of modern Windows 11 system sounds (own melodies, nothing
-       copied): soft FM e-piano/kalimba tone, own melodies in
+aura:  round and airy: soft FM e-piano/kalimba tone, own melodies in
        A-flat lydian with open chords (ninths, sevenths), often two tones
        at once. Sign-in: a rising breeze of air, then a fanned-out
        chord over a swelling pad. Soft, medium-sized room.

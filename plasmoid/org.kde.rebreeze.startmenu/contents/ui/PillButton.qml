@@ -1,5 +1,5 @@
 /*
-    Small flat button with a hairline border, like "All apps ›" in Windows 11.
+    Small flat button with a hairline border, like "All apps ›".
     The icon sits after the text ("All apps ›") or before it ("‹ Back").
     SPDX-License-Identifier: LGPL-2.1-or-later
 */

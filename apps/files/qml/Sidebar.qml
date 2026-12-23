@@ -1,5 +1,5 @@
 /*
-    Navigation pane: Home, then KDE's places grouped like the Explorer
+    Navigation pane: Home, then KDE's places in groups
     (quick access, drives, network, trash). Files can be dropped onto a
     place; drives that are not mounted are mounted on click and can be
     ejected with the button that shows on hover.
@@ -106,7 +106,6 @@ Item {
             onMiddleClicked: side.tab.openInNewTab(url, true)
             onEjectClicked: Places.eject(index)
             onMenuRequested: pos => {
-                placeMenu.row = index;
                 placeMenu.placeUrl = url;
                 const e = [
                     { id: "newTab", text: i18n("Open in new tab"), icon: "tab-new" },
@@ -124,14 +123,15 @@ Item {
     NativeMenu {
         id: placeMenu
         translucent: Style.blur
-        property int row: -1
         property string placeUrl
         onTriggered: id => {
+            // the list may have changed while the menu was open: find the place again
+            const row = Places.rowOfUrl(placeUrl);
             switch (id) {
             case "newTab": return side.tab.openInNewTab(placeUrl, false);
             case "newWindow": return Files.newWindow(placeUrl);
-            case "eject": return Places.eject(row);
-            case "unpin": return Places.removePlace(row);
+            case "eject": return row >= 0 ? Places.eject(row) : undefined;
+            case "unpin": return row >= 0 ? Places.removePlace(row) : undefined;
             case "properties": return Files.properties([placeUrl]);
             }
         }
@@ -153,6 +153,9 @@ Item {
         hoverEnabled: true
         Accessible.name: name
         Accessible.role: Accessible.Button
+        // the menu key and Shift+F10 open the same menu as the right button
+        Keys.onMenuPressed: menuRequested(Qt.point(width / 2, height / 2))
+        Keys.onPressed: e => { if (e.key === Qt.Key_F10 && (e.modifiers & Qt.ShiftModifier)) { menuRequested(Qt.point(width / 2, height / 2)); e.accepted = true; } }
 
         TapHandler {
             acceptedButtons: Qt.MiddleButton
@@ -189,7 +192,7 @@ Item {
                 anchors.rightMargin: Kirigami.Units.smallSpacing * 1.5
                 anchors.topMargin: 1
                 anchors.bottomMargin: 1
-                // the file manager shows hover at once (like Explorer)
+                // the file manager shows hover at once
                 animated: false
                 selected: item.current
                 hovered: item.hovered
@@ -208,12 +211,13 @@ Item {
             }
             QQC2.Label {
                 text: item.name
+                textFormat: Text.PlainText
                 elide: Text.ElideRight
                 color: item.dimmed ? Style.subText : Style.text
                 Layout.fillWidth: true
             }
             QQC2.ToolButton {
-                visible: item.canEject && (item.hovered || item.current)
+                visible: item.canEject && (item.hovered || item.current || item.visualFocus || activeFocus)
                 icon.name: "media-eject"
                 icon.width: Kirigami.Units.iconSizes.small
                 icon.height: Kirigami.Units.iconSizes.small

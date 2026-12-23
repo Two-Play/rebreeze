@@ -180,6 +180,7 @@ Item {
                                 }
                             }
                             QQC2.Label {
+                                textFormat: Text.PlainText
                                 text: tile.modelData.name
                                 elide: Text.ElideMiddle
                                 Layout.fillWidth: true
@@ -187,6 +188,7 @@ Item {
                                 Layout.rightMargin: Kirigami.Units.smallSpacing * 2
                             }
                             QQC2.Label {
+                                textFormat: Text.PlainText
                                 text: tile.modelData.exists ? (tile.modelData.when !== "" ? i18nc("folder · when", "%1 · %2", tile.modelData.folder, tile.modelData.when) : tile.modelData.folder)
                                                             : i18n("No longer there")
                                 color: Style.subText

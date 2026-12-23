@@ -112,7 +112,9 @@ private:
     void ring(const Alarm &a, qint64 due);
     void stopRinging(const QString &id, bool silenced);
     void changedRow(int row);
+    void zoneMayHaveChanged();
 
+    QString m_zone;
     QList<Alarm> m_alarms;
     QVariantList m_ringing;
 };

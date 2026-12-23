@@ -50,6 +50,12 @@ int main(int argc, char **argv)
     engine.setAngleUnit(config.angleUnit());
     engine.setRadix(config.radix());
     engine.setWordSize(config.wordSize());
+    // the keys F3–F8 change them too: keep what was chosen
+    QObject::connect(&engine, &Engine::settingsChanged, &config, [&] {
+        if (config.angleUnit() != engine.angleUnit()) config.setAngleUnit(engine.angleUnit());
+        if (config.radix() != engine.radix()) config.setRadix(engine.radix());
+        if (config.wordSize() != engine.wordSize()) config.setWordSize(engine.wordSize());
+    });
 
     QQmlApplicationEngine qml;
     KLocalization::setupLocalizedContext(&qml);

@@ -29,6 +29,8 @@ Item {
     readonly property int duration: media.duration > 0 ? media.duration : (current ? current.duration : 0)
     readonly property bool seekable: media.seekable
     readonly property string errorString: media.error !== MediaPlayer.NoError ? media.errorString : ""
+    // titles in a row that could not be played
+    property int failures: 0
     readonly property bool canNext: queue.length > 0 && (Config.repeat === "all" || order.indexOf(index) < order.length - 1)
     readonly property bool canPrevious: queue.length > 0
 
@@ -193,9 +195,14 @@ Item {
         }
         loops: Config.repeat === "one" ? MediaPlayer.Infinite : 1
         onMediaStatusChanged: {
+            if (mediaStatus === MediaPlayer.LoadedMedia || mediaStatus === MediaPlayer.BufferedMedia) player.failures = 0;
             if (mediaStatus === MediaPlayer.EndOfMedia && Config.repeat !== "one") player.next(true);
         }
-        onErrorOccurred: (error, text) => console.warn("media error:", text)
+        onErrorOccurred: (error, text) => {
+            console.warn("media error:", text);
+            // on to the next one, unless every one of the queue failed
+            if (++player.failures < player.queue.length) player.next(true);
+        }
     }
 
     // ---- MPRIS ------------------------------------------------------------

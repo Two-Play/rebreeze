@@ -17,12 +17,19 @@ SettingCard {
     property bool showAlpha: false
     signal picked(color color)
     chevron: false
-    onClicked: dialog.open()
+    activeFocusOnTab: false   // the control inside is the tab stop
+    onClicked: openDialog()
+    // the dialog starts with the colour shown now (its own selectedColor
+    // would otherwise keep the first choice, not follow the card)
+    function openDialog() {
+        dialog.selectedColor = card.color;
+        dialog.open();
+    }
 
     QQC2.Button {
         implicitWidth: Kirigami.Units.gridUnit * 3
         implicitHeight: Kirigami.Units.gridUnit * 1.6
-        onClicked: dialog.open()
+        onClicked: card.openDialog()
         Accessible.name: card.title
         contentItem: Rectangle {
             radius: Style.radiusSmall
@@ -33,7 +40,6 @@ SettingCard {
     ColorDialog {
         id: dialog
         title: card.title
-        selectedColor: card.color
         options: card.showAlpha ? ColorDialog.ShowAlphaChannel : 0
         onAccepted: card.picked(selectedColor)
     }

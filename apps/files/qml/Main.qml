@@ -1,5 +1,5 @@
 /*
-    Main window: tabs on top, every tab a full Explorer (navigation,
+    Main window: tabs on top, every tab a full file manager (navigation,
     commands, places, files, details). Shortcuts that work everywhere in
     the window are here; the ones for the file list are in FolderView.
 
@@ -62,7 +62,7 @@ QQC2.ApplicationWindow {
     // the properties window opened last (tests)
     property var lastProperties: null
     readonly property var tabPage: tabRepeater.count > currentIndex ? tabRepeater.itemAt(currentIndex) : null
-    // the explorer the shortcuts work on: the side in use of a split view
+    // the file view the shortcuts work on: the side in use of a split view
     readonly property var tab: tabPage ? tabPage.pane : null
     readonly property alias tabCount: tabRepeater.count
     function tabAt(i) { return tabRepeater.itemAt(i); }

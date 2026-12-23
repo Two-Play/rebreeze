@@ -1,8 +1,8 @@
 /*
     ReBreeze.Style: the frame of every text input (TextField, TextArea and
     the fields built on them, like Kirigami's SearchField), the same in all
-    ReBreeze apps, modelled on the search field of the file manager (like
-    Windows 11): a soft field surface with a hairline; with the keyboard
+    ReBreeze apps, modelled on the search field of the file manager:
+    a soft field surface with a hairline; with the keyboard
     focus the line turns accent and an accent bar grows in at the bottom.
     Read-only fields keep the surface but get no focus accent.
 
@@ -24,7 +24,7 @@ Rectangle {
     color: Style.field
     border.width: 1
     border.color: focused ? Style.accent
-        : control.hovered && control.enabled && !control.readOnly ? Style.alpha(Style.text, Style.dark ? 0.16 : 0.22)
+        : control.hovered && control.enabled && !control.readOnly ? Style.alpha(Style.text, Style.dark ? 0.6 : 0.65)
         : Style.fieldBorder
     opacity: control.enabled ? 1 : 0.5
     // focus is animated, hover shows at once

@@ -2,7 +2,7 @@
     "KPackageStructure": "KWin/Effect",
     "KPlugin": {
         "Category": "Appearance",
-        "Description": "Volume and brightness display slides out of the panel and back in again",
+        "Description": "Volume and brightness display fades in and out smoothly",
         "EnabledByDefault": false,
         "Id": "rebreeze-osd",
         "License": "GPL",

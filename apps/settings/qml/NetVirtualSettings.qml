@@ -253,7 +253,7 @@ ColumnLayout {
             id: teamFile
             title: i18n("Import a team configuration")
             nameFilters: [i18n("JSON files (*.json *.conf)"), i18n("All files (*)")]
-            onAccepted: teamText.text = Sys.readFile(String(selectedFile).replace(/^file:\/\//, ""))
+            onAccepted: teamText.text = Sys.readFile(Nav.localPath(selectedFile))
         }
     }
 
@@ -289,7 +289,7 @@ ColumnLayout {
             title: i18n("Connectivity association key (CAK)")
             subtitle: value !== "" && !/^[0-9A-Fa-f]{32}$/.test(value) ? i18n("32 hexadecimal digits") : ""
             value: virt.editor.v("macsec", "mka-cak", "")
-            onAccepted: t => { if (/^[0-9A-Fa-f]{32}$/.test(t)) virt.editor.put("macsec", "mka-cak", t); }
+            onAccepted: t => { if (/^[0-9A-Fa-f]{32}$/.test(t)) virt.editor.put("macsec", "mka-cak", t); else virt.editor.reject(i18n("The key needs 32 hexadecimal digits.")); }
         }
         ComboCard {
             visible: !parent.eap
@@ -309,7 +309,7 @@ ColumnLayout {
             title: i18n("Connectivity association key name (CKN)")
             subtitle: i18n("2 to 64 hexadecimal digits, an even number")
             text: virt.editor.v("macsec", "mka-ckn", "")
-            onAccepted: t => { if (/^([0-9A-Fa-f]{2}){1,32}$/.test(t.trim())) virt.editor.put("macsec", "mka-ckn", t.trim()); }
+            onAccepted: t => { if (/^([0-9A-Fa-f]{2}){1,32}$/.test(t.trim())) virt.editor.put("macsec", "mka-ckn", t.trim()); else virt.editor.reject(i18n("The key name needs 2 to 64 hexadecimal digits, an even number.")); }
         }
         SpinCard {
             iconName: "network-connect"
@@ -418,7 +418,7 @@ ColumnLayout {
                 onClicked: virt.editor.open(modelData.path)
                 QQC2.ToolButton {
                     icon.name: "edit-delete"
-                    onClicked: NetConnections.remove(modelData.path)
+                    onClicked: virt.ask(i18n("Remove \"%1\"?", modelData.id), i18n("The connection is deleted."), () => NetConnections.remove(modelData.path))
                     QQC2.ToolTip.text: i18n("Remove")
                     QQC2.ToolTip.visible: hovered
                     Accessible.name: QQC2.ToolTip.text
@@ -452,5 +452,21 @@ ColumnLayout {
                 }
             }
         }
+    }
+
+    // asks before something is removed
+    function ask(title, text, action) {
+        sure.title = title;
+        sure.text = text;
+        sure.action = action;
+        sure.open();
+    }
+    ConfirmDialog {
+        id: sure
+        property var action: null
+        acceptText: i18n("Remove")
+        acceptIcon: "edit-delete"
+        destructive: true
+        onAccepted: if (action) action()
     }
 }

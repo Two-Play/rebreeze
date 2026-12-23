@@ -615,3 +615,15 @@ msgstr "Nach hinten"
 
 msgid "Remove"
 msgstr "Entfernen"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Change…"
+msgstr "Ändern …"
+
+msgid "Copy"
+msgstr "Kopieren"

@@ -370,3 +370,15 @@ msgstr "Videos aus %1 erscheinen hier. Weitere Ordner kannst du in den Einstellu
 msgctxt "video height"
 msgid "%1p"
 msgstr "%1p"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Change…"
+msgstr "Ändern …"
+
+msgid "Copy"
+msgstr "Kopieren"

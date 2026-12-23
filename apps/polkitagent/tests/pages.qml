@@ -124,7 +124,7 @@ Item {
             case 7: {
                 const box = test.find("identities");
                 check("two users: a list", box !== null && box.visible && box.count === 2, box ? box.count : null);
-                check("two users: names", box && box.textAt(0) === "Test User" && box.textAt(1) === "Test Admin");
+                check("two users: names", box && box.textAt(0).startsWith("Test User") && box.textAt(1) === "Test Admin (testadmin)");
                 check("two users: icons", box && box.iconAt(1) === "system-users");
                 check("no icon: password icon", test.find("actionIcon").source === "dialog-password");
                 test.shot("identities");
@@ -133,7 +133,7 @@ Item {
                 break;
             }
             case 8:
-                check("other user chosen", test.req.identity === 1 && test.find("identities").currentText === "Test Admin");
+                check("other user chosen", test.req.identity === 1 && test.find("identities").currentText === "Test Admin (testadmin)");
                 check("asked again for the other user", test.req.prompt !== "" && !test.req.busy);
                 test.shot("identities-admin");
                 test.find("cancel").clicked();

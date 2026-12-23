@@ -26,6 +26,7 @@ RowLayout {
     spacing: Kirigami.Units.largeSpacing
 
     QQC2.Label {
+        textFormat: Text.PlainText
         text: row.label
         color: Style.subText
         elide: Text.ElideRight
@@ -33,10 +34,32 @@ RowLayout {
         Layout.alignment: row.labelAlignment
     }
     QQC2.Label {
+        textFormat: Text.PlainText
         visible: row.value !== ""
         text: row.value
         color: Style.text
         wrapMode: Text.Wrap
         Layout.fillWidth: true
+        // right click: copy the value
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            onTapped: copyMenu.popup()
+        }
+        TextEdit {
+            id: clipboard
+            visible: false
+            text: row.value
+        }
+        QQC2.Menu {
+            id: copyMenu
+            QQC2.MenuItem {
+                text: i18n("Copy")
+                icon.name: "edit-copy"
+                onTriggered: {
+                    clipboard.selectAll();
+                    clipboard.copy();
+                }
+            }
+        }
     }
 }

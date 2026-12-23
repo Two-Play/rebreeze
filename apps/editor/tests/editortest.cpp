@@ -22,6 +22,8 @@
 #include <QTest>
 #include <QTextDocument>
 
+#include <sys/stat.h>
+
 using namespace Qt::StringLiterals;
 
 class EditorTest : public QObject
@@ -119,6 +121,7 @@ private Q_SLOTS:
         QTest::newRow("utf8bom") << QByteArray("\xEF\xBB\xBF" + text.toUtf8()) << u"UTF-8-BOM"_s << u"LF"_s;
         QTest::newRow("utf16le") << TextCodec::encode(text, u"UTF-16LE"_s, u"LF"_s) << u"UTF-16LE"_s << u"LF"_s;
         QTest::newRow("utf16be") << TextCodec::encode(text, u"UTF-16BE"_s, u"CRLF"_s) << u"UTF-16BE"_s << u"CRLF"_s;
+        QTest::newRow("utf16nobom") << TextCodec::encode(text, u"UTF-16LE"_s, u"LF"_s, nullptr, false) << u"UTF-16LE"_s << u"LF"_s;
         QTest::newRow("latin1") << QByteArray("Gr\xfc\xdf" "e aus K\xf6ln\r\nzwei\r\n") << u"ISO-8859-1"_s << u"CRLF"_s;
         QTest::newRow("crlf") << QByteArray("one\r\ntwo\r\nthree") << u"UTF-8"_s << u"CRLF"_s;
     }
@@ -140,6 +143,36 @@ private Q_SLOTS:
         QCOMPARE(read(name), bytes);
     }
 
+    void noBreakSpaceSurvives()
+    {
+        const QByteArray bytes("a\xc2\xa0" "b 10\xe2\x80\xaf" "km\nzwei\n");
+        write(u"nbsp.txt"_s, bytes);
+        Document doc;
+        QVERIFY(doc.load(path(u"nbsp.txt"_s)));
+        QVERIFY(doc.text().contains(QChar(0xa0)));
+        QVERIFY(doc.save());
+        QCOMPARE(read(u"nbsp.txt"_s), bytes);
+        // typed into the view: the view's own text keeps it too
+        auto e = editor(u"x"_s);
+        e.doc->setText(u"1\u00a02\nz"_s);
+        QCOMPARE(e.doc->text(), u"1\u00a02\nz"_s);
+    }
+    void notARegularFile()
+    {
+        const QString fifo = path(u"pipe"_s);
+        QCOMPARE(::mkfifo(QFile::encodeName(fifo).constData(), 0600), 0);
+        Document doc;
+        QVERIFY(!doc.load(fifo));
+        QVERIFY(!doc.errorString().isEmpty());
+    }
+    void typingIsOneUndoStep()
+    {
+        auto e = editor(QString());
+        for (const QChar c : u"hello"_s) e.view->insertText(QString(c));
+        QCOMPARE(e.doc->text(), u"hello"_s);
+        e.view->undo();
+        QCOMPARE(e.doc->text(), QString());
+    }
     void convert()
     {
         write(u"conv.txt"_s, "Gr\xc3\xbc\xc3\x9f" "e\nzwei\n");
@@ -388,6 +421,16 @@ private Q_SLOTS:
         e.view->setCursorPosition(3, 0);
         QCOMPARE(e.view->replaceAll(u"a"_s, u"b"_s, EditorView::InSelection), 2);
         QCOMPARE(e.doc->text(), u"b b\na a\n"_s);
+        // the region survives finding (which moves the selection), and without one nothing happens
+        e.doc->setText(u"a a\na a\n"_s);
+        e.view->setCursorPosition(3, 0);
+        QVERIFY(e.view->setSearchRegion(true));
+        QVERIFY(e.view->find(u"a"_s, 0));
+        QCOMPARE(e.view->replaceAll(u"a"_s, u"c"_s, EditorView::InSelection), 2);
+        QCOMPARE(e.doc->text(), u"c c\na a\n"_s);
+        QVERIFY(e.view->setSearchRegion(false) == false);
+        e.view->setCursorPosition(0, 0);
+        QCOMPARE(e.view->replaceAll(u"a"_s, u"d"_s, EditorView::InSelection), 0);
 
         // marks stay on their text while editing elsewhere
         e.doc->setText(u"x TODO\ny\nz TODO\n"_s);

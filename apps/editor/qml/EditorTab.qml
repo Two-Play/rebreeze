@@ -95,6 +95,7 @@ QQC2.AbstractButton {
         QQC2.Label {
             id: label
             text: tab.title
+            textFormat: Text.PlainText
             font.italic: tab.modified
             elide: Text.ElideRight
             color: tab.current ? Style.text : Style.subText

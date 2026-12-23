@@ -35,6 +35,9 @@ Rectangle {
 
     clip: true
 
+    Accessible.role: Accessible.ProgressBar
+    Accessible.description: bar.indeterminate ? "" : Math.round(Math.max(0, Math.min(1, bar.value)) * 100) + " %"
+
     Rectangle {
         visible: !bar.indeterminate
         width: parent.width * bar.shown
@@ -51,7 +54,8 @@ Rectangle {
         radius: height / 2
         color: Style.accent
         NumberAnimation on x {
-            running: bar.indeterminate && bar.visible
+            // with animations off (animDuration 0) it stands still
+            running: bar.indeterminate && bar.visible && Style.animDuration > 0
             loops: Animation.Infinite
             from: -glider.width
             to: bar.width

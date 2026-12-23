@@ -129,60 +129,6 @@ QVariantMap Catalog::toMap(const Module &m)
     return {{u"id"_s, m.id}, {u"name"_s, m.name}, {u"description"_s, m.description}, {u"icon"_s, m.icon}, {u"qml"_s, m.qml}};
 }
 
-QVariantList Catalog::categories() const
-{
-    QList<Category> tops;
-    for (const Category &c : m_categories) {
-        if (!c.parent.isEmpty() || c.id == u"rootcategory") {
-            continue;
-        }
-        // only categories that actually contain modules
-        const bool used = std::any_of(m_modules.cbegin(), m_modules.cend(), [&](const Module &m) {
-            return topOf(m.category) == c.id;
-        });
-        if (used) {
-            tops << c;
-        }
-    }
-    std::sort(tops.begin(), tops.end(), [](const Category &a, const Category &b) {
-        return a.weight < b.weight;
-    });
-    QVariantList out;
-    for (const Category &c : tops) {
-        out << QVariantMap{{u"id"_s, c.id}, {u"name"_s, c.name}, {u"icon"_s, c.icon}};
-    }
-    return out;
-}
-
-QVariantList Catalog::sections(const QString &category) const
-{
-    // section "" = modules directly in the top-level category
-    QList<Category> subs;
-    subs << Category{category, QString(), QString(), QString(), -1};
-    for (const Category &c : m_categories) {
-        if (c.id != category && topOf(c.id) == category) {
-            subs << c;
-        }
-    }
-    std::sort(subs.begin(), subs.end(), [](const Category &a, const Category &b) {
-        return a.weight < b.weight;
-    });
-
-    QVariantList out;
-    for (const Category &sub : subs) {
-        QVariantList modules;
-        for (const Module &m : m_modules) {
-            if (m.category == sub.id) {
-                modules << toMap(m);
-            }
-        }
-        if (!modules.isEmpty()) {
-            out << QVariantMap{{u"id"_s, sub.id}, {u"name"_s, sub.name}, {u"modules"_s, modules}};
-        }
-    }
-    return out;
-}
-
 QVariantMap Catalog::module(const QString &id) const
 {
     for (const Module &m : m_modules) {
@@ -193,15 +139,6 @@ QVariantMap Catalog::module(const QString &id) const
         }
     }
     return {};
-}
-
-QVariantMap Catalog::category(const QString &id) const
-{
-    const auto it = m_categories.constFind(id);
-    if (it == m_categories.cend()) {
-        return {};
-    }
-    return {{u"id"_s, it->id}, {u"name"_s, it->name}, {u"icon"_s, it->icon}};
 }
 
 QVariantList Catalog::search(const QString &text) const

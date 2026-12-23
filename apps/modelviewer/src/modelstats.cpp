@@ -51,6 +51,7 @@ struct Assimp {
     using Import = const AiScene *(*)(const char *, unsigned int);
     using Release = void (*)(const AiScene *);
     using Error = const char *(*)();
+    using Version = unsigned int (*)();
     Import import = nullptr;
     Release release = nullptr;
     Error error = nullptr;
@@ -63,7 +64,9 @@ struct Assimp {
             import = reinterpret_cast<Import>(dlsym(lib, "aiImportFile"));
             release = reinterpret_cast<Release>(dlsym(lib, "aiReleaseImport"));
             error = reinterpret_cast<Error>(dlsym(lib, "aiGetErrorString"));
-            if (import && release && error) return;
+            // the structures above were checked for assimp 5 and 6 only
+            const auto major = reinterpret_cast<Version>(dlsym(lib, "aiGetVersionMajor"));
+            if (import && release && error && major && (major() == 5 || major() == 6)) return;
             dlclose(lib);
             import = nullptr;
         }

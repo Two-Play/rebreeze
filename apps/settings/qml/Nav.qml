@@ -1,6 +1,6 @@
 /*
     The structure of the app: areas (left navigation) with their entries,
-    ordered like the Windows 11 settings. An entry is either an own page
+    ordered from the everyday to the special. An entry is either an own page
     ("@display"), with its QML file. Every KDE settings module has an own
     page that replaces it (replaced), so no KDE module is ever shown.
 
@@ -128,6 +128,46 @@ QtObject {
             ["", "@updates"]
         ]}
     ]
+
+    // more words that find a page in the search (besides title and description)
+    readonly property var keywords: ({
+        "@display": i18n("monitor screen resolution refresh rate rotation orientation scaling brightness hdr night"),
+        "@sound": i18n("audio speaker microphone volume headphones output input"),
+        "@notifications": i18n("popups do not disturb alerts"),
+        "@power": i18n("battery sleep suspend hibernate screen off energy saver performance"),
+        "@nightlight": i18n("blue light colour temperature evening"),
+        "@multitasking": i18n("virtual desktops snap tiling alt tab hot corners"),
+        "@mouse": i18n("touchpad trackpad cursor scroll click acceleration pointer"),
+        "@keyboard": i18n("layout language repeat caps lock num lock shortcuts typing"),
+        "@network": i18n("wifi wi-fi ethernet vpn internet connection wireless"),
+        "@bluetooth": i18n("wireless pair headphones devices"),
+        "@printers": i18n("print scanner cups"),
+        "@themes": i18n("dark mode light mode colours icons cursor style appearance accent"),
+        "@wallpaper": i18n("background picture image slideshow desktop"),
+        "@lockscreen": i18n("password sleep timeout screen saver"),
+        "@account": i18n("user password avatar picture fingerprint login"),
+        "@datetime": i18n("clock timezone time zone ntp calendar"),
+        "@region": i18n("language locale format currency keyboard spelling"),
+        "@fonts": i18n("typeface text size font smoothing antialiasing dpi"),
+        "@accessibility": i18n("screen reader magnifier zoom contrast sticky keys bell"),
+        "@updates": i18n("software upgrade packages firmware"),
+        "@autostart": i18n("startup login boot apps scripts"),
+        "@defaultapps": i18n("browser email mail music video terminal file manager open with"),
+        "@shortcuts": i18n("hotkeys keybinding global shortcut"),
+        "@windowrules": i18n("force size position window class"),
+        "@about": i18n("computer name hostname version kernel memory processor graphics"),
+        "@remotedesktop": i18n("rdp vnc remote control share screen"),
+        "@wallet": i18n("passwords secrets keyring kwallet")
+    })
+
+    // a file path as a URL (spaces, # and % encoded) and back
+    function fileUrl(path) {
+        return "file://" + String(path).split("/").map(encodeURIComponent).join("/");
+    }
+    function localPath(url) {
+        const p = String(url).replace(/^file:\/\//, "");
+        try { return decodeURIComponent(p); } catch (e) { return p; }
+    }
 
     function isOwn(id) {
         return id.charAt(0) === "@";

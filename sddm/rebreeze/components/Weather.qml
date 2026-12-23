@@ -1,5 +1,5 @@
 /*
-    Weather widget for the lock view (like the Windows 11 lock screen).
+    Weather widget for the lock view.
     Data from Open-Meteo (no account, no key). The location is a city name
     from theme.conf (weatherLocation); empty = widget stays hidden and
     nothing is requested.

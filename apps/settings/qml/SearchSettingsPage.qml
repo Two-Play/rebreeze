@@ -47,8 +47,9 @@ OwnPage {
     // favourites come first in the results, in this order
     readonly property var defaultFavorites: ["krunner_sessions", "krunner_powerdevil", "krunner_services", "krunner_systemsettings"]
     readonly property var favorites: {
-        const v = get("Plugins/Favorites", "plugins", "");
-        const list = v === "" ? defaultFavorites : String(v).split(",").filter(s => s !== "");
+        // a missing entry means the defaults; an empty one is an empty list
+        const v = get("Plugins/Favorites", "plugins", "\u0001unset");
+        const list = v === "\u0001unset" ? defaultFavorites : String(v).split(",").filter(s => s !== "");
         return list.filter(id => plugins.some(p => p.id === id));
     }
     function setFavorites(list) {

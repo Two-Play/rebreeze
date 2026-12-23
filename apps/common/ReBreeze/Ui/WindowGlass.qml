@@ -1,6 +1,6 @@
 /*
-    Makes a window take part in the see-through look (Mica, like Windows
-    11): while the shared setting is on, the window shows the desktop
+    Makes a window take part in the see-through look (Mica):
+    while the shared setting is on, the window shows the desktop
     wallpaper under itself, strongly blurred and tinted with the window
     colour; the windows behind never show through. Colour the window with
     Style.windowBackground and its surfaces with Style's glass tokens.

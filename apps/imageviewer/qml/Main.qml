@@ -1,5 +1,5 @@
 /*
-    Main window, laid out like the viewer of the Windows 11 Photos app: a
+    Main window of the viewer: a
     tool bar on top (name and place in the folder, zoom, turning, delete,
     info; slide show, full screen and more on the right), the picture in
     the middle with arrows on both sides, the film strip of the folder at
@@ -87,8 +87,11 @@ QQC2.ApplicationWindow {
     }
     function askTrash() {
         if (!hasPicture) return;
-        if (Viewer.confirmDelete) askDelete.open();
-        else Viewer.trashCurrent();
+        if (Viewer.confirmDelete) {
+            askDelete.path = Viewer.currentUrl;
+            askDelete.name = Viewer.fileName;
+            askDelete.open();
+        } else Viewer.trashCurrent();
     }
     function showToast(text, type) {
         toast = text;
@@ -111,7 +114,7 @@ QQC2.ApplicationWindow {
         id: slideshowTimer
         interval: Viewer.slideshowInterval * 1000
         repeat: true
-        running: win.slideshow && !win.slideshowPaused && Viewer.count > 1
+        running: win.slideshow && !win.slideshowPaused && !askDelete.opened && Viewer.count > 1
         onTriggered: if (!Viewer.next()) win.stopSlideshow()
     }
     Timer { id: peekTimer; interval: 2500; onTriggered: win.peek = false }
@@ -158,8 +161,8 @@ QQC2.ApplicationWindow {
             { id: "showInFolder", text: i18n("Show in folder"), icon: "folder-open" },
             { id: "copy", text: i18n("Copy"), icon: "edit-copy", shortcut: "Ctrl+C" },
             sep(),
-            { id: "rotateLeft", text: i18n("Rotate left"), icon: "object-rotate-left", shortcut: "Ctrl+Shift+R" },
-            { id: "rotateRight", text: i18n("Rotate right"), icon: "object-rotate-right", shortcut: "Ctrl+R" },
+            { id: "rotateLeft", text: i18n("Rotate view left"), icon: "object-rotate-left", shortcut: "Ctrl+Shift+R" },
+            { id: "rotateRight", text: i18n("Rotate view right"), icon: "object-rotate-right", shortcut: "Ctrl+R" },
             { id: "fit", text: i18n("Fit to window"), icon: "zoom-fit-best", shortcut: "Ctrl+0" },
             { id: "actual", text: i18n("Actual size"), icon: "zoom-original", shortcut: "Ctrl+1" },
             sep(),
@@ -206,12 +209,15 @@ QQC2.ApplicationWindow {
     ConfirmDialog {
         id: askDelete
         objectName: "deleteDialog"
-        title: i18n("Delete “%1”?", Viewer.fileName)
+        // the picture the dialog was opened for, not the one shown when it is answered
+        property url path
+        property string name: ""
+        title: i18n("Delete “%1”?", name)
         text: i18n("The picture is moved to the trash, where it can be restored.")
         acceptText: i18n("Delete")
         acceptIcon: "edit-delete"
         destructive: true
-        onAccepted: Viewer.trashCurrent()
+        onAccepted: Viewer.trashFile(path)
     }
 
     // ---- the window -----------------------------------------------------------
@@ -249,6 +255,7 @@ QQC2.ApplicationWindow {
                 }
                 QQC2.Label {
                     objectName: "fileName"
+                    textFormat: Text.PlainText
                     text: win.page === "settings" ? i18n("Settings") : Viewer.fileName !== "" ? Viewer.fileName : i18n("Photos")
                     elide: Text.ElideMiddle
                     Layout.fillWidth: implicitWidth > width
@@ -257,6 +264,7 @@ QQC2.ApplicationWindow {
                 }
                 QQC2.Label {
                     objectName: "position"
+                    textFormat: Text.PlainText
                     visible: win.hasPicture && win.page === "viewer"
                     text: i18nc("picture n of m", "%1 of %2", Viewer.currentIndex + 1, Viewer.count)
                     color: Style.subText
@@ -318,14 +326,14 @@ QQC2.ApplicationWindow {
                 BarButton {
                     objectName: "rotateLeft"
                     icon.name: "object-rotate-left"
-                    text: i18n("Rotate left")
+                    text: i18n("Rotate view left")
                     shortcut: "Ctrl+Shift+R"
                     onClicked: imageView.rotate(-90)
                 }
                 BarButton {
                     objectName: "rotateRight"
                     icon.name: "object-rotate-right"
-                    text: i18n("Rotate right")
+                    text: i18n("Rotate view right")
                     shortcut: "Ctrl+R"
                     onClicked: imageView.rotate(90)
                 }
@@ -471,7 +479,8 @@ QQC2.ApplicationWindow {
                                 background: Rectangle {
                                     radius: Style.radius
                                     color: arrow.down ? Style.cardPressed : arrow.hovered ? Style.raisedSolid : Style.alpha(Style.raisedSolid, 0.85)
-                                    border.color: Style.cardBorder
+                                    border.color: arrow.visualFocus ? Kirigami.Theme.highlightColor : Style.cardBorder
+                                    border.width: arrow.visualFocus ? 2 : 1
                                 }
                                 contentItem: Kirigami.Icon {
                                     source: arrow.modelData < 0 ? "go-previous" : "go-next"

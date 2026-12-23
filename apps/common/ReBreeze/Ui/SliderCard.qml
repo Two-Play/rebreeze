@@ -27,17 +27,19 @@ SettingCard {
     signal moved(real value)
     signal changed(real value)
     chevron: false
+    activeFocusOnTab: false   // the control inside is the tab stop
 
     RowLayout {
         spacing: Kirigami.Units.smallSpacing
         QQC2.Label {
+            textFormat: Text.PlainText
             visible: card.valueText !== ""
             text: card.valueText
             color: Style.subText
             horizontalAlignment: Text.AlignRight
             Layout.minimumWidth: Kirigami.Units.gridUnit * 3
         }
-        QQC2.Label { visible: card.fromText !== ""; text: card.fromText; color: Style.subText; font: Kirigami.Theme.smallFont }
+        QQC2.Label { textFormat: Text.PlainText; visible: card.fromText !== ""; text: card.fromText; color: Style.subText; font: Kirigami.Theme.smallFont }
         QQC2.Slider {
             WheelGuard {}
             id: slider
@@ -54,6 +56,6 @@ SettingCard {
             onPressedChanged: if (!pressed) card.changed(value)
             Accessible.name: card.title
         }
-        QQC2.Label { visible: card.toText !== ""; text: card.toText; color: Style.subText; font: Kirigami.Theme.smallFont }
+        QQC2.Label { textFormat: Text.PlainText; visible: card.toText !== ""; text: card.toText; color: Style.subText; font: Kirigami.Theme.smallFont }
     }
 }

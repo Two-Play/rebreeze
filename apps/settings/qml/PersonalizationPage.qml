@@ -120,6 +120,11 @@ CategoryPage {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: i18n("Change the background")
+                    Keys.onReturnPressed: page.moduleClicked("@wallpaper")
+                    Keys.onSpacePressed: page.moduleClicked("@wallpaper")
                     onClicked: page.moduleClicked("@wallpaper")
                 }
             }
@@ -236,7 +241,7 @@ CategoryPage {
             title: i18n("Transparency effects")
             subtitle: i18n("Panel, menus and title bars translucent with blur")
             chevron: false
-            onClicked: blurSwitch.toggle()
+            onClicked: Desktop.blur = !Desktop.blur
             QQC2.Switch {
                 id: blurSwitch
                 checked: Desktop.blur

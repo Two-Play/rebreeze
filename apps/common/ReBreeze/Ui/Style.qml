@@ -2,7 +2,7 @@
     The shared look of all ReBreeze apps. Colours come from the active
     colour scheme, only the surfaces (cards, hover, selection) are mixed
     on top of it – light on dark schemes, white cards on a soft grey
-    ground on light schemes (like Windows 11 in both modes).
+    ground on light schemes.
 
     Use these values instead of numbers or colours of your own, so every
     app looks the same; Kirigami.Units stays the source for spacing and
@@ -20,8 +20,8 @@ QtObject {
     readonly property color window: Kirigami.Theme.backgroundColor
     readonly property color text: Kirigami.Theme.textColor
     readonly property color subText: Qt.rgba(text.r, text.g, text.b, dark ? 0.62 : 0.7)
-    // the scheme's own accent (light on dark, deep on light, like Windows
-    // 11); Kirigami's focus colour is the selection colour instead
+    // the scheme's own accent (light on dark, deep on light);
+    // Kirigami's focus colour is the selection colour instead
     readonly property color accent: Palette.valid ? Palette.accent : Kirigami.Theme.focusColor
     readonly property color negative: Kirigami.Theme.negativeTextColor
     readonly property color neutral: Kirigami.Theme.neutralTextColor
@@ -35,10 +35,13 @@ QtObject {
     readonly property color card: dark ? Qt.rgba(1, 1, 1, 0.035) : Qt.rgba(1, 1, 1, 0.72)
     readonly property color cardHover: dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.45)
     readonly property color cardPressed: dark ? Qt.rgba(1, 1, 1, 0.025) : Qt.rgba(1, 1, 1, 0.3)
-    readonly property color cardBorder: dark ? Qt.rgba(1, 1, 1, 0.055) : Qt.rgba(0, 0, 0, 0.07)
-    // input fields on a raised surface (address bar, search)
+    // (a card is decoration: a moderate line; a field must show its edge,
+    // see fieldBorder)
+    readonly property color cardBorder: dark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0, 0, 0, 0.11)
+    // input fields on a raised surface (address bar, search); the edge of a
+    // field is the only sign of where to type: about 3:1 against the surface
     readonly property color field: dark ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(1, 1, 1, 0.85)
-    readonly property color fieldBorder: dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.09)
+    readonly property color fieldBorder: dark ? Qt.rgba(1, 1, 1, 0.38) : Qt.rgba(0, 0, 0, 0.45)
     // a thin line between groups
     readonly property color separator: cardBorder
     // a quiet line or track (sliders, level meters, separators)
@@ -63,7 +66,7 @@ QtObject {
     // Mica: how strongly the window colour covers the blurred wallpaper
     // (WindowGlass); light covers more: the light window colour over a
     // dark or colourful wallpaper otherwise turns grey or tinted, and grey
-    // text loses contrast (light Mica of Windows 11 is nearly white too)
+    // text loses contrast (a light Mica is meant to be nearly white)
     readonly property real micaTint: dark ? 0.74 : 0.92
     // a colour with the given opacity while glass is on
     function glassy(c, opacity) { return glass ? Qt.rgba(c.r, c.g, c.b, opacity) : c; }
@@ -86,11 +89,12 @@ QtObject {
     // round badges behind an initial or an app icon
     readonly property color accentSoft: alpha(accent, dark ? 0.22 : 0.12)
     // text and symbols on a filled accent surface: dark on light accents,
-    // white on dark ones (readable on every accent colour)
+    // white on dark ones (readable on every accent colour; 0.2 is where
+    // white and #1a1a1a have the same contrast, #3daee9 gets dark text)
     // (not "onAccent": QML takes a name with "on" and a capital letter for a
     // signal handler, and reading Style.onAccent always gave black)
     readonly property real accentLuminance: luminance(accent)
-    readonly property color accentText: accentLuminance > 0.45 ? Qt.rgba(0.102, 0.102, 0.102, 1) : Qt.rgba(1, 1, 1, 1)
+    readonly property color accentText: accentLuminance > 0.2 ? Qt.rgba(0.102, 0.102, 0.102, 1) : Qt.rgba(1, 1, 1, 1)
     // chips and small toggles that are not chosen: clearly a surface of
     // their own, also on the dark content area
     readonly property color chip: dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.055)
@@ -118,24 +122,5 @@ QtObject {
     function luminance(c) {
         const lin = v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
         return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
-    }
-
-    // calm, single-colour symbols for the navigation (instead of the
-    // colourful category icons)
-    function navIcon(id) {
-        const map = {
-            "input-devices": "input-mouse",
-            "hardware": "drive-removable-media",
-            "network": "network-wireless",
-            "appearance": "draw-brush",
-            "applications": "window",
-            "workspace": "user-desktop",
-            "personalization": "user",
-            "security-privacy": "object-locked",
-            "regionalsettings": "globe",
-            "system-administration": "configure",
-            "search": "search"
-        };
-        return map[id] || "configure";
     }
 }

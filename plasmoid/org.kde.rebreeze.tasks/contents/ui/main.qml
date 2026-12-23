@@ -4,7 +4,7 @@
     Own taskbar based on KDE's task model (org.kde.taskmanager).
     All indicators are drawn and animated in QML:
       - a single active pill slides to the new app when the window changes,
-        the leading edge faster than the trailing one (stretches like in Windows 11)
+        the leading edge faster than the trailing one (it stretches)
       - while an app is starting, a small pill flies back and forth beneath it
       - new/closed apps fade in/out softly, the others move up
       - progress (installation, download …) as a bar, counters as a badge
@@ -167,7 +167,7 @@ PlasmoidItem {
                 media: root.media
                 jobs: root.jobs
                 onHoveredChanged: preview.taskHover(delegateTask)
-                // after a click/menu/drag, only again on the next hover (like Windows 11)
+                // after a click/menu/drag, only again on the next hover
                 onPreviewAllowedChanged: if (!previewAllowed) preview.hideFor(delegateTask)
                 onHideRequested: preview.hideFor(delegateTask)
                 onBecameActive: item => content.activeItem = item

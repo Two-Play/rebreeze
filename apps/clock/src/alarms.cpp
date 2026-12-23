@@ -21,9 +21,31 @@ AlarmModel::AlarmModel(QObject *parent)
     load();
     // the clock ticks: ring what is due; it jumped: everything again
     connect(ClockSource::instance(), &ClockSource::tick, this, &AlarmModel::check);
-    connect(ClockSource::instance(), &ClockSource::jumped, this, &AlarmModel::check);
+    connect(ClockSource::instance(), &ClockSource::jumped, this, &AlarmModel::zoneMayHaveChanged);
     // the ring length may change
     connect(Config::instance(), &Config::changed, this, &AlarmModel::scheduleChanged);
+    // no check() here: the first one is main's, once the surface is connected
+    // (else what is due at the start rings with nobody to show it)
+}
+
+void AlarmModel::zoneMayHaveChanged()
+{
+    // the time zone was changed: the stored times of the next rings are
+    // those of the old zone
+    const QString zone = ClockSource::instance()->zoneId();
+    if (zone != m_zone) {
+        m_zone = zone;
+        Config::instance()->file()->group(u"Alarms"_s).writeEntry("Zone", zone);
+        const qint64 now = ClockSource::instance()->nowMs();
+        for (int row = 0; row < m_alarms.size(); ++row) {
+            Alarm &a = m_alarms[row];
+            if (!a.enabled) continue;
+            reschedule(a, now);
+            save(a);
+            changedRow(row);
+        }
+        Q_EMIT scheduleChanged();
+    }
     check();
 }
 
@@ -315,6 +337,8 @@ void AlarmModel::setEnabled(const QString &id, bool enabled)
     Alarm &a = m_alarms[row];
     a.enabled = enabled;
     if (!enabled) a.snoozedUntil = 0;
+    // switched off while ringing: the ringing stops too
+    if (!enabled) stopRinging(id, false);
     reschedule(a, ClockSource::instance()->nowMs());
     save(a);
     changedRow(row);
@@ -352,6 +376,10 @@ void AlarmModel::load()
     QStringList order = all.readEntry("Order", QStringList());
     for (const QString &g : all.groupList())
         if (!order.contains(g)) order << g;
+    // the zone the stored next rings were computed in (none: an old file)
+    m_zone = ClockSource::instance()->zoneId();
+    const bool otherZone = all.hasKey("Zone") && all.readEntry("Zone", QString()) != m_zone;
+    Config::instance()->file()->group(u"Alarms"_s).writeEntry("Zone", m_zone);
     for (const QString &id : std::as_const(order)) {
         if (!all.hasGroup(id)) continue;
         const KConfigGroup g = all.group(id);
@@ -365,7 +393,7 @@ void AlarmModel::load()
         a.snooze = std::clamp(g.readEntry("Snooze", 10), 0, 60);
         a.enabled = g.readEntry("Enabled", true);
         // as stored: one due while the app was not running rings now (or is missed)
-        a.next = a.enabled ? g.readEntry("Next", qint64(0)) : 0;
+        a.next = a.enabled && !otherZone ? g.readEntry("Next", qint64(0)) : 0;
         a.snoozedUntil = g.readEntry("SnoozedUntil", qint64(0));
         m_alarms << a;
     }

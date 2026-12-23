@@ -20,7 +20,7 @@ build() { rebreeze_build apps/terminal "$BUILD"; }
 case "${1:-}" in
     install)
         build
-        cmake --install "$BUILD" >/dev/null
+        rebreeze_install "$BUILD"
         update-desktop-database "$PREFIX/share/applications" 2>/dev/null || true
         kbuildsycoca6 >/dev/null 2>&1 || true
         echo "• ReBreeze terminal installed: $PREFIX/bin/rebreeze-terminal"

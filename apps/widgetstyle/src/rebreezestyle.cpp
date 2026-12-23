@@ -21,6 +21,7 @@
 #include <QPlainTextEdit>
 #include <QTextDocument>
 #include <QTextEdit>
+#include <QStandardPaths>
 #include <QStyleFactory>
 #include <QStyleOptionButton>
 
@@ -52,14 +53,14 @@ qreal luminance(const QColor &c)
 }
 
 // text on a filled accent surface: dark on light accents, white on dark
-// ones (Style.onAccent)
+// ones (Style.accentText); 0.2 is where both have the same contrast
 QColor onAccent(const QColor &accent)
 {
-    return luminance(accent) > 0.45 ? QColor(0x1a, 0x1a, 0x1a) : QColor(Qt::white);
+    return luminance(accent) > 0.2 ? QColor(0x1a, 0x1a, 0x1a) : QColor(Qt::white);
 }
 
 // the footer band: lighter-tinted on dark schemes, a bit darker on light
-// ones (Windows 11 content dialogs)
+// ones (content dialogs)
 QColor footerColor(const QPalette &palette)
 {
     const QColor window = palette.color(QPalette::Window);
@@ -185,6 +186,8 @@ ReBreezeStyle::ReBreezeStyle()
 {
     setObjectName(u"ReBreeze"_s);
     readAccent();
+    // an own scheme of this application (KColorSchemeManager)
+    QT_IGNORE_DEPRECATIONS(connect(qApp, &QGuiApplication::paletteChanged, this, [this] { readAccent(); });)
     // a new colour scheme or accent (plasma-apply-colorscheme notifies)
     connect(m_watcher.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &group) {
         if (!group.name().startsWith(u"Colors:"_s) && group.name() != u"General"_s) {
@@ -200,9 +203,20 @@ ReBreezeStyle::ReBreezeStyle()
     });
 }
 
+// the scheme this application runs with (KColorSchemeManager keeps the name
+// in the app's own config), else the system's: kdeglobals
+static KSharedConfig::Ptr activeScheme(const KSharedConfig::Ptr &fallback)
+{
+    QString name = KSharedConfig::openConfig()->group(u"UiSettings"_s).readEntry("ColorScheme");
+    name.remove(u' ');
+    if (name.isEmpty() || name == u"Default"_s || name.contains(u'/')) return fallback;
+    const QString file = QStandardPaths::locate(QStandardPaths::GenericDataLocation, u"color-schemes/"_s + name + u".colors"_s);
+    return file.isEmpty() ? fallback : KSharedConfig::openConfig(file, KConfig::SimpleConfig);
+}
+
 void ReBreezeStyle::readAccent()
 {
-    const QList<int> rgb = m_config->group(u"Colors:View"_s).readEntry("DecorationFocus", QList<int>{});
+    const QList<int> rgb = activeScheme(m_config)->group(u"Colors:View"_s).readEntry("DecorationFocus", QList<int>{});
     m_accent = rgb.size() >= 3 ? QColor(rgb[0], rgb[1], rgb[2]) : QColor();
 }
 
@@ -777,7 +791,8 @@ void ReBreezeStyle::drawComplexControl(ComplexControl control, const QStyleOptio
 {
     if (inStyledDialog(widget)) {
         if (const auto *spin = qstyleoption_cast<const QStyleOptionSpinBox *>(option); control == CC_SpinBox && spin && spin->frame) {
-            const bool readOnly = static_cast<const QAbstractSpinBox *>(widget)->isReadOnly();
+            const auto *spinBox = qobject_cast<const QAbstractSpinBox *>(widget);
+            const bool readOnly = spinBox && spinBox->isReadOnly();
             drawField(painter, option->rect, option->palette, option->state & State_Enabled, !readOnly && (option->state & State_HasFocus),
                       !readOnly && (option->state & State_MouseOver));
             QStyleOptionSpinBox copy(*spin);

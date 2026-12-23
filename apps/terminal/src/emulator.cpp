@@ -187,7 +187,8 @@ void Emulator::resize(int columns, int rows)
     };
     for (Line &l : m_lines) fitColumns(l);
     for (Line &l : m_altLines) fitColumns(l);
-    for (Line &l : m_history) fitColumns(l);
+    // the scrollback keeps its lines in full length (the view cuts them when
+    // drawing), so narrowing the window and widening it again loses nothing there
     m_cols = columns;
 
     // fewer rows: the lines above the cursor go into the scrollback, the
@@ -210,8 +211,10 @@ void Emulator::resize(int columns, int rows)
         // more rows: lines come back from the scrollback
         while (lines.size() < rows) {
             if (keepHistory && !m_history.empty()) {
-                lines.prepend(m_history.back());
+                Line back = m_history.back();
                 m_history.pop_back();
+                fitColumns(back);
+                lines.prepend(back);
                 ++cursorY;
             } else {
                 Line l;
@@ -236,6 +239,28 @@ void Emulator::resize(int columns, int rows)
 }
 
 // ---- parser --------------------------------------------------------------
+
+QByteArray Emulator::pastePayload(const QString &text, bool bracketed)
+{
+    // every control character goes (ESC first, so no end marker can be built
+    // from pieces), except tab; line breaks become CR
+    QString t;
+    t.reserve(text.size());
+    for (int i = 0; i < text.size(); ++i) {
+        const QChar c = text[i];
+        const ushort u = c.unicode();
+        if (u == u'\r') {
+            t += u'\r';
+            if (i + 1 < text.size() && text[i + 1] == u'\n') ++i;
+        } else if (u == u'\n') {
+            t += u'\r';
+        } else if (u == u'\t' || (u >= 0x20 && u != 0x7f && !(u >= 0x80 && u < 0xa0))) {
+            t += c;
+        }
+    }
+    const QByteArray data = t.toUtf8();
+    return bracketed ? "\x1b[200~" + data + "\x1b[201~" : data;
+}
 
 void Emulator::feed(const QByteArray &data)
 {
@@ -284,7 +309,7 @@ void Emulator::feed(const QByteArray &data)
                         m_charsetSlot = (b == '(' || b == '*') ? 0 : 1;
                         m_state = Charset;
                     } else {
-                        m_intermediate += ch;
+                        if (m_intermediate.size() < 8) m_intermediate += ch;
                         m_state = EscapeIntermediate;
                     }
                 } else {
@@ -299,9 +324,9 @@ void Emulator::feed(const QByteArray &data)
             case Csi:
                 if (b >= 0x30 && b <= 0x3f) {
                     if (m_params.isEmpty() && (b == '?' || b == '>' || b == '=' || b == '<')) m_private = ch;
-                    else m_params += ch;
+                    else if (m_params.size() < MaxParamBytes) m_params += ch; // the rest of an endless sequence is dropped
                 } else if (b >= 0x20 && b <= 0x2f) {
-                    m_intermediate += ch;
+                    if (m_intermediate.size() < 8) m_intermediate += ch;
                 } else if (b >= 0x40 && b <= 0x7e) {
                     m_state = Ground;
                     // the numbers (':' as in 38:2::r:g:b is read like ';')
@@ -312,11 +337,11 @@ void Emulator::feed(const QByteArray &data)
                             value = (value < 0 ? 0 : value) * 10 + (p - '0');
                             if (value > 65535) value = 65535;
                         } else if (p == ';' || p == ':') {
-                            m_args << value;
+                            if (m_args.size() < MaxArgs) m_args << value;
                             value = -1;
                         }
                     }
-                    m_args << value;
+                    if (m_args.size() < MaxArgs) m_args << value;
                     csi(ch);
                 } else {
                     m_state = Ground;
@@ -333,7 +358,11 @@ void Emulator::feed(const QByteArray &data)
         if (m_utf8Left > 0) {
             if ((b & 0xc0) == 0x80) {
                 m_utf8 = (m_utf8 << 6) | (b & 0x3f);
-                if (--m_utf8Left == 0) put(m_utf8);
+                if (--m_utf8Left == 0) {
+                    // overlong forms, surrogates and values past Unicode are not characters
+                    const bool valid = m_utf8 >= m_utf8Min && m_utf8 <= 0x10ffff && !(m_utf8 >= 0xd800 && m_utf8 <= 0xdfff);
+                    put(valid ? m_utf8 : U'\ufffd');
+                }
                 continue;
             }
             m_utf8Left = 0;
@@ -351,12 +380,15 @@ void Emulator::feed(const QByteArray &data)
         } else if ((b & 0xe0) == 0xc0) {
             m_utf8 = b & 0x1f;
             m_utf8Left = 1;
+            m_utf8Min = 0x80;
         } else if ((b & 0xf0) == 0xe0) {
             m_utf8 = b & 0x0f;
             m_utf8Left = 2;
+            m_utf8Min = 0x800;
         } else if ((b & 0xf8) == 0xf0) {
             m_utf8 = b & 0x07;
             m_utf8Left = 3;
+            m_utf8Min = 0x10000;
         } else {
             put(0xfffd);
         }
@@ -796,7 +828,8 @@ void Emulator::csi(char final)
     }
     case 'b': // repeat the last character
         if (m_lastChar) {
-            for (int i = 0; i < std::min(n, 65535); ++i) put(m_lastChar);
+            // more than one screen of it shows nothing new
+            for (int i = 0; i < std::min(n, m_cols * m_rows); ++i) put(m_lastChar);
         }
         break;
     case 'c':
@@ -1013,7 +1046,9 @@ void Emulator::osc()
     const QByteArray code = semi < 0 ? m_osc : m_osc.left(semi);
     const QByteArray arg = semi < 0 ? QByteArray() : m_osc.mid(semi + 1);
     if (code == "0" || code == "2") {
-        const QString t = QString::fromUtf8(arg).left(256);
+        QString t = QString::fromUtf8(arg).left(256);
+        // no control characters in a title a program chose
+        t.removeIf([](QChar c) { return c.unicode() < 0x20 || (c.unicode() >= 0x7f && c.unicode() < 0xa0); });
         if (t != m_title) {
             m_title = t;
             Q_EMIT titleChanged();

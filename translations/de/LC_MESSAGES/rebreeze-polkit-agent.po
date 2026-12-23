@@ -80,3 +80,12 @@ msgstr "Das Passwort ist falsch. Versuchen Sie es erneut."
 
 msgid "Vendor"
 msgstr "Anbieter"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Change…"
+msgstr "Ändern …"
+
+msgid "Copy"
+msgstr "Kopieren"

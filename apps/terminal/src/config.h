@@ -82,8 +82,6 @@ public:
     // palette: [16]}; "auto" picks the dark or light one, its background
     // is left out (the window's own surface colour is used)
     Q_INVOKABLE QVariantMap scheme(const QString &id, bool dark) const;
-    // the program name of a shell path ("bash"), for tab titles and menus
-    Q_INVOKABLE QString shellName(const QString &path) const;
     // back to the size of the system's fixed-width font (Ctrl+0)
     Q_INVOKABLE void resetFontSize();
     // drops the platform window, so it is made anew with the other frame

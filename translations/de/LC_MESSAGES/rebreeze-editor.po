@@ -786,3 +786,9 @@ msgstr "Zuletzt geöffnete Dateien und Einstellungen"
 
 msgid "No recent files"
 msgstr "Keine zuletzt geöffneten Dateien"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Change…"
+msgstr "Ändern …"

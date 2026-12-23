@@ -100,6 +100,7 @@ class PriorityTest : public QObject
         h.close();
         QFile::setPermissions(helper, QFile::ReadOwner | QFile::ExeOwner);
         qputenv("REBREEZE_TASKMANAGER_ELEVATE", helper.toUtf8());
+        qputenv("REBREEZE_TASKMANAGER_TEST", "1"); // the helper is only used in a test
     }
     QString helperLog() const
     {

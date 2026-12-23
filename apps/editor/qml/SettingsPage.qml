@@ -181,7 +181,11 @@ Rectangle {
             title: i18n("Open the tabs of last time")
             subtitle: i18n("Also new documents that were not saved, with their text. Without it, the editor asks before closing.")
             isOn: Config.restoreSession
-            onSwitched: on => Config.restoreSession = on
+            onSwitched: on => {
+                Config.restoreSession = on;
+                // nothing of the kept texts stays behind
+                if (!on) App.clearSession();
+            }
         }
         SwitchCard {
             objectName: "titleBarCard"

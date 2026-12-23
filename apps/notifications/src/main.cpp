@@ -1,6 +1,6 @@
 /*
     ReBreeze Notifications: the notification popups of the desktop in the
-    ReBreeze look (like the toasts of Windows 11), in place of Plasma's.
+    ReBreeze look (as toasts), in place of Plasma's.
 
       rebreeze-notifications            the service (starts before plasmashell,
                                         see notifications.sh)
@@ -14,6 +14,7 @@
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
+#include "glass.h"
 #include "server.h"
 #include "tools.h"
 #include "tray.h"
@@ -26,7 +27,6 @@
 #include <QCommandLineParser>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
-#include <QQuickStyle>
 #include <QTextStream>
 
 using namespace Qt::StringLiterals;
@@ -58,9 +58,7 @@ int main(int argc, char **argv)
     parser.process(app);
     about.processCommandLine(&parser);
 
-    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
-        QQuickStyle::setStyle(u"ReBreeze.Style"_s);
-    }
+    Glass::applyControlStyle();
 
     Server server;
     if (!server.registerOn(parser.isSet(u"replace"_s))) {

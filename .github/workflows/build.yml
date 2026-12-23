@@ -1,4 +1,4 @@
-# Builds the four apps in a Fedora container and runs the tests that need no
+# Builds the apps in a Fedora container and runs the tests that need no
 # desktop. KDE Frameworks 6.16 or newer is required.
 name: Build
 
@@ -41,6 +41,7 @@ jobs:
           kf6-kfilemetadata-devel kf6-ki18n-devel kf6-kio-devel
           kf6-kservice-devel kf6-kstatusnotifieritem-devel
           kf6-kwindowsystem-devel kf6-solid-devel zlib-devel
+          kf6-kguiaddons-devel kf6-kcolorscheme-devel
 
       - uses: actions/checkout@v7
 
@@ -61,6 +62,42 @@ jobs:
         run: |
           cmake -S apps/store -B build/store -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
           cmake --build build/store
+
+      - name: Build polkit agent
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/polkitagent -B build/polkitagent -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/polkitagent
+
+      - name: Build setup assistant
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/installer -B build/installer -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/installer
+
+      - name: Build calculator
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/calculator -B build/calculator -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/calculator
+
+      - name: Build editor
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/editor -B build/editor -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/editor
+
+      - name: Build terminal
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/terminal -B build/terminal -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/terminal
+
+      - name: Build notifications
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/notifications -B build/notifications -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/notifications
 
       - name: Build task manager
         if: ${{ !cancelled() }}

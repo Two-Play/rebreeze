@@ -20,6 +20,7 @@ SettingCard {
     property real fieldWidth: Kirigami.Units.gridUnit * 7
     signal changed(int value)
     chevron: false
+    activeFocusOnTab: false   // the control inside is the tab stop
 
     QQC2.SpinBox {
         WheelGuard {}

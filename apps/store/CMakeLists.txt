@@ -1,5 +1,5 @@
 # ReBreeze Store: find, install, update and remove apps in the look of the
-# other ReBreeze apps (like the Windows 11 Store). Reads the AppStream
+# other ReBreeze apps. Reads the AppStream
 # catalogues of Flathub and the distribution itself; installs through
 # PackageKit (D-Bus) and the flatpak tool.
 #
@@ -70,12 +70,11 @@ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.store.desktop DESTINA
 
 # the update watcher in the tray, started with the session (store.sh
 # copies it to ~/.config/autostart: an install to ~/.local would put it
-# under ~/.local/etc/xdg, where no session looks)
+# under ~/.local/etc/xdg, where no session looks, so it is not installed there)
 file(READ ${CMAKE_CURRENT_SOURCE_DIR}/org.kde.rebreeze.store.notifier.desktop _desktop)
 string(REGEX REPLACE "\nExec=([^\n/])" "\nExec=${KDE_INSTALL_FULL_BINDIR}/\\1" _desktop "${_desktop}")
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.store.notifier.desktop "${_desktop}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/org.kde.rebreeze.store.notifier.desktop)
-install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.store.notifier.desktop DESTINATION ${KDE_INSTALL_AUTOSTARTDIR})
 # also as an application (hidden, NoDisplay): the desktop portal looks the
 # notifier up there by its name
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.store.notifier.desktop DESTINATION ${KDE_INSTALL_APPDIR})

@@ -427,14 +427,25 @@ void Viewer::readCurrent()
 void Viewer::trashCurrent()
 {
     if (m_index < 0) return;
-    const QString path = m_files.at(m_index);
+    trashFile(QUrl::fromLocalFile(m_files.at(m_index)));
+}
+
+void Viewer::trashFile(const QUrl &url)
+{
+    const QString path = url.toLocalFile();
+    const int at = int(m_files.indexOf(path));
+    if (at < 0) return;
     const QString name = QFileInfo(path).fileName();
-    // gone from the list at once, the next picture in its place
-    const int at = m_index;
+    // gone from the list at once; if it was the shown one, the next picture in its place
+    const bool shown = at == m_index;
     m_files.removeAt(at);
     Q_EMIT imagesChanged();
-    m_index = -1;
-    setCurrentFile(m_files.value(std::min(at, int(m_files.size()) - 1)));
+    if (shown) {
+        m_index = -1;
+        setCurrentFile(m_files.value(std::min(at, int(m_files.size()) - 1)));
+    } else if (at < m_index) {
+        --m_index;
+    }
 
     auto *job = KIO::trash(QUrl::fromLocalFile(path));
     connect(job, &KJob::result, this, [this, job, name] {

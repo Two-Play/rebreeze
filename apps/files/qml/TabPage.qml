@@ -1,5 +1,5 @@
 /*
-    What one tab shows: an explorer, or two side by side (split view) to
+    What one tab shows: a file view, or two side by side (split view) to
     move files from one folder to another. The places stay on the left and
     the details pane on the right; both work on the side that has the focus,
     as do the keyboard shortcuts.

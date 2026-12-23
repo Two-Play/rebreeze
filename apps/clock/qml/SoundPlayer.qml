@@ -11,11 +11,14 @@ Item {
     id: snd
     property alias source: media.source
     property bool loop: true
+    // the file cannot be played: the owner may take another
+    signal failed()
 
     MediaPlayer {
         id: media
         audioOutput: AudioOutput {}
         loops: snd.loop ? MediaPlayer.Infinite : 1
+        onErrorOccurred: snd.failed()
         onSourceChanged: if (source.toString() !== "") play()
     }
 }

@@ -107,6 +107,17 @@ uint Tools::notifyWithImage(const QString &appName, const QString &summary, cons
     return notify(appName, u"im-user"_s, summary, body, {u"default"_s, u"Open"_s, u"reply"_s, u"Reply"_s}, hints);
 }
 
+uint Tools::notifyWithBadImage(int width, int height, int stride, int pixelBytes)
+{
+    ImageData d;
+    d.width = width;
+    d.height = height;
+    d.stride = stride;
+    d.pixels = QByteArray(pixelBytes, '\x7f');
+    return notify(u"Bad"_s, u"dialog-information"_s, u"Bad picture"_s, u"image-data with wrong numbers"_s, {},
+                  {{u"image-data"_s, QVariant::fromValue(d)}}, 0);
+}
+
 void Tools::close(uint id)
 {
     QDBusMessage msg = QDBusMessage::createMethodCall(kService, kPath, kService, u"CloseNotification"_s);

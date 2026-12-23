@@ -7,7 +7,6 @@
 #include "catalog.h"
 #include "desktop.h"
 #include "gamepads.h"
-#include "pointer.h"
 #include "previews.h"
 #include "sys.h"
 
@@ -47,18 +46,17 @@ int main(int argc, char **argv)
 
     Glass::applyControlStyle();
 
-    auto engine = std::make_shared<QQmlApplicationEngine>();
-    KLocalization::setupLocalizedContext(engine.get());
-
+    // the helpers first: they die after the engine, whose pages may still
+    // use them while they are torn down
     Catalog catalog;
     Desktop desktop;
     Gamepads gamepads;
-    Pointer pointer;
     Sys sys;
     Previews previews;
+    auto engine = std::make_shared<QQmlApplicationEngine>();
+    KLocalization::setupLocalizedContext(engine.get());
     qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Catalog", &catalog);
     qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Desktop", &desktop);
-    qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Pointer", &pointer);
     qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Gamepads", &gamepads);
     qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Sys", &sys);
     qmlRegisterSingletonInstance("ReBreeze.Settings", 1, 0, "Previews", &previews);

@@ -9,7 +9,7 @@
 # updates the store finds are made up, the real PackageKit is never asked.
 #
 #   apps/store/tests/run.sh [path to rebreeze-store] [folder for screenshots]
-#   REBREEZE_TEST_SCHEME=dark|light   a ReBreeze colour scheme
+#   REBREEZE_TEST_SCHEME=dark|light   a ReBreeze colour scheme (default dark)
 #   REBREEZE_TEST_LANGUAGE=de         German, with the translation of the build
 set -u
 APP=${1:-$HOME/.local/bin/rebreeze-store}
@@ -39,12 +39,18 @@ chmod 700 "$TMP/runtime"
 : >"$TMP/runtime/doc"   # see SAFETY above
 # set before the private bus starts, so everything it starts inherits it
 export XDG_RUNTIME_DIR="$TMP/runtime"
+mkdir -p "$TMP/data"
+export XDG_CONFIG_HOME="$TMP/config" XDG_CACHE_HOME="$TMP/cache" XDG_STATE_HOME="$TMP/state" XDG_DATA_HOME="$TMP/data"
+export XDG_CURRENT_DESKTOP=KDE
+# the store only reads the Flatpaks of the user (to show them): flatpak finds the user's
+# installation by this, not through the private XDG_DATA_HOME
+export FLATPAK_USER_DIR="$HOME/.local/share/flatpak"
 unset DBUS_SESSION_BUS_ADDRESS
 REPO=$(cd "$HERE/../../.." && pwd)
 case "${REBREEZE_TEST_SCHEME:-}" in
     light) cp "$REPO/colors/ReBreezePetrolLight.colors" "$TMP/config/kdeglobals" ;;
     dark)  cp "$REPO/colors/ReBreezePetrol.colors" "$TMP/config/kdeglobals" ;;
-    *)     [ -f "$HOME/.config/kdeglobals" ] && cp "$HOME/.config/kdeglobals" "$TMP/config/" ;;
+    *)     cp "$REPO/colors/ReBreezePetrol.colors" "$TMP/config/kdeglobals" ;;   # never the real kdeglobals
 esac
 # the translation of the build (the installed one would win otherwise)
 MO="$(dirname "$APP")/rebreeze-store.mo"
@@ -70,8 +76,6 @@ for i in 1 2 3 4 5 6 7 8 9 10; do grep -q READY "$TMP/packagekit.log" 2>/dev/nul
 export WAYLAND_DISPLAY=rbtest-store QT_QPA_PLATFORM=wayland
 ulimit -c 0
 dbus-run-session -- bash -c '
-    export XDG_CONFIG_HOME="$1/config" XDG_CACHE_HOME="$1/cache" XDG_STATE_HOME="$1/state"
-    export XDG_CURRENT_DESKTOP=KDE
     kwin_wayland --virtual --width 1280 --height 800 --socket rbtest-store --no-lockscreen >"$1/kwin.log" 2>&1 &
     K=$!
     sleep 3
@@ -91,4 +95,8 @@ dbus-run-session -- bash -c '
 [ -n "${REBREEZE_TEST_PKLOG:-}" ] && cp "$TMP/packagekit.log" "$REBREEZE_TEST_PKLOG"
 grep -E "PASS|FAIL|RESULT|SHOT" "$TMP/app.log" | sed -E 's/^.*(PASS|FAIL|RESULT|SHOT)/\1/'
 grep -E "qrc:|TypeError|ReferenceError|file:" "$TMP/app.log" | grep -v /usr/ | sort -u | head -20
+# the real document portal must still be mounted (see CLAUDE.md)
+if [ -d "/run/user/$(id -u)/doc" ] && ! findmnt -t fuse.portal "/run/user/$(id -u)/doc" >/dev/null 2>&1; then
+    echo "WARNING: /run/user/$(id -u)/doc is no longer a fuse.portal mount – systemctl --user restart xdg-document-portal.service" >&2
+fi
 exit "$(cat "$TMP/status")"

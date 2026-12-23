@@ -11,7 +11,6 @@ Item {
     readonly property int percent: sink ? Math.round(sink.volume / normal * 100) : 0
     readonly property bool muted: !sink || sink.muted
     readonly property string icon: AudioIcon.forVolume(percent, muted, "audio-volume")
-    readonly property string name: sink ? sink.description : ""
     readonly property alias sinks: sinkModel
 
     SinkModel { id: sinkModel }

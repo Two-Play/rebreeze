@@ -97,6 +97,7 @@ OwnPage {
     }
 
     // ---- Every known drive ---------------------------------------------
+    property var openCards: ({})
     ColumnLayout {
         visible: page.level === "devices"
         spacing: 4
@@ -125,6 +126,9 @@ OwnPage {
                     delegate: ExpanderCard {
                         id: drive
                         required property var modelData
+                        // the list is built again at every change: remember what was open
+                        expanded: page.openCards[modelData.udi] === true
+                        onExpandedChanged: page.openCards[modelData.udi] = expanded
                         iconName: modelData.icon
                         title: modelData.name
                         subtitle: {

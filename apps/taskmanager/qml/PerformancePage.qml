@@ -185,6 +185,9 @@ Item {
                 text: System.paused ? i18n("Continue") : i18n("Pause")
                 icon.name: System.paused ? "media-playback-start" : "media-playback-pause"
                 onClicked: System.paused = !System.paused
+                QQC2.ToolTip.text: i18n("Stops the graphs and the list of processes until you continue")
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
         }
 

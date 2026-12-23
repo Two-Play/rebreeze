@@ -14,7 +14,11 @@ QQC2.TextField {
 
     leftPadding: Kirigami.Units.gridUnit * 1.8
     Accessible.name: placeholderText
-    Keys.onEscapePressed: text = ""
+    // Escape clears; with nothing to clear it goes on (closes the dialog)
+    Keys.onEscapePressed: event => {
+        if (text === "") event.accepted = false;
+        else text = "";
+    }
 
     Kirigami.Icon {
         anchors.left: parent.left

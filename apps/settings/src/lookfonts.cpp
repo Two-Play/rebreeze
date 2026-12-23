@@ -140,12 +140,15 @@ struct Node {
     }
 };
 
-std::unique_ptr<Node> parse(const QString &path)
+// ok (when given) is false if the file exists but cannot be read as XML
+std::unique_ptr<Node> parse(const QString &path, bool *ok = nullptr)
 {
+    if (ok) *ok = true;
     auto root = std::make_unique<Node>();
     root->name = u"fontconfig"_s;
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
+        if (ok && file.exists()) *ok = false;
         return root;
     }
     QXmlStreamReader xml(&file);
@@ -178,6 +181,7 @@ std::unique_ptr<Node> parse(const QString &path)
             stack.last()->children.push_back(std::move(c));
         }
     }
+    if (xml.hasError() && ok) *ok = false;
     return root;
 }
 
@@ -296,7 +300,17 @@ void LookFonts::setRendering(const QVariantMap &changes)
         s[it.key()] = it.value();
     }
     const QString path = fontsConfPath();
-    auto root = parse(path);
+    bool readable = true;
+    auto root = parse(path, &readable);
+    // a file we cannot read completely would lose the user's own rules
+    if (!readable) {
+        return;
+    }
+    if (QFile::exists(path)) {
+        // one copy of the file as it was before the first change of this kind
+        const QString backup = path + u".rebreeze-backup"_s;
+        if (!QFile::exists(backup)) QFile::copy(path, backup);
+    }
     // drop the rules KDE manages, then write them again from s
     std::erase_if(root->children, [](const std::unique_ptr<Node> &c) {
         return c->kind == Node::Element && !managedKind(c.get()).isEmpty();
@@ -712,7 +726,13 @@ void LookFonts::applyXftDpi(int dpi)
     const QStringList args = dpi > 0 ? QStringList{u"-quiet"_s, u"-merge"_s, u"-nocpp"_s}
                                      : QStringList{u"-quiet"_s, u"-remove"_s, u"-nocpp"_s};
     const QString input = dpi > 0 ? u"Xft.dpi: %1\n"_s.arg(dpi) : u"Xft.dpi\n"_s;
-    const QString setup = u"/usr/libexec/plasma-setup-xwayland"_s;
+    // the libexec folders of the usual distributions
+    const auto libexec = [](const QString &name) {
+        const QStringList dirs{u"/usr/libexec"_s, u"/usr/lib/libexec"_s, u"/usr/lib64/libexec"_s, u"/usr/lib/x86_64-linux-gnu/libexec"_s,
+                               u"/usr/lib/aarch64-linux-gnu/libexec"_s, u"/usr/local/libexec"_s};
+        return QStandardPaths::findExecutable(name, dirs);
+    };
+    const QString setup = libexec(u"plasma-setup-xwayland"_s);
     if (m_dryRun) {
         m_lastCall = QVariantList{u"xrdb"_s, args, input};
         if (dpi <= 0 && QFile::exists(setup)) {
@@ -829,15 +849,17 @@ QString LookFonts::exportFonts(const QStringList &files, const QString &target)
             continue;
         }
         seen.insert(info.fileName());
-        args << u"-C"_s << info.absolutePath() << info.fileName();
+        // "./" so that a name with a leading "-" is not taken for an option
+        args << u"-C"_s << info.absolutePath() << u"./"_s + info.fileName();
     }
     if (seen.isEmpty()) {
         return i18n("The font files were not found.");
     }
     QProcess p;
     p.start(u"tar"_s, args);
-    if (!p.waitForFinished(120000) || p.exitCode() != 0) {
-        return QString::fromUtf8(p.readAllStandardError()).trimmed();
+    if (!p.waitForFinished(120000) || p.exitStatus() != QProcess::NormalExit || p.exitCode() != 0) {
+        const QString err = QString::fromUtf8(p.readAllStandardError()).trimmed();
+        return err.isEmpty() ? i18n("The fonts could not be packed.") : err;
     }
     return {};
 }

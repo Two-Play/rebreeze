@@ -1,8 +1,8 @@
 /*
     The popups: one see-through layer at the bottom right of the active
     screen, above the panel (its exclusive zone keeps them clear of it),
-    the newest at the bottom, older ones moving up – like the toasts of
-    Windows 11. It never takes the keyboard.
+    the newest at the bottom, older ones moving up.
+    It never takes the keyboard.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */

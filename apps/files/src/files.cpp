@@ -64,6 +64,8 @@ Files::Files(QObject *parent)
     , m_config(KSharedConfig::openConfig(u"rebreeze-filesrc"_s)->group(u"General"_s))
     , m_kde(KSharedConfig::openConfig(u"kdeglobals"_s)->group(u"KDE"_s))
 {
+    // first, so the cached list is stale before anyone is told
+    connect(QGuiApplication::clipboard(), &QClipboard::dataChanged, this, [this] { m_cutValid = false; });
     connect(QGuiApplication::clipboard(), &QClipboard::dataChanged, this, &Files::clipboardChanged);
     auto *undo = KIO::FileUndoManager::self();
     connect(undo, &KIO::FileUndoManager::undoAvailable, this, &Files::undoChanged);
@@ -143,8 +145,14 @@ SETTING(int, sidebarWidth, setSidebarWidth, "SidebarWidth", 0)
 
 bool Files::singleClick() const
 {
-    KSharedConfig::openConfig(u"kdeglobals"_s)->reparseConfiguration();
-    return m_kde.readEntry("SingleClick", false);
+    // every row asks: read the file again only now and then (the setting is
+    // changed in System Settings, a second late is fine)
+    if (!m_singleClickAge.isValid() || m_singleClickAge.elapsed() > 2000) {
+        KSharedConfig::openConfig(u"kdeglobals"_s)->reparseConfiguration();
+        m_singleClick = m_kde.readEntry("SingleClick", false);
+        m_singleClickAge.start();
+    }
+    return m_singleClick;
 }
 
 QUrl Files::homeUrl() const
@@ -260,11 +268,14 @@ bool Files::canPaste() const
 
 QStringList Files::cutUrls() const
 {
+    // every row asks: the clipboard is read once per change
+    if (m_cutValid) return m_cutUrls;
+    m_cutValid = true;
+    m_cutUrls.clear();
     const QMimeData *mime = QGuiApplication::clipboard()->mimeData();
-    if (!mime || !KIO::isClipboardDataCut(mime)) return {};
-    QStringList out;
-    for (const QUrl &u : KUrlMimeData::urlsFromMimeData(mime)) out.append(u.toString());
-    return out;
+    if (!mime || !KIO::isClipboardDataCut(mime)) return m_cutUrls;
+    for (const QUrl &u : KUrlMimeData::urlsFromMimeData(mime)) m_cutUrls.append(u.toString());
+    return m_cutUrls;
 }
 
 // the folder's name as people know it
@@ -294,6 +305,7 @@ void Files::track(KJob *job, const QString &title, const QList<QUrl> &sources, b
                                      {u"time"_s, QLocale().toString(QTime::currentTime(), QLocale::ShortFormat)}});
     while (m_operations.size() > 30) m_operations.removeLast();
     Q_EMIT operationsChanged();
+    ++s_running;
 
     // what arrived where (copy jobs say so file by file)
     auto from = std::make_shared<QList<QUrl>>();
@@ -309,6 +321,7 @@ void Files::track(KJob *job, const QString &title, const QList<QUrl> &sources, b
         });
     }
     connect(job, &KJob::finished, this, [this, id, title, sources, keepsSources, from, to](KJob *j) {
+        --s_running;
         const int error = j->error();
         const bool cancelled = error == KJob::KilledJobError || error == KIO::ERR_USER_CANCELED;
         QStringList done = *to, open;
@@ -350,6 +363,7 @@ void Files::paste(const QUrl &folder)
     const QMimeData *mime = QGuiApplication::clipboard()->mimeData();
     if (!mime) return;
     const bool wasCut = KIO::isClipboardDataCut(mime);
+    const QStringList cutBefore = wasCut ? cutUrls() : QStringList();
     // files: our own copy job, so we learn what happened to each of them
     const QList<QUrl> urls = KUrlMimeData::urlsFromMimeData(mime, KUrlMimeData::PreferLocalUrls);
     if (!urls.isEmpty()) {
@@ -361,8 +375,8 @@ void Files::paste(const QUrl &folder)
         connect(job, &KIO::CopyJob::copyingDone, this, [created, folder](KIO::Job *, const QUrl &, const QUrl &to) {
             if (to.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash) == folder.adjusted(QUrl::StripTrailingSlash)) created->append(to);
         });
-        connect(job, &KJob::result, this, [this, folder, created, wasCut](KJob *j) {
-            if (!j->error() && wasCut) QGuiApplication::clipboard()->clear();
+        connect(job, &KJob::result, this, [this, folder, created, wasCut, cutBefore](KJob *j) {
+            if (!j->error() && wasCut) clearCutClipboard(cutBefore);
             if (!created->isEmpty()) Q_EMIT arrived(folder, *created);
         });
         return;
@@ -374,11 +388,17 @@ void Files::paste(const QUrl &folder)
     if (auto *pj = qobject_cast<KIO::PasteJob *>(job)) {
         connect(pj, &KIO::PasteJob::itemCreated, this, [created](const QUrl &u) { created->append(u); });
     }
-    connect(job, &KJob::result, this, [this, folder, created, wasCut](KJob *j) {
+    connect(job, &KJob::result, this, [this, folder, created, wasCut, cutBefore](KJob *j) {
         // cut and pasted: the clipboard has nothing left to move
-        if (!j->error() && wasCut) QGuiApplication::clipboard()->clear();
+        if (!j->error() && wasCut) clearCutClipboard(cutBefore);
         if (!created->isEmpty()) Q_EMIT arrived(folder, *created);
     });
+}
+
+// empties the clipboard, unless it holds something else by now
+void Files::clearCutClipboard(const QStringList &was)
+{
+    if (cutUrls() == was) QGuiApplication::clipboard()->clear();
 }
 
 void Files::releaseWindow(QWindow *window)
@@ -426,7 +446,7 @@ QString Files::renameError(const QUrl &url, const QString &newName) const
     if (name == u"."_s || name == u".."_s) return i18n("“%1” cannot be used as a name.", name);
     const QUrl dest = url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
     QUrl target = dest;
-    target.setPath(dest.path() + u'/' + name);
+    target.setPath(joinPath(dest.path(), name));
     if (target == url) return {};
     if (url.isLocalFile() && QFileInfo::exists(target.toLocalFile()) && url.fileName().compare(name, Qt::CaseInsensitive) != 0) {
         return i18n("There is already an item called “%1” here.", name);
@@ -442,7 +462,7 @@ QString Files::rename(const QUrl &url, const QString &newName)
     const QString name = newName.trimmed();
     const QUrl dest = url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
     QUrl target = dest;
-    target.setPath(dest.path() + u'/' + name);
+    target.setPath(joinPath(dest.path(), name));
     if (target == url) return {};
     KIO::CopyJob *job = KIO::moveAs(url, target, KIO::HideProgressInfo);
     job->setUiDelegate(delegate());
@@ -453,7 +473,7 @@ QString Files::rename(const QUrl &url, const QString &newName)
 static QUrl sibling(const QUrl &url, const QString &name)
 {
     QUrl out = url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
-    out.setPath(out.path() + u'/' + name);
+    out.setPath(joinPath(out.path(), name));
     return out;
 }
 
@@ -609,7 +629,7 @@ static QString freeName(const QUrl &folder, const QString &name)
 QUrl Files::newFolder(const QUrl &folder)
 {
     QUrl url = folder.adjusted(QUrl::StripTrailingSlash);
-    url.setPath(url.path() + u'/' + freeName(folder, i18n("New folder")));
+    url.setPath(joinPath(url.path(), freeName(folder, i18n("New folder"))));
     KIO::MkdirJob *job = KIO::mkdir(url);
     job->setUiDelegate(delegate());
     KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Mkdir, {}, url, job);
@@ -619,7 +639,7 @@ QUrl Files::newFolder(const QUrl &folder)
 QUrl Files::newTextFile(const QUrl &folder)
 {
     QUrl url = folder.adjusted(QUrl::StripTrailingSlash);
-    url.setPath(url.path() + u'/' + freeName(folder, i18n("New text document.txt")));
+    url.setPath(joinPath(url.path(), freeName(folder, i18n("New text document.txt"))));
     KIO::StoredTransferJob *job = KIO::storedPut(QByteArray(), url, -1, KIO::HideProgressInfo);
     job->setUiDelegate(delegate());
     KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Put, {}, url, job);
@@ -665,10 +685,13 @@ void Files::drop(const QList<QUrl> &urls, const QUrl &target, const QString &act
     if (urls.isEmpty() || !target.isValid()) return;
     // nothing to do when dropped where it already is, or onto itself
     const QUrl t = target.adjusted(QUrl::StripTrailingSlash);
+    // the keys first: Ctrl copies, also into the folder the items are in
+    const Qt::KeyboardModifiers mods = QGuiApplication::queryKeyboardModifiers();
+    const bool copying = action == u"copy"_s || (action.isEmpty() && (mods & Qt::ControlModifier));
     QList<QUrl> list;
     for (const QUrl &u : urls) {
         if (u.adjusted(QUrl::StripTrailingSlash) == t) continue;
-        if (u.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash) == t && action != u"copy"_s) continue;
+        if (u.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash) == t && !copying) continue;
         list.append(u);
     }
     if (list.isEmpty()) return;
@@ -678,7 +701,6 @@ void Files::drop(const QList<QUrl> &urls, const QUrl &target, const QString &act
     }
     bool move = action == u"move"_s;
     if (action.isEmpty()) {
-        const Qt::KeyboardModifiers mods = QGuiApplication::queryKeyboardModifiers();
         move = mods & Qt::ControlModifier ? false : mods & Qt::ShiftModifier ? true : sameDevice(list, target);
     }
     KIO::CopyJob *job = move ? KIO::move(list, target) : KIO::copy(list, target);
@@ -779,7 +801,7 @@ QUrl Files::urlFromText(const QString &input, const QUrl &base) const
     if (text.isEmpty()) return {};
     if (text == u"~"_s || text.startsWith(u"~/"_s)) text.replace(0, 1, QDir::homePath());
     if (text.startsWith(u'/')) return QUrl::fromLocalFile(QDir::cleanPath(text));
-    // shell:/-like names people know from the Explorer
+    // short shell:/-like names for well-known places
     const QString lower = text.toLower();
     if (lower == u"trash"_s || lower == i18n("Trash").toLower()) return QUrl(u"trash:/"_s);
     const QUrl url(text);

@@ -194,8 +194,8 @@ public:
     Q_INVOKABLE void ensureCursorVisible();
     // a column selection from line/column to line/column (1-based)
     Q_INVOKABLE void selectColumns(int fromLine, int fromColumn, int toLine, int toColumn);
-    Q_INVOKABLE int positionAt(qreal x, qreal y) const;
-    Q_INVOKABLE QRectF cursorRectangle() const;
+    int positionAt(qreal x, qreal y) const;
+    QRectF cursorRectangle() const;
     // to the partner of the bracket at the cursor; false if there is none
     Q_INVOKABLE bool goToMatchingBracket();
 
@@ -230,6 +230,8 @@ public:
     Q_INVOKABLE void clearMatches();
     // replaces the selected match and selects the next one
     Q_INVOKABLE bool replace(const QString &pattern, const QString &replacement, int flags);
+    // remembers the selection for InSelection (finding moves the selection away); false if there is none
+    Q_INVOKABLE bool setSearchRegion(bool on);
     // replaces all matches (in the selection with InSelection); returns how many
     Q_INVOKABLE int replaceAll(const QString &pattern, const QString &replacement, int flags);
     // marks every match until cleared; returns how many
@@ -326,6 +328,8 @@ private:
 
     QPointer<Document> m_document;
     QTextCursor m_cursor;
+    // the selection "only in the selection" works on (follows edits)
+    QTextCursor m_region;
     int m_reloadLine = 0;    // the cursor's line before a new text came in
     QString m_fontFamily = QStringLiteral("monospace");
     qreal m_fontSize = 10;

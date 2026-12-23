@@ -17,7 +17,6 @@ QQC2.AbstractButton {
     property bool showText: false
     property bool showArrow: false
     property string shortcutText: ""
-    property bool highlighted: false
 
     implicitHeight: Look.barHeight
     implicitWidth: showText || showArrow ? contentRow.implicitWidth + Kirigami.Units.largeSpacing * 2 : implicitHeight
@@ -33,7 +32,7 @@ QQC2.AbstractButton {
 
     background: Rectangle {
         radius: Style.radius
-        color: button.down || button.checked || button.highlighted ? Style.navSelected : button.hovered && button.enabled ? Style.navHover : "transparent"
+        color: button.down || button.checked ? Style.navSelected : button.hovered && button.enabled ? Style.navHover : "transparent"
         border.width: button.visualFocus ? 2 : 0
         border.color: Style.accent
     }

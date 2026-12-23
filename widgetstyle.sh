@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build and install the ReBreeze widget style (apps/widgetstyle): dialogs of
-# Qt widget apps in the Windows 11 look, everything else unchanged.
+# Qt widget apps in the ReBreeze look, everything else unchanged.
 #
 #   ./widgetstyle.sh build       build in the toolbox
 #   ./widgetstyle.sh install     build, install to ~/.local and make it the

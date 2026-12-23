@@ -62,6 +62,10 @@ public:
     explicit Emulator(int columns = 80, int rows = 24, QObject *parent = nullptr);
 
     void feed(const QByteArray &data);
+    // what a paste sends to the program: no ESC or other control characters
+    // (except tab and line breaks, which become CR), wrapped in the
+    // bracketed-paste markers if the program asked for them
+    static QByteArray pastePayload(const QString &text, bool bracketed);
     void resize(int columns, int rows);
     void reset();
     // forget the lines that scrolled away
@@ -200,4 +204,8 @@ private:
     // UTF-8 being put together
     char32_t m_utf8 = 0;
     int m_utf8Left = 0;
+    char32_t m_utf8Min = 0; // smallest value the running UTF-8 form may encode
+    // limits of one control sequence
+    static constexpr int MaxParamBytes = 256;
+    static constexpr int MaxArgs = 32;
 };

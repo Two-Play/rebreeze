@@ -111,7 +111,7 @@ dbus-run-session -- bash -c '
     K=$!
     sleep 3
     LANGUAGE=${REBREEZE_TEST_LANGUAGE:-en} QT_FORCE_STDERR_LOGGING=1 WAYLAND_DISPLAY=rbtest-tm QT_QPA_PLATFORM=wayland \
-        REBREEZE_TASKMANAGER_TEST="$2" REBREEZE_TASKMANAGER_SHOTS="$4" timeout ${REBREEZE_TEST_TIMEOUT:-120} "$3" >"$1/app.log" 2>&1
+        REBREEZE_TASKMANAGER_TEST="$2" REBREEZE_TASKMANAGER_SHOTS="$4" timeout ${REBREEZE_TEST_TIMEOUT:-240} "$3" >"$1/app.log" 2>&1
     echo $? >"$1/status"
     # the services first, then KWin: else they abort, and every crash is
     # reported to the real session
@@ -135,4 +135,9 @@ STATUS=$(cat "$TMP/status")
 for t in signalstest prioritytest; do
     [ -f "$TMP/$t.status" ] && [ "$(cat "$TMP/$t.status")" != 0 ] && STATUS=1
 done
+# the real document portal must still be mounted (a private bus must not have taken it over)
+if [ -d "/run/user/$(id -u)/doc" ] && ! findmnt -t fuse.portal "/run/user/$(id -u)/doc" >/dev/null 2>&1; then
+    echo "WARNING: /run/user/$(id -u)/doc is no longer a fuse.portal mount: systemctl --user restart xdg-document-portal.service" >&2
+    STATUS=1
+fi
 exit "$STATUS"

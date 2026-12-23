@@ -238,7 +238,7 @@ OwnPage {
                         visible: page.custom
                         icon.name: "edit-delete"
                         enabled: page.shown.length > 1
-                        onClicked: page.saveLayouts(page.shown.filter((l, i) => i !== row.index))
+                        onClicked: page.ask(i18n("Remove this layout?"), row.modelData.label || row.modelData.layout, () => page.saveLayouts(page.shown.filter((l, i) => i !== row.index)))
                         QQC2.ToolTip.text: i18n("Remove layout")
                         QQC2.ToolTip.visible: hovered
                         Accessible.name: QQC2.ToolTip.text
@@ -530,5 +530,21 @@ OwnPage {
                 }
             }
         }
+    }
+
+    // asks before something is removed
+    function ask(title, text, action) {
+        sure.title = title;
+        sure.text = text;
+        sure.action = action;
+        sure.open();
+    }
+    ConfirmDialog {
+        id: sure
+        property var action: null
+        acceptText: i18n("Remove")
+        acceptIcon: "edit-delete"
+        destructive: true
+        onAccepted: if (action) action()
     }
 }

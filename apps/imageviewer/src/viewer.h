@@ -110,6 +110,8 @@ public:
 
     // to the trash; the next picture takes its place
     Q_INVOKABLE void trashCurrent();
+    // that file, whatever is shown now (the dialog was opened for it)
+    Q_INVOKABLE void trashFile(const QUrl &url);
     // [{ id, name, iconName }] of the apps for this kind of picture
     Q_INVOKABLE QVariantList apps() const;
     Q_INVOKABLE void openWith(const QString &storageId);

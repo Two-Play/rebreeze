@@ -10,7 +10,6 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import ReBreeze.Editor
 import ReBreeze.Ui
-import ReBreeze.Ui.Native as Native
 
 Rectangle {
     id: panel
@@ -69,6 +68,7 @@ Rectangle {
                 QQC2.Label {
                     objectName: "workspaceName"
                     text: App.fileName(Config.workspace)
+                    textFormat: Text.PlainText
                     font.weight: Font.DemiBold
                     elide: Text.ElideMiddle
                     Layout.fillWidth: true
@@ -81,6 +81,7 @@ Rectangle {
                     icon.name: "folder-saved-search"
                     display: QQC2.AbstractButton.IconOnly
                     QQC2.ToolTip.text: i18n("Find in this folder")
+                    Accessible.name: i18n("Find in this folder")
                     QQC2.ToolTip.visible: hovered
                     onClicked: panel.findInFolderRequested(Config.workspace)
                 }
@@ -88,6 +89,7 @@ Rectangle {
                     icon.name: "folder-open"
                     display: QQC2.AbstractButton.IconOnly
                     QQC2.ToolTip.text: i18n("Another folder…")
+                    Accessible.name: i18n("Another folder…")
                     QQC2.ToolTip.visible: hovered
                     onClicked: panel.folderRequested()
                 }
@@ -95,6 +97,7 @@ Rectangle {
                     icon.name: "window-close-symbolic"
                     display: QQC2.AbstractButton.IconOnly
                     QQC2.ToolTip.text: i18n("Close the folder")
+                    Accessible.name: i18n("Close the folder")
                     QQC2.ToolTip.visible: hovered
                     onClicked: Config.workspace = ""
                 }
@@ -151,6 +154,22 @@ Rectangle {
                     readonly property bool open: !folder && panel.isOpen(model.path)
                     implicitWidth: tree.width
                     implicitHeight: Style.rowHeight
+                    // reachable by keyboard: Tab, arrows open and close folders, Enter opens
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.TreeItem
+                    Accessible.name: row.model.display
+                    Accessible.focusable: true
+                    function activate() {
+                        if (row.folder) row.treeView.toggleExpanded(row.row);
+                        else panel.openRequested(row.model.path);
+                    }
+                    Keys.onReturnPressed: activate()
+                    Keys.onEnterPressed: activate()
+                    Keys.onSpacePressed: activate()
+                    Keys.onRightPressed: if (row.folder && !row.expanded) row.treeView.expand(row.row)
+                    Keys.onLeftPressed: if (row.folder && row.expanded) row.treeView.collapse(row.row)
+                    Keys.onDownPressed: nextItemInFocusChain(true).forceActiveFocus()
+                    Keys.onUpPressed: nextItemInFocusChain(false).forceActiveFocus()
 
                     NavHighlight {
                         anchors.fill: parent
@@ -158,6 +177,7 @@ Rectangle {
                         anchors.rightMargin: 2
                         hovered: rowHover.hovered
                         selected: row.open && panel.currentPath === row.model.path
+                        focused: row.activeFocus
                     }
                     HoverHandler { id: rowHover }
                     RowLayout {
@@ -178,6 +198,7 @@ Rectangle {
                         }
                         QQC2.Label {
                             text: row.model.display
+                            textFormat: Text.PlainText
                             elide: Text.ElideRight
                             font.weight: row.open ? Font.DemiBold : Font.Normal
                             Layout.fillWidth: true
@@ -232,6 +253,7 @@ Rectangle {
                         Layout.fillWidth: true
                         QQC2.Label {
                             text: entry.title
+                            textFormat: Text.PlainText
                             font.italic: entry.modified
                             elide: Text.ElideRight
                             Layout.fillWidth: true
@@ -239,6 +261,7 @@ Rectangle {
                         QQC2.Label {
                             visible: entry.path !== ""
                             text: entry.path !== "" ? App.folderOf(entry.path) : ""
+                            textFormat: Text.PlainText
                             color: Style.subText
                             font.pointSize: Kirigami.Theme.smallFont.pointSize
                             elide: Text.ElideMiddle
@@ -260,6 +283,7 @@ Rectangle {
                         icon.height: Kirigami.Units.iconSizes.small
                         onClicked: panel.closeRequested(entry.index)
                         QQC2.ToolTip.text: i18n("Close")
+                        Accessible.name: i18n("Close")
                         QQC2.ToolTip.visible: hovered
                     }
                 }

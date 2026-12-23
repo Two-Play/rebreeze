@@ -97,6 +97,11 @@ public:
     Q_INVOKABLE bool reload(const QString &encoding = QString());
     // the file on disk stays as it is, the open text wins
     Q_INVOKABLE void keepChanges();
+    // for the session: the file as it was read or written, and a warning if it changed since
+    Q_INVOKABLE QString diskHash() const { return QString::fromLatin1(m_diskHash.toHex()); }
+    Q_INVOKABLE void markChangedOnDisk();
+    // looks at the file now (the watcher may be late)
+    Q_INVOKABLE bool changedOnDiskNow();
     // the encoding and line endings for the next save (the text stays)
     Q_INVOKABLE void setEncoding(const QString &encoding);
     Q_INVOKABLE void setLineEnding(const QString &lineEnding);
@@ -143,6 +148,7 @@ private:
     QString m_encoding = QStringLiteral("UTF-8");
     QString m_lineEnding = QStringLiteral("LF");
     bool m_mixed = false;
+    bool m_bom = true;   // UTF-16: the file had a byte order mark
     QString m_mimeType = QStringLiteral("text/plain");
     QString m_language;
     qint64 m_byteSize = 0;

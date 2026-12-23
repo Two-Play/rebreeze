@@ -3,8 +3,8 @@
     "KPlugin": {
         "Authors": [{ "Name": "ReBreeze contributors" }],
         "Category": "Application Launchers",
-        "Description": "Start menu like in Windows 11: search, pinned apps, all apps, recent files and power options",
-        "Description[de]": "Startmenü wie bei Windows 11: Suche, angeheftete Apps, alle Apps, zuletzt verwendete Dateien und Ein/Aus",
+        "Description": "Start menu: search, pinned apps, all apps, recent files and power options",
+        "Description[de]": "Startmenü: Suche, angeheftete Apps, alle Apps, zuletzt verwendete Dateien und Ein/Aus",
         "Icon": "start-here-kde-symbolic",
         "Id": "org.kde.rebreeze.startmenu",
         "License": "LGPL-2.1-or-later",

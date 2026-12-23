@@ -167,8 +167,11 @@ OwnPage {
             RowLayout {
                 spacing: 0
                 readonly property bool leftPrimary: !page.val("leftHanded")
+                QQC2.ButtonGroup { id: handGroup }
                 QQC2.Button {
                     text: i18n("Left")
+                    QQC2.ButtonGroup.group: handGroup
+                    Accessible.name: i18n("Left button is the main button")
                     checkable: true
                     checked: parent.leftPrimary
                     highlighted: checked
@@ -176,6 +179,8 @@ OwnPage {
                 }
                 QQC2.Button {
                     text: i18n("Right")
+                    QQC2.ButtonGroup.group: handGroup
+                    Accessible.name: i18n("Right button is the main button")
                     checkable: true
                     checked: !parent.leftPrimary
                     highlighted: checked

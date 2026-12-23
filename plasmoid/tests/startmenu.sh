@@ -72,4 +72,10 @@ for p in $(pgrep -u "$(id -u)"); do
     (tr '\0' '\n' <"/proc/$p/environ") 2>/dev/null | grep -qxF "XDG_RUNTIME_DIR=$TMP/runtime" && [ "$p" != $$ ] && kill "$p" 2>/dev/null
 done
 [ -n "${REBREEZE_TEST_LOG:-}" ] && cp "$TMP/app.log" "$REBREEZE_TEST_LOG"
+# the real document portal must still be mounted (see CLAUDE.md)
+REAL_DOC="/run/user/$(id -u)/doc"
+if [ -d "$REAL_DOC" ] && ! findmnt -t fuse.portal "$REAL_DOC" >/dev/null 2>&1; then
+    echo "FAIL the real document portal ($REAL_DOC) is no longer mounted: systemctl --user restart xdg-document-portal.service"
+    exit 1
+fi
 grep -q "RESULT .* 0 failed" "$TMP/app.log"

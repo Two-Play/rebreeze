@@ -23,6 +23,8 @@ class App : public QObject
     Q_PROPERTY(QStringList startFiles READ startFiles CONSTANT)
     Q_PROPERTY(int startLine READ startLine CONSTANT)
     Q_PROPERTY(QString homePath READ homePath CONSTANT)
+    // only the first editor keeps the session; others (--new-instance) leave it alone
+    Q_PROPERTY(bool ownsSession READ ownsSession CONSTANT)
 
 public:
     explicit App(const QStringList &files, int line, QObject *parent = nullptr);
@@ -30,6 +32,8 @@ public:
     QStringList startFiles() const { return m_files; }
     int startLine() const { return m_line; }
     QString homePath() const;
+    bool ownsSession() const { return m_ownsSession; }
+    void setOwnsSession(bool owns) { m_ownsSession = owns; }
 
     // a running editor takes the files: true if it did (this one may end)
     static bool handOver(const QStringList &files);
@@ -39,6 +43,8 @@ public:
     Q_INVOKABLE bool exists(const QString &path) const;
     Q_INVOKABLE bool isDir(const QString &path) const;
     Q_INVOKABLE QString absolutePath(const QString &path) const;
+    // the real file behind links, to tell that two paths are one file
+    Q_INVOKABLE QString canonicalPath(const QString &path) const;
     Q_INVOKABLE QString fileName(const QString &path) const;
     Q_INVOKABLE QString folderOf(const QString &path) const;
     Q_INVOKABLE QString toLocalFile(const QUrl &url) const;
@@ -55,7 +61,8 @@ public:
     // cursor, contentY, modified, text}], the text only for unsaved ones
     Q_INVOKABLE bool saveSession(const QVariantList &tabs, int current);
     Q_INVOKABLE QVariantMap loadSession() const;
-    Q_INVOKABLE QString sessionFolder() const;
+    Q_INVOKABLE void clearSession();
+    QString sessionFolder() const;
 
     // brings the window to the front (with the token of the starter)
     Q_INVOKABLE void activate(QWindow *window, const QString &token);
@@ -80,6 +87,7 @@ protected:
 private:
     QStringList m_files;
     int m_line = 0;
+    bool m_ownsSession = true;
     bool m_trackMenuBar = false;
     QPointF m_menuPointer;
 };

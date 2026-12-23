@@ -48,7 +48,7 @@ class NativeMenu : public QObject
     // (blur on) unless set
     Q_PROPERTY(bool translucent READ translucent WRITE setTranslucent NOTIFY translucentChanged)
     // drop-down lists: at least as wide as the box, and the chosen entry
-    // placed over the box (QMenu::popup's atAction), like Windows 11
+    // placed over the box (QMenu::popup's atAction)
     Q_PROPERTY(int minimumWidth MEMBER m_minimumWidth NOTIFY layoutChanged)
     Q_PROPERTY(QString currentId MEMBER m_currentId NOTIFY layoutChanged)
     // the menu's right edge at the given point (menus of cards and buttons

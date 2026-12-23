@@ -80,7 +80,8 @@ OwnPage {
             comboWidth: Kirigami.Units.gridUnit * 13
             onActivated: v => {
                 Sys.setProp("session", "org.kde.KWin", "/VirtualKeyboard", page.vk, "mode", v, "i");
-                page.mode = Number(Sys.prop("session", "org.kde.KWin", "/VirtualKeyboard", page.vk, "mode") ?? v);
+                // what KWin says now, not what was asked for: a refused change shows
+                page.mode = Number(Sys.prop("session", "org.kde.KWin", "/VirtualKeyboard", page.vk, "mode") ?? page.mode);
             }
         }
 

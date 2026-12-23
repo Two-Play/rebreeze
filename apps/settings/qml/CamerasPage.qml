@@ -251,7 +251,7 @@ OwnPage {
                 id: dcard
                 readonly property var item: parent.modelData
                 title: item.label
-                subtitle: item.value > 0 ? Qt.formatDateTime(new Date(item.value), Qt.DefaultLocaleShortDate) : (parent.newSection ? item.section : "")
+                subtitle: item.value > 0 ? Qt.formatDateTime(new Date(item.value), Qt.locale().dateTimeFormat(Locale.ShortFormat)) : (parent.newSection ? item.section : "")
                 chevron: false
                 QQC2.Button {
                     text: i18n("Set to this computer's time")
@@ -264,7 +264,7 @@ OwnPage {
             id: infoCard
             SettingCard {
                 title: parent.modelData.label
-                subtitle: parent.modelData.type === "date" && parent.modelData.value > 0 ? Qt.formatDateTime(new Date(parent.modelData.value), Qt.DefaultLocaleShortDate) : ""
+                subtitle: parent.modelData.type === "date" && parent.modelData.value > 0 ? Qt.formatDateTime(new Date(parent.modelData.value), Qt.locale().dateTimeFormat(Locale.ShortFormat)) : ""
                 chevron: false
             }
         }

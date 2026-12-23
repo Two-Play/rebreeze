@@ -168,6 +168,14 @@ QString Previews::style(const QString &name, const QStringList &labels)
 
 QString Previews::request(const QString &kind, const QStringList &args)
 {
+    // the file names hold the colours of their time: once per start, the
+    // oldest pictures beyond a number are removed so the folder cannot grow for ever
+    static bool pruned = false;
+    if (!pruned) {
+        pruned = true;
+        QFileInfoList old = QDir(cacheDir()).entryInfoList({u"*.png"_s}, QDir::Files, QDir::Time);   // newest first
+        for (qsizetype i = 300; i < old.size(); ++i) QFile::remove(old.at(i).absoluteFilePath());
+    }
     const QByteArray hash = QCryptographicHash::hash((kind + u'|' + args.join(u'|') + u'|' + lookKey()).toUtf8(), QCryptographicHash::Sha1).toHex().left(20);
     const QString file = cacheDir() + u'/' + QString::fromLatin1(hash) + u".png"_s;
     if (QFile::exists(file)) return QUrl::fromLocalFile(file).toString();

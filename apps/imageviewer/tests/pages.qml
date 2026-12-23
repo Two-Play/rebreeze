@@ -180,6 +180,8 @@ Item {
             }
             case 10: {
                 check("asks before deleting", test.win.deleteDialog.opened);
+                // the picture changes while the dialog is open (B-01): it still deletes the one it asked about
+                Viewer.currentIndex = 1;
                 test.shot("delete");
                 test.win.deleteDialog.accept();
                 break;

@@ -6,7 +6,11 @@
 # (./settings.sh install).
 #
 #   apps/settings/tests/run.sh [path to rebreeze-settings]
-#   REBREEZE_TEST_QML=tests/system.qml apps/settings/tests/run.sh   (changes the real system for a moment)
+#   REBREEZE_TEST_ISOLATED=0 REBREEZE_TEST_QML=tests/system.qml apps/settings/tests/run.sh
+#       (the old, not isolated mode: talks to the real system bus and CUPS and
+#       copies the real configuration files; changes the real system for a moment)
+#
+# The isolated mode below is the default now (REBREEZE_TEST_ISOLATED=0 turns it off).
 #   REBREEZE_TEST_ISOLATED=1 REBREEZE_TEST_OUT=folder REBREEZE_TEST_QML=tests/walk.qml apps/settings/tests/run.sh
 #       fully cut off: a private home folder, no sound server, an empty
 #       system bus of its own (every call to it is recorded), no CUPS, and
@@ -62,8 +66,12 @@ trap cleanup EXIT
 mkdir -p "$TMP/config" "$TMP/cache" "$TMP/state" "$TMP/data" "$TMP/runtime" "$TMP/bin"
 chmod 700 "$TMP/runtime"
 : >"$TMP/runtime/doc"   # see SAFETY above
-# a copy of the files the pages read, so they start from realistic values
-for f in plasma-welcomerc kwinrc plasmanotifyrc kcminputrc kxkbrc kscreenlockerrc powerdevilrc kdeglobals mimeapps.list kglobalshortcutsrc; do
+ISOLATED=${REBREEZE_TEST_ISOLATED:-1}
+[ "$ISOLATED" = 0 ] && ISOLATED=
+# a copy of the files the pages read, so they start from realistic values:
+# only in the old mode; isolated, the pages start from nothing but the
+# made-up files (no real file of the user is copied)
+[ -z "$ISOLATED" ] && for f in plasma-welcomerc kwinrc plasmanotifyrc kcminputrc kxkbrc kscreenlockerrc powerdevilrc kdeglobals mimeapps.list kglobalshortcutsrc; do
     [ -f "$HOME/.config/$f" ] && cp "$HOME/.config/$f" "$TMP/config/"
 done
 REPO=$(cd "$HERE/../../.." && pwd)
@@ -78,7 +86,6 @@ REAL_RUNTIME=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 REAL_BUS=${DBUS_SESSION_BUS_ADDRESS:-unix:path=$REAL_RUNTIME/bus}
 # only the sound server is shared (the pages read it); not the real bus,
 # systemd, the real screen or anything else in the runtime folder
-ISOLATED=${REBREEZE_TEST_ISOLATED:-}
 INPUT=${REBREEZE_TEST_INPUT:+$HERE/fake-input.py}
 [ -n "$INPUT" ] && export REBREEZE_INPUT_SERVICE=org.rebreeze.FakeInput
 OUT=${REBREEZE_TEST_OUT:-}

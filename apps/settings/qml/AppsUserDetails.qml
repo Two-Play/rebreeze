@@ -133,7 +133,7 @@ ColumnLayout {
             chevron: false
             QQC2.ToolButton {
                 icon.name: "edit-delete"
-                onClicked: if (root.user) AppsUsers.deleteFinger(root.user.name, fingerRow.modelData)
+                onClicked: root.ask(i18n("Remove this fingerprint?"), fingerRow.title, () => { if (root.user) AppsUsers.deleteFinger(root.user.name, fingerRow.modelData); })
                 QQC2.ToolTip.text: i18n("Remove")
                 QQC2.ToolTip.visible: hovered
                 Accessible.name: i18n("Remove %1", fingerRow.title)
@@ -205,6 +205,22 @@ ColumnLayout {
         }
     }
 
+    property var deletingUid: null
+    Timer { id: deleteGiveUp; interval: 30000; onTriggered: root.deletingUid = null }
+    Connections {
+        target: AppsUsers
+        function onChanged() {
+            if (root.deletingUid === null) return;
+            if (!AppsUsers.users().some(u => u.uid === root.deletingUid)) {
+                root.deletingUid = null;
+                deleteGiveUp.stop();
+                root.deleted();
+            } else if (AppsUsers.error !== "") {
+                root.deletingUid = null;
+                deleteGiveUp.stop();
+            }
+        }
+    }
     FormDialog {
         id: deleteDialog
         title: i18n("Delete %1?", root.displayName)
@@ -212,7 +228,13 @@ ColumnLayout {
         acceptIcon: "edit-delete"
         destructive: true
         onAboutToShow: keepFiles.checked = true
-        onAccepted: { AppsUsers.deleteUser(root.user.uid, !keepFiles.checked); root.deleted(); }
+        onAccepted: {
+            // the page closes when the account is really gone (the password
+            // prompt can be cancelled), not right after the request
+            root.deletingUid = root.user.uid;
+            deleteGiveUp.restart();
+            AppsUsers.deleteUser(root.user.uid, !keepFiles.checked);
+        }
         QQC2.Label {
             text: root.user && root.user.loggedIn
                 ? i18n("%1 is logged in. Deleting the account means they cannot log in again; their files can only be kept.", root.displayName)
@@ -279,5 +301,21 @@ ColumnLayout {
             warnAt: 2
             Layout.fillWidth: true
         }
+    }
+
+    // asks before something is removed
+    function ask(title, text, action) {
+        sure.title = title;
+        sure.text = text;
+        sure.action = action;
+        sure.open();
+    }
+    ConfirmDialog {
+        id: sure
+        property var action: null
+        acceptText: i18n("Remove")
+        acceptIcon: "edit-delete"
+        destructive: true
+        onAccepted: if (action) action()
     }
 }

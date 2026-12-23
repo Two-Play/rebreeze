@@ -211,11 +211,6 @@ QVariantMap Config::scheme(const QString &id, bool dark) const
     return m;
 }
 
-QString Config::shellName(const QString &path) const
-{
-    return QFileInfo(path.isEmpty() ? m_loginShell : path).fileName();
-}
-
 int Config::cursorShape() const
 {
     return std::clamp(read("CursorShape", 1), 0, 2);

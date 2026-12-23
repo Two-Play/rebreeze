@@ -142,6 +142,8 @@ private:
     enum class Failure { DivideByZero, Undefined, Invalid, Overflow };
 
     bool typedChar(QChar c);
+    void typeExpression(const QString &text, const QString &signs);
+    void startNegative();
     Decimal entryValue() const;
     QString entryText() const;
     QString formatValue(const Decimal &v) const;

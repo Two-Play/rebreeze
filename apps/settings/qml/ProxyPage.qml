@@ -74,7 +74,7 @@ OwnPage {
 
     description: i18n("Use a proxy server for Ethernet or Wi-Fi connections. These settings apply to KDE apps and do not apply to VPN connections.")
 
-    // like Windows: automatic set-up first, then the manual proxy; turning
+    // automatic set-up first, then the manual proxy; turning
     // one on turns the others off (kioslaverc knows one ProxyType)
     function toggle(kind, on) {
         if (!on) {

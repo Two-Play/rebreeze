@@ -62,13 +62,8 @@ public:
     // apps that open a MIME type: [{id, name, icon}]; "TerminalEmulator"
     // as type lists the terminals
     Q_INVOKABLE QVariantList appsFor(const QString &mimeType) const;
-    // desktop id of the default app for a MIME type, or ""
-    Q_INVOKABLE QString defaultApp(const QString &mimeType) const;
     // make an app the default for MIME types (mimeapps.list, like KDE)
     Q_INVOKABLE void setDefaultApp(const QStringList &mimeTypes, const QString &desktopId);
-    // the terminal KDE uses (kdeglobals)
-    Q_INVOKABLE QString defaultTerminal() const;
-    Q_INVOKABLE void setDefaultTerminal(const QString &desktopId);
     // file names in a folder matching a pattern ("*.desktop")
     Q_INVOKABLE QStringList listDir(const QString &path, const QString &pattern) const;
     // {name, icon, hidden, exec} of a .desktop file by path
@@ -76,8 +71,6 @@ public:
     Q_INVOKABLE QString homePath() const;
     // installed colour schemes: [{id, name, window, view, text, accent}]
     Q_INVOKABLE QVariantList colorSchemes() const;
-    // installed icon themes with icons of their own: [{id, name}]
-    Q_INVOKABLE QVariantList iconThemes() const;
     // installed wallpapers: [{id (folder or file), name, preview}]
     Q_INVOKABLE QVariantList wallpapers() const;
     // global themes: [{id, name, preview}]
@@ -138,6 +131,8 @@ public:
 
 Q_SIGNALS:
     void changed();
+    // an asynchronous callAsync() is answered: ok, or the error text of D-Bus
+    void callFinished(const QString &method, bool ok, const QString &error);
 
 private:
     int m_revision = 0;

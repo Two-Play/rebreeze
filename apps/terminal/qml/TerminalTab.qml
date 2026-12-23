@@ -2,7 +2,7 @@
     One tab of the strip: icon, title, close button. The active tab grows
     out of the page below it (one shape with round top corners and soft
     curves at its foot, like the Files app) and has the page's colour, so
-    tab and terminal are one surface, as in Windows Terminal.
+    tab and terminal are one surface.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -90,6 +90,7 @@ QQC2.AbstractButton {
         QQC2.Label {
             id: label
             text: tab.title
+            textFormat: Text.PlainText
             elide: Text.ElideRight
             color: tab.current ? Style.text : Style.subText
             Layout.fillWidth: true

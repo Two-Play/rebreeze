@@ -2,7 +2,7 @@
     A row with icon, title and an optional second line: used for
     "Recommended", the list of all apps and search results. The current row
     (keyboard) gets a soft fill and a small accent pill on the left, like the
-    navigation in Windows 11.
+    navigation of the ReBreeze apps.
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
 import QtQuick

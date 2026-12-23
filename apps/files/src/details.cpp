@@ -2,6 +2,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "details.h"
+#include <utility>
 
 #include <KFormat>
 #include <KLocalizedString>
@@ -146,6 +147,7 @@ void FileDetails::setUrl(const QUrl &url)
     cancel();
     m_url = url;
     m_checksums.clear();
+    m_failed.clear();
     Q_EMIT urlChanged();
     Q_EMIT checksumsChanged();
     load();
@@ -187,7 +189,13 @@ void FileDetails::compute(const QString &algorithm)
 {
     bool ok;
     const auto algo = algorithmOf(algorithm, &ok);
-    if (!ok || !canHash() || !m_hashing.isEmpty() || m_checksums.contains(algorithm)) return;
+    if (!ok || !canHash() || m_checksums.contains(algorithm)) return;
+    if (!m_hashing.isEmpty()) {
+        // another one is running: this one follows when it is done
+        if (m_hashing != algorithm) m_pending = algorithm;
+        return;
+    }
+    m_failed.removeAll(algorithm);
     m_hashing = algorithm;
     m_progress = 0;
     m_stop = std::make_shared<std::atomic_bool>(false);
@@ -227,7 +235,10 @@ void FileDetails::compute(const QString &algorithm)
             if (stop != self->m_stop) return;
             self->m_hashing.clear();
             if (!digest.isEmpty()) self->m_checksums.insert(algorithm, digest);
+            else if (!stop->load()) self->m_failed.append(algorithm);
             Q_EMIT self->checksumsChanged();
+            const QString next = std::exchange(self->m_pending, QString());
+            if (!next.isEmpty()) self->compute(next);
         });
     });
 }
@@ -235,6 +246,7 @@ void FileDetails::compute(const QString &algorithm)
 void FileDetails::cancel()
 {
     m_stop->store(true);
+    m_pending.clear();
     if (!m_hashing.isEmpty()) {
         m_hashing.clear();
         Q_EMIT checksumsChanged();

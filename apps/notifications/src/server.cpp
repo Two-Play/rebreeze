@@ -16,6 +16,7 @@
 #include <QDBusConnectionInterface>
 #include <QDBusReply>
 #include <QDBusServiceWatcher>
+#include <QDesktopServices>
 #include <QRegularExpression>
 #include <QTimer>
 #include <QUrl>
@@ -32,6 +33,7 @@ constexpr int kDefaultTimeout = 6500;
 constexpr int kLowTimeout = 4500;
 // the history keeps this many; older ones are closed
 constexpr int kHistoryMax = 50;
+constexpr int kQueueMax = 8; // popups waiting for a place; more go to the history
 
 KSharedConfig::Ptr notifyConfig()
 {
@@ -120,10 +122,19 @@ int NotificationList::rowOf(uint id) const
 void NotificationList::add(const Notification &n)
 {
     // newest on top, the app's group with it
-    beginResetModel();
+    // (a new row at the top, then the rest of its group moves up behind it)
+    beginInsertRows({}, 0, 0);
     m_items.prepend(n);
-    std::stable_partition(m_items.begin(), m_items.end(), [&n](const Notification &o) { return o.appName == n.appName; });
-    endResetModel();
+    endInsertRows();
+    int sameEnd = 1; // the rows of the group, from the top
+    while (sameEnd < m_items.size() && m_items.at(sameEnd).appName == n.appName) ++sameEnd;
+    for (int i = sameEnd; i < m_items.size(); ++i) {
+        if (m_items.at(i).appName != n.appName) continue;
+        beginMoveRows({}, i, i, {}, sameEnd);
+        m_items.move(i, sameEnd);
+        endMoveRows();
+        ++sameEnd;
+    }
     Q_EMIT countChanged();
 }
 
@@ -162,7 +173,14 @@ void Server::clearHistory(const QString &appName)
 {
     QList<uint> ids;
     for (const Notification &n : m_history.items())
-        if (appName.isEmpty() || n.appName == appName) ids << n.id;
+        if (n.appName == appName) ids << n.id;
+    for (uint id : std::as_const(ids)) close(id, Dismissed);
+}
+
+void Server::clearAll()
+{
+    QList<uint> ids;
+    for (const Notification &n : m_history.items()) ids << n.id;
     for (uint id : std::as_const(ids)) close(id, Dismissed);
 }
 
@@ -279,8 +297,7 @@ int Server::rowOf(uint id) const
 
 QStringList Server::GetCapabilities() const
 {
-    return {u"body"_s, u"body-markup"_s, u"body-hyperlinks"_s, u"body-images"_s, u"icon-static"_s, u"actions"_s,
-            u"action-icons"_s};
+    return {u"body"_s, u"body-markup"_s, u"body-hyperlinks"_s, u"icon-static"_s, u"actions"_s, u"persistence"_s};
 }
 
 QString Server::GetServerInformation(QString &vendor, QString &version, QString &specVersion) const
@@ -292,33 +309,73 @@ QString Server::GetServerInformation(QString &vendor, QString &version, QString 
 }
 
 // Rich text the popups can show safely: the tags of the specification
-// (b, i, u, a href, br) stay, everything else is shown as text
+// (b, i, u, a href, br) stay, everything else is shown as text. The real
+// tags of the sender are told apart first and the text between them is
+// escaped on its own: a "&lt;b&gt;" the sender escaped is text, it is never
+// turned into a tag. Links lead to http, https and mailto only.
 QString Server::safeBody(const QString &body)
 {
-    QString s = body.trimmed();
     static const QRegularExpression looseAmp(u"&(?!(amp|lt|gt|quot|apos|#[0-9]+|#x[0-9a-fA-F]+);)"_s);
-    s.replace(looseAmp, u"&amp;"_s);
-    s.replace(u'<', u"&lt;"_s).replace(u'>', u"&gt;"_s);
-    static const QRegularExpression simple(u"&lt;(/?)(b|i|u)&gt;"_s, QRegularExpression::CaseInsensitiveOption);
-    s.replace(simple, u"<\\1\\2>"_s);
-    static const QRegularExpression br(u"&lt;br\\s*/?&gt;"_s, QRegularExpression::CaseInsensitiveOption);
-    s.replace(br, u"<br>"_s);
-    static const QRegularExpression link(u"&lt;a\\s+href=(?:\"|&quot;|')([^\"'&]*(?:&amp;[^\"'&]*)*)(?:\"|&quot;|')\\s*&gt;"_s,
-                                         QRegularExpression::CaseInsensitiveOption);
-    s.replace(link, u"<a href=\"\\1\">"_s);
-    static const QRegularExpression linkEnd(u"&lt;/a&gt;"_s, QRegularExpression::CaseInsensitiveOption);
-    s.replace(linkEnd, u"</a>"_s);
-    // <img> is not shown inline: its alt text, if any
-    static const QRegularExpression img(u"&lt;img[^&]*alt=(?:\"|&quot;)([^\"&]*)(?:\"|&quot;)[^&]*&gt;"_s, QRegularExpression::CaseInsensitiveOption);
-    s.replace(img, u"\\1"_s);
-    s.replace(u'\n', u"<br>"_s);
-    return s;
+    static const QRegularExpression tag(
+        u"<(?:(/?)(b|i|u)|br\\s*/?|a\\s+href\\s*=\\s*(?:\"([^\"<>]*)\"|'([^'<>]*)')\\s*|(/)a|img\\b[^<>]*?\\balt\\s*=\\s*(?:\"([^\"<>]*)\"|'([^'<>]*)')[^<>]*)\\s*/?>"_s,
+        QRegularExpression::CaseInsensitiveOption);
+    auto text = [](QString t) {
+        t.replace(looseAmp, u"&amp;"_s);
+        return t.replace(u'<', u"&lt;"_s).replace(u'>', u"&gt;"_s);
+    };
+    const QString in = body.trimmed();
+    QString out;
+    int pos = 0;
+    bool linkOpen = false;
+    QRegularExpressionMatchIterator it = tag.globalMatch(in);
+    while (it.hasNext()) {
+        const QRegularExpressionMatch m = it.next();
+        out += text(in.mid(pos, m.capturedStart() - pos));
+        pos = m.capturedEnd();
+        const QString all = m.captured(0).toLower();
+        if (!m.captured(2).isEmpty()) {
+            out += u"<"_s + m.captured(1) + m.captured(2).toLower() + u">"_s;
+        } else if (all.startsWith(u"<br")) {
+            out += u"<br>"_s;
+        } else if (all.startsWith(u"</a")) {
+            if (linkOpen) out += u"</a>"_s;
+            linkOpen = false;
+        } else if (all.startsWith(u"<a")) {
+            const QString href = m.captured(3).isEmpty() ? m.captured(4) : m.captured(3);
+            const QString scheme = QUrl(QString(href).replace(u"&amp;"_s, u"&"_s)).scheme().toLower();
+            if (!linkOpen && (scheme == u"http" || scheme == u"https" || scheme == u"mailto")) {
+                out += u"<a href=\""_s + text(href).replace(u'"', u"&quot;"_s) + u"\">"_s;
+                linkOpen = true;
+            }
+        } else {
+            // <img> is not shown inline: its alt text, if any
+            out += text(m.captured(6).isEmpty() ? m.captured(7) : m.captured(6));
+        }
+    }
+    out += text(in.mid(pos));
+    if (linkOpen) out += u"</a>"_s;
+    out.replace(u'\n', u"<br>"_s);
+    return out;
+}
+
+// an icon or picture an app names: a file (as file://) or a plain icon name;
+// any other scheme (http:, qrc:, image://…) is not loaded
+QString Server::safeIcon(const QString &icon)
+{
+    if (icon.startsWith(u"file://"_s)) return icon;
+    if (icon.startsWith(u'/')) return QUrl::fromLocalFile(icon).toString();
+    if (icon.contains(u':')) return {};
+    return icon; // an icon name
 }
 
 // the picture of a notification: image-data (raw pixels), image-path (a
 // file or an icon name), or the deprecated forms of both
 QString Server::imageFrom(uint id, const QVariantMap &hints)
 {
+    // a replaced notification: its older pictures are no longer needed
+    const QString oldKeys = QString::number(id) + u'-';
+    for (auto it = m_images.begin(); it != m_images.end();)
+        it = it.key().startsWith(oldKeys) ? m_images.erase(it) : std::next(it);
     for (const char *key : {"image-data", "image_data", "icon_data"}) {
         const QVariant v = hints.value(QString::fromLatin1(key));
         if (!v.isValid() || !v.canConvert<QDBusArgument>()) continue;
@@ -329,7 +386,11 @@ QString Server::imageFrom(uint id, const QVariantMap &hints)
         arg.beginStructure();
         arg >> width >> height >> stride >> alpha >> bits >> channels >> pixels;
         arg.endStructure();
-        if (width <= 0 || height <= 0 || bits != 8 || (channels != 3 && channels != 4) || pixels.size() < stride * (height - 1) + width * channels) {
+        // the sender controls every number: the picture must lie inside the
+        // buffer (the stride at least one row, sizes without overflow)
+        constexpr int kMaxSide = 4096;
+        if (width <= 0 || height <= 0 || width > kMaxSide || height > kMaxSide || bits != 8 || (channels != 3 && channels != 4)
+            || stride < width * channels || qsizetype(stride) * (height - 1) + qsizetype(width) * channels > pixels.size()) {
             continue;
         }
         const QImage view(reinterpret_cast<const uchar *>(pixels.constData()), width, height, stride,
@@ -341,9 +402,7 @@ QString Server::imageFrom(uint id, const QVariantMap &hints)
     for (const char *key : {"image-path", "image_path"}) {
         const QString path = hints.value(QString::fromLatin1(key)).toString();
         if (path.isEmpty()) continue;
-        if (path.startsWith(u"file://"_s)) return path;
-        if (path.startsWith(u'/')) return QUrl::fromLocalFile(path).toString();
-        return path; // an icon name
+        return safeIcon(path);
     }
     return {};
 }
@@ -355,6 +414,7 @@ uint Server::Notify(const QString &appName, uint replacesId, const QString &appI
     const bool replacing = replacesId > 0
         && (rowOf(replacesId) >= 0 || m_history.rowOf(replacesId) >= 0
             || std::any_of(m_queue.cbegin(), m_queue.cend(), [replacesId](const Notification &q) { return q.id == replacesId; }));
+    bool replaced = false; // taken out of the history, to be shown again
     n.id = replacing ? replacesId : m_nextId++;
     n.appName = appName;
     n.appIcon = appIcon;
@@ -366,7 +426,7 @@ uint Server::Notify(const QString &appName, uint replacesId, const QString &appI
             if (n.appIcon.isEmpty()) n.appIcon = service->icon();
         }
     }
-    if (n.appIcon.startsWith(u'/')) n.appIcon = QUrl::fromLocalFile(n.appIcon).toString();
+    n.appIcon = safeIcon(n.appIcon);
     n.summary = summary.toHtmlEscaped();
     n.body = safeBody(body);
     for (int i = 0; i + 1 < actions.size(); i += 2) {
@@ -380,7 +440,6 @@ uint Server::Notify(const QString &appName, uint replacesId, const QString &appI
     n.urgency = hints.contains(u"urgency"_s) ? qBound(0, hints.value(u"urgency"_s).toInt(), 2) : 1;
     n.resident = hints.value(u"resident"_s).toBool();
     n.transient = hints.value(u"transient"_s).toBool();
-    n.category = hints.value(u"category"_s).toString();
     n.progress = hints.contains(u"value"_s) ? qBound(0, hints.value(u"value"_s).toInt(), 100) : -1;
     if (expireTimeout > 0) {
         n.timeout = qMax(expireTimeout, 2000);
@@ -399,16 +458,20 @@ uint Server::Notify(const QString &appName, uint replacesId, const QString &appI
         if (row >= 0) {
             m_shown[row] = n;
             Q_EMIT dataChanged(index(row), index(row));
-        } else if (past >= 0) {
-            // already in the history (e.g. progress of a copy): updated there,
-            // without popping up again
+        } else if (past >= 0 && n.progress >= 0) {
+            // already in the history, a progress update (e.g. of a copy):
+            // updated there, without popping up again
             n.read = m_history.items().at(past).read;
             m_history.replace(past, n);
+        } else if (past >= 0) {
+            // a real update of one in the history: it pops up again
+            m_history.take(past);
+            replaced = true;
         } else {
             for (Notification &q : m_queue)
                 if (q.id == n.id) q = n;
         }
-        return n.id;
+        if (!replaced) return n.id;
     }
     // quiet: straight into the history, only critical ones pop up
     if (quiet() && n.urgency != 2) {
@@ -417,6 +480,16 @@ uint Server::Notify(const QString &appName, uint replacesId, const QString &appI
         return n.id;
     }
     m_queue.append(n);
+    // too many waiting: the oldest non-critical ones go to the history
+    // instead of waiting out of sight
+    while (m_queue.size() > kQueueMax) {
+        const auto old = std::find_if(m_queue.begin(), m_queue.end(), [](const Notification &q) { return q.urgency != 2; });
+        if (old == m_queue.end()) break;
+        const Notification q = *old;
+        m_queue.erase(old);
+        if (!q.transient) toHistory(q);
+        else Q_EMIT NotificationClosed(q.id, Expired);
+    }
     fillQueue();
     return n.id;
 }
@@ -462,6 +535,13 @@ void Server::close(uint id, uint reason)
 void Server::CloseNotification(uint id)
 {
     close(id, ClosedByCall);
+}
+
+void Server::openLink(const QString &link)
+{
+    const QUrl url(link);
+    const QString scheme = url.scheme().toLower();
+    if (url.isValid() && (scheme == u"http" || scheme == u"https" || scheme == u"mailto")) QDesktopServices::openUrl(url);
 }
 
 void Server::expire(uint id)

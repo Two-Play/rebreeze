@@ -48,7 +48,7 @@ ColumnLayout {
         InfoRow { label: i18n("Kind"); value: root.profile ? root.kindText(root.profile.kind) : "" }
         InfoRow { label: i18n("Colour space"); value: root.profile ? root.profile.colorspace.toUpperCase() : "" }
         InfoRow { visible: !!root.info.description && root.info.description !== (root.profile ? root.profile.title : ""); label: i18n("Description"); value: root.info.description || "" }
-        InfoRow { visible: !!root.profile && root.profile.created > 0; label: i18n("Created"); value: root.profile && root.profile.created > 0 ? Qt.formatDateTime(new Date(root.profile.created), Qt.DefaultLocaleShortDate) : "" }
+        InfoRow { visible: !!root.profile && root.profile.created > 0; label: i18n("Created"); value: root.profile && root.profile.created > 0 ? Qt.formatDateTime(new Date(root.profile.created), Qt.locale().dateTimeFormat(Locale.ShortFormat)) : "" }
         InfoRow { visible: !!root.info.version; label: i18n("ICC version"); value: root.info.version || "" }
         InfoRow { visible: !!(root.info.model || (root.profile && root.profile.metadata.EDID_model)); label: i18n("Made for"); value: root.info.model || (root.profile ? root.profile.metadata.EDID_model || "" : "") }
         InfoRow { label: i18n("Corrects the display curves"); value: root.profile && root.profile.hasVcgt ? i18n("Yes") : i18n("No") }

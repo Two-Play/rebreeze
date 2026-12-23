@@ -1,5 +1,5 @@
 /*
-    Tabs like the Windows 11 Explorer: the active tab is part of the
+    Tabs: the active tab is part of the
     raised band below it (with soft inner corners), the others sit on the
     window colour, and a + follows the last tab. Middle click closes a tab,
     a double click on the free space opens a new one.
@@ -69,7 +69,8 @@ Item {
 
     implicitHeight: Math.round(Kirigami.Units.gridUnit * 2.3)
 
-    readonly property real tabWidth: Math.max(Kirigami.Units.gridUnit * 6,
+    // tabs shrink down to about an icon and a few letters before they overflow
+    readonly property real tabWidth: Math.max(Kirigami.Units.gridUnit * 3.5,
         Math.min(Kirigami.Units.gridUnit * 14, (width - plus.width - Kirigami.Units.gridUnit * 2 - (titleBar ? windowButtons.width + Kirigami.Units.gridUnit * 3 : 0)) / Math.max(1, tabs.count)))
 
     // free space: a double click opens a new tab, or as title bar maximizes;
@@ -92,7 +93,7 @@ Item {
         onTapped: strip.newRequested()
     }
 
-    // window buttons, as in Windows 11: wide, flat, close turns red
+    // window buttons: wide, flat, close turns red
     Row {
         id: windowButtons
         visible: strip.titleBar && strip.window !== null
@@ -288,6 +289,7 @@ Item {
                     QQC2.Label {
                         id: label
                         text: tabButton.page ? tabButton.page.title : ""
+                        textFormat: Text.PlainText
                         elide: Text.ElideRight
                         color: tabButton.current ? Style.text : Style.subText
                         Layout.fillWidth: true

@@ -173,12 +173,36 @@ shot replace
 ev 'finish(true, ["file://'"$D"'/eins.txt"])' >/dev/null
 check "replaced file answered" "$(answer)" "Testordner/eins.txt'"
 
+# ---- a file found by the search is saved over in its own folder ----
+ask SaveFile "Save" "{$folder, 'current_name': <'neu.txt'>}"
+ev 'tab.navigate(Files.searchUrl("file://'"$D"'", "eins"))' >/dev/null
+for _ in $(seq 25); do
+    sleep 0.2
+    case "$(ev 'tab.folder.isSearch && tab.folder.count > 0')" in *true*) break ;; esac
+done
+ev 'selectNames(["eins.txt"])' >/dev/null
+check "search result: name follows" "$(ev 'nameText')" "eins.txt"
+ev 'accept()' >/dev/null
+sleep 0.5
+# the folder of the file (where it exists: asks to replace), not the home folder
+check "search result: saved in the file's folder" "$(count)" "(1,)"
+ev 'finish(false, [])' >/dev/null
+answer >/dev/null
+
 # ---- several files into a folder ----
 ask SaveFiles "Save all" "{$folder, 'files': <[b'a.dat', b'b.dat']>}"
 ev 'accept()' >/dev/null
 R=$(answer)
 check "every name in the folder" "$R" "Testordner/a.dat', 'file://"
 check "second name too" "$R" "Testordner/b.dat'"
+
+# ---- names with folders or dots in them are cut to the name ----
+ask SaveFiles "Save all" "{$folder, 'files': <[b'../evil.dat', b'/abs/c.dat', b'..']>}"
+ev 'accept()' >/dev/null
+R=$(answer)
+check "folder part of a name is dropped" "$R" "Testordner/evil.dat'"
+check "absolute name is cut to its name" "$R" "Testordner/c.dat'"
+case "$R" in *..*) check "no .. in the answer" "$R" "no dots" ;; *) check "no .. in the answer" ok ok ;; esac
 
 # ---- the app gives up ----
 ask OpenFile "Open" "{$folder}"
@@ -215,4 +239,9 @@ for p in $(pgrep -u "$(id -u)"); do
 done
 grep -E "qrc:|TypeError|ReferenceError" "$TMP/app.log" | grep -v /usr/ | sort -u | head -20
 [ -n "${REBREEZE_TEST_LOG:-}" ] && cp "$TMP/app.log" "$REBREEZE_TEST_LOG"
+# the real document portal must still be mounted (see CLAUDE.md)
+if ! findmnt "/run/user/$(id -u)/doc" 2>/dev/null | grep -q fuse.portal; then
+    echo "FAIL the real document portal is not mounted any more"
+    echo 1 >"$TMP/status"
+fi
 exit "$(cat "$TMP/status" 2>/dev/null || echo 1)"

@@ -25,19 +25,19 @@ OwnPage {
     function isLocal(id) { Sys.revision; return Sys.exists(userDir + id + "/metadata.json"); }
     property string message: ""
     function install(file) {
-        const before = Sys.lookAndFeels().length;
-        let out = Sys.run("kpackagetool6", ["--type", "Plasma/LookAndFeel", "--install", file]);
-        // nothing new: the theme is already there, upgrade it instead
-        if (Sys.lookAndFeels().length === before)
-            out = Sys.run("kpackagetool6", ["--type", "Plasma/LookAndFeel", "--upgrade", file]);
-        page.message = out.trim() !== "" ? out.trim() : i18n("Done.");
+        const err = LookThemes.installPackage(file, "Plasma/LookAndFeel");
+        page.failed = err !== "";
+        page.message = err === "" ? i18n("Done.") : i18n("The theme could not be installed: %1", err);
         Sys.touch();
     }
     function remove(id) {
         if (page.current === id) choose("org.kde.breeze.desktop");
-        page.message = Sys.run("kpackagetool6", ["--type", "Plasma/LookAndFeel", "--remove", id]).trim();
+        const err = LookThemes.removePackage(id, "Plasma/LookAndFeel");
+        page.failed = err !== "";
+        page.message = err === "" ? i18n("Done.") : i18n("The theme could not be removed: %1", err);
         Sys.touch();
     }
+    property bool failed: false
     readonly property string current: {
         Sys.revision;
         const engine = String(Sys.read("ksplashrc", "KSplash", "Engine", "KSplashQML"));
@@ -85,7 +85,7 @@ OwnPage {
                 }
                 Image {
                     anchors.fill: parent
-                    source: modelData.splashPreview ? "file://" + modelData.splashPreview : (modelData.preview ? "file://" + modelData.preview : "")
+                    source: modelData.splashPreview ? Nav.fileUrl(modelData.splashPreview) : (modelData.preview ? Nav.fileUrl(modelData.preview) : "")
                     sourceSize.width: 360
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
@@ -132,14 +132,15 @@ OwnPage {
     Notice {
         visible: page.message !== ""
         Layout.fillWidth: true
+        type: page.failed ? "error" : "positive"
         text: page.message
     }
     FileDialog {
         id: picker
         title: i18n("Install from a file")
-        currentFolder: "file://" + Sys.homePath()
+        currentFolder: Nav.fileUrl(Sys.homePath())
         nameFilters: [i18n("Theme packages (*.tar.gz *.tar.xz *.tar.bz2 *.tgz *.zip *.plasmoid)")]
-        onAccepted: page.install(String(selectedFile).replace(/^file:\/\//, ""))
+        onAccepted: page.install(Nav.localPath(selectedFile))
     }
     FormDialog {
         id: removeDialog

@@ -1,6 +1,6 @@
 /*
     Row of a detail list: icon, title, status; an accent pill marks the
-    current entry (like the navigation in Windows 11).
+    current entry (like the navigation of the ReBreeze apps).
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
 import QtQuick
@@ -70,12 +70,14 @@ Item {
                 PlasmaComponents3.Label {
                     Layout.fillWidth: true
                     text: row.title
+                    textFormat: Text.PlainText
                     elide: Text.ElideRight
                 }
                 PlasmaComponents3.Label {
                     Layout.fillWidth: true
                     visible: text !== ""
                     text: row.subtitle
+                    textFormat: Text.PlainText
                     elide: Text.ElideRight
                     font: Kirigami.Theme.smallFont
                     opacity: 0.7

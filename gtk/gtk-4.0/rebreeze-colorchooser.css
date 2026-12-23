@@ -8,7 +8,7 @@
  *   @rebreeze_cc_gap     gap between swatch and ring (window background)
  */
 
-/* --- Palette: separate, evenly rounded tiles like Windows 11 -------------- */
+/* --- Palette: separate, evenly rounded tiles ----------------------------- */
 colorchooser colorswatch,
 colorchooser colorswatch.top,
 colorchooser colorswatch.bottom,
@@ -99,7 +99,7 @@ colorchooser entry {
     border-radius: 5px;
 }
 
-/* Windows 11 text box: accent line at the bottom when focused */
+/* Text box: accent line at the bottom when focused */
 colorchooser entry:focus-within {
     box-shadow: inset 0 -2px @rebreeze_cc_accent;
     outline-color: transparent;

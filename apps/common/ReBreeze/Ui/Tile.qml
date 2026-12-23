@@ -50,6 +50,7 @@ QQC2.AbstractButton {
             Layout.fillWidth: true
             Layout.rightMargin: Kirigami.Units.largeSpacing
             QQC2.Label {
+                textFormat: Text.PlainText
                 text: tile.name
                 color: tile.current ? Style.accent : Style.text
                 elide: Text.ElideRight
@@ -60,6 +61,7 @@ QQC2.AbstractButton {
                 value: tile.usage
             }
             QQC2.Label {
+                textFormat: Text.PlainText
                 visible: text !== ""
                 text: tile.detail
                 color: Style.subText

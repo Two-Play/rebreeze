@@ -20,6 +20,7 @@
 #include <QTest>
 
 #include <csignal>
+#include <sys/wait.h>
 #include <unistd.h>
 
 using namespace Qt::StringLiterals;
@@ -129,6 +130,33 @@ private Q_SLOTS:
         QVERIFY(ProcessModel::isStopping(SIGSTOP) && ProcessModel::isStopping(SIGTSTP) && !ProcessModel::isStopping(SIGCONT));
     }
 
+    void aliveAndReused()
+    {
+        ProcessModel m;
+        QProcess *c = child();
+        const int pid = int(c->processId());
+        const QString key = u"pid:"_s + QString::number(pid);
+        QCOMPARE(m.aliveCount(key), 1);
+        // this program is never asked about
+        QCOMPARE(m.aliveCount(u"pid:"_s + QString::number(getpid())), 0);
+        // a reading that knows the number with another start time: the process
+        // shown has ended and the number was given out again, so nothing is sent
+        Proc old = proc(pid, u"sleep"_s, getuid(), u""_s, 'S');
+        old.start = 1;
+        m.update({old});
+        QCOMPARE(m.aliveCount(key), 0);
+        QSignalSpy spy(&m, &ProcessModel::signalResult);
+        QVERIFY(!m.sendSignal(key, SIGSTOP));
+        QVERIFY(spy.wait(2000));
+        QVERIFY(stateOf(pid) != u"T"_s); // not stopped
+        // a zombie (ended, not collected by its parent) does not count as running
+        const pid_t z = fork();
+        if (z == 0) _exit(0);
+        QVERIFY(z > 0);
+        QTRY_COMPARE(stateOf(z), u"Z"_s);
+        QCOMPARE(m.aliveCount(u"pid:"_s + QString::number(z)), 0);
+        ::waitpid(z, nullptr, 0);
+    }
     void neverItself()
     {
         ProcessModel m;
@@ -216,6 +244,7 @@ private Q_SLOTS:
         h.close();
         QFile::setPermissions(helper, QFile::ReadOwner | QFile::ExeOwner);
         qputenv("REBREEZE_TASKMANAGER_ELEVATE", helper.toUtf8());
+        qputenv("REBREEZE_TASKMANAGER_TEST", "1"); // the helper is only used in a test
 
         ProcessModel m;
         m.update({proc(pid, u"sleep"_s, getuid() + 1, u""_s, 'S')});

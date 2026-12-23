@@ -24,7 +24,13 @@ ColumnLayout {
     readonly property string unitName: visible && desktop ? AppsAutostart.unitName(entry.file) : ""
     property int tick: 0
     readonly property var unit: { tick; AppsAutostart.revision; return unitName !== "" ? AppsAutostart.unit(unitName) : ({ exists: false }); }
-    readonly property string log: { tick; return unitName !== "" && unit.exists ? AppsAutostart.logs(unitName, 60) : ""; }
+    // the journal is read when the page opens and when the state changes,
+    // not at every tick of the timer below (journalctl is a program call)
+    property int logTick: 0
+    readonly property string activeState: unit.activeState || ""
+    onActiveStateChanged: logTick++
+    onVisibleChanged: if (visible) logTick++
+    readonly property string log: { logTick; unitName; return unitName !== "" && unit.exists ? AppsAutostart.logs(unitName, 60) : ""; }
     // the state changes by itself after start or stop
     Timer { interval: 2000; running: root.visible && root.unit.exists; repeat: true; onTriggered: root.tick++ }
 
@@ -148,8 +154,13 @@ ColumnLayout {
     SettingCard {
         iconName: "edit-delete"
         title: i18n("Remove from autostart")
+        chevron: false
         subtitle: root.desktop ? i18n("The app itself stays installed") : i18n("The script itself is kept")
-        onClicked: { if (!root.entry) return; AppsAutostart.remove(root.entry.path); root.removed(); }
+        onClicked: {
+            if (!root.entry) return;
+            const path = root.entry.path;
+            root.ask(i18n("Remove from autostart?"), root.desktop ? i18n("The app itself stays installed.") : i18n("The script itself is kept."), () => { AppsAutostart.remove(path); root.removed(); });
+        }
     }
 
     FormDialog {
@@ -181,5 +192,21 @@ ColumnLayout {
         QQC2.TextField { id: pathField; Layout.fillWidth: true }
         QQC2.CheckBox { id: terminalBox; text: i18n("Run in a terminal") }
         QQC2.CheckBox { id: plasmaBox; text: i18n("Only in Plasma") }
+    }
+
+    // asks before something is removed
+    function ask(title, text, action) {
+        sure.title = title;
+        sure.text = text;
+        sure.action = action;
+        sure.open();
+    }
+    ConfirmDialog {
+        id: sure
+        property var action: null
+        acceptText: i18n("Remove")
+        acceptIcon: "edit-delete"
+        destructive: true
+        onAccepted: if (action) action()
     }
 }

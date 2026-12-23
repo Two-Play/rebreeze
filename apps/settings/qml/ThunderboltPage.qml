@@ -38,7 +38,7 @@ OwnPage {
         default: return d.status;
         }
     }
-    function timeText(t) { return t > 0 ? Qt.formatDateTime(new Date(t), Qt.DefaultLocaleShortDate) : i18n("Never"); }
+    function timeText(t) { return t > 0 ? Qt.formatDateTime(new Date(t), Qt.locale().dateTimeFormat(Locale.ShortFormat)) : i18n("Never"); }
 
     Notice {
         visible: page.error !== ""
@@ -68,6 +68,7 @@ OwnPage {
         onSwitched: on => DevicesBolt.setAuthEnabled(on)
     }
 
+    property var openCards: ({})
     SectionLabel { visible: DevicesBolt.available; text: i18n("Devices") }
     QQC2.Label {
         visible: DevicesBolt.available && DevicesBolt.devices.length === 0
@@ -85,7 +86,9 @@ OwnPage {
             iconName: "preferences-desktop-thunderbolt"
             title: modelData.label || modelData.name
             subtitle: [page.statusText(modelData), modelData.stored ? i18n("Trusted") : ""].filter(s => s).join(" · ")
-            expanded: modelData.status === "connected" || modelData.status === "auth-error"
+            // the list is built again at every change: remember what was opened or closed
+            expanded: page.openCards[modelData.uid] !== undefined ? page.openCards[modelData.uid] : (modelData.status === "connected" || modelData.status === "auth-error")
+            onExpandedChanged: page.openCards[modelData.uid] = expanded
             control: RowLayout {
                 spacing: Kirigami.Units.smallSpacing
                 QQC2.Button {

@@ -1,5 +1,5 @@
 # ReBreeze Image Viewer: pictures and the other pictures of their folder,
-# in the look of the Windows 11 Photos viewer.
+# in the ReBreeze look.
 #
 # Build (in a toolbox with the same Fedora release as the host):
 #   cmake -B build -G Ninja -DCMAKE_INSTALL_PREFIX=$HOME/.local && cmake --build build

@@ -1,6 +1,6 @@
 /*
-    The password prompt for one polkit request, laid out like the
-    credential prompt of Windows 11: the app's icon and what it wants to
+    The password prompt for one polkit request, laid out as a
+    calm credential prompt: the app's icon and what it wants to
     do on top, the details folded away, who authenticates, the password
     field, and the buttons in a band at the bottom.
 
@@ -23,7 +23,8 @@ QQC2.ApplicationWindow {
     // the details are open (tests)
     property alias detailsOpen: detailsButton.checked
     readonly property var identities: request.identities
-    readonly property bool canAnswer: !request.busy && request.prompt !== "" && request.result === ""
+    // without an open question (the helper gave up early) a new attempt can be started with "Authenticate"
+    readonly property bool canAnswer: !request.busy && request.result === ""
 
     title: i18n("Authentication required")
     flags: Qt.Dialog | Qt.WindowStaysOnTopHint
@@ -84,7 +85,7 @@ QQC2.ApplicationWindow {
                 anchors.margins: Kirigami.Units.gridUnit * 1.25
                 spacing: Kirigami.Units.largeSpacing
 
-                // like the band "User Account Control" of Windows
+                // a band with the name of the request on top
                 RowLayout {
                     spacing: Kirigami.Units.smallSpacing * 1.5
                     Kirigami.Icon {
@@ -121,6 +122,7 @@ QQC2.ApplicationWindow {
                         QQC2.Label {
                             objectName: "message"
                             text: win.request.message
+                            textFormat: Text.PlainText
                             color: Style.text
                             font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.3
                             font.weight: Font.DemiBold
@@ -130,8 +132,28 @@ QQC2.ApplicationWindow {
                         QQC2.Label {
                             text: win.request.echo ? i18n("Answer the question below to allow this.")
                                                    : i18n("Enter the password to allow this.")
+                            textFormat: Text.PlainText
                             color: Style.subText
                             wrapMode: Text.Wrap
+                            Layout.fillWidth: true
+                        }
+                        // who asks, and what to run: always in view (the message is written by the asking program)
+                        QQC2.Label {
+                            objectName: "program"
+                            visible: win.request.program !== ""
+                            text: i18n("Program: %1", win.request.program)
+                            textFormat: Text.PlainText
+                            color: Style.text
+                            wrapMode: Text.WrapAnywhere
+                            Layout.fillWidth: true
+                        }
+                        QQC2.Label {
+                            objectName: "commandLine"
+                            visible: win.request.commandLine !== ""
+                            text: i18n("Command line: %1", win.request.commandLine)
+                            textFormat: Text.PlainText
+                            color: Style.text
+                            wrapMode: Text.WrapAnywhere
                             Layout.fillWidth: true
                         }
                     }
@@ -236,6 +258,7 @@ QQC2.ApplicationWindow {
                         QQC2.Label {
                             objectName: "identityName"
                             text: win.identities.length > 0 ? win.identities[0].name : ""
+                            textFormat: Text.PlainText
                             color: Style.text
                             font.weight: Font.DemiBold
                             elide: Text.ElideRight
@@ -243,6 +266,7 @@ QQC2.ApplicationWindow {
                         }
                         QQC2.Label {
                             text: win.identities.length > 0 ? win.identities[0].userName : ""
+                            textFormat: Text.PlainText
                             color: Style.subText
                             elide: Text.ElideRight
                             Layout.fillWidth: true
@@ -262,8 +286,9 @@ QQC2.ApplicationWindow {
                         id: identityBox
                         objectName: "identities"
                         model: win.identities
-                        textRole: "name"
+                        textRole: "label"
                         iconRole: "icon"
+                        Accessible.name: i18n("Authenticate as")
                         currentIndex: win.request.identity
                         enabled: !win.request.busy
                         Layout.fillWidth: true
@@ -275,6 +300,7 @@ QQC2.ApplicationWindow {
                 Kirigami.PasswordField {
                     id: field
                     objectName: "password"
+                    Accessible.name: placeholderText
                     Layout.fillWidth: true
                     // a visible answer when PAM asks for one (a user name, a code)
                     showPassword: win.request.echo

@@ -35,6 +35,11 @@ void Request::setAction(const QString &description, const QString &vendor, const
     if (m_iconName.isEmpty()) m_iconName = icon;
 }
 
+QString Request::commandLine() const
+{
+    return m_details.value(u"command_line"_s).toString();
+}
+
 QVariantList Request::details() const
 {
     // polkit's own entries (caller and subject pid, …) say nothing to the
@@ -54,7 +59,10 @@ QVariantList Request::identities() const
 {
     QVariantList out;
     for (const Identity &id : m_identities) {
-        out.append(QVariantMap{{u"name"_s, id.displayName.isEmpty() ? id.userName : id.displayName},
+        // "Full name (login)" in the choice, so two people of the same name can be told apart
+        const QString name = id.displayName.isEmpty() ? id.userName : id.displayName;
+        out.append(QVariantMap{{u"name"_s, name},
+                               {u"label"_s, id.displayName.isEmpty() || id.displayName == id.userName ? name : u"%1 (%2)"_s.arg(name, id.userName)},
                                {u"userName"_s, id.userName},
                                {u"displayName"_s, id.displayName},
                                {u"icon"_s, id.icon}});

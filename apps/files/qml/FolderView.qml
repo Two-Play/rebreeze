@@ -1,6 +1,6 @@
 /*
     The files of a folder in one of three views – details (columns), tiles
-    and icons – with the Explorer's selection rules: click, Ctrl+click,
+    and icons – with the usual selection rules: click, Ctrl+click,
     Shift+click, a selection rectangle on the free space, arrow keys and
     typing the first letters of a name. Dragging takes the selection along
     (also to other apps), files dropped on a folder go into it. F2 or a
@@ -209,7 +209,10 @@ Item {
         // the drag runs its own event loop; hovering a folder while it runs
         // can open it and destroy this delegate, so it may not run inside
         // the delegate's handler
-        Qt.callLater(() => Files.startDrag(fv, urls, it.iconName));
+        Qt.callLater(() => {
+            Files.startDrag(fv, urls, it.iconName);
+            fv.dragging = false;
+        });
     }
     function itemReleased(row, mouse) {
         if (mouse.button === Qt.RightButton) {
@@ -348,7 +351,7 @@ Item {
         if (e.text.length === 1 && e.text >= " " && !ctrl && !(e.modifiers & Qt.AltModifier)) {
             typed += e.text;
             typedReset.restart();
-            const found = model.find(typed, typed.length === 1 ? cur : cur - 1);
+            const found = model.find(typed, Math.max(-1, typed.length === 1 ? cur : cur - 1));
             if (found >= 0) moveTo(found, 0);
             e.accepted = true;
         }
@@ -662,6 +665,8 @@ Item {
         id: detailsView
         ListView {
             id: list
+            Accessible.role: Accessible.List
+            Accessible.name: i18n("Files")
             clip: true
             interactive: false
             model: fv.model
@@ -671,7 +676,7 @@ Item {
             bottomMargin: Kirigami.Units.gridUnit
             reuseItems: true
             cacheBuffer: Style.rowHeight * 20
-            // "Group by": a heading over every group, as in the Explorer
+            // "Group by": a heading over every group
             section.property: fv.model.groupKey !== "" ? "group" : ""
             section.criteria: ViewSection.FullString
             section.delegate: Item {
@@ -713,6 +718,9 @@ Item {
                 readonly property bool selected: model.selected
                 readonly property bool isDrop: fv.dropRow === index
                 readonly property bool cut: Files.cutUrls.indexOf(model.url.toString()) >= 0
+                Accessible.role: Accessible.ListItem
+                Accessible.name: model.name
+                Accessible.selected: selected
                 width: list.width
                 height: Style.rowHeight
 
@@ -775,6 +783,7 @@ Item {
                         QQC2.Label {
                             visible: fv.renamingUrl !== row.model.url.toString()
                             text: Look.displayName(row.model.name, row.model.isDir)
+                            textFormat: Text.PlainText
                             elide: Text.ElideRight
                             opacity: row.model.hidden || row.cut ? 0.6 : 1
                             Layout.fillWidth: true
@@ -806,6 +815,8 @@ Item {
         id: gridView
         GridView {
             id: grid
+            Accessible.role: Accessible.List
+            Accessible.name: i18n("Files")
             clip: true
             interactive: false
             model: fv.model
@@ -838,6 +849,9 @@ Item {
                 readonly property bool selected: model.selected
                 readonly property bool isDrop: fv.dropRow === index
                 readonly property bool cut: Files.cutUrls.indexOf(model.url.toString()) >= 0
+                Accessible.role: Accessible.ListItem
+                Accessible.name: model.name
+                Accessible.selected: selected
                 readonly property bool renaming: fv.renamingUrl === model.url.toString()
                 // a wrapping rename field may grow over the next row
                 z: renaming ? 10 : 0
@@ -905,6 +919,7 @@ Item {
                     QQC2.Label {
                         visible: !cell.renaming
                         text: Look.displayName(cell.model.name, cell.model.isDir)
+                        textFormat: Text.PlainText
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.Wrap
                         maximumLineCount: cell.selected ? 3 : 2
@@ -927,6 +942,7 @@ Item {
                     QQC2.Label {
                         visible: fv.model.isSearch && !cell.renaming
                         text: cell.model.folder
+                        textFormat: Text.PlainText
                         color: Style.subText
                         font: Kirigami.Theme.smallFont
                         horizontalAlignment: Text.AlignHCenter
@@ -959,6 +975,7 @@ Item {
                         QQC2.Label {
                             visible: !cell.renaming
                             text: Look.displayName(cell.model.name, cell.model.isDir)
+                            textFormat: Text.PlainText
                             elide: Text.ElideRight
                             opacity: cell.model.hidden || cell.cut ? 0.6 : 1
                             Layout.fillWidth: true
@@ -1153,6 +1170,7 @@ Item {
 
     component Cell: QQC2.Label {
         property bool alignRight: false
+        textFormat: Text.PlainText
         height: parent ? parent.height : 0
         verticalAlignment: Text.AlignVCenter
         horizontalAlignment: alignRight ? Text.AlignRight : Text.AlignLeft

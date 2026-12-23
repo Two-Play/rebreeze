@@ -617,7 +617,7 @@ ColumnLayout {
     FileDialog {
         id: installDialog
         title: i18n("Install a window frame")
-        currentFolder: "file://" + Sys.homePath()
+        currentFolder: Nav.fileUrl(Sys.homePath())
         nameFilters: [i18n("Theme archives (*.tar.gz *.tgz *.tar.bz2 *.tar.xz)")]
         onAccepted: {
             const err = LookThemes.installArchive(String(selectedFile), "aurorae");

@@ -24,9 +24,11 @@ cleanup() {
     done
     fusermount3 -u -z "$TMP/runtime/doc" 2>/dev/null
     rm -rf --one-file-system "$TMP"
+    # only the folder made above (mktemp -d, nothing mounted below it)
+    case "${TEST_HOME:-}" in /dev/shm/rebreeze-files-home.*) rm -rf --one-file-system "$TEST_HOME" ;; esac
 }
 trap cleanup EXIT
-mkdir -p "$TMP/config" "$TMP/cache" "$TMP/state" "$TMP/runtime" "$TMP/data"
+mkdir -p "$TMP/config" "$TMP/cache" "$TMP/state" "$TMP/runtime" "$TMP/data" "$TMP/home"
 chmod 700 "$TMP/runtime"
 : >"$TMP/runtime/doc"   # see SAFETY above
 # a private runtime folder and bus: a test bus with the real runtime folder
@@ -36,6 +38,11 @@ unset DBUS_SESSION_BUS_ADDRESS
 for f in kdeglobals; do
     [ -f "$HOME/.config/$f" ] && cp "$HOME/.config/$f" "$TMP/config/"
 done
+REAL_HOME=$HOME
+# the home folder of the test: on another file system than the test folder
+# ($TMP), as the real home is, or the "no trash" check would find a trash here
+TEST_HOME=$(mktemp -d /dev/shm/rebreeze-files-home.XXXXXX 2>/dev/null) || TEST_HOME="$TMP/home"
+
 # the translation from the build folder, if the app comes from there
 MO="$(dirname "$APP")/rebreeze-files.mo"
 if [ -f "$MO" ]; then
@@ -73,8 +80,10 @@ ulimit -c 0
 dbus-run-session -- bash -c '
     export XDG_CONFIG_HOME="$1/config" XDG_CACHE_HOME="$1/cache" XDG_STATE_HOME="$1/state"
     # own data home (places, trash), the real one still provides icon themes
-    export XDG_DATA_HOME="$1/data" XDG_DATA_DIRS="$HOME/.local/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+    export XDG_DATA_HOME="$1/data" XDG_DATA_DIRS="$6/.local/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
     export XDG_CURRENT_DESKTOP=KDE
+    # a home of its own: the start page and the screenshots show no real drives or folders
+    export HOME="$7"
     kwin_wayland --virtual --width 1400 --height 900 --socket rbtest-files --no-lockscreen >"$1/kwin.log" 2>&1 &
     K=$!
     sleep 3
@@ -89,9 +98,14 @@ dbus-run-session -- bash -c '
     done
     sleep 1
     kill $K; sleep 1; kill -9 $K 2>/dev/null
-' _ "$TMP" "$QML" "$APP" "$SHOTS" "$D" </dev/null >/dev/null 2>&1
+' _ "$TMP" "$QML" "$APP" "$SHOTS" "$D" "$REAL_HOME" "$TEST_HOME" </dev/null >/dev/null 2>&1
 
 grep -E "PASS|FAIL|RESULT|SHOT" "$TMP/app.log" | sed -E 's/^.*(PASS|FAIL|RESULT|SHOT)/\1/'
 grep -E "qrc:|TypeError|ReferenceError|file:" "$TMP/app.log" | grep -v /usr/ | sort -u | head -30
 [ -n "${REBREEZE_TEST_LOG:-}" ] && cp "$TMP/app.log" "$REBREEZE_TEST_LOG"
+# the real document portal must still be mounted (see CLAUDE.md)
+if ! findmnt /run/user/$(id -u)/doc 2>/dev/null | grep -q fuse.portal; then
+    echo "FAIL the real document portal is not mounted any more"
+    echo 1 >"$TMP/status"
+fi
 exit "$(cat "$TMP/status")"

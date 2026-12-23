@@ -313,7 +313,7 @@ Item {
             CalcButton { kind: "flat"; text: "MC"; tip: i18n("Clear all memory (Ctrl+L)"); enabled: Calc.memory.length > 0; onClicked: Calc.memoryClear(-1) }
             CalcButton { kind: "flat"; text: "MR"; tip: i18n("Memory recall (Ctrl+R)"); enabled: Calc.memory.length > 0 && !Calc.error; onClicked: Calc.memoryRecall(0) }
             CalcButton { kind: "flat"; text: "M+"; tip: i18n("Memory add (Ctrl+P)"); enabled: !Calc.error; onClicked: Calc.memoryAdd(0) }
-            CalcButton { kind: "flat"; text: "M−"; tip: i18n("Memory subtract (Ctrl+Q)"); enabled: !Calc.error; onClicked: Calc.memorySubtract(0) }
+            CalcButton { kind: "flat"; text: "M−"; tip: i18n("Memory subtract (Ctrl+Shift+M)"); enabled: !Calc.error; onClicked: Calc.memorySubtract(0) }
             CalcButton { kind: "flat"; text: "MS"; tip: i18n("Memory store (Ctrl+M)"); enabled: !Calc.error; onClicked: Calc.memoryStore() }
             CalcButton {
                 kind: "flat"

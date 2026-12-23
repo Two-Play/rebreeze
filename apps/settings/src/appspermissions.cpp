@@ -393,9 +393,16 @@ QVariantList AppsPermissions::snapConnections(const QString &snap) const
 void AppsPermissions::setSnapConnection(const QString &plug, bool connected)
 {
     auto *p = new QProcess(this);
-    connect(p, &QProcess::finished, this, [this, p]() {
+    connect(p, &QProcess::finished, this, [this, p](int code) {
+        if (code != 0) qWarning("snap: %s", qUtf8Printable(QString::fromLocal8Bit(p->readAllStandardError()).trimmed()));
         p->deleteLater();
         bump();
+    });
+    connect(p, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError e) {
+        if (e != QProcess::FailedToStart) return;
+        qWarning("snap could not be started");
+        p->deleteLater();
+        bump();   // the page reads the real state again
     });
     p->start(u"snap"_s, {connected ? u"connect"_s : u"disconnect"_s, plug});
 }

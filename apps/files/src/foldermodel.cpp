@@ -156,7 +156,8 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
         QString path = item.localPath().isEmpty() ? item.url().adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash).toDisplayString(QUrl::PreferLocalFile)
                                                   : QFileInfo(item.localPath()).absolutePath();
         const QString home = QDir::homePath();
-        if (path.startsWith(home)) path.replace(0, home.size(), u"~"_s);
+        // the folder itself or below it: "/home/al" is not "/home/alice"
+        if (path == home || path.startsWith(home + u'/')) path.replace(0, home.size(), u"~"_s);
         return path;
     }
     }
@@ -459,8 +460,8 @@ void FolderModel::rebuild()
 void FolderModel::onItemsAdded(const KFileItemList &items)
 {
     m_all.append(items);
-    // a big first batch: sort once instead of inserting one by one
-    if (m_items.isEmpty() && items.size() > 50) {
+    // a big batch (first or later one of a big folder): sort once instead of inserting one by one
+    if (items.size() > 50) {
         rebuild();
     } else {
         for (const KFileItem &item : items) {
@@ -767,7 +768,8 @@ int FolderModel::find(const QString &text, int after) const
 {
     const int n = m_items.size();
     for (int k = 1; k <= n; ++k) {
-        const int i = (after + k) % n;
+        // "after" may be -2 (nothing current, then one back): never negative
+        const int i = ((after + k) % n + n) % n;
         if (m_items.at(i).text().startsWith(text, Qt::CaseInsensitive)) return i;
     }
     return -1;

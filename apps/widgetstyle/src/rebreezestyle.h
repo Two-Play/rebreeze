@@ -1,6 +1,6 @@
 /*
     ReBreeze widget style: Breeze (or the style named in kdeglobals
-    [ReBreeze] BaseWidgetStyle) with dialogs in the Windows 11 look – the
+    [ReBreeze] BaseWidgetStyle) with dialogs in the ReBreeze look – the
     button row in a full-width footer band, generous margins and the main
     button filled with the accent colour. Every other widget is drawn by
     the base style unchanged.
@@ -46,7 +46,7 @@ public:
     // sizes of the dialog look (logical pixels)
     static constexpr int ContentMargin = 24;
     static constexpr int FooterPadding = 20;
-    // the smallest dialog at a 10 pt font (Windows 11 ContentDialog:
+    // the smallest dialog at a 10 pt font (a content dialog is
     // 320–548 wide, at least 184 high); grows with the font
     static constexpr int MinimumWidth = 400;
     static constexpr int MinimumHeight = 184;

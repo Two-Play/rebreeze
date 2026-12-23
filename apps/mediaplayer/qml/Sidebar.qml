@@ -1,6 +1,6 @@
 /*
-    Navigation: the library pages, the play queue and the settings, like
-    the Windows 11 media player. Collapsed it is a narrow strip of symbols.
+    Navigation: the library pages, the play queue and the settings.
+    Collapsed it is a narrow strip of symbols.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */

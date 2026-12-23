@@ -1,5 +1,5 @@
 /*
-    Main window, laid out like the Windows 11 media player: a top bar
+    Main window of the player: a top bar
     (menu button, name, search), the navigation on the left, the library
     pages on the rounded content surface and the control bar along the
     bottom. The playing view covers the pages; in full screen a video
@@ -110,8 +110,11 @@ QQC2.ApplicationWindow {
     Shortcut { sequence: "Space"; enabled: !win.typing; onActivated: player.toggle() }
     Shortcut { sequence: "Media Play"; onActivated: player.toggle() }
     Shortcut { sequence: "Ctrl+P"; onActivated: player.toggle() }
-    Shortcut { sequence: "Left"; enabled: !win.typing; onActivated: player.seekBy(-Config.seekStep * 1000) }
-    Shortcut { sequence: "Right"; enabled: !win.typing; onActivated: player.seekBy(Config.seekStep * 1000) }
+    // arrow keys belong to a focused slider, spin box or choice
+    readonly property bool arrowsTaken: typing || (activeFocusItem !== null
+        && (activeFocusItem instanceof QQC2.Slider || activeFocusItem instanceof QQC2.SpinBox || activeFocusItem instanceof QQC2.ComboBox))
+    Shortcut { sequence: "Left"; enabled: !win.arrowsTaken; onActivated: player.seekBy(-Config.seekStep * 1000) }
+    Shortcut { sequence: "Right"; enabled: !win.arrowsTaken; onActivated: player.seekBy(Config.seekStep * 1000) }
     Shortcut { sequences: ["Ctrl+Left", "Media Previous"]; onActivated: player.previous() }
     Shortcut { sequences: ["Ctrl+Right", "Media Next"]; onActivated: player.next() }
     Shortcut { sequence: "M"; enabled: !win.typing; onActivated: Config.muted = !Config.muted }

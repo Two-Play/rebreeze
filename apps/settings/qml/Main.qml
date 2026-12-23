@@ -1,6 +1,6 @@
 /*
     Main window: navigation on the left, the page on the right on a
-    slightly darker, rounded surface (like the Windows 11 settings).
+    slightly darker, rounded surface.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -25,6 +25,13 @@ QQC2.ApplicationWindow {
     color: Style.windowBackground
     WindowGlass { window: win }
 
+    // closing the window while a risky display change is not confirmed
+    // takes it back (Sys.run is synchronous, so it finishes before exit)
+    onClosing: {
+        const item = pageLoader.item;
+        if (item && item.countdown > 0 && item.undo) item.undo();
+    }
+
     property string area: "system"
     // "" = the area's overview, "@name" = own page
     property string page: ""
@@ -32,6 +39,8 @@ QQC2.ApplicationWindow {
     property string query: ""
     // navigation that waits for the "unsaved changes" question
     property var pending: null
+    // the search box is set back by the program (after "Cancel")
+    property bool restoringSearch: false
 
     readonly property string pageKey: query !== "" ? "search" : area + "|" + page + "|" + arg
 
@@ -180,10 +189,12 @@ QQC2.ApplicationWindow {
             Layout.fillHeight: true
             Layout.topMargin: Kirigami.Units.smallSpacing
             onCategoryClicked: id => win.openCategory(id)
-            onSearchChanged: text => win.navigate(() => { win.query = text.trim(); })
+            onModuleRequested: id => win.openModule(id)
+            onSearchAccepted: { const item = pageLoader.item; if (win.query !== "" && item && item.openFirst) item.openFirst(); }
+            onSearchChanged: text => { if (!win.restoringSearch) win.navigate(() => { win.query = text.trim(); }); }
         }
 
-        // content surface, rounded towards the window like Windows 11
+        // content surface, rounded towards the window
         ContentSurface {
             Layout.topMargin: Kirigami.Units.smallSpacing
 
@@ -292,17 +303,33 @@ QQC2.ApplicationWindow {
         onOther: finish(false)
         onAccepted: finish(true)
         onRejected: {
-            // search text that triggered this goes back
+            // search text that triggered this goes back; that must not ask again
             win.pending = null;
+            win.restoringSearch = true;
             sidebar.searchField.text = win.query;
+            win.restoringSearch = false;
         }
         function finish(apply) {
             const item = pageLoader.item;
-            if (item && apply && item.apply) item.apply();
-            else if (item && !apply && item.reset) item.reset();
             const fn = win.pending;
             win.pending = null;
             close();
+            if (item && apply && item.apply) {
+                // pages that save in the background say so with applied(ok):
+                // only go on when that worked
+                if (item.applied) {
+                    const done = ok => {
+                        item.applied.disconnect(done);
+                        if (ok && fn) fn();
+                    };
+                    item.applied.connect(done);
+                    item.apply();
+                    return;
+                }
+                item.apply();
+            } else if (item && !apply && item.reset) {
+                item.reset();
+            }
             if (fn) fn();
         }
     }

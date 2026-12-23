@@ -95,16 +95,32 @@ Item {
             height: Math.max(8, modelData.height * view.factor - 2)
             radius: Kirigami.Units.cornerRadius
             color: modelData.current ? Style.selected : Style.chip
-            border.width: modelData.current ? 2 : 1
-            border.color: modelData.current ? Style.accent : Style.chipBorder
+            border.width: box.activeFocus ? 3 : modelData.current ? 2 : 1
+            border.color: box.activeFocus || modelData.current ? Style.accent : Style.chipBorder
             z: drag.active ? 2 : 1
             Accessible.role: Accessible.Button
             Accessible.name: modelData.label
+            // by keyboard: Tab to a screen, Enter picks it, the arrow keys put
+            // it on that side (it snaps to the nearest edge like a drop)
+            activeFocusOnTab: true
+            Keys.onPressed: event => {
+                const lx = (box.x - view.offsetX) / view.factor, ly = (box.y - view.offsetY) / view.factor;
+                const far = 100000;
+                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) view.picked(box.modelData.name);
+                else if (view.screens.length < 2) return;
+                else if (event.key === Qt.Key_Left) view.drop(box.modelData.name, lx - far, ly);
+                else if (event.key === Qt.Key_Right) view.drop(box.modelData.name, lx + far, ly);
+                else if (event.key === Qt.Key_Up) view.drop(box.modelData.name, lx, ly - far);
+                else if (event.key === Qt.Key_Down) view.drop(box.modelData.name, lx, ly + far);
+                else return;
+                event.accepted = true;
+            }
 
             QQC2.Label {
                 anchors.fill: parent
                 anchors.margins: 4
                 text: box.modelData.label
+                textFormat: Text.PlainText
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 wrapMode: Text.Wrap

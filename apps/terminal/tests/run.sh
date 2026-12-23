@@ -27,6 +27,10 @@ chmod 700 "$TMP/runtime"
 # a plain file where the document portal would mount the user's files
 : >"$TMP/runtime/doc"
 cleanup() {
+    # services the private bus started stay behind: end those with this test's runtime folder
+    for p in $(pgrep -u "$(id -u)"); do
+        [ "$p" != $$ ] && (tr '\0' '\n' <"/proc/$p/environ") 2>/dev/null | grep -qxF "XDG_RUNTIME_DIR=$TMP/runtime" && kill "$p" 2>/dev/null
+    done
     fusermount3 -u -z "$TMP/runtime/doc" 2>/dev/null
     rm -rf --one-file-system "$TMP"
 }
@@ -104,4 +108,10 @@ dbus-run-session -- bash -c '
 grep -E "PASS|FAIL|RESULT|SHOT" "$TMP/app.log" | sed -E 's/^.*(PASS|FAIL|RESULT|SHOT)/\1/'
 grep -E "qrc:|TypeError|ReferenceError|file:" "$TMP/app.log" | grep -v /usr/ | sort -u | head -30
 [ -n "${REBREEZE_TEST_LOG:-}" ] && cp "$TMP/app.log" "$REBREEZE_TEST_LOG"
-exit "$(cat "$TMP/status" 2>/dev/null || echo 1)"
+STATUS=$(cat "$TMP/status" 2>/dev/null || echo 1)
+# the real document portal must still be mounted (a private bus must not have taken it over)
+if [ -d "/run/user/$(id -u)/doc" ] && ! findmnt -t fuse.portal "/run/user/$(id -u)/doc" >/dev/null 2>&1; then
+    echo "WARNING: /run/user/$(id -u)/doc is no longer a fuse.portal mount: systemctl --user restart xdg-document-portal.service" >&2
+    STATUS=1
+fi
+exit "$STATUS"

@@ -4,8 +4,8 @@
 
 ![Files](screenshots/files.png)
 
-`apps/files` is a file manager in the look of the settings app, laid out
-like the Windows 11 Explorer. Still in progress. It is built on KIO,
+`apps/files` is a file manager in the look of the settings app, with tabs,
+a command bar and a details pane. Still in progress. It is built on KIO,
 Dolphin's own file layer, so everything Dolphin can open works here too: the
 trash, network places (sftp, smb …), devices that are mounted on click, the
 search through all subfolders and the recently used files. Copying, moving and
@@ -13,7 +13,7 @@ deleting show their progress in the notifications and on the taskbar,
 conflicts get KDE's usual dialogs, and the Ctrl+Z undo is shared with Dolphin.
 
 - **Tabs** on top (Ctrl+T, Ctrl+W, middle click closes), the active tab
-  grows out of the raised band below like in the Explorer. Started without
+  grows out of the raised band below. Started without
   a folder, the window opens the way it was last closed: tabs, split views,
   size (View › Reopen tabs on start, on by default).
 - **Own title bar** (View menu): the tabs move into the window's top edge
@@ -29,7 +29,7 @@ conflicts get KDE's usual dialogs, and the Ctrl+Z undo is shared with Dolphin.
 - **Three views**: details (sortable, resizable columns), tiles and icons
   in four sizes with previews of pictures, videos and documents (the same
   thumbnailers and cache as Dolphin). Ctrl+1/2/3, Ctrl+plus/minus.
-- **Selection** like the Explorer: click, Ctrl+click, Shift+click, a
+- **Selection**: click, Ctrl+click, Shift+click, a
   rectangle on the free space, arrow keys, typing the first letters of a
   name; optional check boxes. F2 or a slow second click renames in place.
 - **Drag and drop** between folders, places, the address bar and other
@@ -81,7 +81,7 @@ as the portal does, in a throw-away session, and checks the answers.
 
 ```bash
 ./files.sh install     # build in the toolbox and install to ~/.local
-./files.sh run         # build and start from the build folder
+./files.sh run         # build, install to ~/.local (the portal needs the .desktop file there) and start
 ./files.sh uninstall
 ```
 

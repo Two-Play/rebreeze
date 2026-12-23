@@ -66,7 +66,12 @@ QQC2.ApplicationWindow {
         if (done) return;
         done = true;
         const chosen = [];
-        for (const c of choices) chosen.push({ id: c.id, value: String(choiceValues[c.id] !== undefined ? choiceValues[c.id] : c.selected) });
+        for (const c of choices) {
+            let value = choiceValues[c.id] !== undefined ? choiceValues[c.id] : c.selected;
+            // an option the app named that does not exist: the box shows the first, so that is the answer
+            if (c.options.length > 0 && !c.options.some(o => o.id === value)) value = c.options[0].id;
+            chosen.push({ id: c.id, value: String(value) });
+        }
         finished({ accepted: accepted, urls: (urls || []).map(u => u.toString()), choices: chosen, filter: filterIndex });
     }
     function cancel() { finish(false, []); }
@@ -79,8 +84,11 @@ QQC2.ApplicationWindow {
         if (directory) return !browser.isHome || browser.folder.selectionCount > 0;
         return browser.folder.selectionCount > 0 && !browser.isHome;
     }
+    // a file picked from the search or the start page: its own folder
+    property url pickedFolder
     // the folder new names go into
-    readonly property url baseFolder: browser.isHome || browser.folder.isSearch ? Files.homeUrl : browser.folder.url
+    readonly property url baseFolder: browser.isHome || browser.folder.isSearch
+                                      ? (pickedFolder.toString() !== "" ? pickedFolder : Files.homeUrl) : browser.folder.url
 
     function selectedItems() {
         const out = [];
@@ -105,7 +113,7 @@ QQC2.ApplicationWindow {
             finish(true, items.filter(i => i.isDir).map(i => i.targetUrl));
             return;
         }
-        // a folder among the selection: go into it, like the Explorer's dialog
+        // a folder among the selection: go into it
         if (items.length === 1 && items[0].isDir) {
             browser.navigate(items[0].targetUrl);
             return;
@@ -149,6 +157,11 @@ QQC2.ApplicationWindow {
         const m = /^\*(\.[A-Za-z0-9_+.-]+)$/.exec(filter.globs[0]);
         return m ? m[1] : "";
     }
+    // does the name exist: on disk, or (other places) in the folder shown
+    function taken(url, name, inShown) {
+        if (Files.exists(url)) return true;
+        return inShown !== false && !url.toString().startsWith("file:") && !browser.isHome && !browser.folder.isSearch && browser.folder.indexOfName(name) >= 0;
+    }
     function acceptSave(text) {
         if (text === "") return;
         const typed = Files.urlFromText(text, baseFolder);
@@ -161,7 +174,7 @@ QQC2.ApplicationWindow {
             return;
         }
         const url = Files.urlFromText(withExtension(text), baseFolder);
-        if (Files.exists(url)) {
+        if (taken(url, Files.displayPath(url).split("/").pop())) {
             replaceDialog.urls = [url];
             replaceDialog.title = i18n("Replace “%1”?", Files.displayPath(url).split("/").pop());
             replaceDialog.text = i18n("A file with this name already exists in this folder. Replacing it overwrites its contents.");
@@ -174,11 +187,13 @@ QQC2.ApplicationWindow {
         const items = selectedItems().filter(i => i.isDir);
         const folder = items.length === 1 ? items[0].targetUrl : baseFolder;
         const base = folder.toString().replace(/\/$/, "");
-        const taken = saveFiles.filter(n => Files.exists(base + "/" + encodeURIComponent(n)));
-        if (taken.length) {
+        // the names as they are saved (the portal cuts them the same way)
+        const names = saveFiles.map(n => n.substring(n.lastIndexOf("/") + 1)).filter(n => n !== "" && n !== "." && n !== "..");
+        const existing = names.filter(n => taken(base + "/" + encodeURIComponent(n), n, items.length !== 1));
+        if (existing.length) {
             replaceDialog.urls = [folder];
-            replaceDialog.title = i18np("Replace %1 file?", "Replace %1 files?", taken.length);
-            replaceDialog.text = i18n("These already exist in the folder and are overwritten: %1", taken.join(", "));
+            replaceDialog.title = i18np("Replace %1 file?", "Replace %1 files?", existing.length);
+            replaceDialog.text = i18n("These already exist in the folder and are overwritten: %1", existing.join(", "));
             replaceDialog.open();
             return;
         }
@@ -189,6 +204,7 @@ QQC2.ApplicationWindow {
     function picked(urls) {
         if (mode === "saveFiles" || directory) return;
         if (saving) {
+            pickedFolder = browser.isHome || browser.folder.isSearch ? Files.parentUrl(urls[0]) : "";
             nameEdited = true;
             nameField.text = Files.displayPath(urls[0]).split("/").pop();
             accept();
@@ -207,6 +223,9 @@ QQC2.ApplicationWindow {
                 if (items.length === 1 && !items[0].isDir) {
                     picker.nameEdited = false;
                     nameField.text = items[0].name;
+                    picker.pickedFolder = browser.folder.isSearch ? Files.parentUrl(items[0].targetUrl) : "";
+                } else if (items.length === 0) {
+                    picker.pickedFolder = "";
                 }
                 return;
             }
@@ -237,7 +256,11 @@ QQC2.ApplicationWindow {
     // ---- keyboard -------------------------------------------------------------------
     Shortcut {
         sequence: "Escape"
+        // Escape belongs to the address bar, the search and other text fields while
+        // they are edited (the name field excepted: nothing to undo there)
         enabled: !replaceDialog.visible && !(browser.view && browser.view.renamingUrl !== "")
+                 && !(picker.activeFocusItem && picker.activeFocusItem !== nameField.contentItem && picker.activeFocusItem !== nameField
+                      && picker.activeFocusItem.cursorPosition !== undefined)
         onActivated: picker.cancel()
     }
     Shortcut {

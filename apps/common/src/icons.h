@@ -26,10 +26,14 @@ public:
     // otherwise name-symbolic when the theme has it (the ReBreeze Fluent
     // tiles all have one), else the name unchanged
     Q_INVOKABLE QString symbolic(const QString &name);
-    // the theme (or one it inherits) has an icon of this name
-    Q_INVOKABLE bool exists(const QString &name) const;
+
+Q_SIGNALS:
+    // the icon theme changed: what was asked before may look different now
+    void changed();
 
 private:
+    void themeMayHaveChanged();
     explicit Icons(QObject *parent = nullptr);
     QHash<QString, bool> m_monochrome;
+    QString m_theme;
 };

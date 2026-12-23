@@ -84,7 +84,7 @@ OwnPage {
                 return;
             }
         }
-        DeskShortcuts.setKeys(action.component, action.action, keys);
+        if (!DeskShortcuts.setKeys(action.component, action.action, keys)) message = i18n("The shortcut could not be saved.");
         refresh();
     }
     // set keys without the check (tests, schemes)
@@ -92,11 +92,37 @@ OwnPage {
         DeskShortcuts.setKeys(action.component, action.action, keys);
         refresh();
     }
+    // the shortcuts of "id" ("" = all) that differ from their defaults
+    function changedActions(id) {
+        return all.filter(a => (id === "" || a.component === id) && a.keys.join("\n") !== a.defaults.join("\n"));
+    }
+    // back to the defaults; a default key another action uses is not taken
+    // from it: that action stays as it is and is counted in the message
     function resetComponent(id) {
-        for (const a of all)
-            if ((id === "" || a.component === id) && a.keys.join("\n") !== a.defaults.join("\n"))
-                DeskShortcuts.setKeys(a.component, a.action, a.defaults);
+        const todo = changedActions(id);
+        let skipped = 0, failed = 0;
+        for (const a of todo) {
+            const clash = a.defaults.some(k => all.some(o => o !== a && o.keys.indexOf(k) >= 0 && todo.indexOf(o) < 0));
+            if (clash) { skipped++; continue; }
+            if (!DeskShortcuts.setKeys(a.component, a.action, a.defaults)) failed++;
+        }
         refresh();
+        message = failed > 0 ? i18np("%1 shortcut could not be saved.", "%1 shortcuts could not be saved.", failed)
+                : skipped > 0 ? i18np("%1 shortcut was left as it is: its default keys are used by another action.", "%1 shortcuts were left as they are: their default keys are used by other actions.", skipped)
+                : "";
+    }
+    function askReset() {
+        groupAsk.count = changedActions(component).length;
+        groupAsk.open();
+    }
+    ConfirmDialog {
+        id: groupAsk
+        property int count: 0
+        title: i18n("Put the shortcuts back to their defaults?")
+        text: i18np("%1 shortcut of this group is changed and goes back to its default.", "%1 shortcuts of this group are changed and go back to their defaults.", count)
+        acceptText: i18n("Put back")
+        acceptIcon: "edit-undo"
+        onAccepted: page.resetComponent(page.component)
     }
 
     property string message: ""
@@ -176,7 +202,7 @@ OwnPage {
         SettingCard {
             iconName: "document-import"
             title: i18n("Import a scheme")
-            subtitle: i18n("Shortcuts like in Windows or macOS, or from a file")
+            subtitle: i18n("A ready-made set of shortcuts, or one from a file")
             onClicked: importDialog.open()
         }
         SettingCard {
@@ -236,7 +262,7 @@ OwnPage {
             visible: page.query === "" && page.current !== null && page.current.changed > 0
             iconName: "edit-undo"
             title: i18n("Put these shortcuts back to their defaults")
-            onClicked: page.resetComponent(page.component)
+            onClicked: page.askReset()
         }
         SettingCard {
             // apps and commands added here, and parts that are gone
@@ -344,7 +370,7 @@ OwnPage {
     FileDialog {
         id: scriptPicker
         title: i18n("Choose a script")
-        currentFolder: "file://" + Sys.homePath()
+        currentFolder: Nav.fileUrl(Sys.homePath())
         nameFilters: [i18n("Scripts (*.sh *.bash *.zsh *.py *.pl)"), i18n("All files (*)")]
         onAccepted: {
             commandField.text = DeskShortcuts.quotedPath(selectedFile);
@@ -437,7 +463,7 @@ OwnPage {
     FileDialog {
         id: schemeFile
         title: fileMode === FileDialog.SaveFile ? i18n("Export a scheme") : i18n("Import a scheme")
-        currentFolder: "file://" + Sys.homePath()
+        currentFolder: Nav.fileUrl(Sys.homePath())
         nameFilters: [i18n("Shortcut schemes (*.kksrc)")]
         defaultSuffix: "kksrc"
         onAccepted: {

@@ -12,6 +12,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QSaveFile>
 #include <QMap>
 #include <QMimeDatabase>
 #include <QProcess>
@@ -266,8 +267,8 @@ void AppsMime::setEmbedding(const QString &name, int mode)
 void AppsMime::setDefinition(const QString &name, const QString &comment, const QString &icon, const QStringList &patterns)
 {
     QDir().mkpath(packagesDir());
-    QFile f(fileOf(name));
-    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) return;
+    QSaveFile f(fileOf(name));
+    if (!f.open(QIODevice::WriteOnly)) return;
     // the same form keditfiletype writes: the own patterns replace the
     // system's (glob-deleteall)
     QString xml = u"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
@@ -281,7 +282,7 @@ void AppsMime::setDefinition(const QString &name, const QString &comment, const 
     }
     xml += u"  </mime-type>\n</mime-info>\n"_s;
     f.write(xml.toUtf8());
-    f.close();
+    if (!f.commit()) return;
     rebuild(true);
 }
 
@@ -436,7 +437,7 @@ void AppsMime::rebuild(bool mimeDatabase)
     }
     ++m_pending;
     auto *sycoca = new QProcess(this);
-    connect(sycoca, &QProcess::finished, this, [this, sycoca]() {
+    const auto over = [this, sycoca]() {
         sycoca->deleteLater();
         if (--m_pending == 0) {
             m_busy = false;
@@ -444,10 +445,20 @@ void AppsMime::rebuild(bool mimeDatabase)
         }
         ++m_revision;
         Q_EMIT changed();
+    };
+    connect(sycoca, &QProcess::finished, this, over);
+    // a missing program ends no "finished": count down here too
+    connect(sycoca, &QProcess::errorOccurred, this, [over](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart) over();
     });
     if (mimeDatabase) {
         auto *update = new QProcess(this);
         connect(update, &QProcess::finished, this, [update, sycoca]() {
+            update->deleteLater();
+            sycoca->start(u"kbuildsycoca6"_s, {u"--noincremental"_s});
+        });
+        connect(update, &QProcess::errorOccurred, this, [update, sycoca](QProcess::ProcessError e) {
+            if (e != QProcess::FailedToStart) return;
             update->deleteLater();
             sycoca->start(u"kbuildsycoca6"_s, {u"--noincremental"_s});
         });

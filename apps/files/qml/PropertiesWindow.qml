@@ -83,7 +83,7 @@ QQC2.ApplicationWindow {
         || exec !== props.executable || (app !== "" && app !== props.defaultApp)
 
     function apply() {
-        const error = props.apply(props.count === 1 ? nameField.text : "", ownerLevel, groupLevel, othersLevel, exec, false, app);
+        const error = props.apply(props.count === 1 ? nameField.text : "", ownerLevel, groupLevel, othersLevel, exec, app);
         message.text = error;
         message.visible = error !== "";
         return error === "";
@@ -408,8 +408,8 @@ QQC2.ApplicationWindow {
                         Kirigami.Icon {
                             Layout.preferredWidth: Kirigami.Units.iconSizes.small
                             Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                            visible: verify.actual !== "" || verify.algo === ""
-                            source: verify.algo === "" ? "dialog-warning"
+                            visible: verify.actual !== "" || verify.algo === "" || details.failed.indexOf(verify.algo) >= 0
+                            source: verify.algo === "" || verify.actual === "" ? "dialog-warning"
                                 : verify.actual === verify.expected ? "dialog-ok-apply" : "dialog-error"
                             color: verify.algo === "" ? Style.neutral
                                 : verify.actual === verify.expected ? Style.positive : Style.negative
@@ -418,6 +418,7 @@ QQC2.ApplicationWindow {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
                             text: verify.algo === "" ? i18n("Not a known checksum (MD5, SHA-1, SHA-256 or SHA-512).")
+                                : details.failed.indexOf(verify.algo) >= 0 ? i18n("The file could not be read.")
                                 : verify.actual === "" ? i18n("Computing %1…", dlg.algorithmName(verify.algo))
                                 : verify.actual === verify.expected ? i18n("The checksums match (%1). The file is intact.", dlg.algorithmName(verify.algo))
                                 : i18n("The checksums do not match (%1). The file differs or is damaged.", dlg.algorithmName(verify.algo))

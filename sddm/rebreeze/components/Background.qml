@@ -89,7 +89,7 @@ Item {
     }
 
     // ---- Image ---------------------------------------------------------------
-    // Strong, soft blur as on macOS/Windows: the image is loaded small
+    // Strong, soft blur: the image is loaded small
     // (the details are not needed anyway), then blurred over a large area
     // and slightly more saturated.
     Image {
@@ -124,7 +124,7 @@ Item {
         asynchronous: true
         visible: bg.hasImage && opacity > 0
         opacity: status === Image.Ready ? bg.reveal : 0
-        // a little zoom while unlocking, like Windows
+        // a little zoom while unlocking
         scale: 1 + 0.03 * (1 - bg.reveal)
     }
     Rectangle {

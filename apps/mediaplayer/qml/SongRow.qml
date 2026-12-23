@@ -88,6 +88,7 @@ QQC2.ItemDelegate {
             }
         }
         QQC2.Label {
+            textFormat: Text.PlainText
             text: row.song.title
             color: row.tone
             font.weight: row.playing ? Font.DemiBold : Font.Normal
@@ -96,6 +97,7 @@ QQC2.ItemDelegate {
             Layout.preferredWidth: 4
         }
         QQC2.Label {
+            textFormat: Text.PlainText
             text: row.song.artist || (row.song.video ? "" : i18n("Unknown artist"))
             color: row.playing ? Style.accent : Style.subText
             elide: Text.ElideRight
@@ -104,6 +106,7 @@ QQC2.ItemDelegate {
         }
         QQC2.Label {
             visible: row.showAlbum && row.width > Kirigami.Units.gridUnit * 30
+            textFormat: Text.PlainText
             text: row.song.album || ""
             color: row.playing ? Style.accent : Style.subText
             elide: Text.ElideRight

@@ -41,6 +41,12 @@ ColumnLayout {
     }
     readonly property bool dirty: Object.keys(edits).length > 0
     readonly property bool isCurrent: { Sys.revision; return Sys.read("kdeglobals", "General", "ColorScheme", "") === schemeId; }
+    // an own scheme is saved under its own id (the name may differ from it),
+    // a system one as a copy
+    function saveChanges() {
+        if (info.removable) save(schemeId, false);
+        else save(get("General/Name") + " " + i18n("(own)"), true);
+    }
     function save(name, apply) {
         const id = LookThemes.saveScheme(name, schemeId, edits);
         if (id === "") return;
@@ -108,7 +114,7 @@ ColumnLayout {
             text: root.info.removable ? i18n("Save") : i18n("Save and use")
             icon.name: "document-save"
             enabled: root.dirty || !root.info.removable
-            onClicked: root.info.removable ? root.save(root.get("General/Name"), false) : root.save(root.get("General/Name") + " " + i18n("(own)"), true)
+            onClicked: root.saveChanges()
         }
     }
     FormDialog {

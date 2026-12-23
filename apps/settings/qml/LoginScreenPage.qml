@@ -62,6 +62,10 @@ OwnPage {
         pending = p;
     }
     function discard() { pending = {}; }
+    // what the "apply the changes?" question of the window calls
+    signal applied(bool ok)
+    function apply() { save(); }
+    function reset() { discard(); }
     // sessions are named by their file ("plasma.desktop"); old configs
     // may leave out the ending
     function sessionOf(key) {
@@ -116,6 +120,7 @@ OwnPage {
         function onDone(action, ok, message) {
             page.failed = !ok;
             if (ok && action.endsWith(".save")) page.pending = {};
+            if (action.endsWith(".save")) page.applied(ok);
             page.status = ok ? (action.endsWith(".sync") ? i18n("The login screen now uses your Plasma settings.")
                               : action.endsWith(".reset") ? i18n("The login screen is back to its own settings.")
                               : i18n("Saved."))
@@ -182,7 +187,7 @@ OwnPage {
         }
         Image {
             anchors.fill: parent
-            source: tile.modelData.preview ? "file://" + tile.modelData.preview : ""
+            source: tile.modelData.preview ? Nav.fileUrl(tile.modelData.preview) : ""
             sourceSize.width: 400
             fillMode: Image.PreserveAspectFit
             asynchronous: true
@@ -444,16 +449,16 @@ OwnPage {
     FileDialog {
         id: themePicker
         title: i18n("Install a theme from a file")
-        currentFolder: "file://" + Sys.homePath()
+        currentFolder: Nav.fileUrl(Sys.homePath())
         nameFilters: [i18n("Theme archives (*.tar.gz *.tar.xz *.tar.bz2 *.tgz *.zip)")]
-        onAccepted: page.run("installtheme", LookLogin.sddmInstallArgs(String(selectedFile).replace(/^file:\/\//, "")))
+        onAccepted: page.run("installtheme", LookLogin.sddmInstallArgs(Nav.localPath(selectedFile)))
     }
     FileDialog {
         id: backgroundPicker
         title: i18n("Choose a picture")
-        currentFolder: "file://" + Sys.homePath()
+        currentFolder: Nav.fileUrl(Sys.homePath())
         nameFilters: [i18n("Pictures (*.jpg *.jpeg *.png *.webp *.avif *.svg)")]
-        onAccepted: page.change("_background", String(selectedFile).replace(/^file:\/\//, ""))
+        onAccepted: page.change("_background", Nav.localPath(selectedFile))
     }
     FormDialog {
         id: removeDialog

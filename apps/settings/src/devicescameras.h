@@ -14,6 +14,8 @@
 #pragma once
 
 #include <QMutex>
+#include <QPointer>
+#include <QThread>
 #include <QObject>
 #include <QVariantList>
 #include <QVariantMap>
@@ -69,6 +71,7 @@ private:
     bool m_busy = false;
     Lib *m_lib = nullptr;
     QMutex m_mutex;
+    QPointer<QThread> m_thread;   // the running worker: waited for in the destructor
     QVariantList m_cameras;
     QVariantList m_models;
 };

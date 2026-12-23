@@ -9,6 +9,7 @@
 #include <QDBusConnectionInterface>
 #include <QDBusMetaType>
 #include <QDBusReply>
+#include <QDBusServiceWatcher>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -194,6 +195,8 @@ bool Agent::registerWithPolkit()
         return false;
     }
     if (!m_object) m_object = new PolkitObject(this);
+    // again after polkitd came back: the object is still exported
+    bus.unregisterObject(kObjectPath);
     if (!bus.registerVirtualObject(kObjectPath, m_object)) {
         qWarning("rebreeze-polkit-agent: could not export %s", qPrintable(kObjectPath));
         return false;
@@ -222,6 +225,18 @@ bool Agent::registerWithPolkit()
     m_subjectKind = subject.kind;
     m_subjectDetails = subject.details;
     return true;
+}
+
+void Agent::watchPolkit()
+{
+    auto *watcher = new QDBusServiceWatcher(kPolkit, QDBusConnection::systemBus(), QDBusServiceWatcher::WatchForOwnerChange, this);
+    connect(watcher, &QDBusServiceWatcher::serviceOwnerChanged, this, [this](const QString &, const QString &oldOwner, const QString &newOwner) {
+        Q_UNUSED(oldOwner)
+        // gone: its agents are forgotten; back: register again
+        m_registered = false;
+        if (newOwner.isEmpty()) return;
+        if (!registerWithPolkit()) qWarning("rebreeze-polkit-agent: could not register again after polkitd came back");
+    });
 }
 
 void Agent::unregisterFromPolkit()

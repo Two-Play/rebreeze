@@ -220,7 +220,7 @@ PlasmaExtras.Representation {
         }
     }
 
-    // ── footer: battery left, settings right (darker, like Windows 11) ─────
+    // ── footer: battery left, settings right (a darker strip) ──────────────
     Rectangle {
         id: footer
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }

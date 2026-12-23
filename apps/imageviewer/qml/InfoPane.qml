@@ -1,6 +1,6 @@
 /*
-    The facts of the picture on the right, like the info pane of the
-    Windows 11 Photos app: one card for the file, one for the picture and,
+    The facts of the picture on the right, as a column of
+    cards: one card for the file, one for the picture and,
     when the camera wrote them, one for the camera (EXIF).
 
     SPDX-License-Identifier: GPL-2.0-or-later

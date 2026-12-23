@@ -73,6 +73,7 @@ QQC2.AbstractButton {
             }
         }
         QQC2.Label {
+            textFormat: Text.PlainText
             text: button.text
             color: Style.accentText
             opacity: button.enabled ? 1 : 0.7

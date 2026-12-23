@@ -36,9 +36,34 @@ OwnPage {
     readonly property var levelParents: ({ coloredit: "colors", exceptions: "frame", klassy: "frame", klassypresets: "frame", klassyexceptions: "frame" })
     trail: level === "" ? [] : (levelParents[level] ? [levelTitles[levelParents[level]], levelTitles[level]] : [levelTitles[level]])
     function goToLevel(index) {
+        // colour changes that are not saved: ask first
+        if (level === "coloredit" && colorEditor.dirty) {
+            leaveIndex = index;
+            leaveAsk.open();
+            return;
+        }
+        leaveLevel(index);
+    }
+    function leaveLevel(index) {
         if (index === 0) level = "";
         else if (index === 1 && levelParents[level]) level = levelParents[level];
     }
+    property int leaveIndex: 0
+    ConfirmDialog {
+        id: leaveAsk
+        title: i18n("Save the colour changes?")
+        text: i18n("The colours of this scheme were changed but not saved.")
+        acceptText: i18n("Save")
+        acceptIcon: "document-save"
+        otherText: i18n("Discard")
+        otherIcon: "edit-delete"
+        onAccepted: { colorEditor.saveChanges(); page.leaveLevel(page.leaveIndex); }
+        onOther: { colorEditor.reload(); page.leaveLevel(page.leaveIndex); close(); }
+    }
+    // what the window asks before it goes to another page
+    readonly property bool dirty: level === "coloredit" && colorEditor.dirty
+    function apply() { colorEditor.saveChanges(); }
+    function reset() { colorEditor.reload(); }
     // the scheme open in the colour editor
     property string editedScheme: ""
     onLevelChanged: contentItem.contentY = 0
@@ -170,6 +195,7 @@ OwnPage {
         onEditScheme: id => { page.editedScheme = id; page.level = "coloredit"; }
     }
     LookColorEditor {
+        id: colorEditor
         visible: page.level === "coloredit"
         schemeId: page.level === "coloredit" ? page.editedScheme : ""
         onDone: id => page.editedScheme = id
@@ -388,7 +414,7 @@ OwnPage {
                     enabled: !(page.currentWidgetStyle.toLowerCase() === "union" && page.currentUnionStyle === modelData.id)
                     QQC2.ToolTip.visible: hovered && !enabled
                     QQC2.ToolTip.text: i18n("Choose another style first")
-                    onClicked: LookThemes.removeFolderTheme("union", modelData.id)
+                    onClicked: page.ask(i18n("Remove this style?"), modelData.name || modelData.id, () => LookThemes.removeFolderTheme("union", modelData.id))
                 }
             }
         }
@@ -425,7 +451,7 @@ OwnPage {
                         anchors.right: parent.right
                         icon.name: "edit-delete"
                         width: Kirigami.Units.gridUnit * 1.5; height: width
-                        onClicked: { LookThemes.removeFolderTheme("gtk", modelData); later.restart(); }
+                        onClicked: page.ask(i18n("Move this theme to the trash?"), modelData, () => { LookThemes.removeFolderTheme("gtk", modelData); later.restart(); })
                         QQC2.ToolTip.text: i18n("Move to the trash")
                         QQC2.ToolTip.visible: hovered
                         Accessible.name: QQC2.ToolTip.text
@@ -451,7 +477,7 @@ OwnPage {
         FileDialog {
             id: gtkInstall
             title: i18n("Install a GTK theme")
-            currentFolder: "file://" + Sys.homePath()
+            currentFolder: Nav.fileUrl(Sys.homePath())
             nameFilters: [i18n("Theme archives (*.tar.gz *.tgz *.tar.bz2 *.tar.xz)")]
             onAccepted: {
                 const err = LookThemes.installArchive(String(selectedFile), "gtk");
@@ -526,5 +552,21 @@ OwnPage {
             knsrc: modelData[1]
             title: modelData[2]
         }
+    }
+
+    // asks before something is removed
+    function ask(title, text, action) {
+        sure.title = title;
+        sure.text = text;
+        sure.action = action;
+        sure.open();
+    }
+    ConfirmDialog {
+        id: sure
+        property var action: null
+        acceptText: i18n("Remove")
+        acceptIcon: "edit-delete"
+        destructive: true
+        onAccepted: if (action) action()
     }
 }

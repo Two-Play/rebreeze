@@ -49,6 +49,9 @@ if [ -f "$(dirname "$APP")/rebreeze-notifications.mo" ]; then
     cp "$(dirname "$APP")/rebreeze-notifications.mo" "$TMP/share/locale/de/LC_MESSAGES/"
 fi
 
+mkdir -p "$TMP/home"
+# a private home: nothing of the real one is read or written from here on
+export HOME="$TMP/home"
 export XDG_RUNTIME_DIR="$TMP/runtime"
 unset DBUS_SESSION_BUS_ADDRESS
 
@@ -62,7 +65,7 @@ dbus-run-session -- bash -c '
     export XDG_CURRENT_DESKTOP=KDE
     kwin_wayland --virtual --width 1280 --height 800 --socket rbtest-ntf --no-lockscreen >"$1/kwin.log" 2>&1 &
     K=$!
-    sleep 3
+    for _ in $(seq 100); do [ -S "$XDG_RUNTIME_DIR/rbtest-ntf" ] && break; sleep 0.2; done
     LANGUAGE=${REBREEZE_TEST_LANGUAGE:-en} QT_FORCE_STDERR_LOGGING=1 WAYLAND_DISPLAY=rbtest-ntf QT_QPA_PLATFORM=wayland \
         REBREEZE_NOTIFICATIONS_TEST="$2" REBREEZE_NOTIFICATIONS_SHOTS="$4" timeout ${REBREEZE_TEST_TIMEOUT:-60} "$3" >"$1/app.log" 2>&1
     echo $? >"$1/status"
@@ -78,4 +81,10 @@ dbus-run-session -- bash -c '
 
 grep -E "PASS|FAIL|RESULT|SHOT" "$TMP/app.log" | sed -E 's/^.*(PASS|FAIL|RESULT|SHOT)/\1/'
 grep -E "qrc:|TypeError|ReferenceError|file:" "$TMP/app.log" | grep -v /usr/ | sort -u | head -20
+# the real document portal must still be mounted (see CLAUDE.md)
+REAL_DOC="/run/user/$(id -u)/doc"
+if [ -d "$REAL_DOC" ] && ! findmnt -t fuse.portal "$REAL_DOC" >/dev/null 2>&1; then
+    echo "FAIL the real document portal ($REAL_DOC) is no longer mounted: systemctl --user restart xdg-document-portal.service"
+    exit 1
+fi
 exit "$(cat "$TMP/status")"

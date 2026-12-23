@@ -37,6 +37,7 @@ RowLayout {
             Layout.fillWidth: true
         }
         QQC2.Label {
+            textFormat: Text.PlainText
             text: header.subtitle
             visible: text !== ""
             color: Style.subText

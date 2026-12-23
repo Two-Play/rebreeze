@@ -22,7 +22,12 @@ SettingCard {
         width: card.fieldWidth
         text: card.value
         placeholderText: card.placeholder
-        onEditingFinished: if (text !== card.value) card.accepted(text)
+        onEditingFinished: {
+            if (text === card.value) return;
+            card.accepted(text);
+            // a refused text must not stay in the field: show the stored value again
+            text = Qt.binding(() => card.value);
+        }
         Accessible.name: card.title
     }
 }

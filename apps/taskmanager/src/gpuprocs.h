@@ -1,6 +1,6 @@
 /*
-    How much of the graphics card every process uses, like the GPU column
-    of the Windows task manager. Two sources, depending on the driver:
+    How much of the graphics card every process uses, for the GPU column
+    of the process list. Two sources, depending on the driver:
 
     - DRM fdinfo (amdgpu, i915, xe, nouveau, msm, panfrost, v3d, …): every
       open render node of a process has /proc/<pid>/fdinfo/<fd> with
@@ -15,7 +15,7 @@
       the background, never more often than the update speed and less
       often when it is slow; its answer stays valid for a few updates.
 
-    Like Windows, a process shows its busiest engine (3D, video decode,
+    A process shows its busiest engine (3D, video decode,
     copy, …), not the sum of all engines – the sum would read 300 % for a
     video that keeps three engines a little busy. With several cards the
     busiest card counts.

@@ -25,6 +25,14 @@ Config::Config(QObject *parent)
     , m_config(KSharedConfig::openConfig(u"rebreeze-editorrc"_s))
 {
     Document::setHighlightLimit(qint64(highlightLimit()) * 1024 * 1024);
+    m_syncTimer.setSingleShot(true);
+    m_syncTimer.setInterval(500);
+    connect(&m_syncTimer, &QTimer::timeout, this, [this] { m_config->sync(); });
+}
+
+Config::~Config()
+{
+    if (m_syncTimer.isActive()) m_config->sync();
 }
 
 template<typename T>
@@ -39,7 +47,7 @@ void Config::write(const char *key, const T &value)
     KConfigGroup g = m_config->group(u"General"_s);
     if (g.hasKey(key) && g.readEntry(key, T()) == value) return;
     g.writeEntry(key, value);
-    m_config->sync();
+    m_syncTimer.start();
     Q_EMIT changed();
 }
 

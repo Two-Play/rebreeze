@@ -3,7 +3,7 @@
 [← back to the README](../README.md)
 
 ```bash
-./tray.sh quick    # Windows 11 layout: one quick settings button, date below the time
+./tray.sh quick    # compact layout: one quick settings button, date below the time
 ./tray.sh group    # only network, volume, battery, notifications fixed; the rest into the ^ menu
 ./tray.sh reset    # KDE default, without the quick settings button
 ```

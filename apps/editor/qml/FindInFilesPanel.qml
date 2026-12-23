@@ -151,6 +151,7 @@ Rectangle {
                 display: QQC2.AbstractButton.IconOnly
                 onClicked: panel.close()
                 QQC2.ToolTip.text: i18n("Close (Esc)")
+                Accessible.name: i18n("Close (Esc)")
                 QQC2.ToolTip.visible: hovered
             }
         }
@@ -192,6 +193,7 @@ Rectangle {
                 }
                 QQC2.Label {
                     text: section
+                    textFormat: Text.PlainText
                     font.weight: Font.DemiBold
                     elide: Text.ElideMiddle
                     Layout.fillWidth: true

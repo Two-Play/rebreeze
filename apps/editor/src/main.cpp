@@ -61,7 +61,8 @@ int main(int argc, char **argv)
 
     Config config;
     App appTools(files, parser.value(u"line"_s).toInt());
-    if (test.isEmpty() && !parser.isSet(u"new-instance"_s)) appTools.registerService();
+    // only an editor that is the one others hand their files to keeps the session
+    if (test.isEmpty()) appTools.setOwnsSession(!parser.isSet(u"new-instance"_s) && appTools.registerService());
 
     QQmlApplicationEngine engine;
     KLocalization::setupLocalizedContext(&engine);

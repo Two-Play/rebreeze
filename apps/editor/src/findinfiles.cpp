@@ -162,8 +162,12 @@ void FindInFiles::start(const QString &folder, const QString &pattern, int flags
             if (info.size() > Document::openLimit) continue;
             QFile f(path);
             if (!f.open(QIODevice::ReadOnly)) continue;
-            const QByteArray bytes = f.readAll();
+            // the start tells binary files: no need to read a large one whole
+            QByteArray bytes = f.read(65536);
             ++searched;
+            if (TextCodec::decode(bytes).binary) continue;
+            while (!f.atEnd() && !*cancelled) bytes += f.read(4 * 1024 * 1024);
+            if (*cancelled) break;
             const TextCodec::Decoded d = TextCodec::decode(bytes);
             if (d.binary) continue;
             // line by line: the line numbers come for free

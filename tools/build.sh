@@ -43,8 +43,21 @@ rebreeze_build() {
         { grep -m1 -A12 "CMake Error" "$build.log" || tail -20 "$build.log"; } >&2
         exit 1
     fi
-    if ! toolbox run -c "$TOOLBOX" cmake --build "$build"; then
+    # REBREEZE_JOBS limits the compilers running at once (each needs about
+    # 0.5 GB); unset: as many as Ninja likes
+    if ! toolbox run -c "$TOOLBOX" cmake --build "$build" ${REBREEZE_JOBS:+--parallel "$REBREEZE_JOBS"}; then
         echo "Building $1 failed – the errors are above." >&2
         exit 1
+    fi
+}
+
+# installing only copies files into $PREFIX: with the host's cmake, or (the
+# toolbox shares the home folder) with the toolbox's when the host has none:
+# rebreeze_install "$BUILD"
+rebreeze_install() {
+    if command -v cmake >/dev/null; then
+        cmake --install "$1" >/dev/null
+    else
+        toolbox run -c "$TOOLBOX" cmake --install "$1" >/dev/null
     fi
 }

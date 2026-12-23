@@ -53,7 +53,7 @@ QString Places::section(const QModelIndex &src) const
 {
     switch (m_places->groupType(src)) {
     case KFilePlacesModel::PlacesType: {
-        // the trash goes to the end of the list, like in the Explorer
+        // the trash goes to the end of the list
         return m_places->url(src).scheme() == u"trash"_s ? u"other"_s : u"quick"_s;
     }
     case KFilePlacesModel::DevicesType:
@@ -211,6 +211,15 @@ void Places::removePlace(int row)
 {
     const QModelIndex src = mapToSource(index(row, 0));
     if (src.isValid() && !m_places->isDevice(src)) m_places->removePlace(src);
+}
+
+int Places::rowOfUrl(const QUrl &url) const
+{
+    const QUrl a = url.adjusted(QUrl::StripTrailingSlash);
+    for (int r = 0; r < rowCount(); ++r) {
+        if (QUrl(data(index(r, 0), UrlRole).toString()).adjusted(QUrl::StripTrailingSlash) == a) return r;
+    }
+    return -1;
 }
 
 bool Places::isPinned(const QUrl &url) const

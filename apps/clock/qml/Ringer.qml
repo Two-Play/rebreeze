@@ -58,6 +58,11 @@ Item {
         onLoaded: {
             item.loop = true;
             item.source = System.soundUrl(ringer.sound);
+            // a file that cannot be decoded: the default sound, not silence
+            item.failed.connect(() => {
+                const standard = System.soundUrl(System.resolveSound(""));
+                if (item.source.toString() !== standard.toString()) item.source = standard;
+            });
         }
     }
 

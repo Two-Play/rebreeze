@@ -48,6 +48,10 @@ public:
     // tests only: the simulated run ends with this error
     QString testError;
     virtual void start() = 0;
+    // stops the job (the running part: flatpak is asked to end, PackageKit
+    // gets Cancel); it then finishes as failed with "Cancelled."
+    virtual void cancel() { cancelled = true; }
+    bool cancelled = false;
     // the progress only goes forward: steps that start again at 0 (a
     // runtime, then the app) must not look like a new install. Reaching
     // 100 % before the job is done (unpacking, registering, the next part)
@@ -84,6 +88,8 @@ class Store : public QObject
     Q_PROPERTY(QVariantList updates READ updates NOTIFY updatesChanged)
     Q_PROPERTY(bool checkingUpdates READ checkingUpdates NOTIFY updatesChanged)
     Q_PROPERTY(bool updatesChecked READ updatesChecked NOTIFY updatesChanged)
+    // the last check could not ask PackageKit or flatpak: its list is incomplete
+    Q_PROPERTY(bool updatesFailed READ updatesFailed NOTIFY updatesChanged)
     Q_PROPERTY(bool restartPending READ restartPending NOTIFY restartPendingChanged)
     // how each update ended, by its key: {ok, error, atRestart}
     Q_PROPERTY(QVariantMap updateResults READ updateResults NOTIFY updateResultsChanged)
@@ -153,10 +159,14 @@ public:
     Q_INVOKABLE void install(const QString &id, int offer = 0);
     Q_INVOKABLE void remove(const QString &id);
     Q_INVOKABLE void launch(const QString &id);
+    // takes a job of this app out of the queue, or stops it when it runs ("" = all updates)
+    Q_INVOKABLE void cancel(const QString &appId);
+    // opens a link from the catalogue or an update text: only http, https and mailto
+    Q_INVOKABLE void openUrl(const QString &url);
     Q_INVOKABLE void checkUpdates();
     // in the background: PackageKit fetches fresh package lists first
     // (without asking for a password), then checkUpdates()
-    void refreshAndCheckUpdates();
+    Q_INVOKABLE void refreshAndCheckUpdates();
     // mode for system packages: "now", "restart", or "" for the setting
     // ("ask" asks before, in the page)
     Q_INVOKABLE void updateAll(const QString &mode = QString());
@@ -257,6 +267,7 @@ private:
     int m_checking = 0;
     bool m_updatesChecked = false;
     bool m_updatesFailed = false;
+    QPointer<QProcess> m_rpmQuery;
     bool m_restartPending = false;
 };
 

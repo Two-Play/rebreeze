@@ -17,6 +17,8 @@ ColumnLayout {
     property alias searchField: search
     signal categoryClicked(string id)
     signal searchChanged(string text)
+    signal searchAccepted()
+    signal moduleRequested(string id)
 
     spacing: Kirigami.Units.smallSpacing
 
@@ -24,6 +26,9 @@ ColumnLayout {
         title: Desktop.userName
         subtitle: i18n("Local account")
         initial: Desktop.userName.charAt(0)
+        // the name at the top opens the account page
+        TapHandler { onTapped: side.moduleRequested("@account") }
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
     }
 
     SearchField {
@@ -34,6 +39,7 @@ ColumnLayout {
         Layout.rightMargin: Kirigami.Units.largeSpacing
         Layout.bottomMargin: Kirigami.Units.largeSpacing
         onTextChanged: side.searchChanged(text)
+        onAccepted: side.searchAccepted()
     }
 
     Repeater {
