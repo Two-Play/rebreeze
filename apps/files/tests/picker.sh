@@ -16,6 +16,9 @@ if ! "$APP" --has-test-hooks >/dev/null 2>&1; then
 fi
 SHOTS=${2:-}
 HERE=$(cd "$(dirname "$0")" && pwd)
+# was the real document portal there before the run? (not on a CI runner)
+PORTAL_BEFORE=0
+findmnt "/run/user/$(id -u)/doc" 2>/dev/null | grep -q fuse.portal && PORTAL_BEFORE=1
 TMP=$(mktemp -d)
 # SAFETY: see run.sh – a plain file "doc" keeps a document portal started on
 # the private bus from mounting a view of the real files
@@ -246,7 +249,7 @@ done
 grep -E "qrc:|TypeError|ReferenceError" "$TMP/app.log" | grep -v /usr/ | sort -u | head -20
 [ -n "${REBREEZE_TEST_LOG:-}" ] && cp "$TMP/app.log" "$REBREEZE_TEST_LOG"
 # the real document portal must still be mounted (see CLAUDE.md)
-if ! findmnt "/run/user/$(id -u)/doc" 2>/dev/null | grep -q fuse.portal; then
+if [ "$PORTAL_BEFORE" = 1 ] && ! findmnt "/run/user/$(id -u)/doc" 2>/dev/null | grep -q fuse.portal; then
     echo "FAIL the real document portal is not mounted any more"
     echo 1 >"$TMP/status"
 fi
