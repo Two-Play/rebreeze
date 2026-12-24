@@ -159,6 +159,8 @@ jobs:
           for f in build/*/rebreeze-* build/widgetstyle/plugins/styles/*.so; do
             # programs and the style plugin; not the .mo files, folders, …
             [ -f "$f" ] && { [ -x "$f" ] || [ "${f%.so}" != "$f" ]; } || continue
+            # the style's own test program is never installed
+            case "$f" in *widgetstyle-test) continue ;; esac
             checked=$((checked + 1))
             found=$(grep -aoE 'REBREEZE_[A-Z0-9_]+' "$f" | sort -u |
                     grep -vxE 'REBREEZE_(REPO|INSTALLER_DRYRUN|BASE_STYLE)' || true)
