@@ -345,3 +345,34 @@ msgstr "Abbrechen"
 
 msgid "Change…"
 msgstr "Ändern …"
+
+msgid "“%1” is back."
+msgstr "„%1“ ist wieder da."
+
+msgid "Rotate view left"
+msgstr "Ansicht nach links drehen"
+
+msgid "Rotate view right"
+msgstr "Ansicht nach rechts drehen"
+
+msgid "Undo"
+msgstr "Rückgängig"
+
+msgctxt "tooltip: action (shortcut)"
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
+
+msgid "New tab"
+msgstr "Neuer Tab"
+
+msgid "Close tab"
+msgstr "Tab schließen"
+
+msgid "Minimize"
+msgstr "Minimieren"
+
+msgid "Maximize"
+msgstr "Maximieren"
+
+msgid "Close window"
+msgstr "Fenster schließen"

@@ -6,7 +6,10 @@
     graph colours, saving and restoring them), and the signals (pausing
     and resuming a test process, the paused mark, asking before Kill, the
     warning for the desktop's processes, other users through the fake
-    polkit helper). The hardware comes from
+    polkit helper), and the review fixes at the end (a selection that goes
+    with its row, plain-text names, ending a part of the desktop, the
+    "still running?" questions for two processes that ignore SIGTERM, the
+    smallest window, Pause and a hidden window). The hardware comes from
     the fake tree of tests/fakeroot.sh (run.sh sets it up). With
     REBREEZE_TASKMANAGER_SHOTS=folder it saves a picture of every page.
     Run it with tests/run.sh (a throw-away session).
@@ -23,6 +26,12 @@ Item {
     property int failed: 0
     property int passed: 0
     property int step: 0
+    // how often the readings were taken (System.updated)
+    property int updates: 0
+    Connections {
+        target: System
+        function onUpdated() { test.updates++; }
+    }
 
     function check(name, ok, detail) {
         if (ok) { passed++; console.warn("PASS", name); }
@@ -516,6 +525,14 @@ Item {
         const item = list.itemAtIndex(m.indexOf(key));
         return item ? item.y - list.contentY : null;
     }
+    // sorting moves the selected line to its new place; the view follows it instead of jumping to the top
+    // (unless its new place is too near the top to scroll there)
+    function checkSorted() {
+        const list = win.pageItem.listView;
+        const off = lineOffset(scroll.key);
+        check("sorting keeps the selected line in place", off !== null && (Math.abs(off - scroll.offset) < 2
+              || (Math.abs(list.contentY - list.originY) < 1 && off < scroll.offset)), [scroll.offset, off, list.contentY, list.originY]);
+    }
     readonly property var extra: [
         // ---- opening a group keeps the scroll position and the line ----
         function() {
@@ -561,16 +578,14 @@ Item {
             check("closing it keeps the line in place", off !== null && Math.abs(off - scroll.offset) < 2 && list.contentY - list.originY > Kirigami.Units.gridUnit * 5,
                   [scroll.offset, off, list.contentY]);
             m.sortKey = "memory";
+            // checked as soon as the page has placed the list again (its
+            // restore() runs by Qt.callLater too, so first): a reading a
+            // moment later may add lines above, and the line then rightly
+            // stays where it is, no longer at the top of the list
+            Qt.callLater(test.checkSorted);
         },
         function() {
-            const list = win.pageItem.listView, m = System.processes;
-            if (!scroll.key) return;
-            const off = lineOffset(scroll.key);
-            // sorting moves the selected line to its new place; the view follows it instead of jumping to the top
-            // (unless its new place is too near the top to scroll there)
-            check("sorting keeps the selected line in place", off !== null && (Math.abs(off - scroll.offset) < 2
-                  || (Math.abs(list.contentY - list.originY) < 1 && off < scroll.offset)), [scroll.offset, off, list.contentY]);
-            m.filter = "s";
+            System.processes.filter = "s";
         },
         function() {
             const list = win.pageItem.listView, m = System.processes;
@@ -688,7 +703,252 @@ Item {
             System.processColumns = [];
             System.processes.filter = "";
         },
+
+        // ---- T-04: a selection does not outlive its row ----
+        function() {
+            System.processes.filter = String(test.sleeper);
+        },
+        function() {
+            const page = win.pageItem, key = "pid:" + test.sleeper;
+            const ok = page.selectKey(key);
+            check("T-04 a row picked in the list is selected", ok && page.selectedKey === key && page.canEnd, [ok, page.selectedKey]);
+            // the row goes away (filtered out)
+            System.processes.filter = "zzz-no-such-process";
+        },
+        function() {
+            const page = win.pageItem;
+            check("T-04 the selection goes with its row", page.selectedKey === "" && !page.canEnd, [page.selectedKey, page.canEnd]);
+            // Del with nothing selected sends nothing
+            page.listView.forceActiveFocus();
+            TestTools.key(win, Qt.Key_Delete);
+        },
+        function() {
+            const page = win.pageItem;
+            check("T-04 Del ended nothing", TestTools.procState(test.sleeper) !== "" && !page.endProtectedDialog.visible
+                  && !page.confirmForceDialog.visible && !page.signalFailedDialog.visible);
+            // T-06: the empty message shows what was searched as text, not as markup
+            const empty = test.find(win.contentItem, "emptyText");
+            System.processes.filter = "<b>x</b>";
+            test.emptyLabel = empty;
+        },
+        function() {
+            const empty = test.emptyLabel;
+            check("T-06 the empty message is plain text", empty !== null && empty.visible && empty.textFormat === Text.PlainText
+                  && empty.text.indexOf("<b>x</b>") >= 0, empty ? [empty.visible, empty.textFormat, empty.text] : null);
+            System.processes.filter = String(test.sleeper);
+        },
+        function() {
+            // bring its row into view, so the list makes it
+            win.pageItem.selectKey("pid:" + test.sleeper);
+            win.pageItem.listView.forceLayout();
+        },
+        function() {
+            const page = win.pageItem, m = System.processes;
+            const item = page.listView.itemAtIndex(m.indexOf("pid:" + test.sleeper));
+            const label = item ? test.find(item, "nameLabel") : null;
+            check("T-06 the name of a row is plain text", label !== null && label.textFormat === Text.PlainText,
+                  label ? label.textFormat : [m.indexOf("pid:" + test.sleeper), page.listView.count, m.filter, !!item]);
+            // the tooltip with the command line too (the style's default would read markup)
+            const tip = item ? item.detailToolTip : null;
+            check("T-06 the command line tooltip is plain text", tip !== null && tip.contentItem && tip.contentItem.textFormat === Text.PlainText
+                  && tip.text === "sleep 900", tip ? [tip.text, tip.contentItem ? tip.contentItem.textFormat : null] : null);
+            if (tip) tip.open();
+        },
+        function() {
+            const page = win.pageItem, m = System.processes;
+            const item = page.listView.itemAtIndex(m.indexOf("pid:" + test.sleeper));
+            const tip = item ? item.detailToolTip : null;
+            check("T-06 the tooltip opens and shows the command line", tip !== null && tip.visible && tip.contentItem.text === "sleep 900"
+                  && tip.contentItem.width > 0 && tip.contentItem.width <= Kirigami.Units.gridUnit * 40, tip ? [tip.visible, tip.contentItem.width] : null);
+            if (tip) tip.close();
+            m.filter = "";
+        },
+        // ---- T-14 ----
+        function() {
+            check("T-14 System has no clipboardText any more", System.clipboardText === undefined, typeof System.clipboardText);
+            // T-10 and T-08: another user's process can be ended; why it fails is said
+            const page = win.pageItem;
+            if (test.otherPid > 1) {
+                test.target("pid:" + test.otherPid, "other");
+                page.selectedOwn = false;
+                const ids = page.menuEntries(false, false);
+                const end = ids.find(e => e.id === "end");
+                const btn = test.find(win.contentItem, "endTask");
+                check("T-10 End task is on for another user's process", page.canEnd && end && end.enabled && btn && btn.enabled,
+                      [page.canEnd, end ? end.enabled : null, btn ? btn.enabled : null]);
+                page.endSelected();
+            }
+        },
+        function() {
+            const page = win.pageItem;
+            if (test.otherPid > 1) {
+                const log = TestTools.readFile(TestTools.env("REBREEZE_TASKMANAGER_ELEVATE_LOG"));
+                check("T-08 End task goes through polkit", log.indexOf("-15 -- " + test.otherPid) >= 0, log);
+                check("T-08 the failure says why (not 'another user')", page.signalFailedDialog.visible
+                      && page.signalFailedDialog.title === i18n("Could not send the signal")
+                      && page.signalFailedDialog.text === i18n("The authorization was cancelled, so %1 was not sent.", "SIGTERM"),
+                      [page.signalFailedDialog.title, page.signalFailedDialog.text]);
+                // sent nothing, so nothing is asked about later
+                check("T-08 no 'still running' watch after a failed end", page.stillThereTimer.waiting.length === 0
+                      && Object.keys(page.endPending).length === 0, [page.stillThereTimer.waiting.length, Object.keys(page.endPending)]);
+                page.signalFailedDialog.close();
+            }
+            // T-01: End task on a part of the desktop asks first (a copy of sleep called plasmashell)
+            const pids = TestTools.env("REBREEZE_TASKMANAGER_TEST_PIDS").split(",").map(x => parseInt(x));
+            test.stub1 = pids[2];
+            test.stub2 = pids[3];
+            test.target("pid:" + test.fakeShell, "plasmashell");
+        },
+        function() {
+            // with Del, the way the key does it
+            win.pageItem.listView.forceActiveFocus();
+            TestTools.key(win, Qt.Key_Delete);
+        },
+        function() {
+            const page = win.pageItem, d = page.endProtectedDialog;
+            check("T-01 Del on the desktop's process asks first", d.visible && d.title === i18n("End a part of the desktop?")
+                  && d.desktopName === "plasmashell", [d.visible, d.title, d.desktopName]);
+            test.shot("end-protected");
+            d.reject();
+            check("T-01 not ended without confirming", TestTools.procState(test.fakeShell) !== "" && TestTools.procState(test.fakeShell) !== "Z");
+        },
+        function() {
+            // "End immediately" (Shift+Del) says so too
+            win.pageItem.listView.forceActiveFocus();
+            TestTools.key(win, Qt.Key_Delete, Qt.ShiftModifier);
+        },
+        function() {
+            const page = win.pageItem, d = page.confirmForceDialog;
+            check("T-01 Shift+Del on the desktop's process asks, with the warning", d.visible && d.desktopName === "plasmashell" && !d.notResponding,
+                  [d.visible, d.desktopName, d.notResponding]);
+            d.reject();
+            check("T-01 still running after refusing", TestTools.procState(test.fakeShell) !== "" && TestTools.procState(test.fakeShell) !== "Z");
+        },
+        function() {
+            // the menu entry: the same way
+            win.pageItem.endSelected();
+        },
+        // ---- T-01 accepted, T-11: two that ignore the polite end, asked one after the other ----
+        function() {
+            const page = win.pageItem, d = page.endProtectedDialog;
+            check("T-01 End task from the menu asks too", d.visible, d.visible);
+            d.accept();
+            // two processes that ignore SIGTERM
+            check("T-11 the two test processes are there", test.stub1 > 1 && test.stub2 > 1 && TestTools.procState(test.stub1) !== ""
+                  && TestTools.procState(test.stub2) !== "", [test.stub1, test.stub2]);
+            test.target("pid:" + test.stub1, "sleep");
+            page.endSelected();
+            test.target("pid:" + test.stub2, "sleep");
+            page.endSelected();
+        },
+        function() {
+            const page = win.pageItem;
+            const gone = TestTools.procState(test.fakeShell);
+            check("T-01 confirmed: the desktop's process was ended", gone === "" || gone === "Z", gone);
+            check("T-11 they ignored it", TestTools.procState(test.stub1) !== "" && TestTools.procState(test.stub1) !== "Z"
+                  && TestTools.procState(test.stub2) !== "" && TestTools.procState(test.stub2) !== "Z");
+        },
+        function() {
+            const page = win.pageItem, d = page.confirmForceDialog;
+            // by now (5 s) the first one is due; the ended process was dropped without a question
+            check("T-11 the first is asked about", d.visible && d.notResponding && d.key === "pid:" + test.stub1, [d.visible, d.notResponding, d.key]);
+            check("T-11 the second waits its turn", page.stillThereTimer.waiting.length === 1
+                  && page.stillThereTimer.waiting[0].key === "pid:" + test.stub2, page.stillThereTimer.waiting.map(w => w.key));
+            test.shot("still-running");
+            d.accept();
+        },
+        function() {
+            const page = win.pageItem, d = page.confirmForceDialog;
+            const s1 = TestTools.procState(test.stub1);
+            check("T-11 accepting the first ended it", s1 === "" || s1 === "Z", s1);
+            check("T-11 then the second is asked about", d.visible && d.notResponding && d.key === "pid:" + test.stub2, [d.visible, d.notResponding, d.key]);
+            check("T-11 the second is still running until then", TestTools.procState(test.stub2) !== "" && TestTools.procState(test.stub2) !== "Z");
+            d.accept();
+        },
+        function() {
+            const page = win.pageItem;
+            const s2 = TestTools.procState(test.stub2);
+            check("T-11 accepting the second ended it", s2 === "" || s2 === "Z", s2);
+            check("T-11 nothing left to ask", page.stillThereTimer.waiting.length === 0 && !page.confirmForceDialog.visible);
+        },
+        // ---- T-13: the smallest size; T-05: a paused list says so ----
+        function() {
+            win.width = win.minimumWidth;
+            win.height = win.minimumHeight;
+            System.paused = true;
+        },
+        function() {
+            const page = win.pageItem;
+            const names = ["sidebarToggle", "endTask", "resumeList", "head-name", "head-cpu", "head-memory", "processList"];
+            const bad = [];
+            for (const n of names) {
+                const it = test.find(win.contentItem, n);
+                if (!it || !it.visible) { bad.push(n + ": not shown"); continue; }
+                const r = it.mapToItem(win.contentItem, 0, 0);
+                if (r.x < -1 || r.y < -1 || r.x + it.width > win.contentItem.width + 1 || r.y + it.height > win.contentItem.height + 1)
+                    bad.push(n + ": outside " + [r.x, r.y, it.width, it.height, win.contentItem.width, win.contentItem.height].join(","));
+            }
+            check("T-13 the window shrinks to its minimum", Math.abs(win.width - win.minimumWidth) < 2 && Math.abs(win.height - win.minimumHeight) < 2,
+                  [win.width, win.height, win.minimumWidth, win.minimumHeight]);
+            check("T-13 everything stays inside the window at the minimum size", bad.length === 0, bad);
+            check("T-13 the list keeps room", test.find(win.contentItem, "processList").height > Kirigami.Units.gridUnit * 6,
+                  test.find(win.contentItem, "processList").height);
+            // a narrow window folds the navigation by itself, so the names keep room
+            const list = test.find(win.contentItem, "processList"), nameHead = test.find(win.contentItem, "head-name");
+            const memHead = test.find(win.contentItem, "head-memory");
+            check("T-13 narrow: the navigation folds by itself", win.narrow && !System.sidebarCollapsed && test.find(win.contentItem, "sidebarToggle").enabled === false,
+                  [win.narrow, System.sidebarCollapsed]);
+            check("T-13 narrow: the name column keeps room and no column is cut off", nameHead.width >= Kirigami.Units.gridUnit * 10
+                  && memHead.mapToItem(list, 0, 0).x + memHead.width <= list.width + 1, [nameHead.width, memHead.mapToItem(list, 0, 0).x + memHead.width, list.width]);
+            check("T-05 a paused list says so on its page", System.paused && test.find(win.contentItem, "resumeList").visible);
+            test.shot("minimum-size-paused");
+            test.u0 = test.updates;
+        },
+        function() {
+            // T-05: paused: no new readings (graphs and list stand still)
+            const page = win.pageItem;
+            check("T-05 paused: nothing is read", test.updates === test.u0, [test.updates, test.u0]);
+            test.find(win.contentItem, "resumeList").clicked();
+            check("T-05 the button on the list's page continues", !System.paused);
+        },
+        function() {
+            check("T-05 continued: the readings go on", test.updates > test.u0, [test.updates, test.u0]);
+            win.width = Kirigami.Units.gridUnit * 54;
+            win.height = Kirigami.Units.gridUnit * 38;
+            // T-09: the window goes away: nothing is read
+            test.u1 = test.updates;
+            win.visible = false;
+        },
+        function() {
+            check("T-09 hidden: the readings stopped", System.hidden && test.updates === test.u1, [System.hidden, test.updates, test.u1]);
+            test.u2 = test.updates;
+            win.visible = true; // (not win.show(): Main.qml has a show(name) of its own)
+        },
+        function() {
+            // the first reading comes at once, the next ones by the timer (gap in the graphs, accepted)
+            check("T-09 shown again: reading again, at once and on", !System.hidden && test.updates >= test.u2 + 2, [System.hidden, test.updates, test.u2]);
+            // paused and hidden: shown again does not start it
+            test.u3 = test.updates;
+            System.paused = true;
+            win.visible = false;
+            win.visible = true;
+        },
+        function() {
+            check("T-09 paused stays paused when the window comes back", System.paused && !System.hidden && test.updates === test.u3, [System.paused, test.updates, test.u3]);
+            System.paused = false;
+        },
+        function() {
+            check("T-09 and continues when the pause ends", test.updates > test.u3, [test.updates, test.u3]);
+            System.processes.filter = "";
+        },
     ]
+    property var emptyLabel: null
+    property int u0: 0
+    property int u1: 0
+    property int u2: 0
+    property int u3: 0
+    property int stub1: 0
+    property int stub2: 0
     // like find, but also through a popup's content
     function findIn(item, name) { return find(item, name); }
     property int sleeper: 0

@@ -39,6 +39,8 @@ class Document : public QObject
     Q_PROPERTY(QString encoding READ encoding NOTIFY formatChanged)
     Q_PROPERTY(QString lineEnding READ lineEnding NOTIFY formatChanged)
     Q_PROPERTY(bool mixedLineEndings READ mixedLineEndings NOTIFY formatChanged)
+    // the last save made mixed line endings the same: a one-time hint (until acknowledged)
+    Q_PROPERTY(bool unifiedLineEndings READ unifiedLineEndings NOTIFY formatChanged)
     // the MIME type from the name and the content, for the language
     Q_PROPERTY(QString mimeType READ mimeType NOTIFY mimeTypeChanged)
     // the language chosen for highlighting (a KSyntaxHighlighting name;
@@ -76,6 +78,8 @@ public:
     QString encoding() const { return m_encoding; }
     QString lineEnding() const { return m_lineEnding; }
     bool mixedLineEndings() const { return m_mixed; }
+    bool unifiedLineEndings() const { return m_unified; }
+    Q_INVOKABLE void acknowledgeLineEndings();
     QString mimeType() const { return m_mimeType; }
     QString language() const { return m_language; }
     void setLanguage(const QString &l);
@@ -148,6 +152,7 @@ private:
     QString m_encoding = QStringLiteral("UTF-8");
     QString m_lineEnding = QStringLiteral("LF");
     bool m_mixed = false;
+    bool m_unified = false;
     bool m_bom = true;   // UTF-16: the file had a byte order mark
     QString m_mimeType = QStringLiteral("text/plain");
     QString m_language;

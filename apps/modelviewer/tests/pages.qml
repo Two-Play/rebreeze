@@ -26,6 +26,8 @@ Item {
     readonly property var view: win ? win.modelView : null
     readonly property string shot1: testModels + "/../pictures/view.png"
     readonly property string shot2: testModels + "/../pictures/clear.png"
+    readonly property string shot3: testModels + "/../pictures/dialog.png"
+    property int recentCount: 0
 
     function check(name, ok, detail) {
         if (ok) { passed++; console.warn("PASS", name); }
@@ -359,10 +361,31 @@ Item {
                 check("system title bar again", w.reframed === 2 && !w.ownFrame && !test.find(w.contentItem, "windowButtons").visible);
                 const cfg = TestTools.configFile("rebreeze-modelviewerrc");
                 check("settings written", cfg.indexOf("Lighting=studio") >= 0 && cfg.indexOf("Background=dark") >= 0, cfg);
+                // the list can be brought back (D-05)
+                test.recentCount = Viewer.recentFiles.length;
+                Viewer.clearRecent();
+                check("clear: list empty, can be brought back", Viewer.recentFiles.length === 0 && Viewer.canRestoreRecent && test.recentCount > 0);
+                Viewer.restoreRecent();
+                check("restored", Viewer.recentFiles.length === test.recentCount && !Viewer.canRestoreRecent, [Viewer.recentFiles.length, test.recentCount]);
+                break;
+            }
+            case 31: {
+                // the file dialog for the picture does not block (D-03)
+                w.screenshot("");
+                break;
+            }
+            case 32: {
+                check("save dialog answered without blocking", TestTools.answerFileDialog(test.shot3));
+                break;
+            }
+            case 33: {
+                check("picture saved from the dialog", w.toastPath !== "" && w.toastPath !== test.shot1 && w.toastPath !== test.shot2 && TestTools.exists(w.toastPath)
+                      && TestTools.inspect(w.toastPath).width > 200, [w.toastPath, TestTools.exists(w.toastPath)]);
                 Viewer.clearRecent();
                 Viewer.close();
                 check("cleared: empty start page again", Viewer.recentFiles.length === 0 && w.page === "start"
                       && test.find(w.contentItem, "emptyState").visible);
+                check("the list can be brought back from the start page", test.find(w.contentItem, "restoreRecent").visible);
                 console.warn("RESULT", test.passed, "passed,", test.failed, "failed");
                 Qt.exit(test.failed > 0 ? 1 : 0);
                 break;

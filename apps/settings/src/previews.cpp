@@ -198,7 +198,9 @@ void Previews::next()
     env.insert(u"QT_QPA_PLATFORM"_s, u"offscreen"_s);
     env.insert(u"QT_QPA_PLATFORMTHEME"_s, u"kde"_s);
     env.insert(u"QT_SCALE_FACTOR"_s, u"2"_s);
+#ifdef REBREEZE_TEST_HOOKS
     env.remove(u"REBREEZE_SETTINGS_TEST"_s);
+#endif
     m_running->setProcessEnvironment(env);
     m_running->setProcessChannelMode(QProcess::ForwardedErrorChannel);
     auto *proc = m_running;

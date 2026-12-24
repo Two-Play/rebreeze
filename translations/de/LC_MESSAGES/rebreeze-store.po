@@ -1348,3 +1348,30 @@ msgstr "Beim nächsten Neustart installieren"
 
 msgid "Copy"
 msgstr "Kopieren"
+
+msgid "The app is removed from this computer (%1). Your own files stay."
+msgstr "Die App wird von diesem Computer entfernt (%1). Deine eigenen Dateien bleiben."
+
+msgid "Could not check for updates"
+msgstr "Aktualisierungen konnten nicht gesucht werden"
+
+msgid "PackageKit or Flatpak did not answer, or there is no network connection."
+msgstr "PackageKit oder Flatpak haben nicht geantwortet, oder es gibt keine Netzwerkverbindung."
+
+msgid "System components"
+msgstr "Systemkomponenten"
+
+msgid "Cancelled."
+msgstr "Abgebrochen."
+
+msgid "The updates changed since the check. Check again."
+msgstr "Die Aktualisierungen haben sich seit der Prüfung geändert. Prüfe noch einmal."
+
+msgid "Some updates changed since the check and were left out. Check again."
+msgstr "Einige Aktualisierungen haben sich seit der Prüfung geändert und wurden ausgelassen. Prüfe noch einmal."
+
+msgid "Nothing happened for a long time, so the job was stopped."
+msgstr "Lange Zeit ist nichts passiert, deshalb wurde der Auftrag beendet."
+
+msgid "System component, %1 (Flatpak)"
+msgstr "Systemkomponente, %1 (Flatpak)"

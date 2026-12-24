@@ -10,8 +10,10 @@
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
+#include "installed.h"
 #include "processmodel.h"
 
+#include <QDir>
 #include <QFile>
 #include <QProcess>
 #include <QSignalSpy>
@@ -226,6 +228,136 @@ private Q_SLOTS:
         QVERIFY(m.sendSignal(key, SIGKILL));
         QVERIFY(c->waitForFinished(3000));
         QCOMPARE(c->exitStatus(), QProcess::CrashExit);
+    }
+
+    void desktopNames()
+    {
+        // T-01: the desktop's own programs are all asked about, as the owner runs them
+        ProcessModel m;
+        QList<Proc> procs;
+        QStringList keys;
+        for (const QString &name : {u"kwin_wayland"_s, u"plasmashell"_s, u"systemd"_s, u"plasma_session"_s, u"ksmserver"_s, u"kded6"_s,
+                                    u"dbus-broker"_s, u"Xwayland"_s}) {
+            QProcess *c = child(name);
+            const int pid = int(c->processId());
+            procs << proc(pid, name, getuid(), u""_s, 'S');
+            keys << u"pid:%1"_s.arg(pid);
+        }
+        QProcess *plain = child();
+        procs << proc(int(plain->processId()), u"sleep"_s, getuid(), u""_s, 'S');
+        m.update(procs);
+        for (int i = 0; i < keys.size(); ++i) {
+            // "End task" (SIGTERM) asks too, not only the pausing signals
+            const QVariantMap check = m.signalCheck(keys.at(i), SIGTERM);
+            QVERIFY2(!check.value(u"protectedName"_s).toString().isEmpty(), qPrintable(procs.at(i).name));
+            QCOMPARE(check.value(u"protectedName"_s).toString(), procs.at(i).name);
+            QVERIFY(!check.value(u"self"_s).toBool());
+        }
+        QVERIFY(m.signalCheck(u"pid:%1"_s.arg(plain->processId()), SIGTERM).value(u"protectedName"_s).toString().isEmpty());
+        // nothing was sent by asking
+        for (const QString &k : keys) QVERIFY(stateOf(k.mid(4).toLongLong()) != u"T"_s);
+    }
+
+    void elevationOnlyFromSystemFolders()
+    {
+        // T-02: pkexec comes from the system folders only; the helper of the
+        // environment counts in a test only (never run for real here)
+        QCOMPARE(ProcessModel::systemDirs(), (QStringList{u"/usr/bin"_s, u"/bin"_s}));
+        const QString fakeBin = m_dir.filePath(u"fakebin"_s), sysBin = m_dir.filePath(u"sysbin"_s);
+        QVERIFY(QDir().mkpath(fakeBin) && QDir().mkpath(sysBin));
+        auto script = [](const QString &path) {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("#!/bin/sh\nexit 0\n");
+            f.close();
+            QFile::setPermissions(path, QFile::ReadOwner | QFile::ExeOwner);
+        };
+        script(fakeBin + u"/pkexec"_s);
+        const QByteArray oldPath = qgetenv("PATH");
+        qputenv("PATH", (fakeBin + u':' + QString::fromLocal8Bit(oldPath)).toLocal8Bit());
+        // a pkexec in the user's $PATH is found by the plain search, but never used
+        QCOMPARE(QStandardPaths::findExecutable(u"pkexec"_s), fakeBin + u"/pkexec"_s);
+        QVERIFY(ProcessModel::elevationHelper(false, u""_s, {sysBin}).isEmpty());
+        script(sysBin + u"/pkexec"_s);
+        QCOMPARE(ProcessModel::elevationHelper(false, u""_s, {sysBin}), sysBin + u"/pkexec"_s);
+        // outside a test the environment's replacement is ignored
+        QCOMPARE(ProcessModel::elevationHelper(false, u"/tmp/evil"_s, {sysBin}), sysBin + u"/pkexec"_s);
+        // in a test it replaces pkexec, and nothing falls back to the real one
+        QCOMPARE(ProcessModel::elevationHelper(true, u"/tmp/helper"_s, {sysBin}), u"/tmp/helper"_s);
+        QVERIFY(ProcessModel::elevationHelper(true, u""_s, {sysBin}).isEmpty());
+        qputenv("PATH", oldPath);
+    }
+
+    void stubbornStaysAlive()
+    {
+        // T-11: a process that ignores SIGTERM is still running afterwards
+        // (the question "still running?" is asked), one that ends is not
+        auto *stubborn = new QProcess(this);
+        stubborn->start(u"/bin/sh"_s, {u"-c"_s, u"trap '' TERM; exec sleep 300"_s});
+        QVERIFY(stubborn->waitForStarted());
+        m_children << stubborn;
+        QProcess *normal = child();
+        const int pid = int(stubborn->processId()), pid2 = int(normal->processId());
+        const QString key = u"pid:%1"_s.arg(pid), key2 = u"pid:%1"_s.arg(pid2);
+        ProcessModel m;
+        m.update({proc(pid, u"sleep"_s, getuid(), u""_s, 'S'), proc(pid2, u"sleep"_s, getuid(), u""_s, 'S')});
+        // the shell has become sleep: the signal is ignored from then on
+        QTRY_VERIFY([pid] { QFile f(u"/proc/%1/comm"_s.arg(pid)); return f.open(QIODevice::ReadOnly) && f.readAll().trimmed() == "sleep"; }());
+        QSignalSpy result(&m, &ProcessModel::signalResult);
+        QVERIFY(m.sendSignal(key, SIGTERM));
+        QVERIFY(m.sendSignal(key2, SIGTERM));
+        QTRY_COMPARE(result.size(), 2);
+        QTRY_COMPARE(m.aliveCount(key2), 0);
+        QTRY_COMPARE(normal->state(), QProcess::NotRunning);
+        QTest::qWait(300);
+        QCOMPARE(m.aliveCount(key), 1);
+        QVERIFY(m.sendSignal(key, SIGKILL));
+        QTRY_COMPARE(stubborn->state(), QProcess::NotRunning);
+        QCOMPARE(m.aliveCount(key), 0);
+    }
+
+    void searchOpensGroup()
+    {
+        // T-12: a search that only a child matches opens its group; one the group's
+        // own name matches does not
+        const uint me = getuid();
+        ProcessModel m;
+        m.update({proc(2001, u"worker"_s, me, u"foo.service"_s, 'S'), proc(2002, u"helper"_s, me, u"foo.service"_s, 'S'),
+                  proc(2003, u"other"_s, me, u"bar.service"_s, 'S'), proc(2004, u"other"_s, me, u"bar.service"_s, 'S')});
+        const QString foo = u"unit:foo.service"_s, bar = u"unit:bar.service"_s;
+        QCOMPARE(roleOf(m, foo, ProcessModel::ExpandedRole), 0);
+        QVERIFY(m.indexOf(u"pid:2002"_s) < 0);
+        m.setFilter(u"helper"_s);
+        QCOMPARE(roleOf(m, foo, ProcessModel::ExpandedRole), 1);
+        QVERIFY(m.indexOf(u"pid:2002"_s) > m.indexOf(foo));
+        QVERIFY(m.indexOf(bar) < 0);
+        // the pid of a child works too
+        m.setFilter(u"2001"_s);
+        QCOMPARE(roleOf(m, foo, ProcessModel::ExpandedRole), 1);
+        // the group's own name: stays closed
+        m.setFilter(u"foo"_s);
+        QCOMPARE(roleOf(m, foo, ProcessModel::ExpandedRole), 0);
+        QVERIFY(m.indexOf(u"pid:2001"_s) < 0);
+        // a click on the arrow cannot close it while the search stays
+        m.setFilter(u"helper"_s);
+        m.toggleExpanded(foo);
+        QCOMPARE(roleOf(m, foo, ProcessModel::ExpandedRole), 1);
+        // no search: closed again (the toggle above opened it for real)
+        m.setFilter(QString());
+        m.toggleExpanded(foo);
+        QCOMPARE(roleOf(m, foo, ProcessModel::ExpandedRole), 0);
+    }
+
+    void installedLocation()
+    {
+        // T-07: shortcut and watcher only for an installed program, never from a build folder
+        QVERIFY(runsInstalled(u"/usr/bin"_s, u"/home/u"_s));
+        QVERIFY(runsInstalled(u"/usr/local/bin"_s, u"/home/u"_s));
+        QVERIFY(runsInstalled(u"/home/u/.local/bin"_s, u"/home/u"_s));
+        QVERIFY(!runsInstalled(u"/home/u/.cache/rebreeze/taskmanager-build"_s, u"/home/u"_s));
+        QVERIFY(!runsInstalled(u"/home/u/.local/bin/sub"_s, u"/home/u"_s));
+        QVERIFY(!runsInstalled(u"/home/other/.local/bin"_s, u"/home/u"_s));
+        QVERIFY(!runsInstalled(u"/tmp/usr/bin"_s, u"/home/u"_s));
     }
 
     void otherUsers()

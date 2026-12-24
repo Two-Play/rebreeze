@@ -308,6 +308,7 @@ OwnPage {
                             RowLayout {
                                 Layout.fillWidth: true
                                 QQC2.Label {
+                                    textFormat: Text.PlainText
                                     text: page.programName(group.modelData.program)
                                     color: Style.text
                                     font.weight: Font.DemiBold

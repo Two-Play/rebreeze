@@ -3,6 +3,7 @@
 */
 #include "picker.h"
 #include "files.h"
+#include "testhooks.h"
 
 #include <KIO/StatJob>
 #include <KLocalizedString>
@@ -249,7 +250,7 @@ PickerPortal::PickerPortal(QQmlEngine *engine, QObject *parent)
 
     // D-Bus activated: gone again a while after the last dialog
     m_idle.setSingleShot(true);
-    m_idle.setInterval(qEnvironmentVariableIsSet("REBREEZE_FILES_TEST") ? 600000 : 300000);
+    m_idle.setInterval(!TEST_ENV("REBREEZE_FILES_TEST").isEmpty() ? 600000 : 300000);
     // not while jobs started here (copy, move, trash …) still run
     connect(&m_idle, &QTimer::timeout, qApp, [this] {
         if (Files::runningJobs() > 0 || !m_requests.isEmpty()) m_idle.start();
@@ -420,8 +421,9 @@ void PickerPortal::show(Mode mode, const QDBusObjectPath &handle, const QString 
     window->requestActivate();
 }
 
-// ---- test hook ------------------------------------------------------------------------
+// ---- test hook (test build only) -------------------------------------------------------
 
+#ifdef REBREEZE_TEST_HOOKS
 PickerTest::PickerTest(PickerPortal *portal)
     : QObject(portal)
     , m_portal(portal)
@@ -451,3 +453,4 @@ bool PickerTest::Grab(const QString &path)
     QQuickWindow *window = m_portal->lastWindow();
     return window && window->grabWindow().save(path);
 }
+#endif

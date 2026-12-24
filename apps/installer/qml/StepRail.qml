@@ -43,6 +43,8 @@ ColumnLayout {
             enabled: !rail.locked && index <= rail.reached
             opacity: enabled || selected ? 1 : 0.55
             onClicked: rail.pageClicked(index)
+            Accessible.name: text
+            Accessible.description: i18n("Step %1 of %2", index + 1, rail.pages.length) + (behind ? ", " + i18n("done") : "")
             QQC2.Label {
                 text: entry.index + 1
                 color: Style.subText

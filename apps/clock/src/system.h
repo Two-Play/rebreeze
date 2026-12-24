@@ -30,7 +30,10 @@ class System : public QObject
     Q_OBJECT
     // started as the background part (--background): no window at first,
     // and closing the window does not quit
-    Q_PROPERTY(bool background READ background CONSTANT)
+    // (a window that was open can be switched to this too: Instance.background)
+    Q_PROPERTY(bool background READ background WRITE setBackground NOTIFY backgroundChanged)
+    // the window stays hidden at the start (started with --background)
+    Q_PROPERTY(bool startsHidden READ startsHidden CONSTANT)
     // the background part is installed (clock.sh install)
     Q_PROPERTY(bool backgroundInstalled READ backgroundInstalled CONSTANT)
     // alarms can wake the computer from sleep
@@ -42,14 +45,19 @@ class System : public QObject
     Q_PROPERTY(QString playing READ playing WRITE setPlaying NOTIFY playingChanged)
     // no sound at all (tests)
     Q_PROPERTY(bool muted READ muted CONSTANT)
-    // the time of the armed wake-up timer, 0 if none
-    Q_PROPERTY(qint64 wakeAt READ wakeAt NOTIFY wakeAtChanged)
 
 public:
     explicit System(bool background, QObject *parent = nullptr);
     ~System() override;
 
     bool background() const { return m_background; }
+    void setBackground(bool on)
+    {
+        if (on == m_background) return;
+        m_background = on;
+        Q_EMIT backgroundChanged();
+    }
+    bool startsHidden() const { return m_startsHidden; }
     bool backgroundInstalled() const;
     bool canWake() const { return m_canWake; }
     bool doNotDisturb() const { return m_dnd; }
@@ -57,7 +65,6 @@ public:
     QString playing() const { return m_playing; }
     void setPlaying(const QString &v);
     bool muted() const { return m_muted; }
-    qint64 wakeAt() const { return m_wakeAt; }
 
     // the sound to play for a chosen one: itself if it exists, else the
     // default of the settings, else the system's alarm sound
@@ -84,7 +91,7 @@ public:
 Q_SIGNALS:
     void doNotDisturbChanged();
     void playingChanged();
-    void wakeAtChanged();
+    void backgroundChanged();
     void notificationAction(uint id, const QString &action);
     void notificationClosed(uint id);
 
@@ -98,6 +105,7 @@ private:
     void runKWinScript(const QString &code);
 
     bool m_background;
+    const bool m_startsHidden;
     bool m_muted;
     bool m_canWake = false;
     bool m_dnd = false;
@@ -120,6 +128,9 @@ public:
     using QObject::QObject;
 public Q_SLOTS:
     Q_SCRIPTABLE void activate(const QString &token, const QString &page);
+    // a clock window is open and the background part was asked for: keep running when it closes
+    Q_SCRIPTABLE void background();
 Q_SIGNALS:
     void activateRequested(const QString &page);
+    void backgroundRequested();
 };

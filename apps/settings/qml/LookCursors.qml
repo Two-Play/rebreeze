@@ -168,9 +168,18 @@ ColumnLayout {
         currentFolder: Nav.fileUrl(Sys.homePath())
         nameFilters: [i18n("Theme archives (*.tar.gz *.tgz *.tar.bz2 *.tar.xz)")]
         onAccepted: {
-            const err = LookThemes.installArchive(String(selectedFile), "cursors");
-            message.type = err === "" ? "positive" : "error";
-            message.text = err === "" ? i18n("The pointer theme was installed.") : i18n("The pointer theme could not be installed: %1", err);
+            // unpacked in a thread; LookThemes.archiveInstalled tells how it went
+            message.type = "info";
+            message.text = i18n("Installing the archive …");
+            LookThemes.installArchiveAsync(String(selectedFile), "cursors");
+        }
+        property var archiveDone: Connections {
+            target: LookThemes
+            function onArchiveInstalled(kind, err) {
+                if (kind !== "cursors") return;
+                message.type = err === "" ? "positive" : "error";
+                message.text = err === "" ? i18n("The pointer theme was installed.") : i18n("The pointer theme could not be installed: %1", err);
+            }
         }
     }
     FormDialog {
@@ -182,6 +191,7 @@ ColumnLayout {
         destructive: true
         onAccepted: LookThemes.removeFolderTheme("cursors", theme.id)
         QQC2.Label {
+            textFormat: Text.PlainText
             text: removeDialog.theme ? i18n("“%1” is moved to the trash.", removeDialog.theme.name) : ""
             wrapMode: Text.Wrap
             Layout.fillWidth: true

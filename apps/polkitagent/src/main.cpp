@@ -6,7 +6,7 @@
       rebreeze-polkit-agent     registers with polkitd for this login
                                 session and waits for requests
 
-    Tests: REBREEZE_POLKIT_TEST=<file.qml> loads that file instead and
+    Tests (test build only, testhooks.h): REBREEZE_POLKIT_TEST=<file.qml> loads that file instead and
     offers TestAgent (agent.h) – made-up requests, no system bus, no
     helper; REBREEZE_POLKIT_SHOTS=<folder> is where it puts screenshots.
 
@@ -15,6 +15,7 @@
 #include "agent.h"
 #include "capslock.h"
 #include "glass.h"
+#include "testhooks.h"
 #include "request.h"
 
 #include <KAboutData>
@@ -35,6 +36,7 @@ using namespace Qt::StringLiterals;
 
 int main(int argc, char **argv)
 {
+    if (const int r = TestHooks::answer(argc, argv); r >= 0) return r;
     QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("rebreeze-polkit-agent");
     app.setQuitOnLastWindowClosed(false);
@@ -51,7 +53,7 @@ int main(int argc, char **argv)
     parser.process(app);
     about.processCommandLine(&parser);
 
-    const QString test = qEnvironmentVariable("REBREEZE_POLKIT_TEST");
+    const QString test = TEST_ENV("REBREEZE_POLKIT_TEST");
 
     Glass::applyControlStyle();
     QQmlApplicationEngine engine;
@@ -63,24 +65,28 @@ int main(int argc, char **argv)
 
     Agent agent(&engine);
 
+#ifdef REBREEZE_TEST_HOOKS
     if (!test.isEmpty()) {
         // made-up requests only: no system bus, no polkitd, no helper
         agent.setKeepFinished(true);
         TestAgent testAgent(&agent);
         qmlRegisterSingletonInstance("ReBreeze.PolkitAgent", 1, 0, "TestAgent", &testAgent);
-        engine.rootContext()->setContextProperty(u"testOutput"_s, qEnvironmentVariable("REBREEZE_POLKIT_SHOTS"));
+        engine.rootContext()->setContextProperty(u"testOutput"_s, TEST_ENV("REBREEZE_POLKIT_SHOTS"));
         engine.load(QUrl::fromLocalFile(test));
         if (engine.rootObjects().isEmpty()) return 1;
         return app.exec();
     }
+#endif
 
     // one agent per session
     if (!QDBusConnection::sessionBus().registerService(u"org.kde.rebreeze.polkitagent"_s)) {
         qWarning("rebreeze-polkit-agent: already running");
         return 0;
     }
-    if (!agent.registerWithPolkit()) return 1;
+    // polkitd missing at the start (early login): keep trying, and register
+    // again whenever it appears
     agent.watchPolkit();
+    agent.registerWhenPossible();
 
     // stopped by systemd or Ctrl+C: tell polkitd first
     KSignalHandler::self()->watchSignal(SIGTERM);

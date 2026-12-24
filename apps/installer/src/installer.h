@@ -5,8 +5,10 @@
     of the ReBreeze schemes for the previews and runs the chosen steps –
     the scripts of the repository, one after the other – with their output.
 
-    REBREEZE_INSTALLER_DRYRUN=1 only shows the commands (tests, trying it
-    out); REBREEZE_INSTALLER_FAIL=<step id> lets that step fail,
+    REBREEZE_REPO=<folder> is the repository whose scripts run (setup.sh
+    sets it), REBREEZE_INSTALLER_DRYRUN=1 only shows the commands
+    (./setup.sh --dry-run, the tests). Test build only (testhooks.h):
+    REBREEZE_INSTALLER_FAIL=<step id> lets that step fail,
     REBREEZE_INSTALLER_TOOLBOX=yes|no answers whether there is a toolbox
     and REBREEZE_PREFIX=<folder> is where installed apps are looked for.
 
@@ -117,6 +119,7 @@ private:
     QString m_preparingSound;
 };
 
+#ifdef REBREEZE_TEST_HOOKS
 // for tests/pages.qml
 class TestTools : public QObject
 {
@@ -125,3 +128,4 @@ public:
     using QObject::QObject;
     Q_INVOKABLE bool grab(QWindow *window, const QString &path);
 };
+#endif

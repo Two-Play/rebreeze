@@ -335,6 +335,27 @@ QtObject {
                 Server.clearAll();
                 break;
             case 42:
+                // P-23: what came in while the centre was open counts as seen when it closes
+                Server.clearAll();
+                Tray.open = true;
+                test.ids.late = Tools.notify("Late", "mail-unread", "Late mail", "x", [], {}, -1);
+                break;
+            case 43:
+                // its popup's time is over: it lies in the history, unread (the centre is open)
+                Server.expire(test.ids.late);
+                break;
+            case 44:
+                break;
+            case 45:
+                check("a notification that came in while the centre is open is unread", Server.unread === 1, [Server.unread, Server.history.count, Server.count, Server.queued, Tray.open]);
+                Tray.open = false;
+                break;
+            case 46:
+                check("closing the centre marks it as seen", Server.unread === 0 && Tray.iconName === "notifications", [Server.unread, Tray.iconName]);
+                while (Server.count > 0) Tools.close(Server.data(Server.index(0, 0), 257));
+                Server.clearAll();
+                break;
+            case 47:
                 check("bell closes the centre", !Tray.open && !Tools.window("notificationCentre").visible);
                 console.warn("RESULT", test.passed, "passed,", test.failed, "failed");
                 Qt.exit(test.failed > 0 ? 1 : 0);

@@ -161,6 +161,7 @@ OwnPage {
             if (page.preferred.indexOf(provider.id) >= 0) page.set("PreferredWebShortcuts", page.preferred.filter(p => p !== provider.id).join(","));
         }
         QQC2.Label {
+            textFormat: Text.PlainText
             text: removeDialog.provider ? i18n("Delete the keywords of %1?", removeDialog.provider.name) : ""
             wrapMode: Text.Wrap
             Layout.fillWidth: true

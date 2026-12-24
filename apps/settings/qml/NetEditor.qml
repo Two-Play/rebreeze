@@ -161,6 +161,7 @@ ColumnLayout {
         destructive: true
         onAccepted: { NetConnections.remove(ed.path); ed.removed(); }
         QQC2.Label {
+            textFormat: Text.PlainText
             text: i18n("“%1” and its settings and passwords are removed.", ed.name)
             wrapMode: Text.Wrap
             Layout.fillWidth: true

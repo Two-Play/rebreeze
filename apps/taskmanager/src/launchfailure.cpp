@@ -3,6 +3,8 @@
 */
 #include "launchfailure.h"
 
+#include "async.h"
+
 #include <KLocalizedString>
 
 #include <QRegularExpression>
@@ -161,5 +163,16 @@ QStringList journalArgs(const QString &unit, const Exit &exit)
         args << u"--lines"_s << u"20"_s;
     }
     return args;
+}
+
+void loadJournal(QObject *context, const QString &unit, const Exit &exit, std::function<void(const QString &)> done, int timeoutMs)
+{
+    Async::run(
+        context, u"journalctl"_s, journalArgs(unit, exit),
+        [done = std::move(done)](const Async::ProcessResult &r) {
+            // as before: what it wrote counts, also after a time-out
+            done(QString::fromLocal8Bit(r.out).trimmed());
+        },
+        timeoutMs);
 }
 }

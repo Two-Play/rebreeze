@@ -63,6 +63,7 @@ Item {
             spacing: 0
             PlasmaComponents.Label {
                 text: tip.task ? (tip.task.model.AppName || tip.task.model.display || "") : ""
+                textFormat: Text.PlainText
                 font.weight: Font.DemiBold
             }
             PlasmaComponents.Label {

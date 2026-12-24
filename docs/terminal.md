@@ -50,7 +50,7 @@ block characters are drawn by the app so frames have no gaps.
 ./terminal.sh run         # build in the toolbox and start it
 ./terminal.sh install     # install to ~/.local
 ./terminal.sh uninstall
-apps/terminal/tests/run.sh ~/.cache/rebreeze/terminal-build/rebreeze-terminal [shots]
+apps/terminal/tests/run.sh ~/.cache/rebreeze/terminal-test-build/rebreeze-terminal [shots]   # the test build (README.md)
 ```
 
 The test runs in a throw-away session with a test home (prompt

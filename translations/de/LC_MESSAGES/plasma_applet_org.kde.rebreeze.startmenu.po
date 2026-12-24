@@ -68,3 +68,24 @@ msgstr "A–Z"
 
 msgid "Categories"
 msgstr "Kategorien"
+
+msgid "General"
+msgstr "Allgemein"
+
+msgid "Panel button:"
+msgstr "Knopf in der Leiste:"
+
+msgid "Choose icon"
+msgstr "Symbol wählen"
+
+msgid "All apps:"
+msgstr "Alle Apps:"
+
+msgid "Group by category instead of A to Z"
+msgstr "Nach Kategorien statt A bis Z gruppieren"
+
+msgid "Recommended:"
+msgstr "Empfohlen:"
+
+msgid "Show recently used files"
+msgstr "Zuletzt verwendete Dateien zeigen"

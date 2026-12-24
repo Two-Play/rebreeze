@@ -6,11 +6,17 @@
 # the user's files. There is no sound: the private runtime folder has no
 # PipeWire or PulseAudio socket.
 #
-#   apps/mediaplayer/tests/run.sh [path to rebreeze-mediaplayer] [folder for screenshots]
+#   apps/mediaplayer/tests/run.sh [rebreeze-mediaplayer of the test build] [folder for screenshots]
 #
 #   REBREEZE_TEST_SCHEME=light|dark   colour scheme (default: a copy of the user's)
 set -u
-APP=${1:-$HOME/.local/bin/rebreeze-mediaplayer}
+APP=${1:-${XDG_CACHE_HOME:-$HOME/.cache}/rebreeze/mediaplayer-test-build/rebreeze-mediaplayer}
+# only a test build (cmake -DREBREEZE_TEST_HOOKS=ON, tools/build.sh) obeys
+# the test switches; a normal or installed program ignores them
+if ! "$APP" --has-test-hooks >/dev/null 2>&1; then
+    echo "$APP is no test build (or missing): its test switches are compiled out. Use the test build, ~/.cache/rebreeze/mediaplayer-test-build (tools/build.sh: rebreeze_test_build)." >&2
+    exit 2
+fi
 SHOTS=${2:-}
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../.." && pwd)

@@ -741,3 +741,15 @@ msgstr "OK"
 
 msgid "Change…"
 msgstr "Ändern …"
+
+msgid "Memory subtract (Ctrl+Shift+M)"
+msgstr "Vom Speicher subtrahieren (Strg+Umschalt+M)"
+
+msgid "Previous year"
+msgstr "Vorheriges Jahr"
+
+msgid "Next year"
+msgstr "Nächstes Jahr"
+
+msgid "Type a date, such as 2026-12-24"
+msgstr "Datum eingeben, etwa 24.12.2026"

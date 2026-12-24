@@ -8,6 +8,7 @@
 #include "config.h"
 #include "engine.h"
 #include "glass.h"
+#include "testhooks.h"
 #include "units.h"
 
 #include <KAboutData>
@@ -24,6 +25,7 @@ using namespace Qt::StringLiterals;
 
 int main(int argc, char **argv)
 {
+    if (const int r = TestHooks::answer(argc, argv); r >= 0) return r;
     QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("rebreeze-calculator");
     app.setWindowIcon(QIcon::fromTheme(u"accessories-calculator"_s));
@@ -64,10 +66,12 @@ int main(int argc, char **argv)
     qmlRegisterSingletonInstance("ReBreeze.Calculator", 1, 0, "Units", &units);
 
     // development: the test drives the window and puts its pictures here
-    const QString test = qEnvironmentVariable("REBREEZE_CALCULATOR_TEST");
+    const QString test = TEST_ENV("REBREEZE_CALCULATOR_TEST");
+#ifdef REBREEZE_TEST_HOOKS
     TestTools testTools;
     if (!test.isEmpty()) qmlRegisterSingletonInstance("ReBreeze.Calculator", 1, 0, "TestTools", &testTools);
-    qml.rootContext()->setContextProperty(u"testOutput"_s, qEnvironmentVariable("REBREEZE_CALCULATOR_SHOTS"));
+#endif
+    qml.rootContext()->setContextProperty(u"testOutput"_s, TEST_ENV("REBREEZE_CALCULATOR_SHOTS"));
     qml.load(test.isEmpty() ? QUrl(u"qrc:/qml/Main.qml"_s) : QUrl::fromLocalFile(test));
     if (qml.rootObjects().isEmpty()) return 1;
     return app.exec();

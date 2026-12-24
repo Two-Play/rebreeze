@@ -14,6 +14,7 @@
 #include "procdetails.h"
 #include "processmodel.h"
 
+#include <QDir>
 #include <QFile>
 #include <QProcess>
 #include <QSignalSpy>
@@ -266,7 +267,10 @@ private Q_SLOTS:
             const QVariantMap r = rowOf(d, id);
             QVERIFY2(r.value(u"available"_s).toBool(), qPrintable(id));
         }
-        QCOMPARE(rowOf(d, u"files"_s).value(u"value"_s).toString(), u"3"_s); // stdin, stdout, stderr
+        // stdin, stdout and stderr, plus whatever the test runner let the child inherit
+        const int open = int(QDir(u"/proc/%1/fd"_s.arg(pid)).entryList(QDir::AllEntries | QDir::System | QDir::Hidden | QDir::NoDotAndDotDot).size());
+        QVERIFY(open >= 3);
+        QCOMPARE(rowOf(d, u"files"_s).value(u"value"_s).toString(), QString::number(open));
         QCOMPARE(rowOf(d, u"sockets"_s).value(u"value"_s).toString(), u"0"_s);
         QVERIFY(rowOf(d, u"parent"_s).isEmpty());
         QVERIFY(m.environment(int(pid)).contains(u"PATH="_s));

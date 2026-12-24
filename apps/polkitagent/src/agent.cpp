@@ -227,6 +227,22 @@ bool Agent::registerWithPolkit()
     return true;
 }
 
+void Agent::registerWhenPossible()
+{
+    if (m_retrying) return;
+    ++m_attempts;
+    if (registerWithPolkit()) return;
+    m_retrying = true;
+    // pause before attempt n+1: m_retryStart, doubled each time, at most 30 s
+    const int pause = qMin(m_retryStart << qMin(m_attempts - 1, 10), qMax(m_retryStart, 30000));
+    qWarning("rebreeze-polkit-agent: registration failed, trying again in %d ms", pause);
+    QTimer::singleShot(pause, this, [this] {
+        m_retrying = false;
+        // polkitd may have appeared (and the watcher registered) meanwhile
+        if (!m_registered) registerWhenPossible();
+    });
+}
+
 void Agent::watchPolkit()
 {
     auto *watcher = new QDBusServiceWatcher(kPolkit, QDBusConnection::systemBus(), QDBusServiceWatcher::WatchForOwnerChange, this);
@@ -413,6 +429,7 @@ void PolkitObject::describe(Request *request, const QDBusConnection &connection)
 
 // ---- TestAgent --------------------------------------------------------------
 
+#ifdef REBREEZE_TEST_HOOKS
 TestAgent::TestAgent(Agent *agent, QObject *parent)
     : QObject(parent)
     , m_agent(agent)
@@ -448,6 +465,12 @@ Request *TestAgent::begin(const QVariantMap &r)
     return request;
 }
 
+void TestAgent::startRetry(int firstPauseMs)
+{
+    m_agent->setRetryStart(firstPauseMs);
+    m_agent->registerWhenPossible();
+}
+
 bool TestAgent::grab(QQuickWindow *window, const QString &path)
 {
     return window && window->grabWindow().save(path);
@@ -457,3 +480,4 @@ void TestAgent::withdraw(Request *request)
 {
     if (request) m_agent->cancel(request->cookie());
 }
+#endif

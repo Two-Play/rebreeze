@@ -14,9 +14,12 @@ TOOLBOX="${TOOLBOX:-rebreeze-dev}"
 PREFIX="$HOME/.local"
 . tools/build.sh
 BUILD=$(rebreeze_build_dir editor)
+# the tests use a build of their own, with the test switches (tools/build.sh)
+TEST_BUILD=$(rebreeze_test_build_dir editor)
 DESKTOP=org.kde.rebreeze.editor.desktop
 
 build() { rebreeze_build apps/editor "$BUILD"; }
+test_build() { rebreeze_test_build apps/editor "$TEST_BUILD"; }
 
 case "${1:-}" in
     install)
@@ -31,9 +34,9 @@ case "${1:-}" in
         exec "$BUILD/rebreeze-editor" "${@:2}"
         ;;
     test)
-        build
+        test_build
         status=0
-        apps/editor/tests/run.sh "$BUILD/rebreeze-editor" "${@:2}" || status=1
+        apps/editor/tests/run.sh "$TEST_BUILD/rebreeze-editor" "${@:2}" || status=1
         # the tests must never touch the user's document portal
         if [ -d "/run/user/$(id -u)/doc" ] && ! findmnt "/run/user/$(id -u)/doc" >/dev/null 2>&1; then
             echo "WARNING: the document portal is not mounted any more – systemctl --user restart xdg-document-portal.service" >&2

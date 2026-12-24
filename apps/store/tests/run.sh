@@ -8,11 +8,17 @@
 # NetworkManager's metered flag) from tests/fake-packagekit.py: the system
 # updates the store finds are made up, the real PackageKit is never asked.
 #
-#   apps/store/tests/run.sh [path to rebreeze-store] [folder for screenshots]
+#   apps/store/tests/run.sh [rebreeze-store of the test build] [folder for screenshots]
 #   REBREEZE_TEST_SCHEME=dark|light   a ReBreeze colour scheme (default dark)
 #   REBREEZE_TEST_LANGUAGE=de         German, with the translation of the build
 set -u
-APP=${1:-$HOME/.local/bin/rebreeze-store}
+APP=${1:-${XDG_CACHE_HOME:-$HOME/.cache}/rebreeze/store-test-build/rebreeze-store}
+# only a test build (cmake -DREBREEZE_TEST_HOOKS=ON, tools/build.sh) obeys
+# the test switches; a normal or installed program ignores them
+if ! "$APP" --has-test-hooks >/dev/null 2>&1; then
+    echo "$APP is no test build (or missing): its test switches are compiled out. Use the test build, ~/.cache/rebreeze/store-test-build (tools/build.sh: rebreeze_test_build)." >&2
+    exit 2
+fi
 SHOTS=${2:-}
 HERE=$(cd "$(dirname "$0")" && pwd)
 QML="$HERE/pages.qml"
@@ -80,7 +86,7 @@ dbus-run-session -- bash -c '
     K=$!
     sleep 3
     LANGUAGE=${REBREEZE_TEST_LANGUAGE:-en} QT_FORCE_STDERR_LOGGING=1 WAYLAND_DISPLAY=rbtest-store QT_QPA_PLATFORM=wayland \
-        REBREEZE_STORE_TEST="$2" REBREEZE_STORE_SHOTS="$4" timeout ${REBREEZE_TEST_TIMEOUT:-120} "$3" >"$1/app.log" 2>&1
+        REBREEZE_STORE_JOB_TIMEOUT_MS=1500 REBREEZE_STORE_TEST="$2" REBREEZE_STORE_SHOTS="$4" timeout ${REBREEZE_TEST_TIMEOUT:-120} "$3" >"$1/app.log" 2>&1
     echo $? >"$1/status"
     # the services first, then KWin: else they abort, and every crash is
     # reported to the real session

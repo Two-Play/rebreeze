@@ -27,6 +27,7 @@ Item {
     property string firstOnPage
     property int totalGraphics: 0
     property var kind: null
+    property var meteredAnswer: null
 
     function check(name, ok, detail) {
         if (ok) { passed++; console.warn("PASS", name); }
@@ -382,6 +383,9 @@ Item {
                 check("every update has a row", rows.length === Store.updates.length && rows.length >= 2, [rows.length, Store.updates.length]);
                 check("every update has its own button", rows.every(r => find(r, "updateOne") !== null && r.phase === "idle"), rows.map(r => r.phase));
                 check("update all is there", find(page(), "updateAll") !== null && find(page(), "updateAll").enabled);
+                check("runtimes have a group of their own", find(page(), "componentsHeading").visible && find(page(), "componentsHeading").text === "System components"
+                      && entry("org.freedesktop.Platform").component === true && find(page(), "updateRow:org.freedesktop.Platform") !== null,
+                      find(page(), "componentsHeading").text);
                 find(page(), "systemPackages").expanded = true;
                 const want = { "org.kde.krita": "app", "org.gimp.GIMP": "none", "rebreeze-test-package": "system", "kernel-core": "system",
                                "plasma-workspace": "session", "rebreeze-test-viewer": "app", "rebreeze-test-docs": "none" };
@@ -405,7 +409,7 @@ Item {
                 check("update buttons are visible", rows.every(r => find(r, "updateOne").visible), rows.map(r => find(r, "updateOne").visible));
                 const k = test.krita;
                 check("update details open", k.expanded && find(k, "updateDetails").visible && find(k, "updateDetails").height > 100,
-                      find(k, "updateDetails").height);
+                      [k.expanded, find(k, "updateDetails").visible, find(k, "updateDetails").height]);
                 check("update details show the versions", find(k, "installedVersion").value === k.entry.installedVersion
                       && find(k, "newVersion").value === k.entry.version && k.entry.version !== "",
                       [find(k, "installedVersion").value, find(k, "newVersion").value]);
@@ -444,7 +448,7 @@ Item {
                 check("a single update ends done", test.krita.phase === "done", test.krita.phase);
                 if (test.gimp) check("a failed update shows why", test.gimp.phase === "failed" && test.gimp.result.error !== "", test.gimp.result);
                 check("a system package waits for the restart", test.pkg.phase === "restart" && Store.restartPending, [test.pkg.phase, Store.restartPending]);
-                check("done updates are not counted", Store.pendingUpdates === (test.gimp ? 5 : 4), Store.pendingUpdates);
+                check("done updates are not counted", Store.pendingUpdates === (test.gimp ? 6 : 5), Store.pendingUpdates);
                 if (test.gimp) {
                     find(test.gimp, "updateHead").clicked();
                     test.scrollTo(test.gimp);
@@ -558,6 +562,11 @@ Item {
                           Store.automaticPlan(false));
                     check("not on a metered connection", Store.automaticPlan(true).why === "metered");
                     check("the connection is not metered", Store.metered() === false);
+                    // the tray asks without waiting (S-17): the answer comes later
+                    test.meteredAnswer = null;
+                    Store.meteredAnswered.connect(m => { test.meteredAnswer = m; });
+                    Store.askMetered();
+                    check("metered: asked without waiting", test.meteredAnswer === null);
                     Store.testWriteConfig("PlasmaDiscoverUpdates", "ReBreeze", "MeteredDownloads", true);
                     check("metered allowed", Store.automaticPlan(true).run === true);
                     Store.testWriteConfig("PlasmaDiscoverUpdates", "ReBreeze", "Apply", "now");
@@ -577,6 +586,27 @@ Item {
                 break;
             }
             case 134:
+                // "Update all" can be cancelled (S-08): the job ends as cancelled, its updates say so
+                Store.showTestUpdates();
+                Store.updateAll();
+                check("update all runs as a job", Store.jobs.some(j => j.appId === "" && j.action === "update"), Store.jobs);
+                Store.cancel("");
+                break;
+            case 135:
+                check("update all cancelled: job gone", !Store.jobs.some(j => j.appId === ""), Store.jobs);
+                check("metered: the later answer says not metered", test.meteredAnswer === false, test.meteredAnswer);
+                check("update all cancelled: updates say so", Object.keys(Store.updateResults).length > 0
+                      && Object.values(Store.updateResults).every(r => r.ok === false && r.error === "Cancelled."), Store.updateResults);
+                break;
+            case 136:
+                // a job that reports nothing is ended by the watchdog (1.5 s in the tests), the queue goes on
+                Store.testHang();
+                check("hanging job is queued", Store.jobs.some(j => j.appId === "test-hang" && j.running));
+                break;
+            case 137:
+                break;
+            case 138:
+                check("hanging job ended by the watchdog", !Store.jobs.some(j => j.appId === "test-hang"), Store.jobs);
                 console.warn("RESULT", passed, "passed,", failed, "failed");
                 Qt.exit(failed > 0 ? 1 : 0);
                 break;

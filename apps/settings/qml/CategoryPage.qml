@@ -86,6 +86,7 @@ QQC2.ScrollView {
                 Layout.fillWidth: true
 
                 QQC2.Label {
+                    textFormat: Text.PlainText
                     text: section.modelData.name
                     visible: text !== ""
                     font.weight: Font.DemiBold

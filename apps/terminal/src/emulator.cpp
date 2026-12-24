@@ -1047,8 +1047,12 @@ void Emulator::osc()
     const QByteArray arg = semi < 0 ? QByteArray() : m_osc.mid(semi + 1);
     if (code == "0" || code == "2") {
         QString t = QString::fromUtf8(arg).left(256);
-        // no control characters in a title a program chose
-        t.removeIf([](QChar c) { return c.unicode() < 0x20 || (c.unicode() >= 0x7f && c.unicode() < 0xa0); });
+        // no control characters in a title a program chose, and none that
+        // reorder the text (a title must not read differently than it is)
+        t.removeIf([](QChar c) {
+            const ushort u = c.unicode();
+            return u < 0x20 || (u >= 0x7f && u < 0xa0) || u == 0x200e || u == 0x200f || (u >= 0x2028 && u <= 0x202e) || (u >= 0x2066 && u <= 0x2069);
+        });
         if (t != m_title) {
             m_title = t;
             Q_EMIT titleChanged();

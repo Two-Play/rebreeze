@@ -23,7 +23,7 @@
     (texts escaped like g_strescape), and gets the answer to a prompt as
     one line.
 
-    FakeSession stands in for it in the tests (REBREEZE_POLKIT_TEST): no
+    FakeSession stands in for it in the tests (REBREEZE_POLKIT_TEST, test build only): no
     helper, no polkitd; "test-password" is the right password.
 
     SPDX-License-Identifier: GPL-2.0-or-later
@@ -89,6 +89,7 @@ private:
     bool m_done = false;
 };
 
+#ifdef REBREEZE_TEST_HOOKS
 class FakeSession : public AuthSession
 {
     Q_OBJECT
@@ -105,3 +106,4 @@ private:
     QString m_answer;
     bool m_cancelled = false;
 };
+#endif

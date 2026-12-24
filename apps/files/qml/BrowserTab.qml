@@ -251,28 +251,28 @@ Item {
                         icon.name: "go-previous"
                         enabled: browser.canBack
                         text: i18n("Back")
-                        shortcutText: "Alt+Left"
+                        shortcut: "Alt+Left"
                         onClicked: browser.back()
                     }
                     BarButton {
                         icon.name: "go-next"
                         enabled: browser.canForward
                         text: i18n("Forward")
-                        shortcutText: "Alt+Right"
+                        shortcut: "Alt+Right"
                         onClicked: browser.forward()
                     }
                     BarButton {
                         icon.name: "go-up"
                         enabled: browser.canUp
                         text: i18n("Up")
-                        shortcutText: "Alt+Up"
+                        shortcut: "Alt+Up"
                         onClicked: browser.up()
                     }
                     BarButton {
                         icon.name: folder.loading ? "process-stop" : "view-refresh"
                         enabled: !browser.isHome
                         text: folder.loading ? i18n("Stop") : i18n("Refresh")
-                        shortcutText: folder.loading ? "Esc" : "F5"
+                        shortcut: folder.loading ? "Esc" : "F5"
                         onClicked: folder.loading ? folder.stop() : browser.reload()
                     }
 

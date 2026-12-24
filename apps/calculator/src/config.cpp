@@ -108,6 +108,7 @@ void Config::releaseWindow(QWindow *window)
 
 // ---- tests -------------------------------------------------------------------
 
+#ifdef REBREEZE_TEST_HOOKS
 bool TestTools::grab(QWindow *window, const QString &path)
 {
     auto *quick = qobject_cast<QQuickWindow *>(window);
@@ -132,3 +133,4 @@ void TestTools::press(QWindow *window, int key, int modifiers, const QString &te
     QKeyEvent release(QEvent::KeyRelease, key, Qt::KeyboardModifiers(modifiers), text);
     QGuiApplication::sendEvent(window, &release);
 }
+#endif

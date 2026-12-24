@@ -21,7 +21,9 @@ ScrollPage {
 
     signal openApp(string id)
 
-    readonly property var apps: Store.updates.filter(u => u.kind === "flatpak" || u.icon !== "package-x-generic")
+    // runtimes and other parts of Flatpak that apps need: a group of their own
+    readonly property var components: Store.updates.filter(u => u.kind === "flatpak" && u.component === true)
+    readonly property var apps: Store.updates.filter(u => (u.kind === "flatpak" && u.component !== true) || (u.kind !== "flatpak" && u.icon !== "package-x-generic"))
     readonly property var packages: Store.updates.filter(u => u.kind === "package" && u.icon === "package-x-generic")
     readonly property bool updating: Store.jobs.some(j => j.action === "update")
     // updates that are neither done nor on their way
@@ -150,6 +152,14 @@ ScrollPage {
                 objectName: "updateAllWhen"
                 onChosen: mode => Store.updateAll(mode)
             }
+        }
+        // "Update all" can be stopped: the part that runs is asked to end, the rest is not started
+        QQC2.Button {
+            objectName: "cancelUpdateAll"
+            visible: page.updatingAll
+            text: i18n("Cancel")
+            icon.name: "dialog-cancel"
+            onClicked: Store.cancel("")
         }
     }
 
@@ -307,6 +317,21 @@ ScrollPage {
     }
     Repeater {
         model: Store.checkingUpdates ? [] : page.apps
+        delegate: UpdateRow {
+            required property var modelData
+            objectName: "updateRow:" + modelData.id
+            entry: modelData
+            onOpenApp: id => page.openApp(id)
+        }
+    }
+
+    SectionLabel {
+        objectName: "componentsHeading"
+        visible: page.components.length > 0 && !Store.checkingUpdates
+        text: i18n("System components")
+    }
+    Repeater {
+        model: Store.checkingUpdates ? [] : page.components
         delegate: UpdateRow {
             required property var modelData
             objectName: "updateRow:" + modelData.id

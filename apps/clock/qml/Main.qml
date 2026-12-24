@@ -26,7 +26,7 @@ QQC2.ApplicationWindow {
     minimumWidth: Kirigami.Units.gridUnit * 26
     minimumHeight: Kirigami.Units.gridUnit * 26
     // the background part starts without a window
-    visible: !System.background
+    visible: !System.startsHidden
     title: i18n("Clock")
 
     // ---- frame ------------------------------------------------------------------------
@@ -141,6 +141,7 @@ QQC2.ApplicationWindow {
                 objectName: "titleBar"
                 visible: win.ownFrame
                 window: win
+                iconSource: "preferences-system-time"
                 Layout.fillWidth: true
             }
             Item { implicitHeight: Kirigami.Units.smallSpacing; visible: !win.ownFrame }

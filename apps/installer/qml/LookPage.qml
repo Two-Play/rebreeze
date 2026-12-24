@@ -138,6 +138,7 @@ ScrollPage {
                     subtitle: modelData.subtitle
                     onClicked: win.sound = modelData.value
                     Accessible.role: Accessible.RadioButton
+                    Accessible.checked: win.sound === modelData.value
                     RowLayout {
                         spacing: Kirigami.Units.smallSpacing
                         QQC2.ToolButton {

@@ -39,6 +39,10 @@ QQC2.AbstractButton {
         return i18n("Rings in %1", Config.until(next));
     }
 
+    // ringing now: stop or snooze right here (the ring window does the same)
+    readonly property var ringEntry: Alarms.ringing.find(r => r.alarmId === card.alarmId)
+    readonly property bool ringing: ringEntry !== undefined
+
     background: CardBackground {
         control: card
     }
@@ -81,6 +85,26 @@ QQC2.AbstractButton {
                     Layout.fillWidth: true
                 }
             }
+        }
+        QQC2.Button {
+            objectName: "snoozeNow"
+            visible: card.ringing && card.ringEntry.snooze > 0
+            flat: true
+            text: i18n("Snooze")
+            onClicked: Alarms.snooze(card.alarmId)
+        }
+        QQC2.Button {
+            objectName: "stopRinging"
+            visible: card.ringing
+            text: i18n("Stop")
+            onClicked: Alarms.dismiss(card.alarmId)
+        }
+        QQC2.Button {
+            objectName: "cancelSnooze"
+            visible: card.snoozed && !card.ringing
+            flat: true
+            text: i18n("Cancel snooze")
+            onClicked: Alarms.dismiss(card.alarmId)
         }
         QQC2.Switch {
             objectName: "switch"

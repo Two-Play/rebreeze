@@ -186,6 +186,16 @@ QVariantList Library::expand(const QVariantList &urls) const
     return out;
 }
 
+void Library::expandAsync(const QVariantList &urls, int id)
+{
+    auto *watcher = new QFutureWatcher<QVariantList>(this);
+    connect(watcher, &QFutureWatcher<QVariantList>::finished, this, [this, watcher, id] {
+        Q_EMIT expanded(id, watcher->result());
+        watcher->deleteLater();
+    });
+    watcher->setFuture(QtConcurrent::run([this, urls] { return expand(urls); }));
+}
+
 Library::Result Library::scan(const QStringList &music, const QStringList &video)
 {
     Result r;

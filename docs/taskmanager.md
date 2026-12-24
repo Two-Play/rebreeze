@@ -59,7 +59,8 @@ Everything is read as a normal user: what only root may read (for example
 ./taskmanager.sh uninstall
 ```
 
-`apps/taskmanager/tests/run.sh [binary] [folder for screenshots]` opens the
+`apps/taskmanager/tests/run.sh [binary of the test build] [folder for screenshots]`
+(default `~/.cache/rebreeze/taskmanager-test-build/rebreeze-taskmanager`, see README.md) opens the
 window in a throw-away session and checks the process list (sorting,
 groups, search) and every performance tab. The hardware tabs read a fake
 `/sys`, `/proc` and `/run/udev` made by `tests/fakeroot.sh` (pointed at with

@@ -16,8 +16,10 @@ Item {
         return "";
     }
     readonly property alias devices: devicesModel
+    readonly property alias pairedDevices: paired
 
     BluezQt.DevicesModel { id: devicesModel }
+    PairedModel { id: paired; sourceModel: devicesModel }
 
     function setEnabled(on) {
         manager.bluetoothBlocked = !on;

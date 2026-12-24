@@ -307,6 +307,7 @@ OwnPage {
     // a single screen: just its name
     QQC2.Label {
         visible: page.outputs.length === 1
+        textFormat: Text.PlainText
         text: page.output ? page.label(page.output) + "  ·  " + page.output.name : ""
         color: Style.subText
         Layout.bottomMargin: Kirigami.Units.largeSpacing

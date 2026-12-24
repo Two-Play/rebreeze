@@ -4,14 +4,20 @@
 # cache and runtime folder, and test models the test writes itself
 # (tests/makemodels.py) – no file of the user is opened or changed.
 #
-#   apps/modelviewer/tests/run.sh [path to rebreeze-modelviewer] [folder for screenshots]
+#   apps/modelviewer/tests/run.sh [rebreeze-modelviewer of the test build] [folder for screenshots]
 #
 # REBREEZE_TEST_SCHEME=light|dark picks the colour scheme (default dark),
 # REBREEZE_TEST_LANGUAGE=de runs it in German (the built translation),
 # REBREEZE_TEST_GLASS=1 keeps the see-through windows (with a wallpaper of
 # its own).
 set -u
-APP=${1:-$HOME/.cache/rebreeze/modelviewer-build/rebreeze-modelviewer}
+APP=${1:-${XDG_CACHE_HOME:-$HOME/.cache}/rebreeze/modelviewer-test-build/rebreeze-modelviewer}
+# only a test build (cmake -DREBREEZE_TEST_HOOKS=ON, tools/build.sh) obeys
+# the test switches; a normal or installed program ignores them
+if ! "$APP" --has-test-hooks >/dev/null 2>&1; then
+    echo "$APP is no test build (or missing): its test switches are compiled out. Use the test build, ~/.cache/rebreeze/modelviewer-test-build (tools/build.sh: rebreeze_test_build)." >&2
+    exit 2
+fi
 SHOTS=${2:-}
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../.." && pwd)

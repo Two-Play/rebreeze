@@ -20,6 +20,8 @@ TOOLBOX="${TOOLBOX:-rebreeze-dev}"
 . tools/build.sh
 # one build folder per checkout (a worktree builds apart from the main folder)
 BUILD=$(rebreeze_build_dir installer)
+# the tests use a build of their own, with the test switches (tools/build.sh)
+TEST_BUILD=$(rebreeze_test_build_dir installer)
 PACKAGES="cmake ninja-build gcc-c++ extra-cmake-modules gettext
     qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qttools-devel
     kf6-kcmutils-devel kf6-kconfig-devel kf6-kcoreaddons-devel kf6-ki18n-devel
@@ -72,14 +74,16 @@ Set it up now? This downloads about 1 GB once; your system itself is not changed
     toolbox run -c "$TOOLBOX" sudo dnf -y install $PACKAGES
 }
 
+# build [folder ON|OFF]: the assistant itself never with the test switches
 build() {
+    local build=${1:-$BUILD} hooks=${2:-OFF}
     podman container exists "$TOOLBOX" 2>/dev/null || make_toolbox
-    mkdir -p "$(dirname "$BUILD")"
+    mkdir -p "$(dirname "$build")"
     echo "• Building the setup assistant …"
     toolbox run -c "$TOOLBOX" bash -c "
-        cmake -S '$PWD/apps/installer' -B '$BUILD' -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo >'$BUILD.log' 2>&1 &&
-        cmake --build '$BUILD' >>'$BUILD.log' 2>&1" || {
-        say "The setup assistant could not be built – see $BUILD.log"
+        cmake -S '$PWD/apps/installer' -B '$build' -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DREBREEZE_TEST_HOOKS=$hooks >'$build.log' 2>&1 &&
+        cmake --build '$build' ${REBREEZE_JOBS:+--parallel $REBREEZE_JOBS} >>'$build.log' 2>&1" || {
+        say "The setup assistant could not be built – see $build.log"
         exit 1
     }
 }
@@ -91,8 +95,8 @@ case "${1:-}" in
         REBREEZE_REPO="$PWD" TOOLBOX="$TOOLBOX" exec "$BUILD/rebreeze-installer"
         ;;
     test)
-        build
-        exec apps/installer/tests/run.sh "$BUILD/rebreeze-installer" "${@:2}"
+        build "$TEST_BUILD" ON
+        exec apps/installer/tests/run.sh "$TEST_BUILD/rebreeze-installer" "${@:2}"
         ;;
     -h|--help) sed -n '2,15p' "$0" ;;
     *) sed -n '2,15p' "$0"; exit 1 ;;

@@ -24,10 +24,13 @@ PREFIX="$HOME/.local"
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
 . tools/build.sh
 BUILD=$(rebreeze_build_dir polkitagent)
+# the tests use a build of their own, with the test switches (tools/build.sh)
+TEST_BUILD=$(rebreeze_test_build_dir polkitagent)
 UNIT=plasma-polkit-agent.service
 DROPIN="$CONF/systemd/user/$UNIT.d/rebreeze.conf"
 
 build() { rebreeze_build apps/polkitagent "$BUILD"; }
+test_build() { rebreeze_test_build apps/polkitagent "$TEST_BUILD"; }
 install_build() { rebreeze_install "$BUILD"; }
 # the agent of the session again, with the unit as it is now
 restart_agent() {
@@ -81,8 +84,8 @@ UNIT
         "$BUILD/rebreeze-polkit-agent" "${@:2}"
         ;;
     test)
-        build
-        exec apps/polkitagent/tests/run.sh "$BUILD/rebreeze-polkit-agent" "${@:2}"
+        test_build
+        exec apps/polkitagent/tests/run.sh "$TEST_BUILD/rebreeze-polkit-agent" "${@:2}"
         ;;
     uninstall)
         rm -f "$DROPIN"

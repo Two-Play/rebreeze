@@ -72,7 +72,7 @@ PlasmaExtras.Representation {
                      text: bt.connectedName ? bt.connectedName : i18n("Bluetooth"),
                      checked: bt.isOn, details: "bluetooth" });
         }
-        if (net) {
+        if (root.hasRadios) {
             const on = root.airplaneMode;
             t.push({ id: "airplane", icon: on ? "network-flightmode-on" : "network-flightmode-off",
                      text: i18n("Airplane mode"), checked: on, details: "" });
@@ -82,7 +82,7 @@ PlasmaExtras.Representation {
             t.push({ id: "saver", icon: "battery-profile-powersave", text: i18n("Power saver"),
                      checked: saver, details: "power" });
         }
-        if (power) {
+        if (power && power.hasNightLight) {
             t.push({ id: "night", icon: "night-light", text: i18n("Night light"),
                      checked: power.nightLightOn, details: "" });
         }
@@ -98,14 +98,7 @@ PlasmaExtras.Representation {
         case "wifi": root.net.setWifi(!root.net.wifiEnabled); break;
         case "network": page = "network"; break;
         case "bluetooth": root.bt.setEnabled(!root.bt.isOn); break;
-        case "airplane": {
-            const on = !root.airplaneMode;
-            root.net.setAirplane(on);
-            if (root.bt && root.bt.available)
-                root.bt.setEnabled(!on);
-            root.setAirplaneMode(on);
-            break;
-        }
+        case "airplane": root.setAirplaneMode(!root.airplaneMode); break;
         case "saver": root.power.setProfile(root.power.profile === "power-saver" ? "balanced" : "power-saver"); break;
         case "night": root.power.toggleNightLight(); break;
         case "dnd": root.notify.setDoNotDisturb(!root.notify.doNotDisturb); break;

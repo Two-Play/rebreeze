@@ -4,14 +4,15 @@
 
       rebreeze-gallery
 
-    REBREEZE_GALLERY_TEST=<file.qml> loads that file instead of the window
-    (tests/run.sh), REBREEZE_GALLERY_SHOTS=<folder> is where it puts its
-    pictures.
+    Test build only (testhooks.h): REBREEZE_GALLERY_TEST=<file.qml> loads
+    that file instead of the window (tests/run.sh), REBREEZE_GALLERY_SHOTS=<folder>
+    is where it puts its pictures.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "gallery.h"
 #include "glass.h"
+#include "testhooks.h"
 
 #include <KAboutData>
 #include <KLocalizedQmlContext>
@@ -28,6 +29,7 @@ using namespace Qt::StringLiterals;
 
 int main(int argc, char **argv)
 {
+    if (const int r = TestHooks::answer(argc, argv); r >= 0) return r;
     // NativeMenu (the menus of ReBreeze.Ui) is a real QMenu: a QApplication
     QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("rebreeze-gallery");
@@ -53,8 +55,8 @@ int main(int argc, char **argv)
     KLocalization::setupLocalizedContext(&engine);
     qmlRegisterSingletonInstance("ReBreeze.Gallery", 1, 0, "Gallery", &gallery);
 
-    const QString test = qEnvironmentVariable("REBREEZE_GALLERY_TEST");
-    engine.rootContext()->setContextProperty(u"testOutput"_s, qEnvironmentVariable("REBREEZE_GALLERY_SHOTS"));
+    const QString test = TEST_ENV("REBREEZE_GALLERY_TEST");
+    engine.rootContext()->setContextProperty(u"testOutput"_s, TEST_ENV("REBREEZE_GALLERY_SHOTS"));
     engine.load(test.isEmpty() ? QUrl(u"qrc:/qml/Main.qml"_s) : QUrl::fromLocalFile(test));
     if (engine.rootObjects().isEmpty()) {
         return 1;

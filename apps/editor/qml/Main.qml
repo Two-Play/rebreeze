@@ -805,11 +805,36 @@ QQC2.ApplicationWindow {
                 window: win
                 titleBar: win.ownFrame
                 currentIndex: win.currentIndex
+                // a document: its name, the icon of its type, the dot of unsaved
+                // changes, the full path as tool tip, the text area's colour
+                tabInfo: (index, model, page) => ({
+                    title: model.title,
+                    icon: model.kind === "settings" ? "configure" : (model.path !== "" ? App.iconFor(model.path) : "text-plain"),
+                    modified: model.modified,
+                    toolTip: model.path,
+                    surface: page && page.item ? page.item.surfaceColor : Style.raised
+                })
+                minTabWidth: Kirigami.Units.gridUnit * 7
+                newText: i18n("New document")
+                newShortcut: "Ctrl+N"
+                closeShortcut: "Ctrl+W"
+                // ⌄: the recent files, then the settings
+                moreText: i18n("Recent files and settings")
+                moreEntries: () => {
+                    const entries = Config.recentFiles.filter(p => App.exists(p)).slice(0, 10)
+                        .map(p => ({ id: "open:" + p, icon: App.iconFor(p), text: App.fileName(p) + "  —  " + App.folderOf(p) }));
+                    if (entries.length === 0) entries.push({ text: i18n("No recent files"), enabled: false });
+                    entries.push({ separator: true });
+                    entries.push({ id: "settings", text: i18n("Settings"), icon: "configure", shortcut: "Ctrl+," });
+                    return entries;
+                }
+                onMoreTriggered: id => {
+                    if (id === "settings") win.openSettings();
+                    else if (id.startsWith("open:")) win.openFiles([id.substring(5)], 0);
+                }
                 onActivated: i => win.activate(i)
                 onCloseRequested: i => win.closeTab(i, false)
                 onNewRequested: win.newDocument()
-                onOpenRequested: path => win.openFiles([path], 0)
-                onSettingsRequested: win.openSettings()
                 onMoveRequested: (from, to) => win.moveTab(from, to)
                 onTabMenuRequested: (i, item, x, y) => {
                     tabMenu.uid = tabModel.get(i).uid;

@@ -707,7 +707,11 @@ QQC2.ApplicationWindow {
             card("When it is not used for a while").switched(true);
             card("Close after").changed(30);
         },
-        () => check("wallet closes after 30 minutes", Sys.read("kwalletrc", "Wallet", "Close When Idle", false) === true && Sys.read("kwalletrc", "Wallet", "Idle Timeout", 0) === 30),
+        () => {
+            check("wallet closes after 30 minutes", Sys.read("kwalletrc", "Wallet", "Close When Idle", false) === true && Sys.read("kwalletrc", "Wallet", "Idle Timeout", 0) === 30);
+            // SU-31: kwalletd is asked without waiting; the defaults are listed anyway
+            check("wallet list: asked without waiting, defaults listed", Array.isArray(page.walletList) && page.wallets.indexOf("kdewallet") >= 0, page.wallets);
+        },
 
         // ---- Background services and activities (private bus) -------------
         () => {
@@ -988,6 +992,143 @@ QQC2.ApplicationWindow {
         },
         () => check("system controls: off again", Sys.read("rebreezerc", "Apps", "SystemControls", true) === false),
 
+        // ---- SB-14: setPropAsync answers later through callFinished ---------
+        () => {
+            win.propAnswers = [];
+            win.propListener = (m, ok, err) => { if (m === "setProp") win.propAnswers.push([ok, err]); };
+            Sys.callFinished.connect(win.propListener);
+            win.propRev = Sys.revision;
+            const rows = Number(vdm("rows"));
+            // the nested KWin takes it (the same value: nothing changes), an unknown service refuses
+            Sys.setPropAsync("session", "org.kde.KWin", "/VirtualDesktopManager", "org.kde.KWin.VirtualDesktopManager", "rows", rows > 0 ? rows : 1, "u");
+            Sys.setPropAsync("session", "org.rebreeze.NoSuchService", "/", "org.rebreeze.NoSuch", "X", 1, "u");
+            check("setPropAsync: returns before the answer", win.propAnswers.length === 0 && Sys.revision === win.propRev, win.propAnswers);
+        },
+        () => waitFor(() => win.propAnswers.length >= 2, 8),
+        () => {
+            Sys.callFinished.disconnect(win.propListener);
+            const good = win.propAnswers.filter(a => a[0]), bad = win.propAnswers.filter(a => !a[0]);
+            check("setPropAsync: accepted change answers ok, refused one with its error", good.length === 1 && bad.length === 1 && bad[0][1] !== "", win.propAnswers);
+            check("setPropAsync: revision moves on with each answer", Sys.revision >= win.propRev + 2, [win.propRev, Sys.revision]);
+            // the virtual keyboard page reads KWin's mode without waiting
+            open("VirtualKeyboardPage.qml");
+        },
+        () => check("virtual keyboard page: mode read from KWin", [0, 1, 2].indexOf(page.mode) >= 0, page.mode),
+
+        // ---- Backend answers (SB-14, SB-18, SB-08, SU-36, SU-45) --------------
+        // only against the empty system bus of the isolated session
+        () => {
+            const isolated = Sys.run("printenv", ["DBUS_SYSTEM_BUS_ADDRESS"]).trim() !== "";
+            win.isolated = isolated;
+            check("test session has a system bus of its own", isolated);
+            if (!isolated) return;
+            // SB-14: a refused setProp says why and moves the revision on
+            const got = [];
+            const f = (m, ok, err) => got.push([m, ok, err]);
+            Sys.callFinished.connect(f);
+            const rev = Sys.revision;
+            const ok = Sys.setProp("system", "org.rebreeze.NoSuchService", "/", "org.rebreeze.NoSuch", "X", 1, "u");
+            Sys.callFinished.disconnect(f);
+            check("setProp: failure returned and told", ok === false && got.length === 1 && got[0][0] === "setProp" && got[0][1] === false && got[0][2] !== "", got);
+            check("setProp: revision moves on after a failure", Sys.revision !== rev, [rev, Sys.revision]);
+            // SU-45: passwords come from the system's random source
+            const a = Sys.randomPassword(12), b = Sys.randomPassword(12);
+            check("random password: 12 characters of the safe set, never the same twice", a.length === 12 && /^[a-km-zA-HJ-NP-Z2-9]+$/.test(a) && a !== b, [a, b]);
+            check("random password: length bounded", Sys.randomPassword(1).length === 8 && Sys.randomPassword(500).length === 63);
+            // SU-36: deleting an account answers with the result (no AccountsService here: an error)
+            win.deleteAnswer = null;
+            AppsUsers.userDeleteFinished.connect((uid, good, err) => { win.deleteAnswer = [uid, good, err]; });
+            AppsUsers.deleteUser(64999, false);
+        },
+        () => waitFor(() => !win.isolated || win.deleteAnswer !== null, 8),
+        () => {
+            if (!win.isolated) return;
+            check("deleteUser: the answer comes back, not ok without the service", win.deleteAnswer !== null && win.deleteAnswer[0] === 64999
+                  && win.deleteAnswer[1] === false && win.deleteAnswer[2] !== "", win.deleteAnswer);
+            // SB-18: moving files in a thread; a name that exists is a collision, never overwritten
+            win.moveDir = Sys.run("mktemp", ["-d"]).trim();
+            const d = win.moveDir;
+            Sys.run("sh", ["-c", "mkdir -p '" + d + "/a' '" + d + "/b' && echo one >'" + d + "/a/x' && echo two >'" + d + "/a/y' && echo old >'" + d + "/b/y'"]);
+            win.moveAnswer = null;
+            AppsSystem.moveFinished.connect((from, to, collisions, errors) => { win.moveAnswer = [collisions, errors.length]; });
+            AppsSystem.moveContentsAsync(d + "/a", d + "/b");
+            check("moving: runs in a thread", AppsSystem.moving() || win.moveAnswer !== null);
+        },
+        () => waitFor(() => !win.isolated || win.moveAnswer !== null, 8),
+        () => {
+            if (!win.isolated) return;
+            const d = win.moveDir;
+            check("moving: one collision, no error", win.moveAnswer !== null && win.moveAnswer[0] === 1 && win.moveAnswer[1] === 0, win.moveAnswer);
+            check("moving: moved file arrived, existing file untouched",
+                  Sys.run("cat", [d + "/b/x"]).trim() === "one" && Sys.run("cat", [d + "/b/y"]).trim() === "old" && Sys.run("cat", [d + "/a/y"]).trim() === "two");
+            // SB-08: archives are checked; an unsafe one installs nothing
+            const make = "import tarfile,io,sys\nd=sys.argv[1]\n"
+                + "t=tarfile.open(d+'/evil.tar','w')\ni=tarfile.TarInfo('../escaped');i.size=1;t.addfile(i,io.BytesIO(b'x'));t.close()\n"
+                + "t=tarfile.open(d+'/link.tar','w')\ni=tarfile.TarInfo('rbtheme/cursors');i.type=tarfile.DIRTYPE;i.mode=0o755;t.addfile(i)\n"
+                + "i=tarfile.TarInfo('rbtheme/out');i.type=tarfile.SYMTYPE;i.linkname='/etc/passwd';t.addfile(i);t.close()\n"
+                + "t=tarfile.open(d+'/good.tar','w')\ni=tarfile.TarInfo('rbtestcursors/cursors');i.type=tarfile.DIRTYPE;i.mode=0o755;t.addfile(i)\n"
+                + "i=tarfile.TarInfo('rbtestcursors/cursors/left_ptr');i.size=1;t.addfile(i,io.BytesIO(b'x'));t.close()\n";
+            Sys.run("python3", ["-c", make, d]);
+            win.archiveAnswers = [];
+            LookThemes.archiveInstalled.connect((kind, err) => { win.archiveAnswers.push([kind, err]); });
+            LookThemes.installArchiveAsync(d + "/evil.tar", "cursors");
+        },
+        () => waitFor(() => !win.isolated || win.archiveAnswers.length >= 1, 8),
+        () => {
+            if (!win.isolated) return;
+            check("archive: name that leaves the folder refused", win.archiveAnswers[0][1] === "unsafe archive", win.archiveAnswers);
+            LookThemes.installArchiveAsync(win.moveDir + "/link.tar", "cursors");
+        },
+        () => waitFor(() => !win.isolated || win.archiveAnswers.length >= 2, 8),
+        () => {
+            if (!win.isolated) return;
+            check("archive: link to the outside refused", win.archiveAnswers[1][1] === "unsafe archive", win.archiveAnswers);
+            check("archive: nothing was installed", !LookThemes.cursorThemes().some(t => t.id === "rbtheme" || t.id === "escaped"));
+            LookThemes.installArchiveAsync(win.moveDir + "/good.tar", "cursors");
+        },
+        () => waitFor(() => !win.isolated || win.archiveAnswers.length >= 3, 8),
+        () => {
+            if (!win.isolated) return;
+            check("archive: a good theme is installed", win.archiveAnswers[2][1] === "" && win.archiveAnswers[2][0] === "cursors", win.archiveAnswers);
+            LookThemes.removeFolderTheme("cursors", "rbtestcursors");
+            check("archive: and removed again", !LookThemes.cursorThemes().some(t => t.id === "rbtestcursors"));
+            // the temporary folder of this test (made here, no mount below it)
+            Sys.run("rm", ["-rf", "--one-file-system", win.moveDir]);
+            // SB-32: snap (a stand-in that fails in this session) and plasma-apply-colorscheme report failures
+            win.snapAnswer = null;
+            win.schemeAnswer = null;
+            AppsPermissions.snapFailed.connect((plug, err) => { win.snapAnswer = [plug, err]; });
+            Desktop.colorSchemeFailed.connect(err => { win.schemeAnswer = err; });
+            AppsPermissions.setSnapConnection("rbtestsnap:camera", true);
+            Desktop.setColorScheme("RbNoSuchColourScheme");
+        },
+        () => waitFor(() => !win.isolated || (win.snapAnswer !== null && win.schemeAnswer !== null), 8),
+        () => {
+            if (!win.isolated) return;
+            check("snap failure is reported", win.snapAnswer !== null && win.snapAnswer[0] === "rbtestsnap:camera" && win.snapAnswer[1] !== "", win.snapAnswer);
+            check("colour scheme failure is reported", win.schemeAnswer !== null && win.schemeAnswer !== "", win.schemeAnswer);
+        },
+
+        // ---- The account name in the sidebar opens the account page (SU-47) -
+        () => {
+            const c = Qt.createComponent("qrc:/qml/Sidebar.qml");
+            const sb = c.status === Component.Ready ? c.createObject(win.contentItem, { width: 300, height: 700 }) : null;
+            check("sidebar loads", sb !== null, c.errorString());
+            if (!sb) return;
+            let asked = "";
+            sb.moduleRequested.connect(id => { asked = id; });
+            let tap = null;
+            for (let k = 0; k < sb.children.length; ++k) {
+                const ch = sb.children[k];
+                if (!ch.actions) continue;
+                for (let i = 0; i < ch.actions.length; ++i) if (String(ch.actions[i]).indexOf("TapHandler") >= 0) tap = ch.actions[i];
+            }
+            check("sidebar: the account header has a tap handler", tap !== null);
+            if (tap) tap.tapped(null, Qt.LeftButton);
+            check("sidebar: tapping the account header asks for @account", asked === "@account", asked);
+            sb.destroy();
+        },
+
         // ---- Every own page loads -----------------------------------------
         () => {
             for (const id in Nav.own)
@@ -1021,5 +1162,15 @@ QQC2.ApplicationWindow {
     property string activity: ""
     property string folderWas: ""
     property var main: null
+    property bool isolated: false
+    property var propAnswers: []
+    property var propListener: null
+    property int propRev: 0
+    property var deleteAnswer: null
+    property string moveDir: ""
+    property var moveAnswer: null
+    property var snapAnswer: null
+    property var schemeAnswer: null
+    property var archiveAnswers: []
     property var loadedModule: null
 }

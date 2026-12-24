@@ -34,7 +34,6 @@ qt_add_resources(rebreeze-calculator "qml"
     PREFIX "/"
     FILES
         qml/Main.qml
-        qml/TitleBar.qml
         qml/NavPane.qml
         qml/CalcButton.qml
         qml/Display.qml

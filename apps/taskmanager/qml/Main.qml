@@ -29,6 +29,9 @@ QQC2.ApplicationWindow {
     // minimized or hidden: the readings stop until the window is back
     Binding { target: System; property: "hidden"; value: !win.visible || win.visibility === Window.Minimized }
 
+    // a narrow window: the navigation folds to its strip of symbols by itself, so
+    // the list keeps room for names (the setting stays as the user chose it)
+    readonly property bool narrow: width < Kirigami.Units.gridUnit * 44
     // "processes", "performance", "settings"
     property string page: "processes"
     // the loaded page (tests)
@@ -115,6 +118,7 @@ QQC2.ApplicationWindow {
                 QQC2.ToolButton {
                     objectName: "sidebarToggle"
                     icon.name: "application-menu"
+                    enabled: !win.narrow
                     onClicked: System.sidebarCollapsed = !System.sidebarCollapsed
                     QQC2.ToolTip.text: System.sidebarCollapsed ? i18n("Show navigation") : i18n("Collapse navigation")
                     QQC2.ToolTip.visible: hovered
@@ -171,7 +175,7 @@ QQC2.ApplicationWindow {
             Sidebar {
                 id: sidebar
                 current: win.page
-                collapsed: System.sidebarCollapsed
+                collapsed: System.sidebarCollapsed || win.narrow
                 readonly property int targetWidth: collapsed ? collapsedWidth : Style.sidebarWidth
                 Layout.preferredWidth: targetWidth
                 Layout.maximumWidth: targetWidth

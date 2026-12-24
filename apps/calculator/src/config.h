@@ -59,6 +59,7 @@ private:
     KSharedConfigPtr m_config;
 };
 
+#ifdef REBREEZE_TEST_HOOKS
 // development only: pictures, keys and the clipboard for the tests
 class TestTools : public QObject
 {
@@ -72,3 +73,4 @@ public:
     // a key press sent to the window, as from the keyboard
     Q_INVOKABLE void press(QWindow *window, int key, int modifiers, const QString &text);
 };
+#endif

@@ -144,6 +144,16 @@ QQC2.ApplicationWindow {
             shot("update-top");
         },
         () => {
+            // ---- "Check now" with no update watcher running (SU-25) ----------
+            check("check now: no error before", !find(page, "actionError").visible);
+            find(page, "checkNow").clicked();
+        },
+        () => waitFor(() => find(page, "actionError").visible, 10),
+        () => {
+            check("check now: the missing watcher is reported, no endless wheel", find(page, "actionError").visible && !page.checking
+                  && find(page, "checkNow").enabled, [page.checking, page.actionError]);
+        },
+        () => {
             // ---- the settings ---------------------------------------------
             find(page, "automatic").switched(true);
         },

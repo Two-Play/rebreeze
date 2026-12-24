@@ -8,6 +8,7 @@
 */
 #pragma once
 
+#include <QJSValue>
 #include <QObject>
 #include <QVariant>
 
@@ -43,8 +44,21 @@ public:
                                const QString &method, const QVariantList &args = {});
     Q_INVOKABLE QVariant prop(const QString &bus, const QString &service, const QString &path, const QString &iface,
                                   const QString &name) const;
+    // waits up to 30 s (a password may be asked): for tests and scripts;
+    // pages use setPropAsync
     Q_INVOKABLE bool setProp(const QString &bus, const QString &service, const QString &path, const QString &iface,
                                  const QString &name, const QVariant &value, const QString &type = {});
+    // the same without waiting: when the answer is there the revision goes
+    // up (also after a failure, so the pages read the real value again) and
+    // callFinished("setProp", ok, error) follows
+    Q_INVOKABLE void setPropAsync(const QString &bus, const QString &service, const QString &path, const QString &iface,
+                                  const QString &name, const QVariant &value, const QString &type = {});
+    // a D-Bus call without waiting: then(value, error) gets the first value
+    // of the answer (undefined and the error text if it failed, at most
+    // after 5 s). Nothing is called once owner (the page) is gone. Unlike
+    // call(), arguments are sent as they come (whole numbers as int).
+    Q_INVOKABLE void callThen(QObject *owner, const QString &bus, const QString &service, const QString &path, const QString &iface,
+                              const QString &method, const QVariantList &args, const QJSValue &then);
     // emits a D-Bus signal (e.g. KWin's "reloadConfig")
     // a signal on the session bus; numbers in args are sent as int
     Q_INVOKABLE void emitSignal(const QString &path, const QString &iface, const QString &name, const QVariantList &args = {});
@@ -69,6 +83,8 @@ public:
     // {name, icon, hidden, exec} of a .desktop file by path
     Q_INVOKABLE QVariantMap desktopFile(const QString &path) const;
     Q_INVOKABLE QString homePath() const;
+    // a random password from the system's secure source (no look-alike characters)
+    Q_INVOKABLE QString randomPassword(int length = 12) const;
     // installed colour schemes: [{id, name, window, view, text, accent}]
     Q_INVOKABLE QVariantList colorSchemes() const;
     // installed wallpapers: [{id (folder or file), name, preview}]

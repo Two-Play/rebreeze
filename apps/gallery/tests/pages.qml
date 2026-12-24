@@ -4,11 +4,13 @@
     one, the drop-down boxes show their icons (iconRole), the menus hold
     their entries, the dialogs open, and another colour scheme turns the
     window dark or light. With REBREEZE_GALLERY_SHOTS=folder it saves a
-    picture of every page. Run it with tests/run.sh (a throw-away session).
+    picture of every page. Also tries the shared TabStrip, BarButton and
+    TitleBar samples. Run it with tests/run.sh (a throw-away session).
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 import QtQuick
+import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import ReBreeze.Gallery
 import ReBreeze.Ui
@@ -214,9 +216,64 @@ Item {
             }
             case 16:
                 check("back to the system's colours", Style.dark === test.darkBefore);
+                w.open("navigation", "TabStrip");
+                break;
+            case 17: {
+                // the shared tab strip: tabs from the model, the dot of unsaved changes, + and moving
+                const ts = test.find(w.pageItem, "tabStripSample");
+                check("tab strip sample", ts !== null && ts.count === 3 && test.find(ts, "tab-2") !== null, ts ? ts.count : null);
+                const dot = ts ? test.find(test.find(ts, "tab-1"), "modifiedDot") : null;
+                check("a changed document shows the dot", dot !== null && dot.visible);
+                test.shot("tabstrip");
+                if (ts) ts.newRequested();
+                break;
+            }
+            case 18: {
+                const ts = test.find(w.pageItem, "tabStripSample");
+                check("+ opens a tab", ts.count === 4 && ts.currentIndex === 3, [ts.count, ts.currentIndex]);
+                ts.moveRequested(3, 0);
+                check("a tab moves", ts.currentIndex === 0 && ts.tabAt(0).title.indexOf("4") >= 0, ts.tabAt(0) ? ts.tabAt(0).title : null);
+                test.shot("tabstrip-new");
+                // many tabs: only the icon is left, the tool tip has the title; programs choose
+                // titles, so it is plain text, never rich text
+                for (let i = 0; i < 30; ++i) ts.model.append({ title: i === 5 ? "<b>Bold</b> & <i>x</i>" : "Tab " + i, iconName: "text-plain", modified: false });
+                break;
+            }
+            case 19: {
+                // (the tabs have glided to their widths by now)
+                const ts = test.find(w.pageItem, "tabStripSample");
+                const t5 = ts.tabAt(9);
+                check("many tabs: the row scrolls", ts.tabsOverflow > 0, ts.tabsOverflow);
+                check("tab tool tip: the title as plain text", t5 !== null && t5.tip.text === "<b>Bold</b> & <i>x</i>"
+                      && t5.tip.contentItem.textFormat === Text.PlainText, t5 ? [t5.tip.text, t5.tip.contentItem.textFormat] : null);
+                check("tab tool tip is shown when the title does not fit", t5 !== null && t5.titleCut, t5 ? t5.width : null);
+                w.open("controls", "BarButton");
+                break;
+            }
+            case 20: {
+                const b = test.find(w.pageItem, "barButtonSample");
+                check("bar button: the key in the tool tip", b !== null && b.QQC2.ToolTip.text.indexOf("Alt+Left") >= 0, b ? b.QQC2.ToolTip.text : null);
+                test.shot("barbutton");
+                w.open("surfaces", "TitleBar");
+                break;
+            }
+            case 21: {
+                const t = test.find(w.pageItem, "titleBarSample");
+                check("title bar: app icon and the window's title", t !== null && t.title === t.window.title && test.find(t, "titleBarIcon").visible);
+                check("title bar: window buttons", t !== null && t.windowButtons.visible && t.windowButtons.children.length >= 3);
+                test.shot("titlebar");
+                // C-20: a narrow card puts its control under the text, a wide one beside it
+                const holder = Qt.createQmlObject('import QtQuick; import ReBreeze.Ui; Item { property alias narrow: n; property alias wide: wd; width: 800; height: 400; '
+                    + 'SettingCard { id: n; width: 280; title: "A long title for a narrow card"; subtitle: "And a longer text that has to wrap"; iconName: "configure"; chevron: false; Rectangle { width: 120; height: 24 } } '
+                    + 'SettingCard { id: wd; y: 200; width: 700; title: "Title"; subtitle: "Text"; iconName: "configure"; chevron: false; Rectangle { width: 120; height: 24 } } }', w.pageItem);
+                check("narrow card: the control goes under the text", holder.narrow.stacked && holder.narrow.trailing[0].mapToItem(holder.narrow, 0, 0).y > holder.narrow.height / 2 - 4,
+                      [holder.narrow.stacked, holder.narrow.trailing[0].mapToItem(holder.narrow, 0, 0).y, holder.narrow.height]);
+                check("wide card: the control stays beside the text", !holder.wide.stacked);
+                holder.destroy();
                 console.warn("RESULT", test.passed, "passed,", test.failed, "failed");
                 Qt.exit(test.failed > 0 ? 1 : 0);
                 break;
+            }
             }
         }
     }

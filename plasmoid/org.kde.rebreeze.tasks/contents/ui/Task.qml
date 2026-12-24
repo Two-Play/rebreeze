@@ -57,6 +57,11 @@ Item {
         } else if (event.key === Qt.Key_Menu) {
             task.openContextMenu();
             event.accepted = true;
+        } else if (event.key === (task.vertical ? Qt.Key_Down : Qt.Key_Right) || event.key === (task.vertical ? Qt.Key_Up : Qt.Key_Left)) {
+            // arrow keys: to the neighbouring button (the bar scrolls along, see main.qml)
+            const next = task.listView ? task.listView.itemAtIndex(task.index + (event.key === Qt.Key_Right || event.key === Qt.Key_Down ? 1 : -1)) : null;
+            if (next) next.forceActiveFocus(Qt.TabFocusReason);
+            event.accepted = true;
         }
     }
 
@@ -307,6 +312,17 @@ Item {
         Behavior on opacity { NumberAnimation { duration: task.animDuration } }
     }
 
+    // --- Focus ring: only for the keyboard (a mouse click does not focus) -----
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: task.pad
+        radius: 6
+        color: "transparent"
+        border.width: 2
+        border.color: Kirigami.Theme.focusColor
+        visible: task.activeFocus
+    }
+
     // --- Pill for running, non-active apps ----------------------------------
     // (the active app gets the gliding pill from main.qml)
     Rectangle {
@@ -377,6 +393,7 @@ Item {
             id: badgeText
             anchors.centerIn: parent
             text: badge.label
+            textFormat: Text.PlainText
             color: Kirigami.Theme.backgroundColor
             font.pixelSize: Math.round(badge.height * 0.68)
             font.weight: Font.Bold
@@ -537,6 +554,11 @@ Item {
         // Mouse wheel: switch between the windows of the app (for a single window: bring it forward)
         property int wheelDelta: 0
         onWheel: wheel => {
+            // while the bar scrolls, the wheel belongs to the bar (main.qml)
+            if (task.listView && task.listView.overflowing) {
+                wheel.accepted = false;
+                return;
+            }
             wheelDelta += wheel.angleDelta.y || -wheel.angleDelta.x;
             const steps = Math.trunc(wheelDelta / 120);
             if (steps === 0) return;

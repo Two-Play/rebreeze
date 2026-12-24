@@ -53,6 +53,8 @@ QQC2.ItemDelegate {
     signal showDetails()
 
     readonly property bool isSection: kind === "section"
+    // the tooltip with the command line (tests)
+    readonly property var detailToolTip: detailTip
     readonly property bool expandable: isSection || (kind === "group" && count > 1)
     readonly property bool paused: !isSection && stopped > 0
     // "Paused", or how many of a group's processes are
@@ -118,6 +120,7 @@ QQC2.ItemDelegate {
             }
             QQC2.Label {
                 id: nameLabel
+                objectName: "nameLabel"
                 text: row.isSection ? i18nc("section title and number of entries", "%1 (%2)", row.sectionTitle(), row.count) : row.name
                 textFormat: Text.PlainText
                 font.weight: row.isSection ? Font.DemiBold : Font.Normal
@@ -132,9 +135,21 @@ QQC2.ItemDelegate {
                     font: nameLabel.font
                     text: nameLabel.text
                 }
-                QQC2.ToolTip.text: row.detail
-                QQC2.ToolTip.visible: !row.isSection && row.detail !== "" && hoverArea.containsMouse
-                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay * 3
+                // the command line as plain text: a program may put anything in it
+                QQC2.ToolTip {
+                    id: detailTip
+                    objectName: "detailTip"
+                    text: row.detail
+                    visible: !row.isSection && row.detail !== "" && hoverArea.containsMouse
+                    delay: Kirigami.Units.toolTipDelay * 3
+                    contentItem: QQC2.Label {
+                        text: detailTip.text
+                        textFormat: Text.PlainText
+                        wrapMode: Text.WrapAnywhere
+                        width: Math.min(implicitWidth, Kirigami.Units.gridUnit * 40)
+                        color: Kirigami.Theme.textColor
+                    }
+                }
                 MouseArea {
                     id: hoverArea
                     anchors.fill: parent

@@ -53,6 +53,9 @@ public:
     // files and folders (drag and drop, command line) as items: folders
     // with all media files in them, sorted; other files are left out
     Q_INVOKABLE QVariantList expand(const QVariantList &urls) const;
+    // the same in a worker thread (reading the tags of a big folder takes
+    // a while): the result comes with expanded(id, items)
+    Q_INVOKABLE void expandAsync(const QVariantList &urls, int id);
     // a file or folder from the command line, relative to the start folder
     Q_INVOKABLE static QUrl urlFromArgument(const QString &arg);
     Q_INVOKABLE static QUrl localUrl(const QString &path) { return QUrl::fromLocalFile(path); }
@@ -70,6 +73,7 @@ public:
     static QByteArray embeddedCover(const QString &path);
 
 Q_SIGNALS:
+    void expanded(int id, const QVariantList &items);
     void changed();
     void scanningChanged();
 

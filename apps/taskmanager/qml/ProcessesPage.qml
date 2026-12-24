@@ -25,6 +25,9 @@ Item {
     readonly property var confirmSignalDialog: confirmSignal
     readonly property var protectWarningDialog: protectWarning
     readonly property var signalFailedDialog: signalFailed
+    readonly property var confirmForceDialog: confirmForce
+    readonly property var endProtectedDialog: endProtected
+    readonly property var stillThereTimer: stillThere
     readonly property var otherSignalsDialog: otherSignals
     readonly property var signalListView: signalList
     readonly property var listView: list
@@ -233,6 +236,14 @@ Item {
     Connections {
         target: page.model
         function onSignalResult(key, sig, ok, message) {
+            // "End task" went out (or did not): only a signal that was sent can
+            // be asked about later ("still running?"), not one that failed
+            // (cancelled password, other user's process without rights)
+            if (sig === page.sigTerm && key in page.endPending) {
+                const name = page.endPending[key];
+                delete page.endPending[key];
+                if (ok) stillThere.watch(key, name);
+            }
             if (ok) return;
             signalFailed.title = i18n("Could not send the signal");
             signalFailed.text = message;
@@ -264,8 +275,11 @@ Item {
         }
         endNow(key, name);
     }
+    // keys whose polite end was sent and whose result is not in yet
+    property var endPending: ({})
     function endNow(key, name) {
-        if (model.sendSignal(key, sigTerm)) stillThere.watch(key, name);
+        endPending[key] = name;
+        model.sendSignal(key, sigTerm);
     }
     function forceSelected() {
         if (!canEnd) return;
@@ -306,8 +320,8 @@ Item {
     }
 
     // keep the selection and the scroll position when the list is rebuilt
-    // The model changes rows in place (inserts, removes, a new order), never
-    // with a reset, so the list keeps its scroll position. On top of that the
+    // The model changes rows in place (inserts, removes, moves), never with a
+    // reset, so the list keeps its scroll position. On top of that the
     // selected line (or the top line in view) stays where it is on the
     // screen when lines appear or vanish above it: opening a group, a new
     // process, sorting.
@@ -339,18 +353,33 @@ Item {
             const at = page.model.indexOf(anchorKey);
             if (anchorKey === "" || at < 0) return;
             list.forceLayout();
-            const item = list.itemAtIndex(at);
+            let item = list.itemAtIndex(at);
+            if (!item) {
+                // the line is not made (it moved far away): bring it in first
+                list.positionViewAtIndex(at, ListView.Beginning);
+                item = list.itemAtIndex(at);
+            }
             if (!item) return;
-            const y = item.y - anchorOffset;
+            let y = item.y - anchorOffset;
+            if (y < list.originY + 1) {
+                // too near the top to keep its place: the top of the list
+                // (originY) is only an estimate until the first line is made
+                list.positionViewAtBeginning();
+                item = list.itemAtIndex(at);
+                if (!item) return;
+                y = item.y - anchorOffset;
+            }
             // no upper bound: contentHeight is only an estimate until all
             // lines were made, and clamping to it is what jumped to the top
             list.contentY = Math.max(list.originY, y);
         }
         function onRowsAboutToBeInserted() { remember(); }
         function onRowsAboutToBeRemoved() { remember(); }
+        function onRowsAboutToBeMoved() { remember(); }
         function onLayoutAboutToBeChanged() { remember(); }
         function onRowsInserted() { Qt.callLater(restore); }
         function onRowsRemoved() { Qt.callLater(restore); }
+        function onRowsMoved() { Qt.callLater(restore); }
         function onLayoutChanged() { Qt.callLater(restore); }
         function onDataChanged() { page.refreshSelection(); }
     }
@@ -366,6 +395,14 @@ Item {
             title: i18n("Processes")
             subtitle: i18n("%1 · %2", i18np("%1 app", "%1 apps", page.model.appCount),
                            i18np("%1 process", "%1 processes", page.model.processCount))
+            // "Pause" on the performance page also holds this list: say so here
+            QQC2.Button {
+                objectName: "resumeList"
+                visible: System.paused
+                text: i18n("List paused – continue")
+                icon.name: "media-playback-start"
+                onClicked: System.paused = false
+            }
             QQC2.Button {
                 objectName: "endTask"
                 text: i18n("End task")
@@ -571,6 +608,7 @@ Item {
                     Keys.onSpacePressed: if (page.selectedKey !== "") page.model.toggleExpanded(page.selectedKey)
 
                     QQC2.Label {
+                        objectName: "emptyText"
                         anchors.centerIn: parent
                         visible: list.count === 0
                         text: page.model.filter !== "" ? i18n("No process matches “%1”", page.model.filter) : i18n("Reading processes…")

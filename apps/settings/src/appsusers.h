@@ -72,6 +72,8 @@ Q_SIGNALS:
     // the password of an account was changed (after polkit agreed)
     void passwordSet(const QString &path);
     void enrollChanged();
+    // the answer of deleteUser (after polkit and AccountsService): ok, or why not
+    void userDeleteFinished(qlonglong uid, bool ok, const QString &error);
 
 private Q_SLOTS:
     void onEnrollStatus(const QString &result, bool done);

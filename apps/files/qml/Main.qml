@@ -299,12 +299,27 @@ QQC2.ApplicationWindow {
 
             TabStrip {
                 id: strip
+                objectName: "tabStrip"
                 Layout.fillWidth: true
                 model: tabModel
                 window: win
                 titleBar: Files.ownTitleBar
-                tabs: tabRepeater
+                pages: tabRepeater
                 currentIndex: win.currentIndex
+                // a tab: the folder's name and icon, from its page
+                tabInfo: (index, model, page) => ({ title: page ? page.title : "", icon: page ? page.iconName : "" })
+                implicitHeight: Math.round(Kirigami.Units.gridUnit * 2.3)
+                minTabWidth: Kirigami.Units.gridUnit * 3.5
+                maxTabWidth: Kirigami.Units.gridUnit * 14
+                leadingSpace: Kirigami.Units.smallSpacing * 2
+                idleChipOpacity: 0.65
+                outline: true
+                animateClose: true
+                detachable: true
+                newOnMiddleClick: Files.ownTitleBar
+                newText: i18n("New tab")
+                newShortcut: "Ctrl+T"
+                closeShortcut: "Ctrl+W"
                 onActivated: i => win.currentIndex = i
                 onCloseRequested: i => win.closeTab(i)
                 onNewRequested: win.newTab()

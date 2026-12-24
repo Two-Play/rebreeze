@@ -2,6 +2,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "sys.h"
+#include "async.h"
 
 #include <KConfig>
 #include <KPluginMetaData>
@@ -23,6 +24,7 @@
 #include <QDirIterator>
 #include <QMetaMethod>
 #include <QFile>
+#include <QJSEngine>
 #include <QJSValue>
 #include <QMimeDatabase>
 #include <QKeySequence>
@@ -35,6 +37,7 @@
 #include <QJsonDocument>
 #include <QColor>
 #include <QProcess>
+#include <QRandomGenerator>
 #include <QSaveFile>
 #include <QSet>
 #include <QRegularExpression>
@@ -307,6 +310,42 @@ bool Sys::setProp(const QString &bus, const QString &service, const QString &pat
         Q_EMIT callFinished(u"setProp"_s, false, reply.errorMessage());
     }
     return ok;
+}
+
+void Sys::setPropAsync(const QString &bus, const QString &service, const QString &path, const QString &iface,
+                       const QString &name, const QVariant &value, const QString &type)
+{
+    QVariant typed = value;
+    if (type == u"u") typed = QVariant::fromValue(uint(value.toDouble()));
+    else if (type == u"i") typed = QVariant::fromValue(int(value.toDouble()));
+    else if (type == u"b") typed = QVariant::fromValue(value.toBool());
+    else if (type == u"s") typed = QVariant::fromValue(value.toString());
+    QDBusMessage msg = QDBusMessage::createMethodCall(service, path, u"org.freedesktop.DBus.Properties"_s, u"Set"_s);
+    msg.setArguments({iface, name, QVariant::fromValue(QDBusVariant(typed))});
+    msg.setInteractiveAuthorizationAllowed(true);
+    // long: the system may ask for a password first
+    Async::call(this, busOf(bus), msg, [this](const Async::Reply &r) {
+        ++m_revision;
+        Q_EMIT changed();
+        Q_EMIT callFinished(u"setProp"_s, r.ok, r.error);
+    }, 120000);
+}
+
+void Sys::callThen(QObject *owner, const QString &bus, const QString &service, const QString &path, const QString &iface,
+                   const QString &method, const QVariantList &args, const QJSValue &then)
+{
+    if (!owner) return;
+    QDBusMessage msg = QDBusMessage::createMethodCall(service, path, iface, method);
+    for (const QVariant &a : args) {
+        const bool whole = a.typeId() == QMetaType::Double && a.toDouble() == double(int(a.toDouble()));
+        msg << (whole ? QVariant(int(a.toDouble())) : a);
+    }
+    Async::call(owner, busOf(bus), msg, [owner, then](const Async::Reply &r) {
+        QJSEngine *engine = qjsEngine(owner);
+        if (!engine || !then.isCallable()) return;
+        const QJSValue value = r.ok && !r.arguments.isEmpty() ? engine->toScriptValue(plain(r.arguments.first())) : QJSValue();
+        QJSValue(then).call({value, QJSValue(r.error)});
+    }, 5000);
 }
 
 void Sys::emitSignal(const QString &path, const QString &iface, const QString &name, const QVariantList &args)
@@ -1108,6 +1147,15 @@ QVariantMap Sys::desktopFile(const QString &path) const
 QString Sys::homePath() const
 {
     return QDir::homePath();
+}
+
+QString Sys::randomPassword(int length) const
+{
+    static const QString chars = QStringLiteral("abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789");
+    QString out;
+    for (int i = 0; i < qBound(8, length, 63); ++i)
+        out += chars.at(int(QRandomGenerator::system()->bounded(quint32(chars.size()))));
+    return out;
 }
 
 QString Sys::configPath() const

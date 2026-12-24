@@ -82,7 +82,6 @@ public:
     Q_INVOKABLE QString format(qint64 ms, const QString &pattern) const;
     // "7 h 12 min" from now until then
     Q_INVOKABLE QString until(qint64 ms) const;
-    Q_INVOKABLE QString countdown(qint64 ms) const;
     // drops the platform window, so it is made anew with the other frame
     Q_INVOKABLE void releaseWindow(QWindow *window);
 
@@ -103,6 +102,7 @@ private:
     static Config *s_instance;
 };
 
+#ifdef REBREEZE_TEST_HOOKS
 // development only: pictures, keys and the clipboard for the tests
 class TestTools : public QObject
 {
@@ -117,3 +117,4 @@ public:
     // another program's settings (plasmanotifyrc: do not disturb); empty deletes
     Q_INVOKABLE void writeConfig(const QString &file, const QString &group, const QString &key, const QString &value);
 };
+#endif

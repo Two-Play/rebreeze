@@ -180,6 +180,8 @@ private Q_SLOTS:
     }
 };
 
+int runAsyncTests(int argc, char **argv); // asynctest.cpp
+
 int main(int argc, char **argv)
 {
     QTemporaryDir dir;
@@ -203,7 +205,8 @@ int main(int argc, char **argv)
 
     QApplication app(argc, argv);
     GlassTest test;
-    return QTest::qExec(&test, argc, argv);
+    const int glassFailed = QTest::qExec(&test, argc, argv);
+    return glassFailed + runAsyncTests(argc, argv);
 }
 
 #include "glasstest.moc"

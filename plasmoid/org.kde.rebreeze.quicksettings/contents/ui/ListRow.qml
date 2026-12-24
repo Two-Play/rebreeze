@@ -24,6 +24,19 @@ Item {
     width: ListView.view ? ListView.view.width : implicitWidth
     Accessible.role: Accessible.ListItem
     Accessible.name: title + (subtitle ? ", " + subtitle : "")
+    Accessible.focusable: true
+    Accessible.onPressAction: row.clicked()
+
+    // keyboard: Tab reaches the row, Space/Enter/Return activate it. A field
+    // inside the row (a password) keeps its own keys: those events never reach here.
+    activeFocusOnTab: true
+    Keys.onPressed: event => {
+        // only when the row itself has the focus, not a field inside it
+        if (row.activeFocus && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
+            row.clicked();
+            event.accepted = true;
+        }
+    }
 
     Rectangle {
         anchors.fill: parent
@@ -41,6 +54,7 @@ Item {
         radius: 1.5
         color: root.accent
     }
+    FocusRing { visible: row.activeFocus }
     MouseArea {
         id: area
         anchors.fill: parent

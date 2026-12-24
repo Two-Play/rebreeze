@@ -127,11 +127,16 @@ public:
 
     Q_INVOKABLE void removeRecent(const QString &path);
     Q_INVOKABLE void clearRecent();
+    // the list as it was before "Clear the list", for a while
+    Q_PROPERTY(bool canRestoreRecent READ canRestoreRecent NOTIFY recentChanged)
+    bool canRestoreRecent() const { return !m_clearedFiles.isEmpty(); }
+    Q_INVOKABLE void restoreRecent();
     // the small picture of the open file on the start page
     Q_INVOKABLE void saveThumbnail(const QVariant &image);
 
     // where a screenshot goes: asks with the file dialog; empty when cancelled
-    Q_INVOKABLE QString askScreenshotPath(QWindow *parent);
+    // (the dialog does not block: the path comes with screenshotPathChosen)
+    Q_INVOKABLE void askScreenshot(QWindow *parent);
     // the default place: Pictures/<model> 3D.png (numbered if taken)
     Q_INVOKABLE QString defaultScreenshotPath() const;
     Q_INVOKABLE bool saveImage(const QVariant &image, const QString &path);
@@ -152,6 +157,7 @@ Q_SIGNALS:
     void settingsChanged();
     void failed(const QString &message);
     void screenshotSaved(const QString &path);
+    void screenshotPathChosen(const QString &path);
 
 private:
     void readStats();
@@ -162,6 +168,8 @@ private:
 
     KConfigGroup m_config;
     KConfigGroup m_recent;
+    QStringList m_clearedFiles;
+    QStringList m_clearedTimes;
     QUrl m_source;
     QString m_format;
     QString m_fileSize;
@@ -176,6 +184,7 @@ private:
     int m_generation = 0;
 };
 
+#ifdef REBREEZE_TEST_HOOKS
 // development only: events and pictures for tests/pages.qml
 class TestTools : public QObject
 {
@@ -183,6 +192,8 @@ class TestTools : public QObject
 public:
     using QObject::QObject;
     Q_INVOKABLE bool grab(QWindow *window, const QString &path);
+    // answers the open file dialog (a save dialog) with this file; whether there was one
+    Q_INVOKABLE bool answerFileDialog(const QString &path);
     Q_INVOKABLE bool exists(const QString &path) const;
     // width, height, the share of pixels that differ from the corner
     // colour, and whether the picture has see-through pixels
@@ -195,3 +206,4 @@ public:
     Q_INVOKABLE void drag(QWindow *window, const QPointF &from, const QPointF &to, int button = Qt::LeftButton);
     Q_INVOKABLE QString configFile(const QString &name) const;
 };
+#endif

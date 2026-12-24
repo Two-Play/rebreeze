@@ -364,12 +364,27 @@ Item {
     // ── letter grid ───────────────────────────────────────────────────────
     Rectangle {
         id: picker
+        objectName: "letterPicker"
         anchors.fill: parent
         visible: false
         color: root.darkTheme ? Qt.alpha("#101012", 0.92) : Qt.alpha("#f7f7f8", 0.94)
         onVisibleChanged: {
-            if (visible) pickerGrid.forceActiveFocus();
-            else allApps.enterFromTop();   // the focus must not stay in the hidden grid
+            if (visible) {
+                pickerGrid.current = pickerGrid.firstPresent();
+                pickerGrid.forceActiveFocus();
+            } else {
+                allApps.enterFromTop();   // the focus must not stay in the hidden grid
+            }
+        }
+
+        // jump to a letter (mouse and keyboard)
+        function choose(letter) {
+            const row = allApps.letterRows[letter];
+            if (row === undefined) return;
+            picker.visible = false;
+            list.currentIndex = row;
+            list.positionViewAtIndex(row, ListView.Beginning);
+            list.forceActiveFocus();
         }
 
         MouseArea {
@@ -379,23 +394,55 @@ Item {
 
         Grid {
             id: pickerGrid
+            objectName: "letterGrid"
             anchors.centerIn: parent
             columns: 4
             spacing: Kirigami.Units.smallSpacing
+            readonly property var letters: ["#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
+                                            "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"]
+            // the letter the keyboard is on
+            property int current: 0
             Keys.onEscapePressed: picker.visible = false
+            Accessible.role: Accessible.List
+            Accessible.name: i18n("Jump to a letter")
+
+            function present(i) { return allApps.letterRows[letters[i]] !== undefined; }
+            function firstPresent() {
+                for (let i = 0; i < letters.length; ++i) if (present(i)) return i;
+                return 0;
+            }
+            // one step in the direction; letters without apps are skipped
+            function move(dx, dy) {
+                const step = dx + dy * columns;
+                let i = current + step;
+                while (i >= 0 && i < letters.length && !present(i)) i += step;
+                if (i >= 0 && i < letters.length) current = i;
+            }
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_Left) move(-1, 0);
+                else if (event.key === Qt.Key_Right) move(1, 0);
+                else if (event.key === Qt.Key_Up) move(0, -1);
+                else if (event.key === Qt.Key_Down) move(0, 1);
+                else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) picker.choose(letters[current]);
+                else return;
+                event.accepted = true;
+            }
 
             Repeater {
-                model: ["#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
-                        "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"]
+                model: pickerGrid.letters
                 Rectangle {
                     required property string modelData
+                    required property int index
+                    readonly property bool selected: pickerGrid.activeFocus && pickerGrid.current === index
                     readonly property bool present: allApps.letterRows[modelData] !== undefined
                     width: Kirigami.Units.gridUnit * 3
                     height: Kirigami.Units.gridUnit * 2.4
                     radius: Kirigami.Units.cornerRadius + 2
                     color: !present ? "transparent"
                          : letterButton.pressed ? root.pressFill
-                         : letterButton.containsMouse ? root.hoverFill : "transparent"
+                         : letterButton.containsMouse || selected ? root.hoverFill : "transparent"
+                    border.width: selected ? 2 : 0
+                    border.color: Kirigami.Theme.focusColor
                     PlasmaComponents3.Label {
                         anchors.centerIn: parent
                         text: parent.modelData
@@ -410,13 +457,7 @@ Item {
                         enabled: parent.present
                         Accessible.role: Accessible.Button
                         Accessible.name: parent.modelData
-                        onClicked: {
-                            const row = allApps.letterRows[parent.modelData];
-                            picker.visible = false;
-                            list.currentIndex = row;
-                            list.positionViewAtIndex(row, ListView.Beginning);
-                            list.forceActiveFocus();
-                        }
+                        onClicked: picker.choose(parent.modelData)
                     }
                 }
             }

@@ -79,6 +79,9 @@ Item {
                       && win.taskbar && win.startMenu && win.quickSettings, [win.accent, win.light, win.sound]);
                 check("installed app kept", JSON.stringify(win.apps) === JSON.stringify(["files"]), win.apps);
                 check("welcome page", test.page().objectName === "welcomePage");
+                const railStep = test.find(win.contentItem, "step-" + win.pages[0].id);
+                check("step rail: entries have a name and a position", railStep !== null && railStep.Accessible.name === win.pages[0].name
+                      && railStep.Accessible.description.indexOf("1") >= 0, railStep ? [railStep.Accessible.name, railStep.Accessible.description] : null);
                 check("mode choice shown", test.find(test.page(), "modeCard").visible);
                 check("scheme colours read", Installer.scheme("Bernstein", true).accent !== undefined
                       && Installer.scheme("Bernstein", true).name === "ReBreezeBernsteinLight");

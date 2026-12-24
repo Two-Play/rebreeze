@@ -94,6 +94,7 @@ Item {
         width: parent.width
         horizontalAlignment: Text.AlignHCenter
         text: block.title
+        textFormat: Text.PlainText
         elide: Text.ElideRight
         MouseArea {
             anchors.fill: parent

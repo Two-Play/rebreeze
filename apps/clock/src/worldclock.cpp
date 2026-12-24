@@ -40,7 +40,7 @@ QHash<int, QByteArray> WorldClocks::roleNames() const
 {
     return {{IdRole, "zoneId"},       {CityRole, "city"},     {CountryRole, "country"},   {OffsetRole, "offset"},
             {OffsetTextRole, "offsetText"}, {TimeTextRole, "timeText"}, {DayTextRole, "dayText"}, {HourRole, "hour"},
-            {MinuteRole, "minute"},   {SecondRole, "second"}, {IsDayRole, "isDay"},       {AbbreviationRole, "abbreviation"}};
+            {MinuteRole, "minute"},   {SecondRole, "second"}, {IsDayRole, "isDay"}};
 }
 
 QVariant WorldClocks::data(const QModelIndex &index, int role) const
@@ -69,7 +69,6 @@ QVariant WorldClocks::data(const QModelIndex &index, int role) const
     case MinuteRole: return there.time().minute();
     case SecondRole: return there.time().second();
     case IsDayRole: return isDay(id, now);
-    case AbbreviationRole: return zone.abbreviation(there);
     }
     return {};
 }

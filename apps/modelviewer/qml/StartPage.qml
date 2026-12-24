@@ -58,6 +58,15 @@ Item {
             Layout.topMargin: Kirigami.Units.largeSpacing
             onClicked: page.openRequested()
         }
+        QQC2.Button {
+            objectName: "restoreRecent"
+            visible: Viewer.canRestoreRecent
+            text: i18n("The list was cleared – bring it back")
+            icon.name: "edit-undo"
+            flat: true
+            Layout.alignment: Qt.AlignHCenter
+            onClicked: Viewer.restoreRecent()
+        }
     }
 
     // ---- recent files -------------------------------------------------------------

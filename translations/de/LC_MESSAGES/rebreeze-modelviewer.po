@@ -443,3 +443,16 @@ msgstr "Ändern …"
 
 msgid "Copy"
 msgstr "Kopieren"
+
+msgid "The list was cleared – bring it back"
+msgstr "Die Liste wurde geleert – wiederherstellen"
+
+msgctxt "tooltip: action (shortcut)"
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
+
+msgid "New tab"
+msgstr "Neuer Tab"
+
+msgid "Close tab"
+msgstr "Tab schließen"

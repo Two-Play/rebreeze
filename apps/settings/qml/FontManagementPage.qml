@@ -570,6 +570,7 @@ OwnPage {
                 spacing: 0
                 Layout.fillWidth: true
                 QQC2.Label {
+                    textFormat: Text.PlainText
                     text: parent.fam !== "" ? parent.fam : decodeURIComponent(modelData.replace(/^.*\//, ""))
                     font.weight: Font.DemiBold
                     elide: Text.ElideMiddle

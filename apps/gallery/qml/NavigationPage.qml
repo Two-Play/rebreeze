@@ -15,6 +15,7 @@ ScrollPage {
 
     property string navChoice: "mail"
     property string tab: "general"
+    property int tabIndex: 0
 
     PageTitle {
         title: i18n("Navigation")
@@ -161,6 +162,69 @@ ScrollPage {
         QQC2.Label {
             text: i18n("Chosen: %1", page.tab)
             color: Style.subText
+        }
+    }
+
+    Sample {
+        title: "TabStrip"
+        description: i18n("The tabs of a window with several pages, as in Files, Text Editor and Terminal: the active tab grows out of the page below, + opens a tab, ⌄ a menu. Middle click closes, tabs can be dragged to another place; when there are too many, the row scrolls and the wheel goes to the neighbour. As title bar it has the window buttons.")
+        code: `
+            TabStrip {
+                model: tabModel                 // roles title, iconName, modified, toolTip
+                currentIndex: current
+                // or from the pages: pages: pageRepeater
+                // tabInfo: (index, model, page) => ({ title: page.title, icon: page.iconName })
+                newText: i18n("New document"); newShortcut: "Ctrl+N"
+                onActivated: i => current = i
+                onCloseRequested: i => tabModel.remove(i)
+                onNewRequested: tabModel.append({ title: i18n("Untitled") })
+                onMoveRequested: (from, to) => tabModel.move(from, to, 1)
+            }`
+        ListModel {
+            id: sampleTabs
+            ListElement { title: "README.md"; iconName: "text-markdown"; modified: false }
+            ListElement { title: "main.cpp"; iconName: "text-x-c++src"; modified: true }
+            ListElement { title: "notes.txt"; iconName: "text-plain"; modified: false }
+        }
+        ColumnLayout {
+            spacing: 0
+            Layout.fillWidth: true
+            TabStrip {
+                id: tabSample
+                objectName: "tabStripSample"
+                model: sampleTabs
+                currentIndex: page.tabIndex
+                newText: i18n("New document")
+                newShortcut: "Ctrl+N"
+                closeShortcut: "Ctrl+W"
+                moreText: i18n("More")
+                moreEntries: () => [{ id: "settings", text: i18n("Settings"), icon: "configure" }]
+                Layout.fillWidth: true
+                onActivated: i => page.tabIndex = i
+                onCloseRequested: i => {
+                    sampleTabs.remove(i);
+                    page.tabIndex = Math.min(page.tabIndex, sampleTabs.count - 1);
+                }
+                onNewRequested: {
+                    sampleTabs.append({ title: i18n("Untitled %1", sampleTabs.count + 1), iconName: "text-plain", modified: false });
+                    page.tabIndex = sampleTabs.count - 1;
+                }
+                onMoveRequested: (from, to) => {
+                    sampleTabs.move(from, to, 1);
+                    page.tabIndex = to;
+                }
+            }
+            Rectangle {
+                color: Style.raised
+                radius: Style.radius
+                Layout.fillWidth: true
+                implicitHeight: Kirigami.Units.gridUnit * 3
+                QQC2.Label {
+                    anchors.centerIn: parent
+                    text: sampleTabs.count > 0 ? sampleTabs.get(Math.max(0, page.tabIndex)).title : ""
+                    color: Style.subText
+                }
+            }
         }
     }
 

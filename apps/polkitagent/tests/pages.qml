@@ -156,6 +156,11 @@ Item {
             case 11:
                 check("withdrawn by polkitd: cancelled", test.req.result === "cancelled", test.req.result);
                 check("withdrawn by polkitd: closed", TestAgent.window === null);
+                // polkitd missing at the start (the system bus leads nowhere): keeps trying
+                TestAgent.startRetry(100);
+                break;
+            case 12:
+                check("no polkitd: registration is tried again", TestAgent.attempts() >= 3, TestAgent.attempts());
                 console.warn("RESULT", test.passed, "passed,", test.failed, "failed");
                 Qt.exit(test.failed > 0 ? 1 : 0);
                 break;

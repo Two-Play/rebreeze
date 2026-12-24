@@ -11,6 +11,8 @@ import ReBreeze.MediaPlayer
 
 Item {
     id: player
+    // another program asked (MPRIS OpenUri) to play this: the window reads and starts it
+    signal openUri(var uri)
 
     // the items of the queue (see Library: url, title, artist, …)
     property var queue: []
@@ -118,6 +120,14 @@ Item {
         order = [];
         index = -1;
         save();
+    }
+    // a queue as it was, ready but not playing (after "Clear", and at the start)
+    function restoreQueue(items, idx) {
+        if (!items || items.length === 0) return;
+        queue = items;
+        reorder(-1);
+        index = Math.max(0, Math.min(idx, items.length - 1));
+        media.source = items[index].url;
     }
     // the playing order; first: the item that comes first (-1: any)
     function reorder(first) {
@@ -229,6 +239,6 @@ Item {
         function onVolumeRequested(v) { player.setVolume(v); }
         function onShuffleRequested(on) { Config.shuffle = on; }
         function onLoopRequested(s) { Config.repeat = s === "Track" ? "one" : s === "Playlist" ? "all" : "off"; }
-        function onOpenUriRequested(uri) { player.playItems(Library.expand([uri])); }
+        function onOpenUriRequested(uri) { player.openUri(uri); }
     }
 }

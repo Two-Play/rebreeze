@@ -19,13 +19,7 @@ DESKTOP=org.kde.rebreeze.imageviewer.desktop
 build() { rebreeze_build apps/imageviewer "$BUILD"; }
 # installing only copies files into ~/.local: with the host's cmake, or (the
 # toolbox shares the home folder) with the toolbox's when the host has none
-install_build() {
-    if command -v cmake >/dev/null; then
-        cmake --install "$BUILD" >/dev/null
-    else
-        toolbox run -c "$TOOLBOX" cmake --install "$BUILD" >/dev/null
-    fi
-}
+install_build() { rebreeze_install "$BUILD"; }
 
 case "${1:-}" in
     install)

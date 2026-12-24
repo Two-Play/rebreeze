@@ -81,7 +81,8 @@ rebreeze-store --notifier         # the update watcher (a second call checks now
 rebreeze-store org.kde.krita      # open one app
 ```
 
-`apps/store/tests/run.sh [binary] [folder for screenshots]` opens the
+`apps/store/tests/run.sh [binary of the test build] [folder for screenshots]`
+(default `~/.cache/rebreeze/store-test-build/rebreeze-store`, see README.md) opens the
 window in a throw-away session and walks through the pages (start page,
 a category, search, an app, installed, updates), then made-up updates
 with every kind of restart, installing now, at the restart and as asked,

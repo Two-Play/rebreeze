@@ -22,6 +22,23 @@ FormDialog {
     property int days: 0
     property string sound: ""
     property int snooze: Config.snoozeMinutes
+    // the chosen sound plays (a few seconds), to hear it
+    property bool previewing: false
+    // "Delete alarm" asks once more (U-15)
+    property bool confirmDelete: false
+    onSoundChanged: previewing = false
+    onClosed: { previewing = false; confirmDelete = false; }
+    onOpened: confirmDelete = false
+    Timer { interval: 6000; running: dialog.previewing; onTriggered: dialog.previewing = false }
+    // QtMultimedia only when it plays, and never in the tests
+    Loader {
+        active: dialog.previewing && !System.muted
+        source: "SoundPlayer.qml"
+        onLoaded: {
+            item.loop = false;
+            item.source = System.soundUrl(System.resolveSound(dialog.sound));
+        }
+    }
     readonly property alias picker: picker
     readonly property alias nameField: nameField
 
@@ -117,7 +134,8 @@ FormDialog {
                     background: Rectangle {
                         radius: height / 2
                         color: dayButton.chosen ? Style.accent : dayButton.hovered ? Style.chipHover : Style.chip
-                        border.color: dayButton.chosen ? "transparent" : Style.chipBorder
+                        border.color: dayButton.visualFocus ? Kirigami.Theme.focusColor : dayButton.chosen ? "transparent" : Style.chipBorder
+                        border.width: dayButton.visualFocus ? 2 : 1
                     }
                     contentItem: QQC2.Label {
                         text: dayButton.text
@@ -137,6 +155,9 @@ FormDialog {
         rowSpacing: Kirigami.Units.smallSpacing
         Layout.fillWidth: true
         QQC2.Label { text: i18n("Sound") }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
         QQC2.ComboBox {
             id: soundBox
             objectName: "soundBox"
@@ -162,6 +183,20 @@ FormDialog {
                 }
             }
         }
+            QQC2.ToolButton {
+                objectName: "previewSound"
+                visible: !System.muted
+                checkable: true
+                checked: dialog.previewing
+                icon.name: dialog.previewing ? "media-playback-stop" : "media-playback-start"
+                display: QQC2.AbstractButton.IconOnly
+                text: dialog.previewing ? i18n("Stop the sound") : i18n("Play the sound")
+                QQC2.ToolTip.text: text
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                onClicked: dialog.previewing = !dialog.previewing
+            }
+        }
         QQC2.Label { text: i18n("Snooze") }
         QQC2.ComboBox {
             id: snoozeBox
@@ -184,10 +219,14 @@ FormDialog {
     QQC2.Button {
         objectName: "deleteButton"
         visible: dialog.alarmId !== ""
-        text: i18n("Delete alarm")
+        text: dialog.confirmDelete ? i18n("Click again to delete the alarm") : i18n("Delete alarm")
         icon.name: "edit-delete"
         palette.buttonText: Style.negative
         onClicked: {
+            if (!dialog.confirmDelete) {
+                dialog.confirmDelete = true;
+                return;
+            }
             Alarms.remove(dialog.alarmId);
             dialog.close();
         }

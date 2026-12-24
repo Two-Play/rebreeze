@@ -85,7 +85,8 @@ as the portal does, in a throw-away session, and checks the answers.
 ./files.sh uninstall
 ```
 
-`apps/files/tests/run.sh [binary] [folder for screenshots]` opens the
+`apps/files/tests/run.sh [binary of the test build] [folder for screenshots]`
+(default `~/.cache/rebreeze/files-test-build/rebreeze-files`, see README.md) opens the
 window in a throw-away session on a test folder and checks the list
 (sorting, hidden files, filter, selection, keyboard, new folder and
 renaming, copy and undo, views, tabs, search).

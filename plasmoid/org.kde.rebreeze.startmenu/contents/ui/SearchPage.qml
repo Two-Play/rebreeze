@@ -188,6 +188,7 @@ Item {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     text: search.current ? search.current.group : ""
+                    textFormat: Text.PlainText
                     opacity: 0.65
                     font: Kirigami.Theme.smallFont
                     elide: Text.ElideRight

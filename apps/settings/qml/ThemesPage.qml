@@ -81,10 +81,17 @@ OwnPage {
     readonly property string currentUnionStyle: { Sys.revision; return Sys.read("kdeglobals", "KDE", "unionStyle", "breeze"); }
     readonly property var userGtkThemes: { LookThemes.revision; return LookThemes.userGtkThemes(); }
     readonly property var gtkThemes: { Sys.revision; LookThemes.revision; return Sys.gtkThemes(); }
-    // what KDE's GTK settings module (kded "gtkconfig") currently set
-    readonly property string currentGtkTheme: {
-        Sys.revision;
-        return Sys.call("session", "org.kde.kded6", "/GtkConfig", "org.kde.GtkConfig", "gtkTheme") || "";
+    // what KDE's GTK settings module (kded "gtkconfig") currently set; asked
+    // without waiting (kded may have to start first), again after each change
+    property string currentGtkTheme: ""
+    function readGtkTheme() {
+        Sys.callThen(page, "session", "org.kde.kded6", "/GtkConfig", "org.kde.GtkConfig", "gtkTheme", [],
+                     v => page.currentGtkTheme = v ? String(v) : "");
+    }
+    Component.onCompleted: readGtkTheme()
+    Connections {
+        target: Sys
+        function onChanged() { page.readGtkTheme(); }
     }
     // whether the GTK theme also goes to Flatpak apps (the user's choice,
     // kept even while a built-in theme needs nothing there)
@@ -147,6 +154,7 @@ OwnPage {
             subtitle: i18n("Look of the panel, the start menu and pop-ups")
             onClicked: page.level = "plasma"
             QQC2.Label {
+                textFormat: Text.PlainText
                 text: { const s = LookThemes.plasmaStyles().find(s => s.id === page.currentPlasmaStyle); return page.currentPlasmaStyle === "default" ? "Breeze" : (s ? s.name : page.currentPlasmaStyle); }
                 color: Style.subText
             }
@@ -480,9 +488,18 @@ OwnPage {
             currentFolder: Nav.fileUrl(Sys.homePath())
             nameFilters: [i18n("Theme archives (*.tar.gz *.tgz *.tar.bz2 *.tar.xz)")]
             onAccepted: {
-                const err = LookThemes.installArchive(String(selectedFile), "gtk");
-                gtkMessage.type = err === "" ? "positive" : "error";
-                gtkMessage.text = err === "" ? i18n("The GTK theme was installed.") : i18n("The GTK theme could not be installed: %1", err);
+                // unpacked in a thread; LookThemes.archiveInstalled tells how it went
+                gtkMessage.type = "info";
+                gtkMessage.text = i18n("Installing the archive …");
+                LookThemes.installArchiveAsync(String(selectedFile), "gtk");
+            }
+            property var archiveDone: Connections {
+                target: LookThemes
+                function onArchiveInstalled(kind, err) {
+                    if (kind !== "gtk") return;
+                    gtkMessage.type = err === "" ? "positive" : "error";
+                    gtkMessage.text = err === "" ? i18n("The GTK theme was installed.") : i18n("The GTK theme could not be installed: %1", err);
+                }
             }
         }
         SwitchCard {

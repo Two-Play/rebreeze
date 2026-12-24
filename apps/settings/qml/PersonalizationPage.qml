@@ -47,6 +47,20 @@ CategoryPage {
     header: Component { ColumnLayout {
         spacing: 4
 
+        // plasma-apply-colorscheme failed: say what it said
+        property string schemeError: ""
+        Connections {
+            target: Desktop
+            function onColorSchemeFailed(error) { schemeError = error; }
+        }
+        Notice {
+            objectName: "schemeError"
+            visible: schemeError !== ""
+            Layout.fillWidth: true
+            type: "warning"
+            text: i18n("The colour scheme could not be applied: %1", schemeError)
+        }
+
         // ---- Preview and accent ----------------------------------------
         RowLayout {
             spacing: Kirigami.Units.gridUnit * 1.5

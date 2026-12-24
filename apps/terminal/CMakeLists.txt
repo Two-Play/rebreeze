@@ -35,8 +35,6 @@ qt_add_resources(rebreeze-terminal "qml"
     PREFIX "/"
     FILES
         qml/Main.qml
-        qml/TabStrip.qml
-        qml/TerminalTab.qml
         qml/TerminalPage.qml
         qml/FindBar.qml
         qml/SettingsPage.qml
@@ -73,6 +71,10 @@ if(BUILD_TESTING)
         target_include_directories(shelltest PRIVATE src)
         target_link_libraries(shelltest PRIVATE Qt6::Core Qt6::Test)
         add_test(NAME shell COMMAND shelltest)
+        add_executable(ptytest tests/ptytest.cpp src/pty.cpp src/shell.cpp)
+        # (no include folder: <pty.h> must stay the system's, src has a pty.h of its own)
+        target_link_libraries(ptytest PRIVATE Qt6::Core Qt6::Test util)
+        add_test(NAME pty COMMAND ptytest)
     endif()
     # tests/run.sh: a test user's passwd entry for the app (LD_PRELOAD),
     # so the default shell is tried without the real user

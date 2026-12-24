@@ -4,14 +4,19 @@
     (app-<desktop id>@<random>.service); systemd accepts the job at once,
     so a missing program or an app that quits right away only ends up in
     the journal. These helpers turn the unit's end state into a reason
-    that can be shown to the user. No D-Bus here, so they can be tested.
+    that can be shown to the user. The pure functions touch neither systemd
+    nor the session, so they can be tested; loadJournal() only starts
+    journalctl (through Async).
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #pragma once
 
+#include <QObject>
 #include <QString>
 #include <QStringList>
+
+#include <functional>
 
 namespace LaunchFailure
 {
@@ -66,4 +71,10 @@ QString hintMessage(Hint hint);
 // for Flatpak apps, the sandbox scope flatpak moves itself into
 // (app-flatpak-<id>-<n>.scope), where the bwrap errors end up
 QStringList journalArgs(const QString &unit, const Exit &exit);
+
+// reads those lines with journalctl without blocking: done() gets the text
+// (trimmed, "" when there is none or journalctl failed) in the caller's
+// thread, unless the context object is gone by then. The program is
+// stopped after timeoutMs.
+void loadJournal(QObject *context, const QString &unit, const Exit &exit, std::function<void(const QString &)> done, int timeoutMs = 5000);
 }

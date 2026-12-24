@@ -116,6 +116,11 @@ public:
     Q_INVOKABLE bool setPolicy(const QString &key, int policy);
     // ioClass: 1 realtime, 2 best effort (level 0–7), 3 idle
     Q_INVOKABLE bool setIoPriority(const QString &key, int ioClass, int level);
+    // where programs run with the administrator's rights come from: only these folders
+    static QStringList systemDirs();
+    // what runs the program as root: in a test the helper of the environment
+    // (REBREEZE_TASKMANAGER_ELEVATE, may be empty), else pkexec found only in dirs
+    static QString elevationHelper(bool test, const QString &fromEnvironment, const QStringList &dirs);
     static bool isStopping(int sig);
     static bool isDestructive(int sig);
     static QString signalName(int sig);

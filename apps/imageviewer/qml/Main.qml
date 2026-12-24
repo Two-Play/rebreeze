@@ -45,6 +45,8 @@ QQC2.ApplicationWindow {
     // a message at the top of the picture for a moment
     property string toast: ""
     property string toastType: "info"
+    // the message offers to bring the file back from the trash
+    property bool toastUndo: false
     // for tests
     readonly property alias imageView: imageView
     readonly property alias pageItem: settingsLoader.item
@@ -93,7 +95,8 @@ QQC2.ApplicationWindow {
             askDelete.open();
         } else Viewer.trashCurrent();
     }
-    function showToast(text, type) {
+    function showToast(text, type, undo) {
+        toastUndo = undo === true;
         toast = text;
         toastType = type || "info";
         toastTimer.restart();
@@ -105,7 +108,8 @@ QQC2.ApplicationWindow {
 
     Connections {
         target: Viewer
-        function onTrashed(name) { win.showToast(i18n("“%1” was moved to the trash.", name), "positive"); }
+        function onTrashed(name) { win.showToast(i18n("“%1” was moved to the trash.", name), "positive", true); }
+        function onRestored(name) { win.showToast(i18n("“%1” is back.", name), "positive"); }
         function onFailed(message) { win.showToast(message, "error"); }
     }
     onImmersiveChanged: if (!immersive) peek = false
@@ -428,6 +432,7 @@ QQC2.ApplicationWindow {
                             anchors.fill: parent
                             visible: win.hasPicture
                             source: Viewer.currentUrl
+                            imageSize: Viewer.imageSize
                             animated: Viewer.animated
                             onTapped: if (win.immersive) win.showPeek()
                             onContextMenu: menu.popupAtCursor(imageView, win.contextEntries())
@@ -500,6 +505,8 @@ QQC2.ApplicationWindow {
                             width: Math.min(parent.width - Kirigami.Units.gridUnit * 2, Kirigami.Units.gridUnit * 26)
                             type: win.toastType
                             text: win.toast
+                            actionText: win.toastUndo ? i18n("Undo") : ""
+                            onAction: { win.toastUndo = false; Viewer.undoTrash(); }
                             opacity: win.toast !== "" ? 1 : 0
                             visible: opacity > 0
                             Behavior on opacity { NumberAnimation { duration: Style.animDuration } }

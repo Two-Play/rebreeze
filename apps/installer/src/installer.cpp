@@ -2,6 +2,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "installer.h"
+#include "testhooks.h"
 
 #include <KConfig>
 #include <KLocalizedString>
@@ -69,7 +70,8 @@ Installer::Installer(QObject *parent)
     m_repo = qEnvironmentVariable("REBREEZE_REPO", QStringLiteral(REBREEZE_SOURCE_DIR));
     m_repo = QDir(m_repo).canonicalPath();
     // the apps install to ~/.local (tests point it to a folder of their own)
-    m_prefix = qEnvironmentVariable("REBREEZE_PREFIX", QDir::homePath() + u"/.local"_s);
+    m_prefix = TEST_ENV("REBREEZE_PREFIX");
+    if (m_prefix.isEmpty()) m_prefix = QDir::homePath() + u"/.local"_s;
     m_dryRun = !qEnvironmentVariableIsEmpty("REBREEZE_INSTALLER_DRYRUN");
 }
 
@@ -136,7 +138,7 @@ void Installer::detect()
     }
     m_system[u"toolbox"_s] = false;
     // tests: no podman in the throw-away session, the answer is given
-    const QString testToolbox = qEnvironmentVariable("REBREEZE_INSTALLER_TOOLBOX");
+    const QString testToolbox = TEST_ENV("REBREEZE_INSTALLER_TOOLBOX");
     if (!testToolbox.isEmpty()) {
         m_system[u"toolbox"_s] = testToolbox == u"yes"_s;
     } else if (!QStandardPaths::findExecutable(u"toolbox"_s).isEmpty()) {
@@ -373,7 +375,7 @@ void Installer::startNext()
     QStringList args;
     if (m_dryRun) {
         // only show what would run
-        const bool fail = qEnvironmentVariable("REBREEZE_INSTALLER_FAIL") == id;
+        const bool fail = TEST_ENV("REBREEZE_INSTALLER_FAIL") == id;
         args = {u"-c"_s,
                 u"echo \"• would run: $*\"; for i in 1 2 3 4; do echo \"[$i/4] working\"; sleep 0.1; done; %1"_s.arg(
                     fail ? u"echo 'error: simulated failure' >&2; exit 1"_s : u"exit 0"_s),
@@ -458,8 +460,10 @@ void Installer::logout()
         QDBusMessage::createMethodCall(u"org.kde.LogoutPrompt"_s, u"/LogoutPrompt"_s, u"org.kde.LogoutPrompt"_s, u"promptLogout"_s));
 }
 
+#ifdef REBREEZE_TEST_HOOKS
 bool TestTools::grab(QWindow *window, const QString &path)
 {
     auto *quick = qobject_cast<QQuickWindow *>(window);
     return quick && quick->grabWindow().save(path);
 }
+#endif

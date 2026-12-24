@@ -9,6 +9,7 @@
 #include <KIO/CopyJob>
 #include <KIO/JobUiDelegateFactory>
 #include <KIO/OpenFileManagerWindowJob>
+#include <KIO/RestoreJob>
 #include <KLocalizedString>
 #include <KService>
 #include <KSharedConfig>
@@ -229,6 +230,21 @@ bool Viewer::open(const QUrl &url)
 
 bool Viewer::openFirst(const QList<QUrl> &urls)
 {
+    // several pictures given: just these, in this order (B-05)
+    QStringList given;
+    for (const QUrl &u : urls) {
+        if (isImage(u) && !given.contains(QFileInfo(u.toLocalFile()).absoluteFilePath())) given << QFileInfo(u.toLocalFile()).absoluteFilePath();
+    }
+    if (given.size() > 1) {
+        if (!m_folder.isEmpty()) m_watcher->removePath(m_folder);
+        // no folder: nothing is rescanned, the list stays as given
+        m_folder.clear();
+        m_files = given;
+        Q_EMIT imagesChanged();
+        m_index = -1;
+        setCurrentFile(given.first());
+        return m_index >= 0;
+    }
     for (const QUrl &u : urls) {
         if (isImage(u) || (u.isLocalFile() && QFileInfo(u.toLocalFile()).isDir())) return open(u);
     }
@@ -448,14 +464,46 @@ void Viewer::trashFile(const QUrl &url)
     }
 
     auto *job = KIO::trash(QUrl::fromLocalFile(path));
-    connect(job, &KJob::result, this, [this, job, name] {
+    // where it went in the trash, to bring it back
+    auto *where = new QUrl;
+    connect(job, &KIO::CopyJob::copyingDone, this, [where](KIO::Job *, const QUrl &, const QUrl &to) { *where = to; });
+    connect(job, &KJob::result, this, [this, job, name, path, where] {
         if (job->error()) {
             Q_EMIT failed(job->errorString());
             rescan();
         } else {
+            m_trashedPath = path;
+            m_trashedUrl = *where;
             Q_EMIT trashed(name);
         }
+        delete where;
     });
+}
+
+bool Viewer::undoTrash()
+{
+    if (m_trashedPath.isEmpty() || !m_trashedUrl.isValid()) return false;
+    const QString path = m_trashedPath;
+    auto *job = KIO::restoreFromTrash({m_trashedUrl});
+    m_trashedPath.clear();
+    m_trashedUrl.clear();
+    connect(job, &KJob::result, this, [this, job, path] {
+        if (job->error()) {
+            Q_EMIT failed(job->errorString());
+            return;
+        }
+        // back in its folder: in the list again (a list of single files gets it at the end)
+        if (!m_files.contains(path)) {
+            if (!m_folder.isEmpty()) {
+                rescan();
+            } else {
+                m_files << path;
+                Q_EMIT imagesChanged();
+            }
+        }
+        Q_EMIT restored(QFileInfo(path).fileName());
+    });
+    return true;
 }
 
 QVariantList Viewer::apps() const
@@ -624,6 +672,7 @@ bool saveJpeg(const QImage &img, const QString &path, const QByteArray &exifBloc
 }
 }
 
+#ifdef REBREEZE_TEST_HOOKS
 bool TestTools::grab(QWindow *window, const QString &path)
 {
     auto *quick = qobject_cast<QQuickWindow *>(window);
@@ -649,6 +698,18 @@ QStringList TestTools::makeImages(const QString &folder)
     QFile notes(folder + u"/notes.txt"_s);
     if (notes.open(QIODevice::WriteOnly)) notes.write("not a picture\n");
     return out;
+}
+
+QString TestTools::makeLargeImage(const QString &folder, int width, int height)
+{
+    QDir().mkpath(folder);
+    QImage image(width, height, QImage::Format_Grayscale8);
+    for (int y = 0; y < height; ++y) {
+        uchar *line = image.scanLine(y);
+        for (int x = 0; x < width; ++x) line[x] = uchar((x * 255 / width + y * 255 / height) / 2);
+    }
+    const QString path = folder + u"/big.png"_s;
+    return image.save(path) ? path : QString();
 }
 
 bool TestTools::exists(const QString &path) const
@@ -704,3 +765,4 @@ QString TestTools::configFile(const QString &name) const
     QFile f(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u'/' + name);
     return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
 }
+#endif

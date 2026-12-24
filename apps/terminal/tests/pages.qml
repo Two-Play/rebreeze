@@ -2,7 +2,9 @@
     Opens the terminal window and uses it: a command and its output,
     colours, copy and paste, find, the context menu, the font size, a
     second tab with a full-screen program, closing tabs, the question
-    before closing a running program, and the settings. With
+    before closing a running program, and the settings; at the end the
+    review fixes (titles, tabs that end, closing the others, thirty tabs,
+    the environment of the shell). With
     REBREEZE_TERMINAL_SHOTS=folder it saves a picture of each step.
     Run it with tests/run.sh (a throw-away session).
 
@@ -38,6 +40,17 @@ Item {
             if (f) return f;
         }
         return null;
+    }
+    property int tabsBefore: 0
+    property int uid1: 0
+    property int uid2: 0
+    // is the tab in the visible part of the tab row (left of + and ⌄)?
+    function visibleCheck(name, i) {
+        const strip = win.tabStrip, t = strip.tabAt(i), plus = find(strip, "newTab");
+        const r = t ? t.mapToItem(strip, 0, 0) : null;
+        const p = plus ? plus.mapToItem(strip, 0, 0) : null;
+        const ok = r && p && r.x >= -1 && r.x + t.width <= p.x + 1 && p.x + plus.width <= strip.width + 1 && plus.visible;
+        check(name, !!ok, r && p ? { tabX: r.x, tabW: t.width, plusX: p.x, plusW: plus.width, strip: strip.width } : null);
     }
     function page() { return win.currentPage; }
     function view() { return win.currentPage ? win.currentPage.view : null; }
@@ -237,8 +250,195 @@ Item {
                 test.shot("default-shell-settings");
                 break;
             }
+            // ---- the review fixes (X-02 … X-14): from one terminal tab ----
             case 22:
+                // only one terminal tab (and no settings), whatever the steps before left
+                for (let i = win.tabs.count - 1; i >= 0; --i)
+                    if (win.tabs.get(i).kind === "settings") win.closeTab(i, true);
+                while (win.tabs.count > 1) win.closeTab(win.tabs.count - 1, true);
+                win.activate(0);
+                break;
             case 23:
+                check("one terminal tab", win.tabs.count === 1 && win.tabs.get(0).kind === "terminal", win.tabs.count);
+                test.view().forceActiveFocus();
+                // X-09: SHELL, and none of this program's test switches in the shell; X-02: a title with markup
+                test.view().sendText("echo \"SHELLVAR=[$SHELL] SWITCH=[${REBREEZE_TERMINAL_TEST-none}]\"; printf '\\033]0;<b>bold</b>\\a'\r");
+                break;
+            case 24: {
+                const v = test.view();
+                check("X-09 SHELL is the shell that was started, and no REBREEZE_ variable", v.screenText().indexOf("SHELLVAR=[/bin/bash] SWITCH=[none]") >= 0, v.screenText());
+                check("X-02 the title is kept as text", win.tabs.get(0).title === "<b>bold</b>", win.tabs.get(0).title);
+                const tab = win.tabStrip.tabAt(0);
+                let label = null;
+                for (const c of tab.contentItem.children) if (c.text === "<b>bold</b>") label = c;
+                check("X-02 the tab shows it as plain text", label !== null && label.textFormat === Text.PlainText, label ? label.textFormat : null);
+                check("X-02 window title too", win.title === "<b>bold</b>", win.title);
+                // control and direction characters are dropped from a title
+                v.sendText("printf '\\033]0;ev\\001il\\342\\200\\256dir\\a'\r");
+                break;
+            }
+            case 25: {
+                const v = test.view();
+                check("X-02 control and direction characters left out of the title", win.tabs.get(0).title === "evildir", win.tabs.get(0).title);
+                check("X-05 the terminal has the Terminal role and a name", v.Accessible.role === Accessible.Terminal && v.Accessible.name === "evildir",
+                      [v.Accessible.role, v.Accessible.name]);
+                // X-08: the window's own shortcuts get Ctrl+Page Up/Down (and the others), the program gets the rest
+                check("X-08 Ctrl+Page Down/Up go to the window", TestTools.shortcutPasses(v, Qt.Key_PageDown, Qt.ControlModifier)
+                      && TestTools.shortcutPasses(v, Qt.Key_PageUp, Qt.ControlModifier));
+                check("X-08 Ctrl+Tab and Ctrl+Shift+T too", TestTools.shortcutPasses(v, Qt.Key_Tab, Qt.ControlModifier)
+                      && TestTools.shortcutPasses(v, Qt.Key_T, Qt.ControlModifier | Qt.ShiftModifier));
+                check("X-08 Ctrl+C and Ctrl+Left stay with the program", !TestTools.shortcutPasses(v, Qt.Key_C, Qt.ControlModifier)
+                      && !TestTools.shortcutPasses(v, Qt.Key_Left, Qt.ControlModifier) && !TestTools.shortcutPasses(v, Qt.Key_PageUp, Qt.ShiftModifier));
+                check("X-13 Config.shellName is gone", Config.shellName === undefined);
+                // X-14: Shift+Insert pastes the selection
+                TestTools.setPrimaryText("echo sel-$((3*5))");
+                v.forceActiveFocus();
+                TestTools.key(win, Qt.Key_Insert, Qt.ShiftModifier);
+                v.sendText("\r");
+                break;
+            }
+            case 26:
+                check("X-14 Shift+Insert pastes the selection", test.view().screenText().indexOf("sel-15") >= 0, test.view().screenText());
+                // X-06: a program that ends with an error code closes its tab
+                test.tabsBefore = win.tabs.count;
+                win.newTab("/bin/sh", "", ["-c", "exit 3"]);
+                break;
+            case 27:
+                check("X-06 exit code 3 closes the tab", win.tabs.count === test.tabsBefore, win.tabs.count);
+                // 127 (could not run): stays, with the message
+                win.newTab("/bin/sh", "", ["-c", "exit 127"]);
+                break;
+            case 28: {
+                const page = test.page();
+                check("X-06 code 127 keeps the tab with a message", win.tabs.count === test.tabsBefore + 1 && page.ended
+                      && page.view.screenText().indexOf("code 127") >= 0, [win.tabs.count, page.ended, page.view.screenText()]);
+                test.shot("ended-127");
+                page.view.forceActiveFocus();
+                TestTools.key(win, Qt.Key_Return);
+                break;
+            }
+            case 29:
+                check("X-06 Enter closes it", win.tabs.count === test.tabsBefore, win.tabs.count);
+                // killed by a signal (SIGKILL: code 137): stays
+                win.newTab("/bin/sh", "", ["-c", "kill -9 $$"]);
+                break;
+            case 30: {
+                const page = test.page();
+                check("X-06 killed by a signal keeps the tab", win.tabs.count === test.tabsBefore + 1 && page.ended
+                      && page.view.screenText().indexOf("code 137") >= 0, [win.tabs.count, page.ended, page.view.screenText()]);
+                page.view.forceActiveFocus();
+                TestTools.key(win, Qt.Key_Escape);
+                break;
+            }
+            case 31:
+                check("X-06 Escape closes it", win.tabs.count === test.tabsBefore, win.tabs.count);
+                // X-14: the message for a program that is not there is translated
+                win.newTab("/nonexistent/program", "");
+                break;
+            case 32: {
+                const page = test.page();
+                check("X-14 not found: translated message, tab stays", page.ended && page.view.screenText().indexOf(i18n("%1: not found", "/nonexistent/program")) >= 0,
+                      [page.ended, page.view.screenText()]);
+                win.closeTab(win.currentIndex, true);
+                // X-12, X-07, X-04: three tabs, the second runs a program that is no shell
+                win.newTab("/bin/sleep", "", ["30"]);
+                win.newTab("/bin/sh", "");
+                break;
+            }
+            case 33: {
+                check("three tabs", win.tabs.count === 3, win.tabs.count);
+                check("X-12 a program started with -e that is no shell counts as running", win.pageAt(1).hasRunningProcess(), win.pageAt(1).view.foregroundProcess());
+                check("X-12 idle shells do not", !win.pageAt(0).hasRunningProcess() && !win.pageAt(2).hasRunningProcess());
+                test.uid1 = win.tabs.get(1).uid;
+                test.uid2 = win.tabs.get(2).uid;
+                // X-07: the question names the tab by its uid: another tab closes meanwhile
+                win.closeTab(1, false);
+                check("X-07 asks before closing it", win.closeQuestion.visible && win.closeQuestion.tabUid === test.uid1 && win.closeQuestion.title === i18n("Close this tab?"),
+                      [win.closeQuestion.visible, win.closeQuestion.tabUid]);
+                win.closeTab(0, true);
+                break;
+            }
+            case 34:
+                check("X-07 the tab moved up while asking", win.tabs.count === 2 && win.tabs.get(0).uid === test.uid1, win.tabs.count);
+                win.closeQuestion.accept();
+                check("X-07 accepting closes the tab that was asked about, not the one now at its old place",
+                      win.tabs.count === 1 && win.tabs.get(0).uid === test.uid2, [win.tabs.count, win.tabs.get(0).uid, test.uid2]);
+                // X-04: with a running program in another tab and a settings tab
+                win.newTab("/bin/sleep", "", ["30"]);
+                win.newTab("/bin/sh", "");
+                win.openSettings();
+                break;
+            case 35:
+                check("four tabs", win.tabs.count === 4 && win.tabs.get(3).kind === "settings", win.tabs.count);
+                win.closeOtherTabs(0, false);
+                break;
+            case 36: {
+                const q = win.closeQuestion;
+                check("X-04 closing the others asks when a program runs", q.opened && win.tabs.count === 4 && q.keepUid === win.tabs.get(0).uid
+                      && q.title === i18n("Close the other tabs?") && q.text === i18np("A program is still running in one of them and will be ended.",
+                                                                                      "Programs are still running in %1 of them and will be ended.", 1), [q.opened, win.tabs.count, q.title, q.text]);
+                test.shot("ask-close-others");
+                q.reject();
+                break;
+            }
+            case 37:
+                check("X-04 refusing closes nothing", win.tabs.count === 4, win.tabs.count);
+                win.closeOtherTabs(0, false);
+                break;
+            case 38:
+                win.closeQuestion.accept();
+                check("X-04 accepting closes the other terminals, the settings tab stays", win.tabs.count === 2
+                      && win.tabs.get(0).kind === "terminal" && win.tabs.get(1).kind === "settings", [win.tabs.count, win.tabs.get(1).kind]);
+                break;
+            case 39:
+                // nothing running now: no question; from the settings tab all terminals go
+                check("X-04 the question is gone", !win.closeQuestion.visible, win.closeQuestion.visible);
+                win.closeOtherTabs(1, false);
+                check("X-04 without a running program there is no question", !win.closeQuestion.visible && win.tabs.count === 1 && win.tabs.get(0).kind === "settings",
+                      [win.closeQuestion.visible, win.tabs.count]);
+                win.newTab("", "");
+                win.closeTab(0, true);
+                break;
+            case 40:
+                // X-10: many tabs
+                check("one tab again", win.tabs.count === 1 && win.tabs.get(0).kind === "terminal", win.tabs.count);
+                for (let i = 0; i < 29; ++i) win.newTab("/bin/sh", "");
+                break;
+            case 41:
+                check("30 tabs", win.tabs.count === 30 && win.currentIndex === 29, [win.tabs.count, win.currentIndex]);
+                check("X-10 the row overflows: tabs stay at their smallest width", win.tabStrip.tabsOverflow > 0, win.tabStrip.tabsOverflow);
+                test.visibleCheck("X-10 the last (active) tab is in view", 29);
+                test.shot("many-tabs-last");
+                win.activate(0);
+                break;
+            case 42:
+                test.visibleCheck("X-10 the first tab is in view when it is active", 0);
+                win.activate(14);
+                break;
+            case 43:
+                test.visibleCheck("X-10 a tab in the middle is in view when it is active", 14);
+                test.shot("many-tabs-middle");
+                test.find(win.tabStrip, "newTab").clicked();
+                break;
+            case 44:
+                check("X-10 + opens a tab at the end", win.tabs.count === 31 && win.currentIndex === 30, [win.tabs.count, win.currentIndex]);
+                test.visibleCheck("X-10 and it is in view", 30);
+                win.closeOtherTabs(win.currentIndex, true);
+                break;
+            case 45:
+                check("closed the others again", win.tabs.count === 1, win.tabs.count);
+                win.openSettings();
+                break;
+            case 46: {
+                // X-14: the shortcut list
+                const labels = [];
+                const walk = item => { if (!item) return; if (item.label !== undefined && typeof item.label === "string") labels.push(item.label); for (const c of item.children) walk(c); };
+                walk(win.currentPage);
+                check("X-14 the shortcut list has the two new entries", labels.indexOf(i18n("Paste the selection")) >= 0
+                      && labels.indexOf(i18n("Next and previous tab (alternative)")) >= 0, labels);
+                break;
+            }
+            case 47:
                 console.warn("RESULT", test.passed, "passed,", test.failed, "failed");
                 win.quitting = true;
                 Qt.exit(test.failed > 0 ? 1 : 0);

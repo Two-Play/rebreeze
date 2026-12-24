@@ -3,6 +3,7 @@
 */
 #include "processmodel.h"
 #include "procdetails.h"
+#include "testhooks.h"
 
 #include <KLazyLocalizedString>
 #include <KLocalizedString>
@@ -217,29 +218,24 @@ void ProcessModel::applyRows(const QList<Row> &rows)
         i = first - 1;
     }
 
-    // 2. the rows that stay, in their new order
-    QList<Row> kept;
-    kept.reserve(m_rows.size());
+    // 2. the rows that stay, in their new order: moved one by one. Not as a
+    // layout change: the QML views (QQmlDelegateModel) take a layoutChanged
+    // without a sort hint for a reset, and the list jumps to the top and
+    // forgets its items (the selected line could not be kept in place)
     QHash<QString, int> have;
     for (int i = 0; i < m_rows.size(); ++i) have.insert(m_rows.at(i).key, i);
+    QList<QString> keptKeys;
+    keptKeys.reserve(m_rows.size());
     for (const Row &r : std::as_const(rows)) {
-        if (have.contains(r.key)) kept << r;
+        if (have.contains(r.key)) keptKeys << r.key;
     }
-    bool sameOrder = kept.size() == m_rows.size();
-    for (int i = 0; sameOrder && i < kept.size(); ++i) sameOrder = kept.at(i).key == m_rows.at(i).key;
-    if (!sameOrder) {
-        Q_EMIT layoutAboutToBeChanged();
-        const QModelIndexList from = persistentIndexList();
-        m_rows = kept;
-        QModelIndexList to;
-        for (const QModelIndex &i : from) {
-            const int at = indexOf(have.key(i.row()));
-            to << (at < 0 ? QModelIndex() : index(at));
-        }
-        changePersistentIndexList(from, to);
-        Q_EMIT layoutChanged();
-    } else {
-        m_rows = kept;
+    for (int i = 0; i < keptKeys.size(); ++i) {
+        if (m_rows.at(i).key == keptKeys.at(i)) continue;
+        int from = i + 1;
+        while (m_rows.at(from).key != keptKeys.at(i)) ++from;
+        beginMoveRows({}, from, from, {}, i);
+        m_rows.move(from, i);
+        endMoveRows();
     }
 
     // 3. insert the new rows at their places, in runs
@@ -375,7 +371,9 @@ void ProcessModel::rebuild()
             if (matches(g)) list << &g;
         }
         if (list.isEmpty()) continue;
-        std::sort(list.begin(), list.end(), [this](const Group *a, const Group *b) {
+        // stable: equal ones (many "cc1plus" or "bash") keep the order of
+        // their numbers, instead of swapping places at every reading
+        std::stable_sort(list.begin(), list.end(), [this](const Group *a, const Group *b) {
             return lessThan({a->name, a->cpu, double(a->memory), a->disk, a->gpu, rankOf(a->procs.first())},
                             {b->name, b->cpu, double(b->memory), b->disk, b->gpu, rankOf(b->procs.first())});
         });
@@ -423,7 +421,7 @@ void ProcessModel::rebuild()
             rows << r;
             if (!r.expanded) continue;
             QList<Proc> procs = g->procs;
-            std::sort(procs.begin(), procs.end(), [this](const Proc &a, const Proc &b) {
+            std::stable_sort(procs.begin(), procs.end(), [this](const Proc &a, const Proc &b) {
                 return lessThan({a.name, a.cpu, double(a.memory), a.disk, a.gpu, rankOf(a)}, {b.name, b.cpu, double(b.memory), b.disk, b.gpu, rankOf(b)});
             });
             for (const Proc &p : std::as_const(procs)) {
@@ -711,24 +709,33 @@ bool ProcessModel::sendSignal(const QString &key, int sig)
     }) || sent > 0;
 }
 
+QStringList ProcessModel::systemDirs()
+{
+    return {u"/usr/bin"_s, u"/bin"_s};
+}
+
+QString ProcessModel::elevationHelper(bool test, const QString &fromEnvironment, const QStringList &dirs)
+{
+    // the replacement counts in a test only; otherwise pkexec of a system folder
+    if (test) return fromEnvironment;
+    return QStandardPaths::findExecutable(u"pkexec"_s, dirs);
+}
+
 bool ProcessModel::runElevated(const QString &program, const QStringList &arguments, const std::function<void(Elevated, const QString &)> &done)
 {
     auto later = [this, done](Elevated e) { QMetaObject::invokeMethod(this, [done, e] { done(e, QString()); }, Qt::QueuedConnection); };
     // the helper may only be replaced in a test; programs and pkexec are only
     // looked for in the system folders, never in the user's $PATH
-    const bool test = !qEnvironmentVariableIsEmpty("REBREEZE_TASKMANAGER_TEST");
-    const QStringList systemDirs{u"/usr/bin"_s, u"/bin"_s};
-    QString helper = test ? qEnvironmentVariable("REBREEZE_TASKMANAGER_ELEVATE") : QString();
-    if (helper.isEmpty()) {
-        // tests never get a real password prompt
-        if (test) {
-            later(Elevated::TestMode);
-            return false;
-        }
-        helper = QStandardPaths::findExecutable(u"pkexec"_s, systemDirs);
+    const bool test = !TEST_ENV("REBREEZE_TASKMANAGER_TEST").isEmpty();
+    const QStringList dirs = systemDirs();
+    QString helper = elevationHelper(test, TEST_ENV("REBREEZE_TASKMANAGER_ELEVATE"), dirs);
+    // tests never get a real password prompt
+    if (test && helper.isEmpty()) {
+        later(Elevated::TestMode);
+        return false;
     }
     // the program with its full path: pkexec runs it as root
-    const QString path = QStandardPaths::findExecutable(program, systemDirs);
+    const QString path = QStandardPaths::findExecutable(program, dirs);
     if (helper.isEmpty() || path.isEmpty()) {
         later(Elevated::Missing);
         return false;

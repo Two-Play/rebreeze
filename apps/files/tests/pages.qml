@@ -8,6 +8,7 @@
 */
 import QtQuick
 import ReBreeze.Files
+import org.kde.kirigami as Kirigami
 import ReBreeze.Ui.Native
 
 Item {
@@ -20,6 +21,42 @@ Item {
     property int before: 0
     property var reopened: null
 
+    property bool many: false
+    // F-11: very many tabs scroll instead of running over the window buttons and the
+    // current tab stays in view; a tab with only its icon left has its title as a tool tip
+    // (F-18); F-29: the widths of the detail columns are kept
+    function manyTabsBefore() {
+        const strip = findItem(win.contentItem, c => c.objectName === "tabStrip");
+        for (let i = 0; i < 24; ++i) win.newTab(testDir);
+        const last = strip.tabAt(win.currentIndex);
+        const vis = i => i * strip.tabWidth - strip.scrollX >= -1 && (i + 1) * strip.tabWidth - strip.scrollX <= strip.tabsRoom + 1;
+        check("many tabs: the row overflows and scrolls", win.tabCount === 26 && strip.tabsOverflow > 0 && strip.scrollX > 0, [win.tabCount, strip.tabsOverflow, strip.scrollX]);
+        check("many tabs: the current tab is in view, left of the buttons", last !== null && vis(win.currentIndex)
+              && strip.leadingSpace + strip.tabsRoom <= strip.width - strip.windowButtons.width, [strip.tabsRoom, strip.width, strip.windowButtons.width]);
+        win.currentIndex = 0;
+        check("many tabs: the first tab is in view again", strip.scrollX === 0 && vis(0), strip.scrollX);
+    }
+    function manyTabsAfter() {
+        const strip = findItem(win.contentItem, c => c.objectName === "tabStrip");
+        const t0 = strip.tabAt(3);
+        check("many tabs: an icon-only tab has the title as tool tip", t0.titleCut && t0.tip.text === t0.title && t0.title !== "", [t0.titleCut, t0.tip.text, t0.width]);
+        check("tab tool tip is plain text", t0.tip.contentItem.textFormat === Text.PlainText, t0.tip.contentItem.textFormat);
+        while (win.tabCount > 2) win.closeTab(win.tabCount - 1);
+        win.currentIndex = 1;
+        // F-29: the widths of the detail columns are kept and read again
+        const fv = win.tab.view, gu = Kirigami.Units.gridUnit, was = fv.colSize;
+        fv.colSize = gu * 8;
+        fv.saveColumns();
+        check("column widths are saved", Files.columnWidths.split(",").length === 4 && Files.columnWidths.split(",")[2] === "8.0", Files.columnWidths);
+        fv.colSize = gu;
+        fv.loadColumns();
+        check("column widths are read again", Math.abs(fv.colSize - gu * 8) < 1, [fv.colSize, gu]);
+        Files.columnWidths = "x,1";
+        fv.colSize = was;
+        fv.loadColumns();
+        check("a broken saved value is ignored", fv.colSize === was, fv.colSize);
+        Files.columnWidths = "";
+    }
     function check(name, ok, detail) {
         if (ok) { passed++; console.warn("PASS", name); }
         else { failed++; console.warn("FAIL", name, detail === undefined ? "" : JSON.stringify(detail)); }
@@ -367,9 +404,16 @@ Item {
                 Files.ownTitleBar = true;
                 break;
             case 22:
+                if (test.many) {
+                    manyTabsAfter();
+                    Files.ownTitleBar = false;
+                    break;
+                }
                 check("own title bar", (win.flags & Qt.FramelessWindowHint) !== 0 && win.visible && win.reframed === 1, [win.flags, win.reframed]);
                 test.shot("titlebar");
-                Files.ownTitleBar = false;
+                manyTabsBefore();
+                test.many = true;
+                test.step--;    // once more, when the tabs have glided to their places
                 break;
             case 23:
                 t.navigate(Files.searchUrl(testDir, "notiz"));

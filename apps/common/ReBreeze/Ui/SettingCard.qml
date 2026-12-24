@@ -25,6 +25,12 @@ QQC2.AbstractButton {
     // title of the expander
     property bool nested: false
     default property alias trailing: trailingHost.data
+    // a narrow card puts its control under the text instead of squeezing the
+    // text: when what is left for the text beside the control is too little
+    readonly property bool hasIcon: iconName !== "" && !nested
+    readonly property bool stacked: !chevron && trailingHost.implicitWidth > 0
+        && width - leftPadding - rightPadding - (hasIcon ? Kirigami.Units.iconSizes.smallMedium + row.columnSpacing : 0)
+           - trailingHost.implicitWidth - row.columnSpacing < Kirigami.Units.gridUnit * 12
 
     Layout.fillWidth: true
     implicitHeight: Math.max(Kirigami.Units.gridUnit * 3.4, row.implicitHeight + topPadding + bottomPadding)
@@ -59,9 +65,13 @@ QQC2.AbstractButton {
         }
     }
 
-    contentItem: RowLayout {
+    contentItem: GridLayout {
         id: row
-        spacing: Kirigami.Units.gridUnit * 0.8
+        // icon, text, control, chevron in a line; stacked: the control under the text
+        columns: card.stacked ? (card.hasIcon ? 2 : 1) : 4
+        rows: card.stacked ? 2 : 1
+        columnSpacing: Kirigami.Units.gridUnit * 0.8
+        rowSpacing: Kirigami.Units.smallSpacing
 
         Kirigami.Icon {
             // single-coloured like the other symbols where it can (the
@@ -74,10 +84,15 @@ QQC2.AbstractButton {
             color: Style.text
             Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
             Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+            Layout.alignment: card.stacked ? Qt.AlignTop : Qt.AlignVCenter
+            Layout.row: 0
+            Layout.column: 0
         }
         ColumnLayout {
             spacing: 1
             Layout.fillWidth: true
+            Layout.row: 0
+            Layout.column: card.hasIcon ? 1 : 0
             QQC2.Label {
                 textFormat: Text.PlainText
                 text: card.title
@@ -110,10 +125,14 @@ QQC2.AbstractButton {
             id: trailingHost
             implicitWidth: childrenRect.width
             implicitHeight: childrenRect.height
-            Layout.alignment: Qt.AlignVCenter
+            Layout.alignment: card.stacked ? Qt.AlignLeft | Qt.AlignVCenter : Qt.AlignVCenter
+            Layout.row: card.stacked ? 1 : 0
+            Layout.column: (card.hasIcon ? 1 : 0) + (card.stacked ? 0 : 1)
         }
         Chevron {
             visible: card.chevron
+            Layout.row: 0
+            Layout.column: card.hasIcon ? 3 : 2
             direction: "right"
             // nudges towards where the card leads
             transform: Translate {

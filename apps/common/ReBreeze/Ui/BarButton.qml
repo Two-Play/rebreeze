@@ -1,6 +1,11 @@
 /*
-    A flat button of the navigation and command bars: icon only (the text
-    goes to the tooltip) or icon and text, optionally with a menu arrow.
+    A flat button of a tool, navigation or command bar: icon only (the text
+    goes to the tool tip, with the key that does the same) or icon and
+    text, optionally with a menu arrow. Soft fill on hover, the selection
+    colour when pressed or checked, an accent frame for keyboard focus.
+
+    BarButton { icon.name: "zoom-in"; text: i18n("Zoom in"); shortcut: "Ctrl++"; onClicked: … }
+    BarButton { icon.name: "view-sort"; text: i18n("Sort"); showText: true; showArrow: true }
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -8,25 +13,27 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
-import ReBreeze.Files
-import ReBreeze.Ui
 
 QQC2.AbstractButton {
     id: button
 
+    // the text beside the icon (else only in the tool tip)
     property bool showText: false
+    // a small ⌄: the button opens a menu
     property bool showArrow: false
-    property string shortcutText: ""
+    // the key that does the same, for the tool tip ("Ctrl+N")
+    property string shortcut: ""
 
-    implicitHeight: Look.barHeight
+    implicitHeight: Math.round(Kirigami.Units.gridUnit * 1.9)
     implicitWidth: showText || showArrow ? contentRow.implicitWidth + Kirigami.Units.largeSpacing * 2 : implicitHeight
     hoverEnabled: true
     focusPolicy: Qt.TabFocus
     icon.width: Kirigami.Units.iconSizes.small
     icon.height: Kirigami.Units.iconSizes.small
     Accessible.name: text
+    Accessible.description: shortcut
 
-    QQC2.ToolTip.text: shortcutText ? i18nc("tooltip: action (shortcut)", "%1 (%2)", text, shortcutText) : text
+    QQC2.ToolTip.text: shortcut !== "" ? i18nc("tooltip: action (shortcut)", "%1 (%2)", text, shortcut) : text
     QQC2.ToolTip.visible: hovered && !showText && text !== ""
     QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
 
@@ -44,7 +51,8 @@ QQC2.AbstractButton {
             anchors.centerIn: parent
             spacing: Kirigami.Units.smallSpacing * 1.5
             Kirigami.Icon {
-                source: button.icon.name
+                source: button.icon.name !== "" ? button.icon.name : button.icon.source
+                visible: button.icon.name !== "" || button.icon.source.toString() !== ""
                 Layout.preferredWidth: button.icon.width
                 Layout.preferredHeight: button.icon.height
                 opacity: button.enabled ? 1 : 0.35

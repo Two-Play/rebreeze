@@ -3,6 +3,8 @@
 */
 #include "watcher.h"
 
+#include "async.h"
+
 #include <KConfigGroup>
 #include <KFormat>
 #include <KLocalizedString>
@@ -101,10 +103,19 @@ void Watcher::notify(double percent, const MemInfo &mem)
     msg << i18n("Task Manager") << m_notification << u"dialog-warning"_s
         << i18n("Memory almost full (%1 %)", qRound(percent)) << body
         << QStringList{u"default"_s, i18n("Open Task Manager"), u"open"_s, i18n("Open Task Manager")} << hints << -1;
-    const QDBusMessage reply = QDBusConnection::sessionBus().call(msg);
-    if (reply.type() == QDBusMessage::ReplyMessage && !reply.arguments().isEmpty()) {
-        m_notification = reply.arguments().first().toUInt();
-    }
+    // the id arrives later; one call at a time, so a second warning cannot
+    // leave the first notification behind
+    if (m_notifyPending) return;
+    m_notifyPending = true;
+    Async::call(
+        this, QDBusConnection::sessionBus(), msg,
+        [this](const Async::Reply &reply) {
+            m_notifyPending = false;
+            if (reply.ok && !reply.arguments.isEmpty()) m_notification = reply.arguments.first().toUInt();
+            // the memory went down again while the call was on its way
+            if (!m_warned) closeNotification();
+        },
+        5000);
 }
 
 void Watcher::closeNotification()

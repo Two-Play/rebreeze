@@ -44,7 +44,6 @@ qt_add_resources(rebreeze-imageviewer "qml"
         qml/Filmstrip.qml
         qml/InfoPane.qml
         qml/SettingsPage.qml
-        qml/BarButton.qml
         qml/EmptyState.qml
 )
 

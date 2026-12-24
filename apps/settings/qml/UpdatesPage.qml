@@ -106,6 +106,17 @@ OwnPage {
     property bool checking: false
     property bool checkFailed: false
     property var checkedBefore: null
+    // what the last action that failed said (cancelOffline, checkNow)
+    property string actionError: ""
+    Connections {
+        target: Updates
+        function onDone(action, error) {
+            if (action === "checkNow" && error !== "") { page.checking = false; checkTimeout.stop(); }
+            page.actionError = error;
+            page.actionFailed = action;
+        }
+    }
+    property string actionFailed: ""
     Timer { id: checkTimeout; interval: 60000; onTriggered: { page.checking = false; page.checkFailed = true; } }
     Connections {
         target: Updates
@@ -114,7 +125,15 @@ OwnPage {
         }
     }
     Notice {
-        visible: page.checkFailed
+        objectName: "actionError"
+        visible: page.actionError !== ""
+        Layout.fillWidth: true
+        type: "warning"
+        text: page.actionFailed === "checkNow" ? i18n("The update watcher could not be reached, so nothing was checked: %1", page.actionError)
+            : i18n("That did not work: %1", page.actionError)
+    }
+    Notice {
+        visible: page.checkFailed && page.actionError === ""
         Layout.fillWidth: true
         type: "warning"
         text: i18n("The check did not finish. Is there a connection to the update servers?")
@@ -134,7 +153,7 @@ OwnPage {
                 text: i18n("Check now")
                 icon.name: "view-refresh"
                 enabled: !page.checking
-                onClicked: { page.checkedBefore = Updates.lastCheck; page.checking = true; page.checkFailed = false; checkTimeout.restart(); Updates.checkNow(); }
+                onClicked: { page.checkedBefore = Updates.lastCheck; page.checking = true; page.checkFailed = false; page.actionError = ""; checkTimeout.restart(); Updates.checkNow(); }
             }
             QQC2.BusyIndicator { visible: page.checking; running: visible; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
             AccentButton {
@@ -191,7 +210,7 @@ OwnPage {
         chevron: false
         QQC2.Button {
             text: i18n("Cancel")
-            onClicked: Updates.cancelOffline()
+            onClicked: { page.actionError = ""; Updates.cancelOffline(); }
         }
     }
     Notice {
@@ -476,6 +495,7 @@ OwnPage {
                         Layout.fillWidth: true
                     }
                     QQC2.Label {
+                        textFormat: Text.PlainText
                         text: modelData.version
                         color: Style.subText
                         font: Kirigami.Theme.smallFont

@@ -249,6 +249,7 @@ msgid "%1 tab is open."
 msgid_plural "%1 tabs are open."
 msgstr[0] "%1 Tab ist offen."
 msgstr[1] "%1 Tabs sind offen."
+
 msgid "Tabs in the title bar"
 msgstr "Tabs in der Titelleiste"
 
@@ -275,3 +276,23 @@ msgstr "OK"
 
 msgid "Change…"
 msgstr "Ändern …"
+
+msgid "Close the other tabs?"
+msgstr "Die anderen Tabs schließen?"
+
+msgid "A program is still running in one of them and will be ended."
+msgid_plural "Programs are still running in %1 of them and will be ended."
+msgstr[0] "In einem davon läuft noch ein Programm, es wird beendet."
+msgstr[1] "In %1 davon laufen noch Programme, sie werden beendet."
+
+msgid "Close others"
+msgstr "Andere schließen"
+
+msgid "Paste the selection"
+msgstr "Auswahl einfügen"
+
+msgid "Next and previous tab (alternative)"
+msgstr "Nächster und vorheriger Tab (alternativ)"
+
+msgid "%1: not found"
+msgstr "%1: nicht gefunden"

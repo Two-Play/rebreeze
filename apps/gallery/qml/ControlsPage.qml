@@ -75,6 +75,22 @@ ScrollPage {
     }
 
     Sample {
+        title: "BarButton"
+        description: i18n("A flat button of a tool or command bar, as in Files, Image Viewer and 3D Viewer: only the icon, with the name and the key in the tool tip, or icon and text, optionally with a menu arrow. The selection colour while pressed or checked, an accent frame for the keyboard.")
+        code: `
+            BarButton { icon.name: "zoom-in"; text: i18n("Zoom in"); shortcut: "Ctrl++"; onClicked: … }
+            BarButton { icon.name: "view-sort"; text: i18n("Sort"); showText: true; showArrow: true }`
+        row: true
+        BarButton { objectName: "barButtonSample"; icon.name: "go-previous"; text: i18n("Back"); shortcut: "Alt+Left" }
+        BarButton { icon.name: "go-next"; text: i18n("Forward"); shortcut: "Alt+Right"; enabled: false }
+        BarButton { icon.name: "zoom-in"; text: i18n("Zoom in"); shortcut: "Ctrl++" }
+        BarButton { icon.name: "view-list-details"; text: i18n("Details"); checkable: true; checked: true }
+        BarButton { icon.name: "list-add"; text: i18n("New"); showText: true; showArrow: true }
+        BarButton { icon.name: "view-sort"; text: i18n("Sort"); showText: true }
+        Item { Layout.fillWidth: true }
+    }
+
+    Sample {
         title: "TextField"
         description: i18n("Text fields and text areas with the ReBreeze field frame.")
         code: `

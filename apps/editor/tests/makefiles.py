@@ -83,6 +83,8 @@ latin = "Grüße aus Köln – äöü ß\n".replace("–", "-")
 write(os.path.join(k, "latin1.txt"), latin.encode("latin-1"), "wb")
 write(os.path.join(k, "crlf.txt"), b"first line\r\nsecond line\r\nthird line\r\n", "wb")
 write(os.path.join(k, "mixed.txt"), b"one\r\ntwo\nthree\r\n", "wb")
+write(os.path.join(k, "readonly.txt"), b"write-protected\n", "wb")
+os.chmod(os.path.join(k, "readonly.txt"), 0o444)
 write(os.path.join(k, "program.bin"), bytes(range(256)) * 16, "wb")
 
 # a large C file (about 5 MB)

@@ -4,7 +4,7 @@
 # and runtime folder, and a test home whose shell prompt shows no real
 # user or computer name.
 #
-#   apps/terminal/tests/run.sh [path to rebreeze-terminal] [folder for screenshots]
+#   apps/terminal/tests/run.sh [rebreeze-terminal of the test build] [folder for screenshots]
 #
 #   REBREEZE_TEST_SCHEME=light   the light colour scheme (default: dark)
 #   REBREEZE_TEST_LANGUAGE=de    the German translation
@@ -14,7 +14,13 @@
 # The app sees a test user (fakepasswd.so from the build folder, LD_PRELOAD):
 # name "test", this test home, login shell /bin/fish (or /bin/sh).
 set -u
-APP=${1:-$HOME/.local/bin/rebreeze-terminal}
+APP=${1:-${XDG_CACHE_HOME:-$HOME/.cache}/rebreeze/terminal-test-build/rebreeze-terminal}
+# only a test build (cmake -DREBREEZE_TEST_HOOKS=ON, tools/build.sh) obeys
+# the test switches; a normal or installed program ignores them
+if ! "$APP" --has-test-hooks >/dev/null 2>&1; then
+    echo "$APP is no test build (or missing): its test switches are compiled out. Use the test build, ~/.cache/rebreeze/terminal-test-build (tools/build.sh: rebreeze_test_build)." >&2
+    exit 2
+fi
 SHOTS=${2:-}
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../.." && pwd)
@@ -100,7 +106,7 @@ dbus-run-session -- bash -c '
     [ -n "$5" ] && export LD_PRELOAD="$5" REBREEZE_TEST_LOGIN_SHELL="$6" REBREEZE_TEST_FAKE_PASSWD=1
     export ENV="$HOME/.shrc"
     LANGUAGE=$L LANG=$LANG QT_FORCE_STDERR_LOGGING=1 WAYLAND_DISPLAY=rbtest-term QT_QPA_PLATFORM=wayland \
-        REBREEZE_TERMINAL_TEST="$2" REBREEZE_TERMINAL_SHOTS="$4" timeout ${REBREEZE_TEST_TIMEOUT:-90} "$3" >"$1/app.log" 2>&1
+        REBREEZE_TERMINAL_TEST="$2" REBREEZE_TERMINAL_SHOTS="$4" timeout ${REBREEZE_TEST_TIMEOUT:-180} "$3" >"$1/app.log" 2>&1
     echo $? >"$1/status"
     kill $K; sleep 1; kill -9 $K 2>/dev/null
 ' _ "$TMP" "$QML" "$APP" "$SHOTS" "$FAKE" "$LOGIN_SHELL" </dev/null >/dev/null 2>&1

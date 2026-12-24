@@ -236,9 +236,11 @@ void AppsUsers::deleteUser(qlonglong uid, bool removeFiles)
     msg.setArguments({uid, removeFiles});
     msg.setInteractiveAuthorizationAllowed(true);
     auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(msg, 120000), this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, uid](QDBusPendingCallWatcher *w) {
         w->deleteLater();
-        finish(w->isError() ? w->error().message() : QString());
+        const QString error = w->isError() ? (w->error().message().isEmpty() ? w->error().name() : w->error().message()) : QString();
+        finish(error);
+        Q_EMIT userDeleteFinished(uid, error.isEmpty(), error);
     });
 }
 

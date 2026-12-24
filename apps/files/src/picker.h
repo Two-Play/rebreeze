@@ -140,8 +140,9 @@ private:
     QTimer m_idle;
 };
 
+#ifdef REBREEZE_TEST_HOOKS
 // development: lets tests/picker.sh look into and work the dialogs over
-// D-Bus (only with REBREEZE_FILES_TEST set)
+// D-Bus (test build only, with REBREEZE_FILES_TEST set)
 class PickerTest : public QObject
 {
     Q_OBJECT
@@ -161,3 +162,4 @@ public Q_SLOTS:
 private:
     PickerPortal *m_portal;
 };
+#endif

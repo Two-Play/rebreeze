@@ -178,11 +178,27 @@ ScrollPage {
                     }
                 }
                 QQC2.ToolButton {
+                    id: moreCity
+                    objectName: "moreCity"
+                    anchors.top: parent.top
+                    anchors.right: removeCity.left
+                    anchors.topMargin: Kirigami.Units.smallSpacing
+                    visible: hover.hovered || activeFocus || removeCity.activeFocus
+                    icon.name: "view-more-symbolic"
+                    display: QQC2.AbstractButton.IconOnly
+                    text: i18n("More for %1", city.city)
+                    QQC2.ToolTip.text: text
+                    QQC2.ToolTip.visible: hovered
+                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    onClicked: menu.popup(moreCity, 0, moreCity.height, page.menuEntries(city.index))
+                }
+                QQC2.ToolButton {
+                    id: removeCity
                     objectName: "removeCity"
                     anchors.top: parent.top
                     anchors.right: parent.right
                     anchors.margins: Kirigami.Units.smallSpacing
-                    visible: hover.hovered || activeFocus
+                    visible: hover.hovered || activeFocus || moreCity.activeFocus
                     icon.name: "edit-delete"
                     display: QQC2.AbstractButton.IconOnly
                     text: i18n("Remove %1", city.city)

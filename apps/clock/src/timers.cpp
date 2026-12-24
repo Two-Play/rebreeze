@@ -153,6 +153,19 @@ QString TimerModel::add(const QString &name, qint64 durationMs, bool startNow)
     return t.id;
 }
 
+QString TimerModel::addQuick(qint64 durationMs)
+{
+    const qint64 length = std::max<qint64>(1000, durationMs);
+    for (const Timer &t : std::as_const(m_timers)) {
+        if (t.name.isEmpty() && t.state == Idle && t.duration == length && t.remaining == t.duration) {
+            const QString id = t.id;
+            start(id);
+            return id;
+        }
+    }
+    return add(QString(), length, true);
+}
+
 void TimerModel::start(const QString &id)
 {
     const int row = indexOf(id);
@@ -260,6 +273,8 @@ void TimerModel::setDuration(const QString &id, qint64 durationMs)
     const int row = indexOf(id);
     if (row < 0) return;
     Timer &t = m_timers[row];
+    // U-13: the same length changes nothing, a running timer keeps running
+    if (t.duration == std::max<qint64>(1000, durationMs)) return;
     t.duration = std::max<qint64>(1000, durationMs);
     t.total = t.duration;
     t.remaining = t.duration;

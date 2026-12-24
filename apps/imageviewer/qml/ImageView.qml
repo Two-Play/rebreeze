@@ -16,6 +16,9 @@ Item {
     id: view
 
     property url source
+    // the size of the picture as stored, upright (Viewer.imageSize); the
+    // picture itself is decoded smaller while it is shown fitted (B-03)
+    property size imageSize: Qt.size(0, 0)
     property bool animated: false
     // 1 = one pixel of the picture on one pixel of the screen
     property real zoom: 1
@@ -27,8 +30,16 @@ Item {
     readonly property real maxZoom: 32
     readonly property bool turned: rotation % 180 !== 0
     // the size of the picture as stored, upright (camera orientation applied)
-    readonly property real pictureWidth: picture.item ? picture.item.implicitWidth : 0
-    readonly property real pictureHeight: picture.item ? picture.item.implicitHeight : 0
+    readonly property real pictureWidth: imageSize.width > 0 ? imageSize.width : (picture.item ? picture.item.implicitWidth : 0)
+    readonly property real pictureHeight: imageSize.height > 0 ? imageSize.height : (picture.item ? picture.item.implicitHeight : 0)
+    // pixels the picture is decoded at as a longest edge until it is shown
+    // larger than the screen: then (and from then on, for this picture) in full
+    readonly property real decodeLimit: Math.ceil(Math.max(Screen.width, Screen.height) * Screen.devicePixelRatio)
+    property bool fullResolution: false
+    // (a fitted picture is never larger than the view, whatever the zoom says while a new one loads)
+    readonly property bool needsFullResolution: !fitted && Math.max(pictureWidth, pictureHeight) * zoom * Screen.devicePixelRatio > decodeLimit * 1.001
+    // what the decoder was asked for (0 × 0: the whole picture)
+    readonly property size decodedSize: picture.item ? picture.item.sourceSize : Qt.size(0, 0)
     readonly property bool ready: picture.item !== null && picture.item.status === Image.Ready
     readonly property bool failed: picture.item !== null && picture.item.status === Image.Error
     readonly property real fitZoom: {
@@ -46,7 +57,8 @@ Item {
     signal swiped(int direction)
 
     onFitZoomChanged: if (fitted) zoom = fitZoom
-    onSourceChanged: reset()
+    onSourceChanged: { fullResolution = false; reset(); }
+    onNeedsFullResolutionChanged: if (needsFullResolution) fullResolution = true
 
     function reset() {
         rotation = 0;
@@ -126,6 +138,8 @@ Item {
                 autoTransform: true
                 asynchronous: true
                 cache: false
+                // a square bound keeps the aspect ratio, turned or not; never enlarges
+                sourceSize: view.fullResolution || view.imageSize.width <= 0 ? Qt.size(0, 0) : Qt.size(view.decodeLimit, view.decodeLimit)
                 // sharp when enlarged a lot (the single pixels), smooth otherwise
                 smooth: view.zoom < 3
                 mipmap: view.zoom < 0.75

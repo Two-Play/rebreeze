@@ -23,7 +23,7 @@ ScrollPage {
 
     PageTitle {
         title: i18n("Alarms")
-        subtitle: Alarms.nextDue > 0 ? i18n("Next alarm in %1", Config.until(Alarms.nextDue)) : i18n("No alarm is on")
+        subtitle: Clock.nowMs, Alarms.nextAlarm > 0 ? i18n("Next alarm in %1", Config.until(Alarms.nextAlarm)) : i18n("No alarm is on")
         AccentButton {
             objectName: "addAlarm"
             text: i18n("Add alarm")
@@ -42,7 +42,7 @@ ScrollPage {
     }
     Notice {
         objectName: "backgroundNotice"
-        visible: !System.background && !System.backgroundInstalled && Alarms.nextDue > 0
+        visible: !System.background && !System.backgroundInstalled && Alarms.nextAlarm > 0
         Layout.fillWidth: true
         type: "warning"
         title: i18n("Alarms ring only while the clock is open")

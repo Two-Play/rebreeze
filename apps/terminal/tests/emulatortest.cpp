@@ -110,6 +110,18 @@ private Q_SLOTS:
         QCOMPARE(e.title(), QStringLiteral("my title"));
         QCOMPARE(e.workingDirectory(), QStringLiteral("/tmp/x"));
     }
+    void titleStripsControls()
+    {
+        // X-02: a program may not smuggle control or direction-changing characters into the title
+        Emulator e(10, 2);
+        e.feed("\x1b]0;a\x01" "b\x07");
+        QCOMPARE(e.title(), QStringLiteral("ab"));
+        e.feed("\x1b]2;x\x7f<b>y</b>\xc2\x85z\xe2\x80\xae" "end\xe2\x80\xac\xe2\x81\xa6" "q\x07");
+        QCOMPARE(e.title(), QStringLiteral("x<b>y</b>zendq"));
+        // long titles are cut
+        e.feed("\x1b]0;" + QByteArray(1000, 'w') + "\x07");
+        QCOMPARE(e.title().size(), 256);
+    }
     void pasteNestedEndMarker()
     {
         // "ESC[20" + "ESC[201~" + "1~": removing the inner marker once would

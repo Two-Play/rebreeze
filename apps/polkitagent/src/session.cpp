@@ -220,6 +220,7 @@ void HelperSession::cancel()
 
 // ---- FakeSession --------------------------------------------------------
 
+#ifdef REBREEZE_TEST_HOOKS
 FakeSession::FakeSession(QObject *parent)
     : AuthSession(parent)
     , m_check(new QTimer(this))
@@ -255,3 +256,4 @@ void FakeSession::cancel()
     m_cancelled = true;
     m_check->stop();
 }
+#endif

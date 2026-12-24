@@ -138,6 +138,17 @@ QVariantList AlarmModel::weekDays()
     return out;
 }
 
+qint64 AlarmModel::nextAlarm() const
+{
+    qint64 best = 0;
+    for (const Alarm &a : m_alarms) {
+        for (const qint64 t : {a.snoozedUntil, a.enabled ? a.next : 0}) {
+            if (t > 0 && (best == 0 || t < best)) best = t;
+        }
+    }
+    return best;
+}
+
 qint64 AlarmModel::nextDue() const
 {
     qint64 best = 0;

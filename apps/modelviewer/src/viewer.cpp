@@ -3,12 +3,14 @@
 */
 #include "viewer.h"
 #include "modelstats.h"
+#include "testhooks.h"
 
 #include <KFormat>
 #include <KIO/OpenFileManagerWindowJob>
 #include <KLocalizedString>
 #include <KSharedConfig>
 
+#include <QApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
@@ -198,7 +200,7 @@ void Viewer::openDialog(QWindow *parent)
     const QString start = m_source.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::HomeLocation)
                                              : QFileInfo(m_source.toLocalFile()).absolutePath();
     auto *dialog = new QFileDialog(nullptr, i18n("Open a 3D model"), start,
-                                   i18n("3D models (%1)", nameFilters().join(u' ')) + u";;"_s + i18n("All files (*)"));
+                                   i18n("3D models (%1)", nameFilters().join(u' ')));
     dialog->setFileMode(QFileDialog::ExistingFile);
     dialog->setAcceptMode(QFileDialog::AcceptOpen);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
@@ -263,6 +265,9 @@ QString Viewer::thumbnailPath(const QString &path) const
 
 void Viewer::addRecent(const QString &path)
 {
+    // a new entry: the old list is not brought back over it
+    m_clearedFiles.clear();
+    m_clearedTimes.clear();
     if (!rememberRecent()) return;
     QStringList files = m_recent.readEntry("Files", QStringList());
     QStringList times = m_recent.readEntry("Times", QStringList());
@@ -325,9 +330,34 @@ void Viewer::removeRecent(const QString &path)
     Q_EMIT recentChanged();
 }
 
+void Viewer::restoreRecent()
+{
+    if (m_clearedFiles.isEmpty()) return;
+    QStringList files = m_clearedFiles, times = m_clearedTimes;
+    // what was opened since stays on top
+    const QStringList now = m_recent.readEntry("Files", QStringList());
+    const QStringList nowTimes = m_recent.readEntry("Times", QStringList());
+    for (int i = int(now.size()) - 1; i >= 0; --i) {
+        const int at = int(files.indexOf(now.at(i)));
+        if (at >= 0) { files.removeAt(at); if (at < times.size()) times.removeAt(at); }
+        files.prepend(now.at(i));
+        times.prepend(nowTimes.value(i));
+    }
+    m_clearedFiles.clear();
+    m_clearedTimes.clear();
+    m_recent.writeEntry("Files", files);
+    m_recent.writeEntry("Times", times);
+    m_recent.sync();
+    Q_EMIT recentChanged();
+}
+
 void Viewer::clearRecent()
 {
     const QStringList files = m_recent.readEntry("Files", QStringList());
+    if (!files.isEmpty()) {
+        m_clearedFiles = files;
+        m_clearedTimes = m_recent.readEntry("Times", QStringList());
+    }
     for (const QString &f : files) QFile::remove(thumbnailPath(f));
     m_recent.deleteGroup();
     m_recent.sync();
@@ -359,15 +389,20 @@ QString Viewer::defaultScreenshotPath() const
     return path;
 }
 
-QString Viewer::askScreenshotPath(QWindow *parent)
+void Viewer::askScreenshot(QWindow *parent)
 {
-    QFileDialog dialog(nullptr, i18n("Save a picture of the view"), defaultScreenshotPath(), i18n("PNG picture (*.png)"));
-    dialog.setAcceptMode(QFileDialog::AcceptSave);
-    dialog.setDefaultSuffix(u"png"_s);
-    dialog.winId();
-    if (parent && dialog.windowHandle()) dialog.windowHandle()->setTransientParent(parent);
-    if (dialog.exec() != QDialog::Accepted || dialog.selectedFiles().isEmpty()) return {};
-    return dialog.selectedFiles().constFirst();
+    auto *dialog = new QFileDialog(nullptr, i18n("Save a picture of the view"), defaultScreenshotPath(), i18n("PNG picture (*.png)"));
+    dialog->setAcceptMode(QFileDialog::AcceptSave);
+    dialog->setDefaultSuffix(u"png"_s);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    // the tests answer a dialog of their own (the desktop's cannot be reached from here)
+    if (!TEST_ENV("REBREEZE_MODELVIEWER_TEST").isEmpty()) dialog->setOption(QFileDialog::DontUseNativeDialog);
+    dialog->winId();
+    if (parent && dialog->windowHandle()) dialog->windowHandle()->setTransientParent(parent);
+    connect(dialog, &QFileDialog::accepted, this, [this, dialog] {
+        if (!dialog->selectedFiles().isEmpty()) Q_EMIT screenshotPathChosen(dialog->selectedFiles().constFirst());
+    });
+    dialog->open();
 }
 
 bool Viewer::saveImage(const QVariant &image, const QString &path)
@@ -463,6 +498,7 @@ QUrl Viewer::checkerTexture() const
 
 // ---- tests -----------------------------------------------------------------------
 
+#ifdef REBREEZE_TEST_HOOKS
 bool TestTools::grab(QWindow *window, const QString &path)
 {
     auto *quick = qobject_cast<QQuickWindow *>(window);
@@ -545,3 +581,17 @@ QString TestTools::configFile(const QString &name) const
     QFile f(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u'/' + name);
     return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
 }
+
+bool TestTools::answerFileDialog(const QString &path)
+{
+    const auto widgets = QApplication::topLevelWidgets();
+    for (QWidget *w : widgets) {
+        if (auto *dialog = qobject_cast<QFileDialog *>(w); dialog && dialog->isVisible()) {
+            dialog->selectFile(QDir::cleanPath(path));
+            QMetaObject::invokeMethod(dialog, "accept");
+            return true;
+        }
+    }
+    return false;
+}
+#endif

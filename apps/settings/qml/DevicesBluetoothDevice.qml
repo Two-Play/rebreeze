@@ -164,6 +164,7 @@ ColumnLayout {
         acceptIcon: "edit-delete"
         destructive: true
         QQC2.Label {
+            textFormat: Text.PlainText
             text: root.device ? i18n("“%1” has to be paired again to use it.", root.device.name) : ""
             wrapMode: Text.Wrap
             Layout.fillWidth: true

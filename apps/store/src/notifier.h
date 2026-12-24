@@ -41,6 +41,10 @@ private Q_SLOTS:
 
 private:
     void show();
+    // the automatic run after a regular check (metered: the connection is)
+    void runAutomatic(bool metered);
+    // the tray icon and pop-ups for the state now
+    void showState();
     void openStore();
     bool storeOpen() const;
     // every few minutes: is the regular check due?

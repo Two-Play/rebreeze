@@ -55,6 +55,7 @@ QQC2.AbstractButton {
             Layout.fillWidth: true
             Layout.rightMargin: Kirigami.Units.largeSpacing
             QQC2.Label {
+                textFormat: Text.PlainText
                 text: tile.title
                 color: Style.text
                 elide: Text.ElideRight

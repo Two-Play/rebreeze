@@ -457,6 +457,13 @@ Item {
                 const card = test.find(win.currentPage, "titleBarCard");
                 check("title bar switch", card !== null && card.isOn);
                 test.shot("settings");
+                // E-19: the font size and the zoom can be put back
+                const std = Config.fontSize;
+                Config.fontSize = std + 5;
+                Config.zoom = 150;
+                check("font size and zoom changed", Config.fontSize === std + 5 && Config.zoom === 150, [Config.fontSize, Config.zoom]);
+                test.find(win.currentPage, "fontSizeReset").clicked();
+                check("reset puts font size and zoom back", Config.fontSize === std && Config.zoom === 100, [Config.fontSize, Config.zoom, std]);
                 const sc = test.find(win.currentPage, "settingsScroll");
                 if (sc && sc.contentItem) sc.contentItem.contentY = sc.contentItem.contentHeight;
                 break;
@@ -473,9 +480,40 @@ Item {
                 Config.tabWidth = 8;
                 win.activate(0);
                 break;
-            case 24:
+            case 24: {
                 check("tab width from the settings", test.view().tabWidth === 8, test.view().tabWidth);
                 Config.tabWidth = 4;
+                // E-17: typing into a write-protected file says so, once
+                test.open(test.enc + "/readonly.txt");
+                const pg = test.page();
+                check("write-protected file found", pg.document.readOnly && test.find(pg, "readOnlyNotice") !== null, pg.document.readOnly);
+                check("no notice before typing", !test.find(pg, "readOnlyNotice").visible);
+                pg.view.insertText("x");
+                break;
+            }
+            case 25: {
+                const pg = test.page(), n = test.find(pg, "readOnlyNotice");
+                check("typing into a write-protected file: notice", n.visible && test.doc().modified);
+                test.shot("read-only");
+                test.find(n, "notice-ok").clicked();
+                check("notice can be closed and stays closed", !n.visible);
+                // E-16: saving a file with mixed line endings says that they are the same now
+                win.activate(win.indexOfPath(test.enc + "/mixed.txt"));
+                const mp = test.page(), md = mp.document;
+                check("mixed file: no hint before saving", md.mixedLineEndings && !test.find(mp, "unifiedNotice").visible);
+                win.saveTab(win.currentIndex);
+                check("mixed line endings saved as one kind", TestTools.readHex(md.filePath).replace(/ /g, "") === "6f6e650d0a74776f0d0a74687265650d0a" && !md.mixedLineEndings && md.unifiedLineEndings, md.lineEnding);
+                check("hint after saving mixed line endings", test.find(mp, "unifiedNotice").visible);
+                test.shot("unified-line-endings");
+                test.find(mp, "notice-ok").clicked();
+                check("hint closed", !test.find(mp, "unifiedNotice").visible && !md.unifiedLineEndings);
+                // E-13: the tabs have a role and a name; the tool tip is plain text with the path
+                const t0 = win.tabStrip.tabAt(0);
+                check("tab has role and name", t0.Accessible.role === Accessible.PageTab && t0.Accessible.name === win.tabs.get(0).title, [t0.Accessible.role, t0.Accessible.name]);
+                check("tab tool tip: the path, as plain text", t0.tip.text === win.tabs.get(0).path && t0.tip.contentItem.textFormat === Text.PlainText, t0.tip.text);
+                break;
+            }
+            case 26:
                 test.shot("final");
                 console.warn("RESULT", test.passed, "passed,", test.failed, "failed");
                 win.quitting = true;

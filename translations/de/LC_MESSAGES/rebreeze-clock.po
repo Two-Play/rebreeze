@@ -627,3 +627,18 @@ msgstr "Ändern …"
 
 msgid "Copy"
 msgstr "Kopieren"
+
+msgid "Cancel snooze"
+msgstr "Schlummern abbrechen"
+
+msgid "Stop the sound"
+msgstr "Ton anhalten"
+
+msgid "Play the sound"
+msgstr "Ton abspielen"
+
+msgid "Click again to delete the alarm"
+msgstr "Noch einmal klicken, um den Wecker zu löschen"
+
+msgid "More for %1"
+msgstr "Mehr für %1"

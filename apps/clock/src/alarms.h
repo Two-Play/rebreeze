@@ -29,6 +29,8 @@ class AlarmModel : public QAbstractListModel
     Q_PROPERTY(QVariantList ringing READ ringing NOTIFY ringingChanged)
     // the next alarm (ms since 1970), 0 if none is on
     Q_PROPERTY(qint64 nextDue READ nextDue NOTIFY scheduleChanged)
+    // the next time an alarm goes off (for the display; nextDue also holds the end of ringing)
+    Q_PROPERTY(qint64 nextAlarm READ nextAlarm NOTIFY scheduleChanged)
 
 public:
     enum Roles {
@@ -78,6 +80,7 @@ public:
 
     QVariantList ringing() const { return m_ringing; }
     qint64 nextDue() const;
+    qint64 nextAlarm() const;
 
 public Q_SLOTS:
     // rings what is due; call it when the clock ticks or jumps

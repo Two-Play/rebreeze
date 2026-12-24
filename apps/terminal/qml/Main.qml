@@ -302,10 +302,34 @@ QQC2.ApplicationWindow {
             window: win
             titleBar: win.ownFrame
             currentIndex: win.currentIndex
+            // a tab: its title, the terminal's or the settings' icon, the
+            // terminal's colour below the active tab
+            tabInfo: (index, model, page) => ({
+                title: model.title,
+                icon: model.kind === "settings" ? "configure" : "utilities-terminal",
+                surface: page && page.item ? page.item.surfaceColor : Style.raised
+            })
+            newText: i18n("New tab")
+            newShortcut: "Ctrl+Shift+T"
+            closeShortcut: "Ctrl+Shift+W"
+            // ⌄: the shells to start (the system's default marked, the one a
+            // new tab starts in bold), then the settings
+            moreText: i18n("Open a shell or the settings")
+            moreEntries: () => {
+                const entries = Config.shells.map(s => ({ id: "shell:" + s.value, icon: "utilities-terminal",
+                                                           text: s.value === Config.loginShell ? i18nc("shell name (default)", "%1 (default)", s.text) : s.text,
+                                                           bold: s.value === Config.effectiveShell }));
+                entries.push({ separator: true });
+                entries.push({ id: "settings", text: i18n("Settings"), icon: "configure", shortcut: "Ctrl+," });
+                return entries;
+            }
+            onMoreTriggered: id => {
+                if (id === "settings") win.openSettings();
+                else if (id.startsWith("shell:")) win.newTab(id.substring(6), "");
+            }
             onActivated: i => win.activate(i)
             onCloseRequested: i => win.closeTab(i, false)
-            onNewRequested: program => win.newTab(program, "")
-            onSettingsRequested: win.openSettings()
+            onNewRequested: win.newTab("", "")
             onMoveRequested: (from, to) => win.moveTab(from, to)
             onTabMenuRequested: (i, item, x, y) => {
                 tabMenu.tabIndex = i;

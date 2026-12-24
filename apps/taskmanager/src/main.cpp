@@ -13,10 +13,12 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "glass.h"
+#include "testhooks.h"
 #include "hardware.h"
 #include "launchwatcher.h"
 #include "processmodel.h"
 #include "sensors.h"
+#include "installed.h"
 #include "system.h"
 #include "watcher.h"
 
@@ -74,6 +76,7 @@ int runLaunchDetails(int argc, char **argv)
 
 int main(int argc, char **argv)
 {
+    if (const int r = TestHooks::answer(argc, argv); r >= 0) return r;
     for (int i = 1; i < argc; ++i) {
         if (qstrcmp(argv[i], "--watch") == 0) return runWatcher(argc, argv);
         if (qstrcmp(argv[i], "--launch-details") == 0) return runLaunchDetails(argc, argv);
@@ -95,7 +98,7 @@ int main(int argc, char **argv)
     parser.process(app);
     about.processCommandLine(&parser);
 
-    const QString test = qEnvironmentVariable("REBREEZE_TASKMANAGER_TEST");
+    const QString test = TEST_ENV("REBREEZE_TASKMANAGER_TEST");
     auto bus = QDBusConnection::sessionBus();
     if (test.isEmpty() && !bus.registerService(kService)) {
         // already open: bring that window to the front instead
@@ -113,7 +116,7 @@ int main(int argc, char **argv)
     // first start: Ctrl+Shift+Esc opens the task manager, and the watcher runs;
     // only for the installed program, never for one started from a build folder
     const QString appDir = QCoreApplication::applicationDirPath();
-    const bool installed = appDir.startsWith(u"/usr/"_s) || appDir == QDir::homePath() + u"/.local/bin"_s;
+    const bool installed = runsInstalled(appDir, QDir::homePath());
     if (test.isEmpty() && installed) {
         KConfigGroup g = KSharedConfig::openConfig(u"rebreeze-taskmanagerrc"_s)->group(u"General"_s);
         if (!g.readEntry("ShortcutRegistered", false)) system.registerShortcut();
@@ -130,9 +133,11 @@ int main(int argc, char **argv)
     // the shared building blocks of the settings app import ReBreeze.Settings
 
     // development: where the test puts its screenshots
+#ifdef REBREEZE_TEST_HOOKS
     TestTools testTools;
     if (!test.isEmpty()) qmlRegisterSingletonInstance("ReBreeze.TaskManager", 1, 0, "TestTools", &testTools);
-    engine.rootContext()->setContextProperty(u"testOutput"_s, qEnvironmentVariable("REBREEZE_TASKMANAGER_SHOTS"));
+#endif
+    engine.rootContext()->setContextProperty(u"testOutput"_s, TEST_ENV("REBREEZE_TASKMANAGER_SHOTS"));
     engine.load(test.isEmpty() ? QUrl(u"qrc:/qml/Main.qml"_s) : QUrl::fromLocalFile(test));
     if (engine.rootObjects().isEmpty()) {
         return 1;

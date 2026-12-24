@@ -21,6 +21,7 @@ Item {
     property var names: []
     property int before: 0
     property real oldX: 0
+    property string bigPath: ""
 
     function check(name, ok, detail) {
         if (ok) { passed++; console.warn("PASS", name); }
@@ -248,11 +249,62 @@ Item {
                 Viewer.resetSettings();
                 check("default settings restored", Viewer.wheelZooms && Viewer.background === "window"
                       && TestTools.configFile("rebreeze-imageviewerrc").indexOf("WheelZooms") < 0);
+                // ---- a large picture (B-03) ----
+                test.bigPath = TestTools.makeLargeImage(testPictures + "/large", 8000, 6000);
+                check("large test picture made", test.bigPath !== "", test.bigPath);
+                Viewer.open("file://" + test.bigPath);
+                break;
+            }
+            case 18: {
+                const pic = test.find(test.view, "picture");
+                check("large picture shown", test.view.ready && test.view.fitted, [test.view.ready, test.view.fitted]);
+                check("zoom maths on the real size", test.view.pictureWidth === 8000 && test.view.pictureHeight === 6000
+                      && Viewer.imageSize.width === 8000 && Math.abs(test.view.zoom - Math.min(test.view.flickable.width / 8000, test.view.flickable.height / 6000)) < 0.0001,
+                      [test.view.pictureWidth, test.view.pictureHeight, test.view.zoom]);
+                check("fitted: decoded no larger than the screen", pic !== null && pic.sourceSize.width > 0 && pic.sourceSize.width <= test.view.decodeLimit
+                      && pic.sourceSize.height <= test.view.decodeLimit && !test.view.fullResolution,
+                      [pic ? pic.sourceSize.width : -1, pic ? pic.sourceSize.height : -1, test.view.decodeLimit]);
+                check("the whole picture is asked for no more than the bound", pic !== null && pic.status === Image.Ready && pic.sourceSize.width === test.view.decodeLimit, pic ? pic.sourceSize.width : -1);
+                TestTools.key(test.win, Qt.Key_R, Qt.ControlModifier);
+                check("turned: still fitted, size from the file", test.view.rotation === 90 && test.view.fitted && test.view.pictureWidth === 8000
+                      && !test.view.fullResolution, [test.view.rotation, test.view.fitted]);
+                TestTools.key(test.win, Qt.Key_R, Qt.ControlModifier | Qt.ShiftModifier);
+                TestTools.key(test.win, Qt.Key_1, Qt.ControlModifier);
+                check("100 %: full resolution wanted", Math.abs(test.view.zoom - 1) < 0.0001 && test.view.fullResolution, [test.view.zoom, test.view.fullResolution]);
+                break;
+            }
+            case 19: {
+                const pic = test.find(test.view, "picture");
+                check("100 %: decoded in full", test.view.ready && pic !== null && pic.sourceSize.width === 0 || pic.sourceSize.width === 8000,
+                      [test.view.ready, pic ? pic.sourceSize.width : -1]);
+                check("100 %: can be dragged", test.view.pannable && test.view.pictureWidth === 8000);
+                TestTools.key(test.win, Qt.Key_0, Qt.ControlModifier);
+                check("fitted again, size unchanged", test.view.fitted && test.view.pictureWidth === 8000 && test.view.zoom === test.view.fitZoom);
+                // ---- several pictures given (B-05) ----
+                Viewer.openFirst(["file://" + testPictures + "/2 forest.png", "file://" + test.bigPath, "file://" + testPictures + "/notes.txt"]);
+                break;
+            }
+            case 20: {
+                check("several files: just these", Viewer.count === 2 && Viewer.fileName === "2 forest.png", [Viewer.count, Viewer.fileName]);
+                // ---- trash and undo ----
+                Viewer.trashFile("file://" + test.bigPath);
+                break;
+            }
+            case 21: {
+                check("trashed, with Undo offered", Viewer.count === 1 && TestTools.trash().indexOf("big.png") >= 0 && test.win.toastUndo,
+                      [Viewer.count, TestTools.trash(), test.win.toastUndo]);
+                check("Undo is the message's button", test.find(test.win.contentItem, "toast").actionText !== "", test.find(test.win.contentItem, "toast").actionText);
+                Viewer.undoTrash();
+                break;
+            }
+            case 22: {
+                check("undo: file is back", TestTools.exists(test.bigPath) && TestTools.trash().indexOf("big.png") < 0 && Viewer.count === 2,
+                      [TestTools.exists(test.bigPath), TestTools.trash(), Viewer.count]);
                 // ---- a folder without pictures ----
                 Viewer.open("file://" + testPictures + "/empty");
                 break;
             }
-            case 18: {
+            case 23: {
                 check("empty folder: open button", !test.win.hasPicture && test.find(test.win.contentItem, "emptyState").visible
                       && test.find(test.win.contentItem, "openButton").visible);
                 check("empty folder: message", test.win.toast !== "", test.win.toast);

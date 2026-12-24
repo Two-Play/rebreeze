@@ -38,6 +38,7 @@ ScrollPage {
         to: Math.max(1, page.steps.length)
         value: page.doneCount
         visible: Installer.running
+        Accessible.name: i18n("Step %1 of %2", Math.min(Installer.current + 1, page.steps.length), page.steps.length)
     }
 
     Card {
@@ -130,6 +131,7 @@ ScrollPage {
             QQC2.TextArea {
                 id: logText
                 objectName: "logText"
+                Accessible.name: i18n("Output")
                 readOnly: true
                 wrapMode: TextEdit.WrapAnywhere
                 font.family: "monospace"

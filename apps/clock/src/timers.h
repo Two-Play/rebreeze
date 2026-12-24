@@ -41,6 +41,8 @@ public:
     QVariant data(const QModelIndex &index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
 
+    // a quick length: an unused unnamed timer of that length starts again, else a new one
+    Q_INVOKABLE QString addQuick(qint64 durationMs);
     Q_INVOKABLE QString add(const QString &name, qint64 durationMs, bool start = false);
     Q_INVOKABLE void start(const QString &id);
     Q_INVOKABLE void pause(const QString &id);

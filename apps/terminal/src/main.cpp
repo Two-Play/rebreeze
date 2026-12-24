@@ -9,6 +9,7 @@
 */
 #include "config.h"
 #include "glass.h"
+#include "testhooks.h"
 #include "terminalview.h"
 
 #include <KAboutData>
@@ -26,6 +27,7 @@ using namespace Qt::StringLiterals;
 
 int main(int argc, char **argv)
 {
+    if (const int r = TestHooks::answer(argc, argv); r >= 0) return r;
     // everything after -e is the command and its arguments, untouched
     QStringList command;
     int qtArgc = argc;
@@ -68,10 +70,12 @@ int main(int argc, char **argv)
     engine.rootContext()->setContextProperty(u"startFolder"_s, folder);
 
     // development: the test drives the window and puts its pictures here
-    const QString test = qEnvironmentVariable("REBREEZE_TERMINAL_TEST");
+    const QString test = TEST_ENV("REBREEZE_TERMINAL_TEST");
+#ifdef REBREEZE_TEST_HOOKS
     TestTools testTools;
     if (!test.isEmpty()) qmlRegisterSingletonInstance("ReBreeze.Terminal", 1, 0, "TestTools", &testTools);
-    engine.rootContext()->setContextProperty(u"testOutput"_s, qEnvironmentVariable("REBREEZE_TERMINAL_SHOTS"));
+#endif
+    engine.rootContext()->setContextProperty(u"testOutput"_s, TEST_ENV("REBREEZE_TERMINAL_SHOTS"));
     engine.load(test.isEmpty() ? QUrl(u"qrc:/qml/Main.qml"_s) : QUrl::fromLocalFile(test));
     if (engine.rootObjects().isEmpty()) return 1;
     return app.exec();

@@ -223,11 +223,6 @@ QString Config::until(qint64 ms) const
     return Format::until(ms - ClockSource::instance()->nowMs());
 }
 
-QString Config::countdown(qint64 ms) const
-{
-    return Format::countdown(ms);
-}
-
 void Config::releaseWindow(QWindow *window)
 {
     if (window) window->destroy();
@@ -235,6 +230,7 @@ void Config::releaseWindow(QWindow *window)
 
 // ---- tests -------------------------------------------------------------------
 
+#ifdef REBREEZE_TEST_HOOKS
 bool TestTools::grab(QWindow *window, const QString &path)
 {
     auto *quick = qobject_cast<QQuickWindow *>(window);
@@ -273,3 +269,4 @@ void TestTools::writeConfig(const QString &file, const QString &group, const QSt
     else g.writeEntry(key, value);
     config.sync();
 }
+#endif

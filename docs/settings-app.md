@@ -85,7 +85,9 @@ top of `settings.sh`) and installed per user:
 
 ## Tests
 
-`apps/settings/tests/run.sh` drives the own pages (switches, lists, buttons)
+`apps/settings/tests/run.sh` (with the test build,
+`~/.cache/rebreeze/settings-test-build/rebreeze-settings`, see README.md)
+drives the own pages (switches, lists, buttons)
 and checks that each change arrives where KDE keeps it. It runs in a
 throw-away session – a nested KWin with a virtual screen, its own D-Bus and a
 copy of the configuration – so the real desktop is not touched. Power mode,

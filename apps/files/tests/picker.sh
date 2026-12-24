@@ -5,9 +5,15 @@
 # (org.freedesktop.impl.portal.FileChooser), works the dialog through its
 # test object and checks the answers. Nothing is installed or switched on.
 #
-#   apps/files/tests/picker.sh [path to rebreeze-files] [folder for screenshots]
+#   apps/files/tests/picker.sh [rebreeze-files of the test build] [folder for screenshots]
 set -u
-APP=${1:-$HOME/.local/bin/rebreeze-files}
+APP=${1:-${XDG_CACHE_HOME:-$HOME/.cache}/rebreeze/files-test-build/rebreeze-files}
+# only a test build (cmake -DREBREEZE_TEST_HOOKS=ON, tools/build.sh) obeys
+# the test switches; a normal or installed program ignores them
+if ! "$APP" --has-test-hooks >/dev/null 2>&1; then
+    echo "$APP is no test build (or missing): its test switches are compiled out. Use the test build, ~/.cache/rebreeze/files-test-build (tools/build.sh: rebreeze_test_build)." >&2
+    exit 2
+fi
 SHOTS=${2:-}
 HERE=$(cd "$(dirname "$0")" && pwd)
 TMP=$(mktemp -d)

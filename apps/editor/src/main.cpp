@@ -13,6 +13,7 @@
 #include "editorview.h"
 #include "findinfiles.h"
 #include "glass.h"
+#include "testhooks.h"
 
 #include <KAboutData>
 #include <KLocalizedQmlContext>
@@ -30,6 +31,7 @@ using namespace Qt::StringLiterals;
 
 int main(int argc, char **argv)
 {
+    if (const int r = TestHooks::answer(argc, argv); r >= 0) return r;
     QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("rebreeze-editor");
     app.setWindowIcon(QIcon::fromTheme(u"accessories-text-editor"_s));
@@ -52,7 +54,7 @@ int main(int argc, char **argv)
         const QUrl url(arg);
         files << QFileInfo(url.isLocalFile() ? url.toLocalFile() : arg).absoluteFilePath();
     }
-    const QString test = qEnvironmentVariable("REBREEZE_EDITOR_TEST");
+    const QString test = TEST_ENV("REBREEZE_EDITOR_TEST");
 
     // one window for all: an editor that already runs takes the files
     if (test.isEmpty() && !parser.isSet(u"new-instance"_s) && App::handOver(files)) return 0;
@@ -75,9 +77,11 @@ int main(int argc, char **argv)
     qmlRegisterSingletonInstance("ReBreeze.Editor", 1, 0, "App", &appTools);
 
     // development: the test drives the window and puts its pictures here
+#ifdef REBREEZE_TEST_HOOKS
     TestTools testTools;
     if (!test.isEmpty()) qmlRegisterSingletonInstance("ReBreeze.Editor", 1, 0, "TestTools", &testTools);
-    engine.rootContext()->setContextProperty(u"testOutput"_s, qEnvironmentVariable("REBREEZE_EDITOR_SHOTS"));
+#endif
+    engine.rootContext()->setContextProperty(u"testOutput"_s, TEST_ENV("REBREEZE_EDITOR_SHOTS"));
     engine.load(test.isEmpty() ? QUrl(u"qrc:/qml/Main.qml"_s) : QUrl::fromLocalFile(test));
     if (engine.rootObjects().isEmpty()) return 1;
     return app.exec();

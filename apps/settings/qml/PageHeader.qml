@@ -101,6 +101,7 @@ ColumnLayout {
     }
     QQC2.Label {
         visible: header.description !== "" && !header.compact
+        textFormat: Text.PlainText
         text: header.description
         color: Style.subText
         wrapMode: Text.Wrap

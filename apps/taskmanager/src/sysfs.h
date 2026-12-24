@@ -1,7 +1,8 @@
 /*
     Small helpers to read the kernel's files (/sys, /proc, udev's data).
 
-    Every path goes through sysPath(): normally it is the path itself; with
+    Every path goes through sysPath(): normally it is the path itself; in a
+    test build (REBREEZE_TEST_HOOKS, apps/common/src/testhooks.h) with
     REBREEZE_TASKMANAGER_ROOT=<folder> it lies below that folder. The tests
     point it at a fake tree (batteries, sensors, fans, an NPU, …) so they
     never read the real hardware. The process list always reads the real
@@ -24,9 +25,13 @@ namespace SysFs
 inline QString &rootStorage()
 {
     static QString r = [] {
+#ifdef REBREEZE_TEST_HOOKS
         QString v = qEnvironmentVariable("REBREEZE_TASKMANAGER_ROOT");
         while (v.endsWith(u'/')) v.chop(1);
         return v;
+#else
+        return QString();
+#endif
     }();
     return r;
 }

@@ -127,9 +127,12 @@ Rectangle {
     }
 
     MouseArea {
+        objectName: "stageMouse"
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton
+        // the pointer goes with the bars in full screen
+        cursorShape: view.showsVideo && view.fullScreen && !view.barShown ? Qt.BlankCursor : Qt.ArrowCursor
         onPositionChanged: view.activity()
         onClicked: if (view.showsVideo) view.player.toggle()
         onDoubleClicked: {

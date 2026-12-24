@@ -23,3 +23,25 @@ msgstr "Ändern …"
 
 msgid "Copy"
 msgstr "Kopieren"
+
+msgctxt "tooltip: action (shortcut)"
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
+
+msgid "New tab"
+msgstr "Neuer Tab"
+
+msgid "Close tab"
+msgstr "Tab schließen"
+
+msgid "Minimize"
+msgstr "Minimieren"
+
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+msgid "Maximize"
+msgstr "Maximieren"
+
+msgid "Close window"
+msgstr "Fenster schließen"

@@ -116,6 +116,9 @@ Item {
             const d = page().dialog;
             check("edit dialog", d.visible && d.nameField.text === "Wake up" && d.days === 31 && d.snooze === 5, [d.nameField.text, d.days, d.snooze]);
             check("delete only when editing", test.find(d, "deleteButton").visible);
+            check("delete asks first", !d.confirmDelete && test.find(d, "deleteButton").text === tr("Delete alarm", "Wecker löschen"), test.find(d, "deleteButton").text);
+            test.find(d, "deleteButton").clicked();
+            check("first click only asks", d.confirmDelete && Alarms.count === 3 && d.visible, [d.confirmDelete, Alarms.count]);
             test.shot("alarm-edit");
             d.reject();
             Clock.advance(30 * test.minute);
@@ -125,6 +128,8 @@ Item {
             const n = test.lastSent("alarm");
             check("notification: critical, Snooze and Dismiss", n && n.urgency === 2 && n.actions.indexOf("snooze") >= 0 && n.actions.indexOf("dismiss") >= 0 && n.summary === "Wake up", n);
             check("ring window", win.ringer.ringWindow.visible);
+            const ringCard = test.find(page(), "alarm-" + test.ids.wake);
+            check("ringing: Stop and Snooze on the card", ringCard && test.find(ringCard, "stopRinging").visible && test.find(ringCard, "snoozeNow").visible);
             check("sound plays", System.playing !== "" && System.playing.indexOf("alarm-clock-elapsed") >= 0, System.playing);
             test.shot("ring-window", win.ringer.ringWindow);
             // Snooze on the notification
@@ -135,6 +140,7 @@ Item {
             const card = test.find(page(), "alarm-" + test.ids.wake);
             check("snoozed until", card && test.find(card, "when").text === tr("Snoozed until ", "Schlummern bis ") + (Config.use24 ? "06:35" : "6:35 AM"),
                   card ? test.find(card, "when").text : "");
+            check("snoozed: Cancel snooze on the card", test.find(card, "cancelSnooze").visible && !test.find(card, "stopRinging").visible);
             test.shot("alarm-snoozed");
             Clock.advance(5 * test.minute);
         },
@@ -277,6 +283,7 @@ Item {
         },
         function () {
             check("five cities", World.count === 5);
+            check("city has a menu button for moving", test.find(page(), "moreCity") !== null);
             const ny = test.find(page(), "city-America/New_York");
             check("New York: −6 h", ny && test.find(ny, "offset").text.indexOf(tr("−6 h", "−6 Std.")) > 0, ny ? test.find(ny, "offset").text : "");
             const kol = test.find(page(), "city-Asia/Kolkata");
@@ -367,6 +374,21 @@ Item {
             check("falls silent after 5 minutes", Alarms.ringing.length === 0 && System.playing === "" && test.lastSent().kind === "missed");
             Alarms.remove(test.ids.bins);
             check("alarm removed", Alarms.count === 2);
+            // U-12: two alarms ring at once; closing the ring window answers both
+            Clock.setNow("2026-12-09T08:59");
+            test.ids.a1 = Alarms.add(9, 0, "One", 0, "", 5);
+            test.ids.a2 = Alarms.add(9, 0, "Two", 0, "", 5);
+        },
+        function () { Clock.advance(test.minute); },
+        function () {
+            check("two alarms ring", Alarms.ringing.length === 2 && win.ringer.ringWindow.visible, Alarms.ringing.length);
+            win.ringer.ringWindow.close();
+        },
+        function () {
+            check("closing the window answers all of them", Alarms.ringing.length === 0 && Alarms.get(test.ids.a1).snoozed && Alarms.get(test.ids.a2).snoozed,
+                  [Alarms.ringing.length, Alarms.get(test.ids.a1).snoozed, Alarms.get(test.ids.a2).snoozed]);
+            Alarms.remove(test.ids.a1);
+            Alarms.remove(test.ids.a2);
         },
     ]
 

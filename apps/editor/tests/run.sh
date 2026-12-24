@@ -5,7 +5,7 @@
 # configuration, data, state, cache and runtime folder and a test home with
 # made-up files (tests/makefiles.py).
 #
-#   apps/editor/tests/run.sh [path to rebreeze-editor] [folder for screenshots]
+#   apps/editor/tests/run.sh [rebreeze-editor of the test build] [folder for screenshots]
 #
 #   REBREEZE_TEST_SCHEME=light   the light colour scheme (default: dark)
 #   REBREEZE_TEST_LANGUAGE=de    the German translation
@@ -13,7 +13,13 @@
 #                                (default: a solid window)
 #   REBREEZE_TEST_UNIT_ONLY=1    only the unit test, not the window
 set -u
-APP=${1:-$HOME/.local/bin/rebreeze-editor}
+APP=${1:-${XDG_CACHE_HOME:-$HOME/.cache}/rebreeze/editor-test-build/rebreeze-editor}
+# only a test build (cmake -DREBREEZE_TEST_HOOKS=ON, tools/build.sh) obeys
+# the test switches; a normal or installed program ignores them
+if ! "$APP" --has-test-hooks >/dev/null 2>&1; then
+    echo "$APP is no test build (or missing): its test switches are compiled out. Use the test build, ~/.cache/rebreeze/editor-test-build (tools/build.sh: rebreeze_test_build)." >&2
+    exit 2
+fi
 SHOTS=${2:-}
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../.." && pwd)

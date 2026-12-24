@@ -4,6 +4,7 @@
 #include "system.h"
 #include "clocksource.h"
 #include "config.h"
+#include "testhooks.h"
 
 #include <KColorSchemeManager>
 #include <KColorSchemeModel>
@@ -50,7 +51,8 @@ KSharedConfigPtr notifyConfig()
 System::System(bool background, QObject *parent)
     : QObject(parent)
     , m_background(background)
-    , m_muted(!qEnvironmentVariableIsEmpty("REBREEZE_CLOCK_MUTE") || ClockSource::instance()->fake())
+    , m_startsHidden(background)
+    , m_muted(!TEST_ENV("REBREEZE_CLOCK_MUTE").isEmpty() || ClockSource::instance()->fake())
 {
     // waking the computer needs the capability; try it once
     int fd = timerfd_create(CLOCK_REALTIME_ALARM, TFD_CLOEXEC | TFD_NONBLOCK);
@@ -325,10 +327,7 @@ void System::arm(const QList<qint64> &dues)
     qint64 next = 0;
     for (qint64 d : dues)
         if (d > 0 && (next == 0 || d < next)) next = d;
-    if (next != m_wakeAt) {
-        m_wakeAt = next;
-        Q_EMIT wakeAtChanged();
-    }
+    m_wakeAt = next;
     if (m_timerFd < 0) return;
     itimerspec spec{};
     // absolute on the wall clock: right also after sleep; 0 disarms
@@ -353,4 +352,9 @@ void Instance::activate(const QString &token, const QString &page)
 {
     if (!token.isEmpty()) qputenv("XDG_ACTIVATION_TOKEN", token.toUtf8());
     Q_EMIT activateRequested(page);
+}
+
+void Instance::background()
+{
+    Q_EMIT backgroundRequested();
 }

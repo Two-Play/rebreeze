@@ -182,6 +182,7 @@ Item {
             title: i18n("Performance")
             subtitle: i18n("Up for %1", System.uptime)
             QQC2.Button {
+                objectName: "pauseButton"
                 text: System.paused ? i18n("Continue") : i18n("Pause")
                 icon.name: System.paused ? "media-playback-start" : "media-playback-pause"
                 onClicked: System.paused = !System.paused

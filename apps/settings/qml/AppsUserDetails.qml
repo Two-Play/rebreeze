@@ -56,6 +56,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                 }
                 QQC2.Label {
+                    textFormat: Text.PlainText
                     text: root.user ? root.user.name : ""
                     color: Style.subText
                 }
@@ -209,16 +210,14 @@ ColumnLayout {
     Timer { id: deleteGiveUp; interval: 30000; onTriggered: root.deletingUid = null }
     Connections {
         target: AppsUsers
-        function onChanged() {
-            if (root.deletingUid === null) return;
-            if (!AppsUsers.users().some(u => u.uid === root.deletingUid)) {
-                root.deletingUid = null;
-                deleteGiveUp.stop();
-                root.deleted();
-            } else if (AppsUsers.error !== "") {
-                root.deletingUid = null;
-                deleteGiveUp.stop();
-            }
+        // the backend's answer: the page closes only when the account is gone;
+        // after a refusal (password prompt cancelled) or an error it stays
+        // (the error is shown by the page's notice)
+        function onUserDeleteFinished(uid, ok, error) {
+            if (root.deletingUid === null || uid !== root.deletingUid) return;
+            root.deletingUid = null;
+            deleteGiveUp.stop();
+            if (ok) root.deleted();
         }
     }
     FormDialog {

@@ -3,16 +3,21 @@
 */
 #include "app.h"
 
+#include <KLocalizedString>
 #include <KWindowSystem>
 #include <QCoreApplication>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDBusInterface>
 #include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QDBusReply>
 #include <QDBusVariant>
 #include <QDBusArgument>
 #include <QDropEvent>
+#include <QDateTime>
+#include <QDir>
 #include <QFile>
 #include <QMimeData>
 #include <QQuickWindow>
@@ -46,6 +51,7 @@ void Instance::raise(QWindow *window)
 
 // ---- tests ----------------------------------------------------------------
 
+#ifdef REBREEZE_TEST_HOOKS
 bool TestTools::grab(QWindow *window, const QString &path)
 {
     auto *quick = qobject_cast<QQuickWindow *>(window);
@@ -140,3 +146,94 @@ QStringList TestTools::dbusNames()
 {
     return QDBusConnection::sessionBus().interface()->registeredServiceNames().value();
 }
+
+#endif
+
+// ---- screen saver ---------------------------------------------------------------
+
+namespace
+{
+QDBusMessage screenSaverCall(const QString &method)
+{
+    return QDBusMessage::createMethodCall(u"org.freedesktop.ScreenSaver"_s, u"/org/freedesktop/ScreenSaver"_s, u"org.freedesktop.ScreenSaver"_s, method);
+}
+}
+
+void ScreenSaver::setInhibit(bool on)
+{
+    if (on == m_inhibit) return;
+    m_inhibit = on;
+    Q_EMIT inhibitChanged();
+    auto bus = QDBusConnection::sessionBus();
+    if (on) {
+        m_releaseAtOnce = false;
+        QDBusMessage msg = screenSaverCall(u"Inhibit"_s);
+        msg << QCoreApplication::applicationName() << i18n("Playing a video");
+        auto *watcher = new QDBusPendingCallWatcher(bus.asyncCall(msg), this);
+        connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+            QDBusPendingReply<quint32> reply = *w;
+            w->deleteLater();
+            if (!reply.isValid()) return;
+            // stopped while the answer was on its way
+            if (m_releaseAtOnce || !m_inhibit) {
+                QDBusMessage msg = screenSaverCall(u"UnInhibit"_s);
+                msg << reply.value();
+                QDBusConnection::sessionBus().asyncCall(msg);
+            } else {
+                m_cookie = reply.value();
+            }
+        });
+    } else if (m_cookie != 0) {
+        QDBusMessage msg = screenSaverCall(u"UnInhibit"_s);
+        msg << m_cookie;
+        bus.asyncCall(msg);
+        m_cookie = 0;
+    } else {
+        m_releaseAtOnce = true;
+    }
+}
+
+ScreenSaver::~ScreenSaver()
+{
+    if (m_cookie != 0) {
+        QDBusMessage msg = screenSaverCall(u"UnInhibit"_s);
+        msg << m_cookie;
+        QDBusConnection::sessionBus().call(msg, QDBus::NoBlock);
+    }
+}
+
+#ifdef REBREEZE_TEST_HOOKS
+static FakeScreenSaver *g_fakeScreenSaver = nullptr;
+
+bool TestTools::fakeScreenSaver()
+{
+    if (g_fakeScreenSaver) return true;
+    auto bus = QDBusConnection::sessionBus();
+    auto *fake = new FakeScreenSaver(this);
+    if (!bus.registerService(u"org.freedesktop.ScreenSaver"_s) || !bus.registerObject(u"/org/freedesktop/ScreenSaver"_s, fake, QDBusConnection::ExportScriptableSlots)) {
+        delete fake;
+        return false;
+    }
+    g_fakeScreenSaver = fake;
+    return true;
+}
+
+int TestTools::screenSaverInhibitors() const
+{
+    return g_fakeScreenSaver ? int(g_fakeScreenSaver->cookies.size()) : -1;
+}
+
+QString TestTools::makeCoverFiles(int count)
+{
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + u"/covers-prune-test"_s;
+    QDir().mkpath(dir);
+    for (int i = 0; i < count; ++i) {
+        QFile f(dir + u'/' + QString::number(i) + u".png"_s);
+        if (f.open(QIODevice::WriteOnly)) {
+            f.write("x");
+            f.setFileTime(QDateTime::currentDateTime().addSecs(i), QFileDevice::FileModificationTime);
+        }
+    }
+    return dir;
+}
+#endif

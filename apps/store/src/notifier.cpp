@@ -3,6 +3,7 @@
 */
 #include "notifier.h"
 #include "store.h"
+#include "testhooks.h"
 
 #include <KConfig>
 #include <KConfigGroup>
@@ -25,11 +26,12 @@ const QString Notifier::service = u"org.kde.rebreeze.store.notifier"_s;
 
 namespace
 {
-// seconds from an environment variable (for trying it out), or the default
-std::chrono::milliseconds seconds(const char *name, std::chrono::seconds fallback)
+// seconds from an environment variable (for trying it out; test build
+// only, testhooks.h), or the default
+std::chrono::milliseconds seconds(const QString &value, std::chrono::seconds fallback)
 {
     bool ok = false;
-    const int s = qEnvironmentVariableIntValue(name, &ok);
+    const int s = value.toInt(&ok);
     return ok && s >= 0 ? std::chrono::seconds(s) : fallback;
 }
 }
@@ -68,10 +70,10 @@ Notifier::Notifier(QObject *parent)
     // every few minutes: is the regular check due (the time of day and how
     // often come from the settings)? Not right at login, when everything
     // else starts too
-    m_timer.setInterval(seconds("REBREEZE_STORE_NOTIFIER_INTERVAL", 15min));
+    m_timer.setInterval(seconds(TEST_ENV("REBREEZE_STORE_NOTIFIER_INTERVAL"), 15min));
     connect(&m_timer, &QTimer::timeout, this, &Notifier::tick);
     m_timer.setSingleShot(true);
-    m_timer.start(seconds("REBREEZE_STORE_NOTIFIER_DELAY", 2min));
+    m_timer.start(seconds(TEST_ENV("REBREEZE_STORE_NOTIFIER_DELAY"), 2min));
 
     // after the store was used (updated, installed) and when PackageKit
     // says the updates changed: again, a moment later
@@ -108,7 +110,7 @@ void Notifier::onUpdatesChanged()
 
 void Notifier::tick()
 {
-    m_timer.start(seconds("REBREEZE_STORE_NOTIFIER_INTERVAL", 15min));
+    m_timer.start(seconds(TEST_ENV("REBREEZE_STORE_NOTIFIER_INTERVAL"), 15min));
     // the settings page may have changed them meanwhile
     m_store->reloadPolicy();
     const UpdatePolicy::Settings &policy = m_store->policy();
@@ -135,7 +137,6 @@ void Notifier::show()
 {
     if (m_store->checkingUpdates()) return;
     m_since.start();
-    const bool open = storeOpen();
     // PackageKit gave no answer (busy with an update, not reachable): an
     // empty list then does not mean "up to date", keep what is shown
     if (m_store->updatesFailed()) {
@@ -143,20 +144,36 @@ void Notifier::show()
         return;
     }
     // the regular check found updates: with automatic updates on, they are
-    // done now (not while the store is open: it may be updating itself)
+    // done now (not while the store is open: it may be updating itself);
+    // NetworkManager is asked without waiting, the icon follows then
     if (m_scheduled) {
         m_scheduled = false;
-        const QVariantMap plan = m_store->automaticPlan(m_store->metered());
-        if (plan.value(u"run"_s).toBool() && !open && !m_store->updates().isEmpty()) {
-            m_automatic = true;
-            m_store->autoUpdate(plan.value(u"packages"_s).toBool(), plan.value(u"flatpaks"_s).toBool(), plan.value(u"install"_s).toBool(),
-                                plan.value(u"offline"_s).toBool());
-            // like Discover's unattended updates, for the settings page
-            KConfig config(u"PlasmaDiscoverUpdates"_s);
-            config.group(u"Global"_s).writeEntry("LastUnattendedTrigger", QDateTime::currentDateTime());
-            if (m_store->jobs().isEmpty()) m_automatic = false;
-        }
+        m_store->askMetered(this, [this](bool metered) {
+            runAutomatic(metered);
+            showState();
+        });
+        return;
     }
+    showState();
+}
+
+void Notifier::runAutomatic(bool metered)
+{
+    const QVariantMap plan = m_store->automaticPlan(metered);
+    if (!plan.value(u"run"_s).toBool() || storeOpen() || m_store->updates().isEmpty()) return;
+    m_automatic = true;
+    m_store->autoUpdate(plan.value(u"packages"_s).toBool(), plan.value(u"flatpaks"_s).toBool(), plan.value(u"install"_s).toBool(),
+                        plan.value(u"offline"_s).toBool());
+    // like Discover's unattended updates, for the settings page
+    KConfig config(u"PlasmaDiscoverUpdates"_s);
+    config.group(u"Global"_s).writeEntry("LastUnattendedTrigger", QDateTime::currentDateTime());
+    if (m_store->jobs().isEmpty()) m_automatic = false;
+}
+
+void Notifier::showState()
+{
+    if (m_store->checkingUpdates()) return;
+    const bool open = storeOpen();
     const QVariantMap state = m_store->trayState(open);
     m_reboot->setVisible(state.value(u"reboot"_s).toBool());
     const QString icon = state.value(u"icon"_s).toString();

@@ -102,6 +102,7 @@ private:
     mutable QVariantList m_fonts;
 };
 
+#ifdef REBREEZE_TEST_HOOKS
 // development only: pictures and the clipboard for the tests
 class TestTools : public QObject
 {
@@ -111,5 +112,13 @@ public:
     Q_INVOKABLE bool grab(QWindow *window, const QString &path);
     Q_INVOKABLE QString clipboardText() const;
     Q_INVOKABLE void setClipboardText(const QString &text);
+    // what Shift+Insert pastes: the selection (the clipboard where there is none)
+    Q_INVOKABLE void setPrimaryText(const QString &text);
+    // a key press and release sent to the window (the focused item gets it; no window shortcuts)
+    Q_INVOKABLE void key(QWindow *window, int key, int modifiers = 0);
+    // does the window's own shortcut get this key while the item has the focus (true),
+    // or does the item keep it for the program running in it (false)
+    Q_INVOKABLE bool shortcutPasses(QObject *item, int key, int modifiers);
     Q_INVOKABLE QString env(const QString &name) const { return qEnvironmentVariable(name.toLocal8Bit().constData()); }
 };
+#endif

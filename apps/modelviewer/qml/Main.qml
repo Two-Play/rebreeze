@@ -108,9 +108,14 @@ QQC2.ApplicationWindow {
     // a picture of the view; asks where (path given: no question, tests)
     function screenshot(path) {
         if (!modelView.ready) return;
-        const target = path || Viewer.askScreenshotPath(win);
-        if (target !== "") modelView.screenshot(target);
+        if (path) modelView.screenshot(path);
+        else Viewer.askScreenshot(win);
     }
+    Connections {
+        target: Viewer
+        function onScreenshotPathChosen(path) { if (modelView.ready) modelView.screenshot(path); }
+    }
+
     function togglePane(which) {
         Viewer.pane = Viewer.pane === which ? "" : which;
     }

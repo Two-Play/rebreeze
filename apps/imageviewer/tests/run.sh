@@ -4,13 +4,19 @@
 # folder (with its own trash) and runtime folder, and test pictures the
 # test draws itself – no file of the user is opened, moved or deleted.
 #
-#   apps/imageviewer/tests/run.sh [path to rebreeze-imageviewer] [folder for screenshots]
+#   apps/imageviewer/tests/run.sh [rebreeze-imageviewer of the test build] [folder for screenshots]
 #
 # REBREEZE_TEST_SCHEME=light|dark picks the colour scheme (default dark),
 # REBREEZE_TEST_GLASS=1 keeps the see-through windows (with a wallpaper of
 # its own), REBREEZE_TEST_QML=glass.qml runs the glass test.
 set -u
-APP=${1:-$HOME/.cache/rebreeze/imageviewer-build/rebreeze-imageviewer}
+APP=${1:-${XDG_CACHE_HOME:-$HOME/.cache}/rebreeze/imageviewer-test-build/rebreeze-imageviewer}
+# only a test build (cmake -DREBREEZE_TEST_HOOKS=ON, tools/build.sh) obeys
+# the test switches; a normal or installed program ignores them
+if ! "$APP" --has-test-hooks >/dev/null 2>&1; then
+    echo "$APP is no test build (or missing): its test switches are compiled out. Use the test build, ~/.cache/rebreeze/imageviewer-test-build (tools/build.sh: rebreeze_test_build)." >&2
+    exit 2
+fi
 SHOTS=${2:-}
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../.." && pwd)

@@ -119,6 +119,7 @@ private:
     QString m_folder;
 };
 
+#ifdef REBREEZE_TEST_HOOKS
 // development only: pictures, the clipboard and files for the tests
 class TestTools : public QObject
 {
@@ -137,3 +138,4 @@ public:
     Q_INVOKABLE bool remove(const QString &path);
     Q_INVOKABLE qint64 elapsed() const;
 };
+#endif

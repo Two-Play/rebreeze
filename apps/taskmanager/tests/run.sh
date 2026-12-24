@@ -14,19 +14,27 @@
 # Signals: the test pauses, resumes and offers to kill only processes it
 # starts itself (a "sleep" and a copy of sleep called "plasmashell", for
 # the warning about the desktop's processes); their pids go to the app in
-# REBREEZE_TASKMANAGER_TEST_PIDS. Other users' processes go to a fake
+# REBREEZE_TASKMANAGER_TEST_PIDS (third and fourth: two copies of sleep that
+# ignore SIGTERM, for the "still running?" questions after "End task"; the
+# clean-up ends them with SIGKILL). Other users' processes go to a fake
 # helper instead of pkexec, which only writes down its arguments: no
 # password prompt, nothing is sent or changed. The priority steps change
 # nice, scheduling and I/O class of the test's own "sleep" only.
 # signalstest and prioritytest (next to the app, if built) run in the
 # same throw-away session first.
 #
-#   apps/taskmanager/tests/run.sh [path to rebreeze-taskmanager] [folder for screenshots]
+#   apps/taskmanager/tests/run.sh [rebreeze-taskmanager of the test build] [folder for screenshots]
 #
 #   REBREEZE_TEST_SCHEME=light|dark   colour scheme (default: a copy of the user's)
 #   REBREEZE_TEST_LANGUAGE=de         German (the translation of the build)
 set -u
-APP=${1:-$HOME/.local/bin/rebreeze-taskmanager}
+APP=${1:-${XDG_CACHE_HOME:-$HOME/.cache}/rebreeze/taskmanager-test-build/rebreeze-taskmanager}
+# only a test build (cmake -DREBREEZE_TEST_HOOKS=ON, tools/build.sh) obeys
+# the test switches; a normal or installed program ignores them
+if ! "$APP" --has-test-hooks >/dev/null 2>&1; then
+    echo "$APP is no test build (or missing): its test switches are compiled out. Use the test build, ~/.cache/rebreeze/taskmanager-test-build (tools/build.sh: rebreeze_test_build)." >&2
+    exit 2
+fi
 SHOTS=${2:-}
 HERE=$(cd "$(dirname "$0")" && pwd)
 QML="$HERE/pages.qml"
@@ -42,6 +50,10 @@ ANIMATE=
 # unmounting anything that got mounted anyway.
 cleanup() {
     [ -n "$ANIMATE" ] && kill "$ANIMATE" 2>/dev/null
+    # the two that ignore SIGTERM (pids this script started, nothing else)
+    for p in ${STUBBORN1:-} ${STUBBORN2:-}; do
+        (tr '\0' '\n' <"/proc/$p/environ") 2>/dev/null | grep -qxF "XDG_RUNTIME_DIR=$TMP/runtime" && kill -9 "$p" 2>/dev/null
+    done
     # services the private bus started (secret store, portals, …) stay
     # behind: end those with this test's runtime folder, nothing else
     # (a paused test process first goes on, else it would not end)
@@ -85,6 +97,13 @@ TESTENV=(env -i -C "$TMP" "XDG_RUNTIME_DIR=$TMP/runtime" PATH=/usr/bin:/bin LANG
 SLEEPER=$!
 "${TESTENV[@]}" "$TMP/bin/plasmashell" 900 </dev/null >/dev/null 2>&1 &
 FAKESHELL=$!
+# two that ignore SIGTERM (the shell ignores it, exec keeps that)
+"${TESTENV[@]}" sh -c 'trap "" TERM; exec sleep 900' </dev/null >/dev/null 2>&1 &
+STUBBORN1=$!
+disown $STUBBORN1
+"${TESTENV[@]}" sh -c 'trap "" TERM; exec sleep 900' </dev/null >/dev/null 2>&1 &
+STUBBORN2=$!
+disown $STUBBORN2
 # instead of pkexec: writes down what it would run, sends nothing
 printf '#!/bin/sh\necho "$@" >>"%s"\nexit 126\n' "$TMP/elevate.log" >"$TMP/bin/elevate"
 chmod 700 "$TMP/bin/elevate"
@@ -111,7 +130,7 @@ dbus-run-session -- bash -c '
     K=$!
     sleep 3
     LANGUAGE=${REBREEZE_TEST_LANGUAGE:-en} QT_FORCE_STDERR_LOGGING=1 WAYLAND_DISPLAY=rbtest-tm QT_QPA_PLATFORM=wayland \
-        REBREEZE_TASKMANAGER_TEST="$2" REBREEZE_TASKMANAGER_SHOTS="$4" timeout ${REBREEZE_TEST_TIMEOUT:-240} "$3" >"$1/app.log" 2>&1
+        REBREEZE_TASKMANAGER_TEST="$2" REBREEZE_TASKMANAGER_SHOTS="$4" timeout ${REBREEZE_TEST_TIMEOUT:-480} "$3" >"$1/app.log" 2>&1
     echo $? >"$1/status"
     # the services first, then KWin: else they abort, and every crash is
     # reported to the real session
@@ -121,7 +140,7 @@ dbus-run-session -- bash -c '
     done
     sleep 1
     kill $K; sleep 1; kill -9 $K 2>/dev/null
-' _ "$TMP" "$QML" "$APP" "$SHOTS" "$SLEEPER,$FAKESHELL" </dev/null >/dev/null 2>&1
+' _ "$TMP" "$QML" "$APP" "$SHOTS" "$SLEEPER,$FAKESHELL,$STUBBORN1,$STUBBORN2" </dev/null >/dev/null 2>&1
 
 for t in signalstest prioritytest; do
     [ -f "$TMP/$t.status" ] || continue

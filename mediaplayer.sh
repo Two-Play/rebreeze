@@ -21,13 +21,7 @@ DESKTOP=org.kde.rebreeze.mediaplayer.desktop
 build() { rebreeze_build apps/mediaplayer "$BUILD"; }
 # installing only copies files into ~/.local: with the host's cmake, or (the
 # toolbox shares the home folder) with the toolbox's when the host has none
-install_build() {
-    if command -v cmake >/dev/null; then
-        cmake --install "$BUILD" >/dev/null
-    else
-        toolbox run -c "$TOOLBOX" cmake --install "$BUILD" >/dev/null
-    fi
-}
+install_build() { rebreeze_install "$BUILD"; }
 check_multimedia() {
     if [ ! -d /usr/lib64/qt6/qml/QtMultimedia ] && [ ! -d /usr/lib/qt6/qml/QtMultimedia ]; then
         echo "Note: the QtMultimedia QML module is missing – install qt6-qtmultimedia to play media." >&2

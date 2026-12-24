@@ -134,7 +134,7 @@ OwnPage {
                     title: page.modeNames[modelData.id]
                     subtitle: modelData.text
                     current: page.activeProfile === modelData.id
-                    onClicked: { Sys.setProp("system", page.ppd, page.ppdPath, page.ppd, "ActiveProfile", modelData.id); Sys.touch(); }
+                    onClicked: Sys.setPropAsync("system", page.ppd, page.ppdPath, page.ppd, "ActiveProfile", modelData.id)
                 }
             }
         }
@@ -336,6 +336,7 @@ OwnPage {
                     spacing: Kirigami.Units.largeSpacing
                     Kirigami.Icon { source: "battery-good"; implicitWidth: Kirigami.Units.iconSizes.medium; implicitHeight: implicitWidth }
                     QQC2.Label {
+                        textFormat: Text.PlainText
                         text: (bat.modelData.vendor ? bat.modelData.vendor + " " : "") + (bat.modelData.model || page.batteryKind(bat.modelData.type))
                         font.weight: Font.DemiBold
                         Layout.fillWidth: true

@@ -7,6 +7,10 @@
 */
 #include "launchfailure.h"
 
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QTemporaryDir>
 #include <QTest>
 
 using namespace Qt::StringLiterals;
@@ -111,6 +115,54 @@ private Q_SLOTS:
         QVERIFY(args.contains(u"@1796569689"_s));
         // without times: the last lines
         QVERIFY(LaunchFailure::journalArgs(u"app-foo@x.service"_s, Exit{}).contains(u"--lines"_s));
+    }
+
+    // the journal text arrives later, in the caller's thread, and the
+    // caller is not blocked meanwhile (a stand-in journalctl in the PATH)
+    void loadJournalLater()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QFile fake(dir.filePath(u"journalctl"_s));
+        QVERIFY(fake.open(QIODevice::WriteOnly));
+        fake.write("#!/bin/sh\nsleep 0.5\necho 'bwrap: Can not mount'\n");
+        fake.close();
+        fake.setPermissions(QFile::permissions(fake.fileName()) | QFileDevice::ExeOwner);
+        const QByteArray oldPath = qgetenv("PATH");
+        qputenv("PATH", QFile::encodeName(dir.path()) + ":" + oldPath);
+
+        QObject context;
+        QString text = u"unset"_s;
+        QElapsedTimer timer;
+        timer.start();
+        LaunchFailure::loadJournal(&context, u"app-foo@x.service"_s, Exit{}, [&](const QString &t) { text = t; });
+        QVERIFY2(timer.elapsed() < 300, "the call must return at once");
+        QCOMPARE(text, u"unset"_s); // nothing yet
+        QTRY_COMPARE_WITH_TIMEOUT(text, u"bwrap: Can not mount"_s, 5000);
+
+        // no journalctl at all: an empty text, not a hang
+        qputenv("PATH", QByteArray(dir.path().toLocal8Bit() + "/none"));
+        text = u"unset"_s;
+        LaunchFailure::loadJournal(&context, u"app-foo@x.service"_s, Exit{}, [&](const QString &t) { text = t; });
+        QTRY_COMPARE_WITH_TIMEOUT(text, QString(), 5000);
+
+        // too slow: stopped after the time limit, the answer still comes
+        qputenv("PATH", QFile::encodeName(dir.path()) + ":" + oldPath);
+        text = u"unset"_s;
+        timer.restart();
+        LaunchFailure::loadJournal(&context, u"app-foo@x.service"_s, Exit{}, [&](const QString &t) { text = t; }, 100);
+        QTRY_COMPARE_WITH_TIMEOUT(text, QString(), 5000);
+        QVERIFY(timer.elapsed() < 450);
+
+        // the caller is gone first: no answer, nothing crashes
+        bool called = false;
+        {
+            QObject gone;
+            LaunchFailure::loadJournal(&gone, u"app-foo@x.service"_s, Exit{}, [&](const QString &) { called = true; });
+        }
+        QTest::qWait(900);
+        QVERIFY(!called);
+        qputenv("PATH", oldPath);
     }
 
     void messages()

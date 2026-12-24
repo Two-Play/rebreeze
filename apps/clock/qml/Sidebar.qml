@@ -68,7 +68,7 @@ ColumnLayout {
     // the next alarm, at a glance
     ColumnLayout {
         objectName: "nextAlarm"
-        visible: !side.collapsed && Alarms.nextDue > 0
+        visible: !side.collapsed && Alarms.nextAlarm > 0
         spacing: 0
         Layout.fillWidth: true
         Layout.leftMargin: Kirigami.Units.largeSpacing * 1.5
@@ -82,7 +82,7 @@ ColumnLayout {
             elide: Text.ElideRight
         }
         QQC2.Label {
-            text: Config.use24, Alarms.nextDue > 0 ? Config.format(Alarms.nextDue, "ddd") + " " + Config.timeText(Alarms.nextDue) : ""
+            text: Config.use24, Alarms.nextAlarm > 0 ? Config.format(Alarms.nextAlarm, "ddd") + " " + Config.timeText(Alarms.nextAlarm) : ""
             font.weight: Font.DemiBold
             font.features: { "tnum": 1 }
             Layout.fillWidth: true

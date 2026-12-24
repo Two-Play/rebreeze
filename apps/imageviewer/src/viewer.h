@@ -112,6 +112,8 @@ public:
     Q_INVOKABLE void trashCurrent();
     // that file, whatever is shown now (the dialog was opened for it)
     Q_INVOKABLE void trashFile(const QUrl &url);
+    // brings the file that was moved to the trash last back (the message's Undo)
+    Q_INVOKABLE bool undoTrash();
     // [{ id, name, iconName }] of the apps for this kind of picture
     Q_INVOKABLE QVariantList apps() const;
     Q_INVOKABLE void openWith(const QString &storageId);
@@ -126,6 +128,7 @@ Q_SIGNALS:
     void currentChanged();
     void settingsChanged();
     void trashed(const QString &name);
+    void restored(const QString &name);
     void failed(const QString &message);
 
 private:
@@ -138,6 +141,8 @@ private:
 
     KConfigGroup m_config;
     QString m_folder;
+    QString m_trashedPath;
+    QUrl m_trashedUrl;
     QStringList m_files;
     int m_index = -1;
     QSize m_size;
@@ -149,6 +154,7 @@ private:
     QStringList m_suffixes;
 };
 
+#ifdef REBREEZE_TEST_HOOKS
 // development only: pictures and events for tests/pages.qml
 class TestTools : public QObject
 {
@@ -160,6 +166,9 @@ public:
     // camera's EXIF facts, one turned by its EXIF orientation; returns
     // their names
     Q_INVOKABLE QStringList makeImages(const QString &folder);
+    // a large grey-scale picture (a gradient) "<folder>/big.png", to see that
+    // the fitted view does not decode it in full; its path, or empty
+    Q_INVOKABLE QString makeLargeImage(const QString &folder, int width, int height);
     Q_INVOKABLE bool exists(const QString &path) const;
     // the names in the trash of the (private) data folder
     Q_INVOKABLE QStringList trash() const;
@@ -170,3 +179,4 @@ public:
     Q_INVOKABLE void drag(QWindow *window, const QPointF &from, const QPointF &to);
     Q_INVOKABLE QString configFile(const QString &name) const;
 };
+#endif

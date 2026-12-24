@@ -5,7 +5,7 @@
 # and the real settings are not touched. Needs the app built
 # (./settings.sh install).
 #
-#   apps/settings/tests/run.sh [path to rebreeze-settings]
+#   apps/settings/tests/run.sh [rebreeze-settings of the test build]
 #   REBREEZE_TEST_ISOLATED=0 REBREEZE_TEST_QML=tests/system.qml apps/settings/tests/run.sh
 #       (the old, not isolated mode: talks to the real system bus and CUPS and
 #       copies the real configuration files; changes the real system for a moment)
@@ -43,7 +43,13 @@
 # place of the new text).
 {
 set -u
-APP=${1:-$HOME/.local/bin/rebreeze-settings}
+APP=${1:-${XDG_CACHE_HOME:-$HOME/.cache}/rebreeze/settings-test-build/rebreeze-settings}
+# only a test build (cmake -DREBREEZE_TEST_HOOKS=ON, tools/build.sh) obeys
+# the test switches; a normal or installed program ignores them
+if ! "$APP" --has-test-hooks >/dev/null 2>&1; then
+    echo "$APP is no test build (or missing): its test switches are compiled out. Use the test build, ~/.cache/rebreeze/settings-test-build (tools/build.sh: rebreeze_test_build)." >&2
+    exit 2
+fi
 HERE=$(cd "$(dirname "$0")" && pwd)
 QML=$(realpath "${REBREEZE_TEST_QML:-$HERE/pages.qml}")
 TMP=$(mktemp -d)

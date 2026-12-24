@@ -51,6 +51,8 @@ public:
 
     // after a jump (not during normal playback)
     Q_INVOKABLE void seeked(qint64 ms);
+    // keeps the newest `keep` covers in the cache folder, removes the rest; what is left
+    Q_INVOKABLE static int pruneCovers(const QString &dir, int keep);
 
     // for the adaptors
     QString status() const { return m_status; }
@@ -88,7 +90,8 @@ Q_SIGNALS:
 private:
     void notify(const QString &interface, const QVariantMap &changed);
     void notifyPlayer();
-    QString artUrl() const;
+    // the cover as a file for MPRIS (m_artCache), written when new
+    void updateArt();
 
     QString m_status = QStringLiteral("Stopped");
     QString m_loop = QStringLiteral("None");
@@ -103,8 +106,8 @@ private:
     int m_trackNumber = 0;
     bool m_registered = false;
     QVariantMap m_lastSent;
-    mutable QString m_artCache;
-    mutable QString m_artFor;
+    QString m_artCache; // file:// URL of the cover, "" while it is written or without one
+    QString m_artFor; // the music file it belongs to
 };
 
 class MprisRootAdaptor : public QDBusAbstractAdaptor

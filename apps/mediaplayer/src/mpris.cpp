@@ -2,6 +2,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "mpris.h"
+#include "async.h"
 #include "library.h"
 
 #include <KLocalizedString>
@@ -9,7 +10,9 @@
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
+#include <QSaveFile>
 #include <QStandardPaths>
 #include <QUrl>
 #include <unistd.h>
@@ -98,6 +101,7 @@ void Mpris::setTrack(const QVariantMap &track)
         m_position = 0;
     }
     m_track = track;
+    updateArt();
     Q_EMIT stateChanged();
     notifyPlayer();
 }
@@ -121,25 +125,52 @@ QDBusObjectPath Mpris::trackId() const
     return QDBusObjectPath(u"/org/kde/rebreeze/mediaplayer/track/"_s + QString::number(m_trackNumber));
 }
 
+// the cover cache keeps the newest `keep` files (it would only grow otherwise)
+int Mpris::pruneCovers(const QString &dir, int keep)
+{
+    const QFileInfoList files = QDir(dir).entryInfoList({u"*.png"_s}, QDir::Files, QDir::Time);
+    for (int i = keep; i < files.size(); ++i) QFile::remove(files.at(i).absoluteFilePath());
+    return int(std::min<qsizetype>(files.size(), keep));
+}
+
 // a cover inside the file is written to the cache: MPRIS wants a file
-QString Mpris::artUrl() const
+void Mpris::updateArt()
 {
     const QString cover = m_track.value(u"cover"_s).toString();
-    if (!cover.startsWith(u"image://cover/"_s)) return {};
+    if (!cover.startsWith(u"image://cover/"_s)) {
+        m_artFor.clear();
+        m_artCache.clear();
+        return;
+    }
     const QString path = QUrl::fromPercentEncoding(cover.mid(14).toUtf8());
-    if (path == m_artFor) return m_artCache;
+    if (path == m_artFor) return;
     m_artFor = path;
     m_artCache.clear();
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + u"/covers"_s;
-    const QString file = dir + u'/' + QString::fromLatin1(QCryptographicHash::hash(path.toUtf8(), QCryptographicHash::Md5).toHex()) + u".png"_s;
-    if (!QFileInfo::exists(file)) {
+    // the key: path, time of change and size, so a changed file gets its new cover
+    const QFileInfo info(path);
+    const QString key = path + u'|' + QString::number(info.lastModified().toMSecsSinceEpoch()) + u'|' + QString::number(info.size());
+    const QString file = dir + u'/' + QString::fromLatin1(QCryptographicHash::hash(key.toUtf8(), QCryptographicHash::Md5).toHex()) + u".png"_s;
+    if (QFileInfo::exists(file)) {
+        m_artCache = QUrl::fromLocalFile(file).toString();
+        return;
+    }
+    // a new one: read from the music file and written in a worker thread
+    // (whole, or not at all); MPRIS hears of it once it is there
+    Async::onWorker(this, [id = cover.mid(14), dir, file] {
         CoverProvider provider;
         QSize size;
-        const QImage img = provider.requestImage(cover.mid(14), &size, QSize(512, 512));
-        if (img.isNull() || !QDir().mkpath(dir) || !img.save(file)) return {};
-    }
-    m_artCache = QUrl::fromLocalFile(file).toString();
-    return m_artCache;
+        const QImage img = provider.requestImage(id, &size, QSize(512, 512));
+        QSaveFile out(file);
+        if (img.isNull() || !QDir().mkpath(dir) || !out.open(QIODevice::WriteOnly) || !img.save(&out, "PNG") || !out.commit()) return QString();
+        pruneCovers(dir, 200);
+        return file;
+    }, [this, path](const QString &file) {
+        // another track meanwhile: that one has its own
+        if (file.isEmpty() || path != m_artFor) return;
+        m_artCache = QUrl::fromLocalFile(file).toString();
+        notifyPlayer();
+    });
 }
 
 QVariantMap Mpris::metadata() const
@@ -158,8 +189,7 @@ QVariantMap Mpris::metadata() const
     if (!albumArtist.isEmpty()) m[u"xesam:albumArtist"_s] = QStringList{albumArtist};
     if (m_track.value(u"track"_s).toInt() > 0) m[u"xesam:trackNumber"_s] = m_track.value(u"track"_s).toInt();
     m[u"xesam:url"_s] = m_track.value(u"url"_s).toString();
-    const QString art = artUrl();
-    if (!art.isEmpty()) m[u"mpris:artUrl"_s] = art;
+    if (!m_artCache.isEmpty()) m[u"mpris:artUrl"_s] = m_artCache;
     return m;
 }
 

@@ -52,6 +52,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                 }
                 QQC2.Label {
+                    textFormat: Text.PlainText
                     text: root.name + (root.info.own ? "  ·  " + i18n("Added by you") : root.info.changed ? "  ·  " + i18n("Changed by you") : "")
                     color: Style.subText
                     elide: Text.ElideRight

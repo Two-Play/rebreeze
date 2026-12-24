@@ -478,6 +478,9 @@ msgstr "Kopieren"
 msgid "The journal has no entries for %1."
 msgstr "Das Systemprotokoll hat keine Einträge zu %1."
 
+msgid "Loading the journal …"
+msgstr "Das Systemprotokoll wird geladen …"
+
 msgid "Last entries in the system journal (%1):"
 msgstr "Letzte Einträge im Systemprotokoll (%1):"
 
@@ -1446,3 +1449,18 @@ msgstr "OK"
 
 msgid "Change…"
 msgstr "Ändern …"
+
+msgid "Stops the graphs and the list of processes until you continue"
+msgstr "Hält die Verläufe und die Liste der Prozesse an, bis du fortfährst"
+
+msgid "List paused – continue"
+msgstr "Liste angehalten – fortsetzen"
+
+msgid "End a part of the desktop?"
+msgstr "Einen Teil der Arbeitsfläche beenden?"
+
+msgid "“%1” draws the desktop or connects its programs. If it ends, the screen may freeze or go black and you may be logged out, losing what is not saved."
+msgstr "„%1“ zeichnet die Arbeitsfläche oder verbindet ihre Programme. Wenn es endet, kann der Bildschirm einfrieren oder schwarz werden, und du wirst eventuell abgemeldet. Was nicht gespeichert ist, geht verloren."
+
+msgid "End anyway"
+msgstr "Trotzdem beenden"

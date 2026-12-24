@@ -14738,3 +14738,326 @@ msgstr "Automatische Aktualisierungen, Neustarts, Verlauf"
 msgctxt "state: whether a restart is due"
 msgid "Restart"
 msgstr "Neustart"
+
+msgid "The name was not changed: %1"
+msgstr "Der Name wurde nicht geändert: %1"
+
+msgid "It did not work: %1"
+msgstr "Das hat nicht geklappt: %1"
+
+msgid "That did not work: %1"
+msgstr "Das hat nicht geklappt: %1"
+
+msgid "Remove from autostart?"
+msgstr "Aus dem Autostart entfernen?"
+
+msgid "The app itself stays installed."
+msgstr "Die App selbst bleibt installiert."
+
+msgid "The script itself is kept."
+msgstr "Das Skript selbst bleibt erhalten."
+
+msgid "Remove this file type?"
+msgstr "Diesen Dateityp entfernen?"
+
+msgid "The definition you added is deleted."
+msgstr "Die von dir hinzugefügte Definition wird gelöscht."
+
+msgid "Go back to the system's definition?"
+msgstr "Zur Definition des Systems zurückkehren?"
+
+msgid "Your changes to this file type are lost."
+msgstr "Deine Änderungen an diesem Dateityp gehen verloren."
+
+msgid "Undo all changes?"
+msgstr "Alle Änderungen rückgängig machen?"
+
+msgid "All permissions go back to what the app asks for."
+msgstr "Alle Berechtigungen kehren zu dem zurück, was die App anfordert."
+
+msgid "Allow remote control without asking?"
+msgstr "Fernsteuerung ohne Nachfrage erlauben?"
+
+msgid "The app can then control the pointer and keyboard and see the screen at any time, without asking you first."
+msgstr "Die App kann dann jederzeit Zeiger und Tastatur steuern und den Bildschirm sehen, ohne vorher zu fragen."
+
+msgid "Remove this fingerprint?"
+msgstr "Diesen Fingerabdruck entfernen?"
+
+msgid "Careful: after %1 more wrong tries the SIM is blocked for good and the provider has to replace it."
+msgstr "Vorsicht: Nach %1 weiteren falschen Versuchen ist die SIM-Karte endgültig gesperrt und der Anbieter muss sie ersetzen."
+
+msgid "Careful: after %1 more wrong tries the SIM asks for the PUK code."
+msgstr "Vorsicht: Nach %1 weiteren falschen Versuchen verlangt die SIM-Karte den PUK-Code."
+
+msgid "Remove this access point?"
+msgstr "Diesen Zugangspunkt entfernen?"
+
+msgid "The change was not made: %1"
+msgstr "Die Änderung wurde nicht vorgenommen: %1"
+
+msgid "Reset this action?"
+msgstr "Diese Aktion zurücksetzen?"
+
+msgid "Remove this action?"
+msgstr "Diese Aktion entfernen?"
+
+msgid "The printer accepted the job."
+msgstr "Der Drucker hat den Auftrag angenommen."
+
+msgid "Keep these display settings?"
+msgstr "Diese Anzeigeeinstellungen beibehalten?"
+
+msgid "1 item could not be moved: %2"
+msgid_plural "%1 items could not be moved: %2"
+msgstr[0] "1 Eintrag konnte nicht verschoben werden: %2"
+msgstr[1] "%1 Einträge konnten nicht verschoben werden: %2"
+
+msgid "Moving the files …"
+msgstr "Die Dateien werden verschoben …"
+
+msgid "Delete this group?"
+msgstr "Diese Gruppe löschen?"
+
+msgid "The fonts in it stay installed."
+msgstr "Die Schriften darin bleiben installiert."
+
+msgid "The history could not be cleared: %1"
+msgstr "Der Verlauf konnte nicht gelöscht werden: %1"
+
+msgid "Remove this layout?"
+msgstr "Diese Belegung entfernen?"
+
+msgid "Installing the archive …"
+msgstr "Das Archiv wird installiert …"
+
+msgid "Use the preset “%1”?"
+msgstr "Die Vorgabe „%1“ verwenden?"
+
+msgid "All the frame options are replaced by those of the preset. Export your current options first if you want to keep them."
+msgstr "Alle Rahmenoptionen werden durch die der Vorgabe ersetzt. Exportiere zuerst deine aktuellen Optionen, wenn du sie behalten möchtest."
+
+msgid "Left button is the main button"
+msgstr "Linke Taste ist die Haupttaste"
+
+msgid "Right button is the main button"
+msgstr "Rechte Taste ist die Haupttaste"
+
+msgid "monitor screen resolution refresh rate rotation orientation scaling brightness hdr night"
+msgstr "Monitor Bildschirm Auflösung Bildwiederholrate Drehung Ausrichtung Skalierung Helligkeit HDR Nacht"
+
+msgid "audio speaker microphone volume headphones output input"
+msgstr "Audio Lautsprecher Mikrofon Lautstärke Kopfhörer Ausgabe Eingabe"
+
+msgid "popups do not disturb alerts"
+msgstr "Popups Nicht stören Benachrichtigungen Hinweise"
+
+msgid "battery sleep suspend hibernate screen off energy saver performance"
+msgstr "Akku Ruhezustand Standby Energiesparen Bildschirm aus Leistung"
+
+msgid "blue light colour temperature evening"
+msgstr "Blaulicht Farbtemperatur Abend"
+
+msgid "virtual desktops snap tiling alt tab hot corners"
+msgstr "Arbeitsflächen virtuelle Desktops Kacheln Einrasten Alt-Tab Bildschirmecken"
+
+msgid "touchpad trackpad cursor scroll click acceleration pointer"
+msgstr "Touchpad Trackpad Zeiger Bildlauf Klick Beschleunigung Maus"
+
+msgid "layout language repeat caps lock num lock shortcuts typing"
+msgstr "Belegung Sprache Wiederholung Feststelltaste Num-Taste Kürzel Tippen"
+
+msgid "wifi wi-fi ethernet vpn internet connection wireless"
+msgstr "WLAN WiFi Ethernet VPN Internet Verbindung drahtlos"
+
+msgid "wireless pair headphones devices"
+msgstr "Bluetooth drahtlos koppeln Kopfhörer Geräte"
+
+msgid "print scanner cups"
+msgstr "Drucken Drucker Scanner CUPS"
+
+msgid "dark mode light mode colours icons cursor style appearance accent"
+msgstr "Dunkelmodus Hellmodus Farben Symbole Zeiger Stil Erscheinungsbild Akzent"
+
+msgid "background picture image slideshow desktop"
+msgstr "Hintergrund Bild Diashow Arbeitsfläche Desktop"
+
+msgid "password sleep timeout screen saver"
+msgstr "Passwort Ruhezustand Zeitlimit Bildschirmschoner Sperre"
+
+msgid "user password avatar picture fingerprint login"
+msgstr "Benutzer Passwort Profilbild Foto Fingerabdruck Anmeldung"
+
+msgid "clock timezone time zone ntp calendar"
+msgstr "Uhr Zeitzone Zeit NTP Kalender Datum"
+
+msgid "language locale format currency keyboard spelling"
+msgstr "Sprache Region Format Währung Tastatur Rechtschreibung"
+
+msgid "typeface text size font smoothing antialiasing dpi"
+msgstr "Schriftart Textgröße Schrift Glättung Kantenglättung DPI"
+
+msgid "screen reader magnifier zoom contrast sticky keys bell"
+msgstr "Bildschirmleser Lupe Zoom Kontrast Einrasttasten Signalton"
+
+msgid "software upgrade packages firmware"
+msgstr "Software Aktualisierung Update Pakete Firmware"
+
+msgid "startup login boot apps scripts"
+msgstr "Autostart Start Anmeldung Apps Skripte"
+
+msgid "browser email mail music video terminal file manager open with"
+msgstr "Browser E-Mail Musik Video Terminal Dateimanager Öffnen mit Standard"
+
+msgid "hotkeys keybinding global shortcut"
+msgstr "Tastenkürzel Tastenbelegung globales Kürzel"
+
+msgid "force size position window class"
+msgstr "Fenster Regel Größe Position Fensterklasse erzwingen"
+
+msgid "computer name hostname version kernel memory processor graphics"
+msgstr "Computername Rechnername Version Kernel Speicher Prozessor Grafik"
+
+msgid "rdp vnc remote control share screen"
+msgstr "RDP VNC Fernsteuerung Fernzugriff Bildschirm teilen"
+
+msgid "passwords secrets keyring kwallet"
+msgstr "Passwörter Geheimnisse Schlüsselbund KWallet Brieftasche"
+
+msgid "The name cannot be empty."
+msgstr "Der Name darf nicht leer sein."
+
+msgid "The interface name cannot be empty."
+msgstr "Der Schnittstellenname darf nicht leer sein."
+
+msgid "“%1” is not a hardware address like AA:BB:CC:DD:EE:FF."
+msgstr "„%1“ ist keine Hardwareadresse wie AA:BB:CC:DD:EE:FF."
+
+msgid "The P_Key must be between 0x0 and 0xFFFF."
+msgstr "Der P_Key muss zwischen 0x0 und 0xFFFF liegen."
+
+msgid "A Wi-Fi password has 8 to 64 characters."
+msgstr "Ein WLAN-Passwort hat 8 bis 64 Zeichen."
+
+msgid "The key needs 32 hexadecimal digits."
+msgstr "Der Schlüssel braucht 32 Hexadezimalziffern."
+
+msgid "The key name needs 2 to 64 hexadecimal digits, an even number."
+msgstr "Der Schlüsselname braucht 2 bis 64 Hexadezimalziffern, eine gerade Anzahl."
+
+msgid "Remove \"%1\"?"
+msgstr "„%1“ entfernen?"
+
+msgid "The connection is deleted."
+msgstr "Die Verbindung wird gelöscht."
+
+msgid "This network needs a user name or certificates. Set it up under “Saved connections”."
+msgstr "Dieses Netz braucht einen Benutzernamen oder Zertifikate. Richte es unter „Gespeicherte Verbindungen“ ein."
+
+msgid "Forget this network?"
+msgstr "Dieses Netz vergessen?"
+
+msgid "Its saved settings and password are deleted."
+msgstr "Die gespeicherten Einstellungen und das Passwort werden gelöscht."
+
+msgid "The colour scheme could not be applied: %1"
+msgstr "Das Farbschema konnte nicht angewendet werden: %1"
+
+msgid "Change the background"
+msgstr "Hintergrund ändern"
+
+msgid "%1 px"
+msgstr "%1 px"
+
+msgid "The changes apply when the server starts again. People who are connected are disconnected."
+msgstr "Die Änderungen gelten, wenn der Server neu startet. Wer verbunden ist, wird getrennt."
+
+msgid "Allow remote control of this computer?"
+msgstr "Fernsteuerung dieses Computers erlauben?"
+
+msgid "Others who know a user name and password below can see and control your screen over the network (port %1). Addresses: %2."
+msgstr "Andere, die einen der folgenden Benutzernamen und das Passwort kennen, können deinen Bildschirm über das Netzwerk sehen und steuern (Port %1). Adressen: %2."
+
+msgid "none found"
+msgstr "keine gefunden"
+
+msgid "Remove this user?"
+msgstr "Diesen Benutzer entfernen?"
+
+msgid "%1 can no longer sign in with remote control."
+msgstr "%1 kann sich nicht mehr per Fernsteuerung anmelden."
+
+msgid "New password (empty: keep it; a new name needs one)"
+msgstr "Neues Passwort (leer: behalten; ein neuer Name braucht eines)"
+
+msgid "The shortcut could not be saved."
+msgstr "Das Kürzel konnte nicht gespeichert werden."
+
+msgid "%1 shortcut could not be saved."
+msgid_plural "%1 shortcuts could not be saved."
+msgstr[0] "%1 Kürzel konnte nicht gespeichert werden."
+msgstr[1] "%1 Kürzel konnten nicht gespeichert werden."
+
+msgid "%1 shortcut was left as it is: its default keys are used by another action."
+msgid_plural "%1 shortcuts were left as they are: their default keys are used by other actions."
+msgstr[0] "%1 Kürzel blieb unverändert: Seine Standardtasten benutzt eine andere Aktion."
+msgstr[1] "%1 Kürzel blieben unverändert: Ihre Standardtasten benutzen andere Aktionen."
+
+msgid "Put the shortcuts back to their defaults?"
+msgstr "Die Kürzel auf ihre Vorgaben zurücksetzen?"
+
+msgid "%1 shortcut of this group is changed and goes back to its default."
+msgid_plural "%1 shortcuts of this group are changed and go back to their defaults."
+msgstr[0] "%1 Kürzel dieser Gruppe ist geändert und wird auf seine Vorgabe zurückgesetzt."
+msgstr[1] "%1 Kürzel dieser Gruppe sind geändert und werden auf ihre Vorgaben zurückgesetzt."
+
+msgid "The theme could not be removed: %1"
+msgstr "Das Design konnte nicht entfernt werden: %1"
+
+msgid "Save the colour changes?"
+msgstr "Die Farbänderungen speichern?"
+
+msgid "The colours of this scheme were changed but not saved."
+msgstr "Die Farben dieses Schemas wurden geändert, aber nicht gespeichert."
+
+msgid "Remove this style?"
+msgstr "Diesen Stil entfernen?"
+
+msgid "Move this theme to the trash?"
+msgstr "Dieses Design in den Papierkorb legen?"
+
+msgid "The update watcher could not be reached, so nothing was checked: %1"
+msgstr "Der Aktualisierungswächter ist nicht erreichbar, deshalb wurde nichts geprüft: %1"
+
+msgid "The check did not finish. Is there a connection to the update servers?"
+msgstr "Die Prüfung wurde nicht fertig. Besteht eine Verbindung zu den Update-Servern?"
+
+msgid "No packages are listed for this entry."
+msgstr "Für diesen Eintrag sind keine Pakete aufgeführt."
+
+msgid "Remove this rule?"
+msgstr "Diese Regel entfernen?"
+
+msgid "The rule \"%1\" is deleted."
+msgstr "Die Regel „%1“ wird gelöscht."
+
+msgid "No language packages known to this system were found."
+msgstr "Es wurden keine diesem System bekannten Sprachpakete gefunden."
+
+msgid "The program %1 could not be started."
+msgstr "Das Programm %1 konnte nicht gestartet werden."
+
+msgid "The fonts could not be packed."
+msgstr "Die Schriften konnten nicht gepackt werden."
+
+msgid "The push service gave no usable web address."
+msgstr "Der Push-Dienst hat keine brauchbare Webadresse geliefert."
+
+msgid "The sign-in needs a secure address (https)."
+msgstr "Die Anmeldung braucht eine sichere Adresse (https)."
+
+msgid "The program curl could not be started."
+msgstr "Das Programm curl konnte nicht gestartet werden."
+
+msgid "The server answered with an address of another server."
+msgstr "Der Server hat mit der Adresse eines anderen Servers geantwortet."

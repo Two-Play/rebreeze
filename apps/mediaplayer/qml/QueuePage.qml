@@ -18,6 +18,10 @@ Item {
     required property Player player
     signal openFiles()
 
+    // what "Clear" removed, for Undo
+    property var cleared: []
+    property int clearedIndex: -1
+
     readonly property int totalMs: player.queue.reduce((sum, x) => sum + (x.duration || 0), 0)
 
     ColumnLayout {
@@ -42,9 +46,28 @@ Item {
                 text: i18n("Clear")
                 icon.name: "edit-clear-all"
                 enabled: page.player.queue.length > 0
-                onClicked: page.player.clear()
+                onClicked: {
+                    page.cleared = page.player.queue;
+                    page.clearedIndex = page.player.index;
+                    page.player.clear();
+                    undoTimer.restart();
+                }
             }
         }
+
+        // "Clear" can be taken back for a while
+        Notice {
+            objectName: "clearedNotice"
+            visible: page.cleared.length > 0 && page.player.queue.length === 0
+            type: "info"
+            text: i18np("The queue was cleared (1 item).", "The queue was cleared (%1 items).", page.cleared.length)
+            actionText: i18n("Undo")
+            onAction: {
+                page.player.restoreQueue(page.cleared, page.clearedIndex);
+                page.cleared = [];
+            }
+        }
+        Timer { id: undoTimer; interval: 15000; onTriggered: page.cleared = [] }
 
         Kirigami.PlaceholderMessage {
             visible: page.player.queue.length === 0

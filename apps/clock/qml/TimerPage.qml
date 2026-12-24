@@ -48,7 +48,7 @@ ScrollPage {
                 QQC2.ToolTip.text: i18n("Start a timer of %1", text)
                 QQC2.ToolTip.visible: hovered
                 QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-                onClicked: Timers.add("", modelData * 60000, true)
+                onClicked: Timers.addQuick(modelData * 60000)
             }
         }
     }

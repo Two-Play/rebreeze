@@ -50,7 +50,6 @@ qt_add_resources(rebreeze-clock "qml"
     PREFIX "/"
     FILES
         qml/Main.qml
-        qml/TitleBar.qml
         qml/Sidebar.qml
         qml/AlarmsPage.qml
         qml/AlarmCard.qml

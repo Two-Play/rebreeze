@@ -11,6 +11,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "glass.h"
+#include "testhooks.h"
 #include "notifier.h"
 #include "store.h"
 
@@ -59,11 +60,12 @@ public Q_SLOTS:
 
 int main(int argc, char **argv)
 {
+    if (const int r = TestHooks::answer(argc, argv); r >= 0) return r;
     QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("rebreeze-store");
-    // tests: the translation of the build, not an installed one
-    if (!qEnvironmentVariableIsEmpty("REBREEZE_STORE_TEST") && !qEnvironmentVariableIsEmpty("REBREEZE_LOCALE_DIR"))
-        KLocalizedString::addDomainLocaleDir("rebreeze-store", qEnvironmentVariable("REBREEZE_LOCALE_DIR"));
+    // tests (test build only, testhooks.h): the translation of the build, not an installed one
+    if (!TEST_ENV("REBREEZE_STORE_TEST").isEmpty() && !TEST_ENV("REBREEZE_LOCALE_DIR").isEmpty())
+        KLocalizedString::addDomainLocaleDir("rebreeze-store", TEST_ENV("REBREEZE_LOCALE_DIR"));
     app.setWindowIcon(QIcon::fromTheme(u"plasmadiscover"_s));
     app.setDesktopFileName(u"org.kde.rebreeze.store"_s);
 
@@ -95,7 +97,7 @@ int main(int argc, char **argv)
         return app.exec();
     }
 
-    const QString test = qEnvironmentVariable("REBREEZE_STORE_TEST");
+    const QString test = TEST_ENV("REBREEZE_STORE_TEST");
     if (test.isEmpty() && !bus.registerService(kService)) {
         QDBusMessage msg = QDBusMessage::createMethodCall(kService, u"/Store"_s, u"org.kde.rebreeze.Store"_s, u"activate"_s);
         msg << qEnvironmentVariable("XDG_ACTIVATION_TOKEN") << startPage;
@@ -114,7 +116,7 @@ int main(int argc, char **argv)
     qmlRegisterSingletonInstance("ReBreeze.Store", 1, 0, "Store", &store);
     qmlRegisterType<AppModel>("ReBreeze.Store", 1, 0, "AppModel");
     engine.rootContext()->setContextProperty(u"startPage"_s, startPage);
-    engine.rootContext()->setContextProperty(u"testOutput"_s, qEnvironmentVariable("REBREEZE_STORE_SHOTS"));
+    engine.rootContext()->setContextProperty(u"testOutput"_s, TEST_ENV("REBREEZE_STORE_SHOTS"));
     engine.load(test.isEmpty() ? QUrl(u"qrc:/qml/Main.qml"_s) : QUrl::fromLocalFile(test));
     if (engine.rootObjects().isEmpty()) {
         return 1;

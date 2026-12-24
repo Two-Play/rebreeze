@@ -61,6 +61,8 @@ class Files : public QObject
     Q_PROPERTY(QString groupKey READ groupKey WRITE setGroupKey NOTIFY settingsChanged)
     Q_PROPERTY(bool descending READ descending WRITE setDescending NOTIFY settingsChanged)
     Q_PROPERTY(int sidebarWidth READ sidebarWidth WRITE setSidebarWidth NOTIFY settingsChanged)
+    // widths of the detail columns, "date,type,size,folder" in grid units
+    Q_PROPERTY(QString columnWidths READ columnWidths WRITE setColumnWidths NOTIFY settingsChanged)
 
 public:
     explicit Files(QObject *parent = nullptr);
@@ -99,6 +101,8 @@ public:
     void setDescending(bool d);
     int sidebarWidth() const;
     void setSidebarWidth(int w);
+    QString columnWidths() const;
+    void setColumnWidths(QString w);
 
     // opening
     Q_INVOKABLE void open(const QList<QUrl> &urls);

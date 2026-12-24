@@ -11,6 +11,7 @@
 #include "app.h"
 #include "config.h"
 #include "glass.h"
+#include "testhooks.h"
 #include "library.h"
 #include "mpris.h"
 
@@ -35,6 +36,7 @@ const QString kService = u"org.kde.rebreeze.mediaplayer"_s;
 
 int main(int argc, char **argv)
 {
+    if (const int r = TestHooks::answer(argc, argv); r >= 0) return r;
     QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("rebreeze-mediaplayer");
     app.setWindowIcon(QIcon::fromTheme(u"multimedia-player"_s, QIcon::fromTheme(u"media-playback-start"_s)));
@@ -54,7 +56,7 @@ int main(int argc, char **argv)
     QStringList urls;
     for (const QString &a : parser.positionalArguments()) urls << Library::urlFromArgument(a).toString();
 
-    const QString test = qEnvironmentVariable("REBREEZE_MEDIAPLAYER_TEST");
+    const QString test = TEST_ENV("REBREEZE_MEDIAPLAYER_TEST");
     auto bus = QDBusConnection::sessionBus();
     if (!bus.registerService(kService)) {
         // already open: it plays these files
@@ -75,6 +77,7 @@ int main(int argc, char **argv)
     Config config;
     Library library(&config);
     Mpris mpris;
+    ScreenSaver screenSaver;
 
     QQmlApplicationEngine engine;
     KLocalization::setupLocalizedContext(&engine);
@@ -84,11 +87,14 @@ int main(int argc, char **argv)
     qmlRegisterSingletonInstance("ReBreeze.MediaPlayer", 1, 0, "Library", &library);
     qmlRegisterSingletonInstance("ReBreeze.MediaPlayer", 1, 0, "Mpris", &mpris);
     qmlRegisterSingletonInstance("ReBreeze.MediaPlayer", 1, 0, "Instance", &instance);
+    qmlRegisterSingletonInstance("ReBreeze.MediaPlayer", 1, 0, "ScreenSaver", &screenSaver);
 
+#ifdef REBREEZE_TEST_HOOKS
     TestTools testTools;
     if (!test.isEmpty()) qmlRegisterSingletonInstance("ReBreeze.MediaPlayer", 1, 0, "TestTools", &testTools);
-    engine.rootContext()->setContextProperty(u"testOutput"_s, qEnvironmentVariable("REBREEZE_MEDIAPLAYER_SHOTS"));
-    engine.rootContext()->setContextProperty(u"testMedia"_s, qEnvironmentVariable("REBREEZE_MEDIAPLAYER_MEDIA"));
+#endif
+    engine.rootContext()->setContextProperty(u"testOutput"_s, TEST_ENV("REBREEZE_MEDIAPLAYER_SHOTS"));
+    engine.rootContext()->setContextProperty(u"testMedia"_s, TEST_ENV("REBREEZE_MEDIAPLAYER_MEDIA"));
 
     library.rescan();
     engine.load(test.isEmpty() ? QUrl(u"qrc:/qml/Main.qml"_s) : QUrl::fromLocalFile(test));

@@ -62,6 +62,8 @@ Item {
     readonly property var steps: [
         // ---- glass: Mica once KWin has told where the window is ---------
         function () {
+            // a stand-in for the screen saver service (M-04)
+            check("screen saver stand-in on the bus", TestTools.fakeScreenSaver());
             const glass = win.windowGlass;
             if (!glass || !glass.mica) return ++test.tries > 8 ? (check("mica: the wallpaper under the window", false,
                 glass ? [glass.mica, String(glass.wallpaper)] : null), true) : false;
@@ -122,9 +124,14 @@ Item {
         },
         function () {
             if (!player().playing) return false;
+            const md = TestTools.mprisMetadata(mpris);
+            // a new cover is written to the cache in a worker thread: MPRIS gets it a moment later
+            if (!(md["mpris:artUrl"] || "") && test.tries < 8) return false;
             test.shot("music-albums");
             check("album plays", player().current.title === "Morgen" && player().queue.length === 2, titles(player().queue));
-            const md = TestTools.mprisMetadata(mpris);
+            const pruneDir = TestTools.makeCoverFiles(12);
+            Mpris.pruneCovers(pruneDir, 5);
+            check("cover cache is pruned to the newest", Mpris.pruneCovers(pruneDir, 100) === 5, Mpris.pruneCovers(pruneDir, 100));
             check("mpris cover as a file", (md["mpris:artUrl"] || "").indexOf("file://") === 0 && md["xesam:album"] === "Erstes Album", md);
             check("next over the bus", bus("Next"));
             return true;
@@ -186,6 +193,7 @@ Item {
             if (!player().playing || player().position < 800) return false;
             check("video opens the playing view", win.page === "nowplaying" && player().hasVideo, [win.page, player().hasVideo]);
             check("the chosen video plays", player().current.title === "Testbild", player().current.title);
+            check("video: screen saver inhibited", ScreenSaver.inhibit && TestTools.screenSaverInhibitors() === 1, [ScreenSaver.inhibit, TestTools.screenSaverInhibitors()]);
             const v = win.nowPlaying;
             const share = TestTools.brightShare(win, v.width * 0.3, v.height * 0.3, v.width * 0.4, v.height * 0.4);
             check("video frames shown", share > 0.3, share);
@@ -204,6 +212,7 @@ Item {
             // the bar hides without movement
             if (win.barShown) return ++test.tries > 6 ? (check("bar hides in full screen", false), true) : false;
             check("bar hides in full screen", !win.barShown);
+            check("pointer hidden with the bar", find(win.nowPlaying, "stageMouse").cursorShape === Qt.BlankCursor, find(win.nowPlaying, "stageMouse").cursorShape);
             test.shot("fullscreen-hidden");
             win.showNormal();
             return true;
@@ -219,6 +228,7 @@ Item {
         function () {
             if (!player().current || player().current.title !== "Fallengelassen") return ++test.tries > 5 ? (check("dropped folder plays", false, player().current), true) : false;
             check("dropped folder plays", player().queue.length === 1);
+            check("music: screen saver free again", !ScreenSaver.inhibit && TestTools.screenSaverInhibitors() === 0, [ScreenSaver.inhibit, TestTools.screenSaverInhibitors()]);
             player().enqueue(Library.songs);
             return true;
         },
@@ -230,6 +240,15 @@ Item {
             check("move in the queue", player().queue[1].title === Library.songs[2].title && player().index === 0);
             player().removeAt(1);
             check("remove from the queue", player().queue.length === 3);
+            // Clear can be taken back (M-07)
+            const before = player().queue.map(x => x.title).join();
+            find(win.pageItem, "clearQueue").clicked();
+            check("clear empties the queue", player().queue.length === 0);
+            const note = find(win.pageItem, "clearedNotice");
+            check("clear offers Undo", note && note.visible && note.actionText !== "", note ? note.actionText : null);
+            note.action();
+            check("undo brings the queue back, not playing", player().queue.map(x => x.title).join() === before && !player().playing && player().index === 0,
+                  [player().queue.length, player().playing, player().index]);
             // menus
             win.showItemMenu(win.pageItem, 40, 80, [Library.songs[0]]);
             return true;

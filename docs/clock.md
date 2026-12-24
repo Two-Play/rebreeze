@@ -133,7 +133,8 @@ quiet, and play no sound; the Alarms page shows a note while it is on.
   the settings written and read back.
 - `tests/pages.qml` drives the window in a throw-away session (nested KWin,
   private D-Bus, private configuration, data and runtime folders) on a
-  **test clock**: `REBREEZE_CLOCK_TEST` makes `ClockSource` a fake clock
+  **test clock**: `REBREEZE_CLOCK_TEST` (only in the test build, see
+  README.md) makes `ClockSource` a fake clock
   that starts on Monday, 7 December 2026, 06:00 in Berlin and only moves
   when the test calls `Clock.advance()` or `Clock.setNow()`. It adds
   alarms in the dialog, lets them ring (notification, ring window, sound

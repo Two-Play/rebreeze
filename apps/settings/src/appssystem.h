@@ -8,6 +8,8 @@
 #pragma once
 
 #include <QObject>
+#include <QPointer>
+#include <QThread>
 #include <QVariantList>
 #include <QVariantMap>
 
@@ -15,6 +17,7 @@ class AppsSystem : public QObject
 {
     Q_OBJECT
 public:
+    ~AppsSystem() override;
     explicit AppsSystem(QObject *parent = nullptr);
 
     // the lines of kinfo as [{key, value}] in their order; english = the
@@ -37,6 +40,12 @@ public:
     // rename, else copy and remove); returns the number of entries that
     // could not be moved
     Q_INVOKABLE int moveContents(const QString &from, const QString &to);
+    // the same in a thread of its own, without a time limit: the window
+    // stays usable; moveFinished follows. Entries that exist in the new
+    // folder are counted apart (collisions) from real errors (errors: one
+    // text per entry that could not be moved).
+    Q_INVOKABLE void moveContentsAsync(const QString &from, const QString &to);
+    Q_INVOKABLE bool moving() const { return m_move && m_move->isRunning(); }
 
     // the serial number and the other DMI facts only root may read, through
     // the same KAuth helper as KDE's "About this System" module
@@ -48,5 +57,9 @@ public:
     Q_INVOKABLE void readSerial();
 
 Q_SIGNALS:
+    void moveFinished(const QString &from, const QString &to, int collisions, const QStringList &errors);
     void serialRead(const QVariantMap &facts, const QString &error);
+
+private:
+    QPointer<QThread> m_move;   // the running move: waited for in the destructor
 };

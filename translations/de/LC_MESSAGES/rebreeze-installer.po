@@ -509,3 +509,69 @@ msgstr "Ändern …"
 
 msgid "Copy"
 msgstr "Kopieren"
+
+msgid "Clock"
+msgstr "Uhr"
+
+msgid "Alarms, timers, a stopwatch, a world clock and focus sessions"
+msgstr "Wecker, Timer, Stoppuhr, Weltzeituhr und Fokus-Sitzungen"
+
+msgid "Calculator"
+msgstr "Rechner"
+
+msgid "Calculate, convert units and count days between dates"
+msgstr "Rechnen, Einheiten umrechnen und Tage zwischen Daten zählen"
+
+msgid "Editor"
+msgstr "Editor"
+
+msgid "Edit text and code with tabs, highlighting and find in files"
+msgstr "Text und Code mit Reitern, Hervorhebung und Suche in Dateien bearbeiten"
+
+msgid "3D Viewer"
+msgstr "3D-Betrachter"
+
+msgid "Look at 3D models, turn them around and play their animations"
+msgstr "3D-Modelle ansehen, drehen und ihre Animationen abspielen"
+
+msgid "UI Gallery"
+msgstr "UI-Galerie"
+
+msgid "done"
+msgstr "fertig"
+
+msgid "failed"
+msgstr "fehlgeschlagen"
+
+msgid "running"
+msgstr "läuft"
+
+msgid "skipped"
+msgstr "übersprungen"
+
+msgid "waiting"
+msgstr "wartet"
+
+msgid "Stop this step"
+msgstr "Diesen Schritt anhalten"
+
+msgid "\n✗ stopped by the user\n"
+msgstr "\n✗ vom Benutzer angehalten\n"
+
+msgid "Cancelled."
+msgstr "Abgebrochen."
+
+msgid "Finished with errors."
+msgstr "Mit Fehlern beendet."
+
+msgid "Finished."
+msgstr "Fertig."
+
+msgid "Skipped: a step it needs failed"
+msgstr "Übersprungen: Ein nötiger Schritt ist fehlgeschlagen"
+
+msgid "✗ exit code %1\n"
+msgstr "✗ Exit-Code %1\n"
+
+msgid "✗ could not start bash\n"
+msgstr "✗ bash konnte nicht gestartet werden\n"

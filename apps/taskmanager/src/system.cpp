@@ -2,6 +2,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "system.h"
+#include "async.h"
 #include "gpuprocs.h"
 #include "hardware.h"
 #include "processmodel.h"
@@ -16,7 +17,6 @@
 #include <QDBusConnectionInterface>
 #include <QDBusServiceWatcher>
 #include <QClipboard>
-#include <QDBusInterface>
 #include <QDBusMessage>
 #include <QDesktopServices>
 #include <QUrl>
@@ -26,6 +26,7 @@
 #include <QGuiApplication>
 #include <QKeySequence>
 #include <QLineF>
+#include <QKeyEvent>
 #include <QMouseEvent>
 #include <QFileInfo>
 #include <QProcess>
@@ -235,8 +236,13 @@ void System::showInFolder(const QString &path)
     QDBusMessage msg = QDBusMessage::createMethodCall(u"org.freedesktop.FileManager1"_s, u"/org/freedesktop/FileManager1"_s,
                                                       u"org.freedesktop.FileManager1"_s, u"ShowItems"_s);
     msg << QStringList{url.toString()} << QString();
-    const QDBusMessage reply = QDBusConnection::sessionBus().call(msg, QDBus::Block, 3000);
-    if (reply.type() == QDBusMessage::ErrorMessage) QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(path).absolutePath()));
+    // no answer or an error (no file manager): open the folder instead
+    Async::call(
+        this, QDBusConnection::sessionBus(), msg,
+        [path](const Async::Reply &reply) {
+            if (!reply.ok) QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(path).absolutePath()));
+        },
+        3000);
 }
 
 bool System::launchWatchEnabled() const
@@ -363,19 +369,35 @@ bool System::defaultShortcut() const
     return launchKeys() == QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Escape);
 }
 
-bool System::registerShortcut()
+void System::registerShortcut()
 {
-    QDBusInterface accel(u"org.kde.kglobalaccel"_s, u"/kglobalaccel"_s, u"org.kde.KGlobalAccel"_s);
     // component "<desktop file>" with the action "_launch" starts the app
     const QStringList id = {kDesktopFile, u"_launch"_s, i18n("Task Manager"), i18n("Launch")};
-    accel.call(u"doRegister"_s, id);
     const QList<int> keys = {QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Escape)[0].toCombined()};
-    const QDBusMessage reply = accel.call(u"setForeignShortcut"_s, id, QVariant::fromValue(keys));
-    KSharedConfig::openConfig(u"kglobalshortcutsrc"_s)->reparseConfiguration();
-    settings().writeEntry("ShortcutRegistered", true);
-    settings().sync();
-    Q_EMIT shortcutChanged();
-    return reply.type() == QDBusMessage::ReplyMessage;
+    const QDBusConnection bus = QDBusConnection::sessionBus();
+    auto message = [](const QString &method) {
+        return QDBusMessage::createMethodCall(u"org.kde.kglobalaccel"_s, u"/kglobalaccel"_s, u"org.kde.KGlobalAccel"_s, method);
+    };
+    QDBusMessage reg = message(u"doRegister"_s);
+    reg << id;
+    QDBusMessage set = message(u"setForeignShortcut"_s);
+    set << id << QVariant::fromValue(keys);
+    // in this order: register, then set the keys (whatever the first one
+    // answers, as before), then note it down
+    Async::call(
+        this, bus, reg,
+        [this, bus, set](const Async::Reply &) {
+            Async::call(
+                this, bus, set,
+                [this](const Async::Reply &) {
+                    KSharedConfig::openConfig(u"kglobalshortcutsrc"_s)->reparseConfiguration();
+                    settings().writeEntry("ShortcutRegistered", true);
+                    settings().sync();
+                    Q_EMIT shortcutChanged();
+                },
+                5000);
+        },
+        5000);
 }
 
 void System::runKWinScript(const QString &code)
@@ -388,15 +410,26 @@ void System::runKWinScript(const QString &code)
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) return;
     f.write(code.toUtf8());
     f.close();
-    QDBusInterface scripting(u"org.kde.KWin"_s, u"/Scripting"_s, u"org.kde.kwin.Scripting"_s);
-    const QDBusReply<int> id = scripting.call(u"loadScript"_s, path, name);
-    if (id.isValid() && id.value() >= 0) {
-        QDBusInterface script(u"org.kde.KWin"_s, u"/Scripting/Script%1"_s.arg(id.value()), u"org.kde.kwin.Script"_s);
-        script.call(u"run"_s);
-    }
-    QTimer::singleShot(1500, this, [name, path] {
-        QDBusInterface s(u"org.kde.KWin"_s, u"/Scripting"_s, u"org.kde.kwin.Scripting"_s);
-        s.call(u"unloadScript"_s, name);
+    const QDBusConnection bus = QDBusConnection::sessionBus();
+    auto scripting = [](const QString &method) {
+        return QDBusMessage::createMethodCall(u"org.kde.KWin"_s, u"/Scripting"_s, u"org.kde.kwin.Scripting"_s, method);
+    };
+    QDBusMessage load = scripting(u"loadScript"_s);
+    load << path << name;
+    Async::call(
+        this, bus, load,
+        [this, bus](const Async::Reply &reply) {
+            const int id = reply.ok ? reply.value<int>() : -1;
+            if (id < 0) return;
+            Async::call(this, bus,
+                        QDBusMessage::createMethodCall(u"org.kde.KWin"_s, u"/Scripting/Script%1"_s.arg(id), u"org.kde.kwin.Script"_s, u"run"_s),
+                        [](const Async::Reply &) {}, 5000);
+        },
+        5000);
+    QTimer::singleShot(1500, this, [this, bus, scripting, name, path] {
+        QDBusMessage unload = scripting(u"unloadScript"_s);
+        unload << name;
+        Async::call(this, bus, unload, [](const Async::Reply &) {}, 5000);
         QFile::remove(path);
     });
 }
@@ -456,6 +489,7 @@ void Instance::activate(const QString &token)
     Q_EMIT activateRequested();
 }
 
+#ifdef REBREEZE_TEST_HOOKS
 bool TestTools::grab(QWindow *window, const QString &path)
 {
     auto *quick = qobject_cast<QQuickWindow *>(window);
@@ -482,6 +516,15 @@ void TestTools::drag(QWindow *window, const QPointF &from, const QPointF &to)
         QCoreApplication::processEvents();
     }
     send(QEvent::MouseButtonRelease, to, Qt::NoButton);
+}
+
+void TestTools::key(QWindow *window, int key, int modifiers)
+{
+    if (!window) return;
+    for (QEvent::Type type : {QEvent::KeyPress, QEvent::KeyRelease}) {
+        QKeyEvent e(type, key, Qt::KeyboardModifiers(modifiers));
+        QCoreApplication::sendEvent(window, &e);
+    }
 }
 
 QString TestTools::configFile(const QString &name) const
@@ -534,3 +577,4 @@ int TestTools::ioClass(int pid) const
     const long v = syscall(SYS_ioprio_get, 1, pid);
     return v < 0 ? -1 : int(v >> 13);
 }
+#endif

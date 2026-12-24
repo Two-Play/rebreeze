@@ -31,6 +31,7 @@ ColumnLayout {
 
     QQC2.Label {
         visible: root.description !== ""
+        textFormat: Text.PlainText
         text: root.description
         color: Style.subText
         wrapMode: Text.Wrap

@@ -9,12 +9,13 @@
       rebreeze-notifications --demo     send a few sample notifications to the
                                         service that runs, and quit
 
-    REBREEZE_NOTIFICATIONS_TEST=<file.qml> also loads that file (tests/run.sh),
+    Test build only (testhooks.h): REBREEZE_NOTIFICATIONS_TEST=<file.qml> also loads that file (tests/run.sh),
     REBREEZE_NOTIFICATIONS_SHOTS=<folder> is where it puts its pictures.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "glass.h"
+#include "testhooks.h"
 #include "server.h"
 #include "tools.h"
 #include "tray.h"
@@ -33,6 +34,7 @@ using namespace Qt::StringLiterals;
 
 int main(int argc, char **argv)
 {
+    if (const int r = TestHooks::answer(argc, argv); r >= 0) return r;
     for (int i = 1; i < argc; ++i) {
         if (qstrcmp(argv[i], "--demo") == 0) {
             QCoreApplication app(argc, argv);
@@ -79,10 +81,10 @@ int main(int argc, char **argv)
     Tray tray(&server);
     qmlRegisterSingletonInstance("ReBreeze.Notifications", 1, 0, "Tray", &tray);
 
-    const QString test = qEnvironmentVariable("REBREEZE_NOTIFICATIONS_TEST");
+    const QString test = TEST_ENV("REBREEZE_NOTIFICATIONS_TEST");
     Tools tools;
     if (!test.isEmpty()) qmlRegisterSingletonInstance("ReBreeze.Notifications", 1, 0, "Tools", &tools);
-    engine.rootContext()->setContextProperty(u"testOutput"_s, qEnvironmentVariable("REBREEZE_NOTIFICATIONS_SHOTS"));
+    engine.rootContext()->setContextProperty(u"testOutput"_s, TEST_ENV("REBREEZE_NOTIFICATIONS_SHOTS"));
 
     engine.load(QUrl(u"qrc:/qml/Main.qml"_s));
     engine.load(QUrl(u"qrc:/qml/Centre.qml"_s));

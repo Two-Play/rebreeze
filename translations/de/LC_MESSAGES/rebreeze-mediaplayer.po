@@ -382,3 +382,14 @@ msgstr "Ändern …"
 
 msgid "Copy"
 msgstr "Kopieren"
+
+msgid "The queue was cleared (1 item)."
+msgid_plural "The queue was cleared (%1 items)."
+msgstr[0] "Die Warteschlange wurde geleert (1 Eintrag)."
+msgstr[1] "Die Warteschlange wurde geleert (%1 Einträge)."
+
+msgid "Undo"
+msgstr "Rückgängig"
+
+msgid "Playing a video"
+msgstr "Ein Video wird abgespielt"

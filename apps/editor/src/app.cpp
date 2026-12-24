@@ -394,6 +394,7 @@ QHash<int, QByteArray> WorkspaceModel::roleNames() const
 
 // ---- tests ------------------------------------------------------------------------
 
+#ifdef REBREEZE_TEST_HOOKS
 bool TestTools::grab(QWindow *window, const QString &path)
 {
     auto *quick = qobject_cast<QQuickWindow *>(window);
@@ -456,3 +457,4 @@ qint64 TestTools::elapsed() const
     if (!t.isValid()) t.start();
     return t.elapsed();
 }
+#endif

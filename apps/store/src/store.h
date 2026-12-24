@@ -17,10 +17,12 @@
 #include <QObject>
 #include <QPointer>
 #include <QProcess>
+#include <QSet>
 #include <QVariantList>
 #include <QWindow>
 
 #include <algorithm>
+#include <functional>
 
 class Store;
 
@@ -52,6 +54,8 @@ public:
     // gets Cancel); it then finishes as failed with "Cancelled."
     virtual void cancel() { cancelled = true; }
     bool cancelled = false;
+    // the store ended it because it reported nothing for too long
+    bool timedOut = false;
     // the progress only goes forward: steps that start again at 0 (a
     // runtime, then the app) must not look like a new install. Reaching
     // 100 % before the job is done (unpacking, registering, the next part)
@@ -178,8 +182,13 @@ public:
     void autoUpdate(bool packages, bool flatpaks, bool install, bool offline);
     // the settings again (after the settings page changed them)
     Q_INVOKABLE void reloadPolicy();
-    // the connection is metered (NetworkManager)
+    // the connection is metered (NetworkManager); waits up to 2 s (tests)
     Q_INVOKABLE bool metered() const;
+    // the same without waiting: done(metered) in context's thread, not
+    // after context is gone
+    void askMetered(QObject *context, std::function<void(bool)> done) const;
+    // for QML: the answer comes as meteredAnswered
+    Q_INVOKABLE void askMetered();
     // see UpdatePolicy::automaticPlan
     Q_INVOKABLE QVariantMap automaticPlan(bool metered) const;
     // see UpdatePolicy::classify
@@ -206,6 +215,8 @@ public:
     // tests only (REBREEZE_STORE_TEST): made-up updates instead of the real
     // ones; in tests every job is only simulated, nothing is changed
     Q_INVOKABLE void showTestUpdates();
+    // tests: a job that reports nothing (ended by the watchdog)
+    Q_INVOKABLE void testHang();
     bool testMode() const { return m_test; }
     // tests only: changes the (private) configuration, and pretends the
     // given programs run
@@ -213,6 +224,8 @@ public:
     Q_INVOKABLE QStringList testRestartedApps() const { return m_testRestarted; }
 
 Q_SIGNALS:
+    // the answer to askMetered()
+    void meteredAnswered(bool metered);
     void loadingChanged();
     void installedChanged();
     void jobsChanged();
@@ -239,10 +252,16 @@ private:
     bool coveredByJob(const QString &key) const;
     // once all sources answered: installed versions, release notes and
     // what already waits for the restart
+    // (asynchronous: the check counts as running until it is done)
     void finishCheck();
+    void finishCheckWith(const QStringList &prepared);
+    void completeCheck(const QStringList &prepared, const QSet<QString> &runningFlatpaks);
     void simulate(Job *job);
-    // restart levels of the updates (classify), once the check is done
-    void classifyUpdates();
+    // restart levels of the updates (classify), once the check is done;
+    // runningFlatpaks: the Flatpak apps running now
+    void classifyUpdates(const QSet<QString> &runningFlatpaks = {});
+    // restartApp: waits (asynchronously) until the app has quit, then starts it
+    void waitForQuit(const QVariantMap &app, const QList<int> &pids, int tries);
     // a job that installed updates now: what they need afterwards
     void afterInstall(Job *job, bool ok);
     void setRestartNeeded(const QString &level);
@@ -269,6 +288,7 @@ private:
     bool m_updatesFailed = false;
     QPointer<QProcess> m_rpmQuery;
     bool m_restartPending = false;
+    int m_jobTimeout = 60 * 60 * 1000;
 };
 
 // a filtered, sorted list of apps for a page

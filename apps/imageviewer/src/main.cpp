@@ -9,6 +9,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "glass.h"
+#include "testhooks.h"
 #include "viewer.h"
 
 #include <KAboutData>
@@ -26,6 +27,7 @@ using namespace Qt::StringLiterals;
 
 int main(int argc, char **argv)
 {
+    if (const int r = TestHooks::answer(argc, argv); r >= 0) return r;
     QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("rebreeze-imageviewer");
     app.setWindowIcon(QIcon::fromTheme(u"image-x-generic"_s));
@@ -54,11 +56,13 @@ int main(int argc, char **argv)
     qmlRegisterSingletonInstance("ReBreeze.ImageViewer", 1, 0, "Viewer", &viewer);
 
     // development: tests/pages.qml drives the window, pictures in a test folder
-    const QString test = qEnvironmentVariable("REBREEZE_IMAGEVIEWER_TEST");
+    const QString test = TEST_ENV("REBREEZE_IMAGEVIEWER_TEST");
+#ifdef REBREEZE_TEST_HOOKS
     TestTools testTools;
     if (!test.isEmpty()) qmlRegisterSingletonInstance("ReBreeze.ImageViewer", 1, 0, "TestTools", &testTools);
-    engine.rootContext()->setContextProperty(u"testOutput"_s, qEnvironmentVariable("REBREEZE_IMAGEVIEWER_SHOTS"));
-    engine.rootContext()->setContextProperty(u"testPictures"_s, qEnvironmentVariable("REBREEZE_IMAGEVIEWER_PICTURES"));
+#endif
+    engine.rootContext()->setContextProperty(u"testOutput"_s, TEST_ENV("REBREEZE_IMAGEVIEWER_SHOTS"));
+    engine.rootContext()->setContextProperty(u"testPictures"_s, TEST_ENV("REBREEZE_IMAGEVIEWER_PICTURES"));
 
     engine.load(test.isEmpty() ? QUrl(u"qrc:/qml/Main.qml"_s) : QUrl::fromLocalFile(test));
     if (engine.rootObjects().isEmpty()) return 1;

@@ -56,6 +56,16 @@ Rectangle {
             value: Config.fontSize
             valueText: i18nc("font size in points", "%1 pt", Math.round(Config.fontSize))
             onMoved: v => Config.fontSize = v
+            // back to the font's own size, and the zoom to 100 %
+            QQC2.Button {
+                objectName: "fontSizeReset"
+                text: i18n("Reset")
+                icon.name: "edit-undo"
+                QQC2.ToolTip.text: i18n("The standard size, without zoom")
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                onClicked: Config.resetFontSize()
+            }
         }
         SpinCard {
             objectName: "tabWidthCard"

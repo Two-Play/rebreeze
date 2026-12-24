@@ -394,6 +394,67 @@ private Q_SLOTS:
         again.remove(id);
     }
 
+    // U-13: editing only the name keeps a running timer running; a new length resets it
+    void editingKeepsRunningTimer()
+    {
+        clock->setNow(u"2026-12-07T12:00"_s);
+        TimerModel timers;
+        const QString id = timers.add(u"Egg"_s, 5 * Minute, true);
+        clock->advance(Minute);
+        timers.rename(id, u"Soft egg"_s);
+        timers.setDuration(id, 5 * Minute);   // what the dialog does for an unchanged length: nothing
+        QCOMPARE(timers.get(id).value(u"name"_s).toString(), u"Soft egg"_s);
+        QCOMPARE(timers.get(id).value(u"timerState"_s).toInt(), int(TimerModel::Running));
+        QCOMPARE(timers.get(id).value(u"remaining"_s).toLongLong(), 4 * Minute);
+        timers.setDuration(id, 8 * Minute);
+        QCOMPARE(timers.get(id).value(u"timerState"_s).toInt(), int(TimerModel::Idle));
+        QCOMPARE(timers.get(id).value(u"remaining"_s).toLongLong(), 8 * Minute);
+        timers.remove(id);
+    }
+
+    // U-10: a quick length starts an unused unnamed timer again instead of adding another
+    void quickLengthReusesTimer()
+    {
+        clock->setNow(u"2026-12-07T12:00"_s);
+        TimerModel timers;
+        const QString a = timers.addQuick(5 * Minute);
+        QCOMPARE(timers.rowCount(), 1);
+        QCOMPARE(timers.get(a).value(u"timerState"_s).toInt(), int(TimerModel::Running));
+        // still running: a second one is made
+        const QString b = timers.addQuick(5 * Minute);
+        QVERIFY(a != b);
+        QCOMPARE(timers.rowCount(), 2);
+        // after a reset the first is unused again
+        timers.reset(a);
+        timers.reset(b);
+        QCOMPARE(timers.addQuick(5 * Minute), a);
+        QCOMPARE(timers.rowCount(), 2);
+        // a named timer, and another length, are not taken
+        timers.rename(b, u"Tea"_s);
+        QVERIFY(timers.addQuick(5 * Minute) != b);
+        QCOMPARE(timers.rowCount(), 3);
+        while (timers.rowCount() > 0) timers.remove(timers.data(timers.index(0), TimerModel::IdRole).toString());
+    }
+
+    // U-08: nextAlarm is the time an alarm goes off, not the end of ringing
+    void nextAlarmIgnoresRinging()
+    {
+        clock->setNow(u"2026-12-07T06:00"_s);
+        AlarmModel alarms;
+        const QString id = alarms.add(6, 30, QString(), 0, QString(), 5);
+        QCOMPARE(local(alarms.nextAlarm()), u"2026-12-07T06:30 CET"_s);
+        clock->advance(30 * Minute);
+        alarms.check();
+        QVERIFY(alarms.isRinging(id));
+        QCOMPARE(alarms.nextAlarm(), qint64(0));
+        QVERIFY(alarms.nextDue() > 0);
+        alarms.snooze(id);
+        QCOMPARE(local(alarms.nextAlarm()), u"2026-12-07T06:35 CET"_s);
+        alarms.dismiss(id);
+        QCOMPARE(alarms.nextAlarm(), qint64(0));
+        alarms.remove(id);
+    }
+
     // ---- stopwatch -------------------------------------------------------------
 
     void stopwatchLaps()

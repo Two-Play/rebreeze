@@ -286,6 +286,7 @@ ColumnLayout {
         destructive: true
         onAccepted: LookThemes.removeScheme(scheme.id)
         QQC2.Label {
+            textFormat: Text.PlainText
             text: removeDialog.scheme ? i18n("“%1” is moved to the trash.", removeDialog.scheme.name) : ""
             wrapMode: Text.Wrap
             Layout.fillWidth: true

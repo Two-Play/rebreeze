@@ -41,7 +41,6 @@ qt_add_resources(rebreeze-modelviewer "qml"
         qml/SidePane.qml
         qml/AnimationBar.qml
         qml/SettingsPage.qml
-        qml/BarButton.qml
         qml/WindowButtons.qml
         qml/RoundedMask.qml
 )

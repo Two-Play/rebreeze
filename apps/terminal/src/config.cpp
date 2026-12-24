@@ -13,6 +13,7 @@
 #include <QFileInfo>
 #include <QFontDatabase>
 #include <QGuiApplication>
+#include <QKeyEvent>
 #include <QQuickWindow>
 
 #include <pwd.h>
@@ -288,6 +289,7 @@ void Config::releaseWindow(QWindow *window)
 
 // ---- tests -------------------------------------------------------------------
 
+#ifdef REBREEZE_TEST_HOOKS
 bool TestTools::grab(QWindow *window, const QString &path)
 {
     auto *quick = qobject_cast<QQuickWindow *>(window);
@@ -303,3 +305,28 @@ void TestTools::setClipboardText(const QString &text)
 {
     QGuiApplication::clipboard()->setText(text);
 }
+
+void TestTools::setPrimaryText(const QString &text)
+{
+    QClipboard *cb = QGuiApplication::clipboard();
+    cb->setText(text, cb->supportsSelection() ? QClipboard::Selection : QClipboard::Clipboard);
+}
+
+void TestTools::key(QWindow *window, int key, int modifiers)
+{
+    if (!window) return;
+    for (QEvent::Type type : {QEvent::KeyPress, QEvent::KeyRelease}) {
+        QKeyEvent e(type, key, Qt::KeyboardModifiers(modifiers));
+        QCoreApplication::sendEvent(window, &e);
+    }
+}
+
+bool TestTools::shortcutPasses(QObject *item, int key, int modifiers)
+{
+    // the same question Qt asks before it looks for a shortcut
+    QKeyEvent e(QEvent::ShortcutOverride, key, Qt::KeyboardModifiers(modifiers));
+    e.ignore();
+    QCoreApplication::sendEvent(item, &e);
+    return !e.isAccepted();
+}
+#endif

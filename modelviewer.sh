@@ -17,19 +17,16 @@ TOOLBOX="${TOOLBOX:-rebreeze-dev}"
 PREFIX="$HOME/.local"
 . tools/build.sh
 BUILD=$(rebreeze_build_dir modelviewer)
+# the tests use a build of their own, with the test switches (tools/build.sh)
+TEST_BUILD=$(rebreeze_test_build_dir modelviewer)
 DESKTOP=org.kde.rebreeze.modelviewer.desktop
 MIME=rebreeze-modelviewer-mime.xml
 
 build() { rebreeze_build apps/modelviewer "$BUILD"; }
+test_build() { rebreeze_test_build apps/modelviewer "$TEST_BUILD"; }
 # installing only copies files into ~/.local: with the host's cmake, or (the
 # toolbox shares the home folder) with the toolbox's when the host has none
-install_build() {
-    if command -v cmake >/dev/null; then
-        cmake --install "$BUILD" >/dev/null
-    else
-        toolbox run -c "$TOOLBOX" cmake --install "$BUILD" >/dev/null
-    fi
-}
+install_build() { rebreeze_install "$BUILD"; }
 quick3d_check() {
     if [ ! -d /usr/lib64/qt6/qml/QtQuick3D/AssetUtils ] && [ ! -d /usr/lib/qt6/qml/QtQuick3D/AssetUtils ]; then
         echo "Note: Qt Quick 3D is missing on this system (package qt6-qtquick3d); the viewer needs it to show models." >&2
@@ -53,13 +50,13 @@ case "${1:-}" in
         exec "$BUILD/rebreeze-modelviewer" "${@:2}"
         ;;
     test)
-        build
+        test_build
         status=0
         for run in dark light de; do
             echo "== $run"
             case $run in
-                de) REBREEZE_TEST_LANGUAGE=de apps/modelviewer/tests/run.sh "$BUILD/rebreeze-modelviewer" || status=1 ;;
-                *) REBREEZE_TEST_SCHEME=$run apps/modelviewer/tests/run.sh "$BUILD/rebreeze-modelviewer" || status=1 ;;
+                de) REBREEZE_TEST_LANGUAGE=de apps/modelviewer/tests/run.sh "$TEST_BUILD/rebreeze-modelviewer" || status=1 ;;
+                *) REBREEZE_TEST_SCHEME=$run apps/modelviewer/tests/run.sh "$TEST_BUILD/rebreeze-modelviewer" || status=1 ;;
             esac
         done
         exit $status

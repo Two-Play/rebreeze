@@ -620,9 +620,18 @@ ColumnLayout {
         currentFolder: Nav.fileUrl(Sys.homePath())
         nameFilters: [i18n("Theme archives (*.tar.gz *.tgz *.tar.bz2 *.tar.xz)")]
         onAccepted: {
-            const err = LookThemes.installArchive(String(selectedFile), "aurorae");
-            message.type = err === "" ? "positive" : "error";
-            message.text = err === "" ? i18n("The window frame was installed.") : i18n("The window frame could not be installed: %1", err);
+            // unpacked in a thread; LookThemes.archiveInstalled tells how it went
+            message.type = "info";
+            message.text = i18n("Installing the archive …");
+            LookThemes.installArchiveAsync(String(selectedFile), "aurorae");
+        }
+        property var archiveDone: Connections {
+            target: LookThemes
+            function onArchiveInstalled(kind, err) {
+                if (kind !== "aurorae") return;
+                message.type = err === "" ? "positive" : "error";
+                message.text = err === "" ? i18n("The window frame was installed.") : i18n("The window frame could not be installed: %1", err);
+            }
         }
     }
 }

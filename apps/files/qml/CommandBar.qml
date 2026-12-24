@@ -147,7 +147,7 @@ RowLayout {
         visible: bar.picker
         icon.name: "folder-new"
         text: i18n("New folder")
-        shortcutText: "Ctrl+Shift+N"
+        shortcut: "Ctrl+Shift+N"
         showText: true
         enabled: bar.inFolder && bar.folder.writable
         onClicked: bar.tab.newFolder()
@@ -159,7 +159,7 @@ RowLayout {
         visible: !bar.picker && !bar.narrow
         icon.name: "edit-cut"
         text: i18n("Cut")
-        shortcutText: "Ctrl+X"
+        shortcut: "Ctrl+X"
         enabled: bar.canChange
         onClicked: Files.cut(bar.folder.selectedUrls())
     }
@@ -167,7 +167,7 @@ RowLayout {
         visible: !bar.picker && !bar.narrow
         icon.name: "edit-copy"
         text: i18n("Copy")
-        shortcutText: "Ctrl+C"
+        shortcut: "Ctrl+C"
         enabled: bar.hasSelection
         onClicked: Files.copy(bar.folder.selectedUrls())
     }
@@ -175,7 +175,7 @@ RowLayout {
         visible: !bar.picker && !bar.narrow
         icon.name: "edit-paste"
         text: i18n("Paste")
-        shortcutText: "Ctrl+V"
+        shortcut: "Ctrl+V"
         enabled: bar.inFolder && bar.folder.writable && Files.canPaste
         onClicked: Files.paste(bar.folder.url)
     }
@@ -183,7 +183,7 @@ RowLayout {
         visible: !bar.picker
         icon.name: "edit-rename"
         text: i18n("Rename")
-        shortcutText: "F2"
+        shortcut: "F2"
         enabled: bar.canChange
         onClicked: if (bar.tab.view) bar.tab.view.startRename()
     }
@@ -191,7 +191,7 @@ RowLayout {
         visible: !bar.picker
         icon.name: bar.folder.isTrash ? "edit-delete-shred" : "edit-delete"
         text: bar.folder.isTrash ? i18n("Delete permanently") : i18n("Move to trash")
-        shortcutText: i18nc("keyboard key", "Del")
+        shortcut: i18nc("keyboard key", "Del")
         enabled: bar.hasSelection
         onClicked: bar.folder.isTrash ? Files.remove(bar.folder.selectedUrls()) : Files.trash(bar.folder.selectedUrls())
     }
@@ -222,7 +222,7 @@ RowLayout {
         visible: !bar.picker
         icon.name: "overflow-menu"
         text: i18n("See more")
-        shortcutText: "F10"
+        shortcut: "F10"
         onClicked: bar.openMore()
     }
 
@@ -264,7 +264,7 @@ RowLayout {
         visible: bar.tab.detailsShown && !bar.narrow
         icon.name: "view-split-left-right"
         text: i18n("Details")
-        shortcutText: "Alt+P"
+        shortcut: "Alt+P"
         showText: bar.width > Kirigami.Units.gridUnit * 40
         checked: Files.showDetailsPane
         onClicked: Files.showDetailsPane = !Files.showDetailsPane

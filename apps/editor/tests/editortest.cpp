@@ -478,6 +478,39 @@ private Q_SLOTS:
         QCOMPARE(f.get(0)[u"length"_s].toInt(), 10);
     }
 
+    // E-16: saving makes mixed line endings one kind and says so, once
+    void mixedLineEndingsHint()
+    {
+        write(u"mixed.txt"_s, "a\r\nb\nc\r\n");
+        Document doc;
+        QVERIFY(doc.load(path(u"mixed.txt"_s)));
+        QVERIFY(doc.mixedLineEndings());
+        QVERIFY(!doc.unifiedLineEndings());
+        QVERIFY(doc.save());
+        QVERIFY(!doc.mixedLineEndings());
+        QVERIFY(doc.unifiedLineEndings());
+        QCOMPARE(read(u"mixed.txt"_s), QByteArray("a\r\nb\r\nc\r\n"));
+        doc.acknowledgeLineEndings();
+        QVERIFY(!doc.unifiedLineEndings());
+        // saved again: nothing to say
+        QVERIFY(doc.save());
+        QVERIFY(!doc.unifiedLineEndings());
+        // a file with one kind never gets the hint; neither does a chosen kind
+        write(u"plain.txt"_s, "a\nb\n");
+        Document plain;
+        QVERIFY(plain.load(path(u"plain.txt"_s)));
+        QVERIFY(plain.save());
+        QVERIFY(!plain.unifiedLineEndings());
+        Document chosen;
+        QVERIFY(chosen.load(path(u"mixed.txt"_s)));
+        write(u"mixed.txt"_s, "a\r\nb\nc\r\n");
+        QVERIFY(chosen.reload());
+        QVERIFY(chosen.mixedLineEndings());
+        chosen.setLineEnding(u"LF"_s);
+        QVERIFY(chosen.save());
+        QVERIFY(!chosen.unifiedLineEndings());
+    }
+
     // ---- other programs ---------------------------------------------------------------
     void changedOnDisk()
     {

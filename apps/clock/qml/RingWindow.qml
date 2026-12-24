@@ -26,11 +26,12 @@ QQC2.ApplicationWindow {
     readonly property var alarm: Alarms.ringing.length > 0 ? Alarms.ringing[0] : null
     readonly property var others: Alarms.ringing.slice(1)
 
-    // closing the window answers nothing: the alarm snoozes if it can
+    // closing the window answers nothing: the alarms snooze if they can
     onClosing: close => {
-        if (alarm) {
-            if (alarm.snooze > 0) Alarms.snooze(alarm.alarmId);
-            else Alarms.dismiss(alarm.alarmId);
+        // every ringing alarm, not only the first
+        for (const a of Alarms.ringing.slice()) {
+            if (a.snooze > 0) Alarms.snooze(a.alarmId);
+            else Alarms.dismiss(a.alarmId);
         }
     }
 

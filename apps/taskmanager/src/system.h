@@ -131,7 +131,7 @@ public:
     // warning and apps that could not be started
     Q_INVOKABLE void startWatcher();
     // registers Ctrl+Shift+Esc for the task manager (again)
-    Q_INVOKABLE bool registerShortcut();
+    Q_INVOKABLE void registerShortcut();
     // keep the window above all others; on Wayland through a KWin script
     Q_INVOKABLE void keepAbove(QWindow *window, bool above);
     // bring the window to the front (also when another app has the focus)
@@ -188,6 +188,7 @@ Q_SIGNALS:
     void activateRequested();
 };
 
+#ifdef REBREEZE_TEST_HOOKS
 // development only: a picture of a window for the tests
 class TestTools : public QObject
 {
@@ -197,6 +198,8 @@ public:
     Q_INVOKABLE bool grab(QWindow *window, const QString &path);
     // a mouse drag with the left button from one point of the window to another
     Q_INVOKABLE void drag(QWindow *window, const QPointF &from, const QPointF &to);
+    // a key press and release sent to the window (the focused item gets it)
+    Q_INVOKABLE void key(QWindow *window, int key, int modifiers = 0);
     // the text of a file in the configuration folder ("rebreeze-taskmanagerrc")
     Q_INVOKABLE QString configFile(const QString &name) const;
     // an environment variable (run.sh hands over the pids of its own test processes)
@@ -213,3 +216,4 @@ public:
     // the task manager's own process id
     Q_INVOKABLE int pid() const;
 };
+#endif

@@ -170,6 +170,7 @@ ColumnLayout {
         destructive: true
         onAccepted: LookThemes.removePackage(theme.id, "Plasma/LookAndFeel")
         QQC2.Label {
+            textFormat: Text.PlainText
             text: removeDialog.theme ? i18n("“%1” is deleted for good.", removeDialog.theme.name) : ""
             wrapMode: Text.Wrap
             Layout.fillWidth: true

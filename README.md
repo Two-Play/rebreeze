@@ -113,3 +113,14 @@ offers “Open with” and “Show in folder”.
 Settings, Files and Store are still in progress. Each app has
 `apps/<app>/tests/run.sh`, which drives the UI in a throw-away session – the real
 desktop is not touched.
+
+The tests use a build of their own, the **test build**
+(`~/.cache/rebreeze/<app>-test-build`, CMake option `-DREBREEZE_TEST_HOOKS=ON`;
+`tools/build.sh`: `rebreeze_test_build_dir`, `rebreeze_test_build`). Only it
+obeys the test switches (`REBREEZE_<APP>_TEST` loads a test QML file,
+`REBREEZE_TASKMANAGER_ELEVATE` replaces the elevation helper, …); in the
+normal build, which `run` and `install` use, they are compiled out
+(`apps/common/src/testhooks.h`). `./<app>.sh test` builds and uses the test
+build, `tests/run.sh` takes it by default and refuses a program without the
+switches (`<program> --has-test-hooks` exits 0 only in a test build), and
+installing refuses a test build.

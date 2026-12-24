@@ -47,6 +47,13 @@ public:
 
     // with polkitd for the session; false (and a message) if that failed
     bool registerWithPolkit();
+    // registers now; if that fails (polkitd not up yet at the login) tries
+    // again after a growing pause (2 s, 4 s … at most 30 s) until it works
+    void registerWhenPossible();
+    // tests: how often registration was tried, and the first pause
+    int registerAttempts() const { return m_attempts; }
+    void setRetryStart(int ms) { m_retryStart = ms; }
+    bool isRegistered() const { return m_registered; }
     void unregisterFromPolkit();
     // registers again whenever polkitd (re)starts: it forgets its agents then
     void watchPolkit();
@@ -82,6 +89,9 @@ private:
     QPointer<QQuickWindow> m_window;
     class PolkitObject *m_object = nullptr;
     bool m_registered = false;
+    int m_attempts = 0;
+    int m_retryStart = 2000;
+    bool m_retrying = false;
     // what the agent was registered for (to unregister it again)
     QString m_subjectKind;
     QVariantMap m_subjectDetails;
@@ -104,6 +114,7 @@ private:
     void describe(Request *request, const QDBusConnection &connection);
 };
 
+#ifdef REBREEZE_TEST_HOOKS
 // the made-up requests of the tests (REBREEZE_POLKIT_TEST)
 class TestAgent : public QObject
 {
@@ -111,6 +122,9 @@ class TestAgent : public QObject
     Q_PROPERTY(QQuickWindow *window READ window NOTIFY windowChanged)
     Q_PROPERTY(QString password READ password CONSTANT)
 public:
+    Q_INVOKABLE int attempts() const { return m_agent->registerAttempts(); }
+    // starts the retry loop with the system bus pointing nowhere (it must keep trying)
+    Q_INVOKABLE void startRetry(int firstPauseMs);
     explicit TestAgent(Agent *agent, QObject *parent = nullptr);
     QQuickWindow *window() const { return m_agent->window(); }
     QString password() const;
@@ -129,3 +143,4 @@ private:
     Agent *m_agent;
     int m_count = 0;
 };
+#endif

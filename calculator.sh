@@ -15,18 +15,15 @@ TOOLBOX="${TOOLBOX:-rebreeze-dev}"
 PREFIX="$HOME/.local"
 . tools/build.sh
 BUILD=$(rebreeze_build_dir calculator)
+# the tests use a build of their own, with the test switches (tools/build.sh)
+TEST_BUILD=$(rebreeze_test_build_dir calculator)
 DESKTOP=org.kde.rebreeze.calculator.desktop
 
 build() { rebreeze_build apps/calculator "$BUILD"; }
+test_build() { rebreeze_test_build apps/calculator "$TEST_BUILD"; }
 # installing only copies files into ~/.local: with the host's cmake, or (the
 # toolbox shares the home folder) with the toolbox's when the host has none
-install_build() {
-    if command -v cmake >/dev/null; then
-        cmake --install "$BUILD" >/dev/null
-    else
-        toolbox run -c "$TOOLBOX" cmake --install "$BUILD" >/dev/null
-    fi
-}
+install_build() { rebreeze_install "$BUILD"; }
 
 case "${1:-}" in
     install)
@@ -49,13 +46,13 @@ case "${1:-}" in
         echo "• ReBreeze calculator removed"
         ;;
     test)
-        build
+        test_build
         SHOTS="${2:-}"
         status=0
         echo "• engine"
         # in a test home of its own, never in the user's settings and session
         unithome=$(mktemp -d /tmp/rbcalc-unit.XXXXXX)
-        toolbox run -c "$TOOLBOX" bash -c "cd '$BUILD' && HOME='$unithome' XDG_CONFIG_HOME='$unithome/config' XDG_DATA_HOME='$unithome/data' XDG_CACHE_HOME='$unithome/cache' QT_QPA_PLATFORM=offscreen LANGUAGE=en ./enginetest" | tail -2 || status=1
+        toolbox run -c "$TOOLBOX" bash -c "cd '$TEST_BUILD' && HOME='$unithome' XDG_CONFIG_HOME='$unithome/config' XDG_DATA_HOME='$unithome/data' XDG_CACHE_HOME='$unithome/cache' QT_QPA_PLATFORM=offscreen LANGUAGE=en ./enginetest" | tail -2 || status=1
         rm -rf --one-file-system "$unithome"
         for run in dark light de; do
             echo "• window: $run"
@@ -64,7 +61,7 @@ case "${1:-}" in
                 light) env=(REBREEZE_TEST_SCHEME=light) ;;
                 de) env=(REBREEZE_TEST_LANGUAGE=de) ;;
             esac
-            out=$(env "${env[@]}" apps/calculator/tests/run.sh "$BUILD/rebreeze-calculator" ${SHOTS:+"$SHOTS/$run"} 2>&1) || status=1
+            out=$(env "${env[@]}" apps/calculator/tests/run.sh "$TEST_BUILD/rebreeze-calculator" ${SHOTS:+"$SHOTS/$run"} 2>&1) || status=1
             grep -E "FAIL|RESULT|WARNING|Error" <<<"$out" || true
         done
         # the tests must never touch the user's document portal

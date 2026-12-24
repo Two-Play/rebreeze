@@ -33,7 +33,6 @@ public:
         MinuteRole,
         SecondRole,
         IsDayRole,
-        AbbreviationRole,
     };
 
     explicit WorldClocks(QObject *parent = nullptr);

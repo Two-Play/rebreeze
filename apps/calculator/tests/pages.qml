@@ -205,7 +205,32 @@ Item {
             const cal = test.find(p, "fromDate").popup;
             check("calendar opens", cal.opened);
             test.shot("date-calendar");
-            cal.close();
+            // R-06: the days by keyboard: arrows, Enter picks
+            check("keyboard starts on the date", cal.cursor === "2024-01-31", cal.cursor);
+            type("{Right}{Down}");
+            check("arrow keys move the day, also into the next month", cal.cursor === "2024-02-08"
+                  && test.find(cal.contentItem, "monthGrid").month === 1, [cal.cursor, test.find(cal.contentItem, "monthGrid").month]);
+            type("{Left}{Up}{Up}");
+            check("and back", cal.cursor === "2024-01-24", cal.cursor);
+            type("{Down}{Down}{Return}");
+            check("Enter picks the day and closes", p.from === "2024-02-07" && !cal.opened, [p.from, cal.opened]);
+            // the date typed
+            const f = test.find(p, "fromDate");
+            check("typed dates are checked", f.parse("2025-12-24") === "2025-12-24" && f.parse("24.12.2025") === "2025-12-24"
+                  && f.parse("2025-02-30") === "" && f.parse("tomorrow") === "" && f.parse("5.1.2026") === "2026-01-05",
+                  [f.parse("2025-12-24"), f.parse("24.12.2025"), f.parse("2025-02-30"), f.parse("5.1.2026")]);
+            f.clicked();
+        },
+        function () {
+            const p = page();
+            const f = test.find(p, "fromDate"), typed = test.find(f.popup.contentItem, "typedDate");
+            typed.text = "31.02.2025";
+            typed.accepted();
+            check("an impossible date is not taken", p.from === "2024-02-07" && f.popup.opened, p.from);
+            typed.text = "24.12.2025";
+            typed.accepted();
+            check("a typed date is taken", p.from === "2025-12-24" && !f.popup.opened, [p.from, f.popup.opened]);
+            test.shot("date-typed");
         },
         function () {
             const p = page();

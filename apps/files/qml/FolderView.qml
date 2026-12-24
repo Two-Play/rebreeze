@@ -39,6 +39,22 @@ Item {
     property real colType: Kirigami.Units.gridUnit * 9
     property real colSize: Kirigami.Units.gridUnit * 5.5
     property real colFolder: Kirigami.Units.gridUnit * 12
+    // the widths are kept (in grid units, so they follow the font): when a
+    // column was resized the mouse is released, and the next view starts with them
+    function saveColumns() {
+        const gu = Kirigami.Units.gridUnit;
+        Files.columnWidths = [colModified, colType, colSize, colFolder].map(w => (w / gu).toFixed(1)).join(",");
+    }
+    function loadColumns() {
+        const p = Files.columnWidths.split(",").map(Number);
+        if (p.length !== 4 || p.some(w => !(w >= 4 && w <= 60))) return;
+        const gu = Kirigami.Units.gridUnit;
+        colModified = p[0] * gu;
+        colType = p[1] * gu;
+        colSize = p[2] * gu;
+        colFolder = p[3] * gu;
+    }
+    Component.onCompleted: loadColumns()
     readonly property real sidePad: Kirigami.Units.smallSpacing * 2
     // when the view gets narrow the other columns give way to the name
     // in a really narrow view (split) the type makes way
@@ -475,10 +491,11 @@ Item {
                 width: fv.wFolder
                 text: i18n("Folder")
                 onResized: w => fv.colFolder = w / fv.shrink
+                onResizeFinished: fv.saveColumns()
             }
-            HeaderCell { width: fv.wModified; key: "modified"; text: i18n("Date modified"); onResized: w => fv.colModified = w / fv.shrink }
-            HeaderCell { visible: fv.showType; width: fv.wType; key: "type"; text: i18n("Type"); onResized: w => fv.colType = w / fv.shrink }
-            HeaderCell { width: fv.wSize; key: "size"; text: i18n("Size"); alignRight: true; onResized: w => fv.colSize = w / fv.shrink }
+            HeaderCell { width: fv.wModified; key: "modified"; text: i18n("Date modified"); onResized: w => fv.colModified = w / fv.shrink; onResizeFinished: fv.saveColumns() }
+            HeaderCell { visible: fv.showType; width: fv.wType; key: "type"; text: i18n("Type"); onResized: w => fv.colType = w / fv.shrink; onResizeFinished: fv.saveColumns() }
+            HeaderCell { width: fv.wSize; key: "size"; text: i18n("Size"); alignRight: true; onResized: w => fv.colSize = w / fv.shrink; onResizeFinished: fv.saveColumns() }
         }
         Rectangle {
             anchors.bottom: parent.bottom
@@ -1017,6 +1034,7 @@ Item {
         property string key: ""
         property bool alignRight: false
         signal resized(real width)
+        signal resizeFinished()
         readonly property bool sorted: key !== "" && Files.sortKey === key
         height: parent ? parent.height : 0
         hoverEnabled: true
@@ -1070,6 +1088,7 @@ Item {
                 const dx = mapToItem(null, m.x, 0).x - startX;
                 hc.resized(Math.max(Kirigami.Units.gridUnit * 4, startW - dx));
             }
+            onReleased: hc.resizeFinished()
         }
     }
 

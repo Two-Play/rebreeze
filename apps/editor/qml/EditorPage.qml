@@ -100,6 +100,29 @@ Rectangle {
                 else doc.keepChanges();
             }
         }
+        // saving wrote one kind of line ending where the file had several
+        NoticeBar {
+            objectName: "unifiedNotice"
+            visible: doc.unifiedLineEndings
+            type: "info"
+            text: i18n("The file had different kinds of line endings. Saving made them all %1; the kind can be changed in the status bar.", doc.lineEnding)
+            actions: [{ id: "ok", text: i18n("OK") }]
+            onTriggered: doc.acknowledgeLineEndings()
+        }
+        // typing into a write-protected file: the text can be changed, but not saved over it
+        NoticeBar {
+            objectName: "readOnlyNotice"
+            visible: doc.readOnly && doc.modified && !closedByUser
+            property bool closedByUser: false
+            type: "warning"
+            title: i18n("“%1” is write-protected.", doc.fileName)
+            text: i18n("You can change the text here, but it cannot be saved over the file. Save it under another name instead.")
+            actions: [{ id: "saveAs", text: i18n("Save as…"), icon: "document-save-as" }, { id: "ok", text: i18n("OK") }]
+            onTriggered: id => {
+                closedByUser = true;
+                if (id === "saveAs") page.commandRequested("saveAs");
+            }
+        }
         NoticeBar {
             objectName: "largeNotice"
             visible: doc.large && page.language !== "None" && !closedByUser

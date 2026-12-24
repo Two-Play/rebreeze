@@ -81,7 +81,7 @@ Q_SIGNALS:
     void changed();
     void historyChanged();
     void packagesReady(int id, const QVariantList &packages);
-    // the answer of cancelOffline ("" = done)
+    // the answer of cancelOffline and checkNow (action; "" = done)
     void done(const QString &action, const QString &error);
 
 private:

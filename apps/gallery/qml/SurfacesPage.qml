@@ -150,6 +150,42 @@ ScrollPage {
         }
     }
 
+    // stands in for the window in the title bar samples: the buttons do nothing
+    QtObject {
+        id: fakeWindow
+        property string title: i18n("Sample window")
+        property bool maximized: false
+        function toggleMaximized() { maximized = !maximized; }
+        function showMinimized() {}
+        function close() {}
+        function startSystemMove() {}
+    }
+
+    Sample {
+        title: "TitleBar"
+        description: i18n("The app's own title bar, when the user chose it in the settings: the app's icon and the window title, own content in between, the window buttons on the right. Dragging moves the window, a double click maximizes it. The window needs maximized and toggleMaximized().")
+        code: `
+            TitleBar { window: win; visible: win.ownFrame; Layout.fillWidth: true }
+            TitleBar { window: win; iconSource: "accessories-calculator"; QQC2.ToolButton { … } }`
+        TitleBar {
+            objectName: "titleBarSample"
+            window: fakeWindow
+            Layout.fillWidth: true
+        }
+    }
+
+    Sample {
+        title: "WindowButtons"
+        description: i18n("Only the window buttons, for title bars of their own (the tab strip of Files, Text Editor and Terminal uses them): wide and flat, close turns red.")
+        code: `WindowButtons { window: win; height: parent.height; anchors.right: parent.right }`
+        row: true
+        Item { Layout.fillWidth: true }
+        WindowButtons {
+            window: fakeWindow
+            height: Kirigami.Units.gridUnit * 2
+        }
+    }
+
     Sample {
         title: "Glass"
         description: i18n("ReBreeze.Ui.Native: the shared see-through setting, the same for every ReBreeze app and read live. It is changed in the Settings app; the gallery only shows it.")

@@ -17,6 +17,7 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QDBusReply>
+#include <QThread>
 #include <QTimer>
 #include <QDir>
 #include <QDirIterator>
@@ -532,12 +533,12 @@ bool looksLike(const QString &dir, const QString &kind)
 }
 } // namespace
 
-QString LookThemes::installArchive(const QString &url, const QString &kind)
+namespace
 {
-    const QString file = localPath(url);
-    const QString target = targetDir(kind);
-    if (target.isEmpty()) return u"unknown kind"_s;
-    if (record(u"installArchive "_s + kind + u' ' + file)) return {};
+// unpacks a theme archive and puts its themes into target; the error, or "" when it worked
+// (only local work: it also runs in a thread)
+QString unpackTheme(const QString &file, const QString &target, const QString &kind)
+{
     QTemporaryDir tmp;
     if (!tmp.isValid()) return u"no temporary folder"_s;
     {
@@ -584,19 +585,51 @@ QString LookThemes::installArchive(const QString &url, const QString &kind)
         const QString dest = target + u'/' + QFileInfo(dir).fileName();
         // the old copy goes to the trash first; if that fails, nothing is replaced
         if (QFileInfo::exists(dest) && !QFile::moveToTrash(dest)) {
-            bump();
             return u"cannot replace "_s + QFileInfo(dir).fileName();
         }
         if (!QDir().rename(dir, dest)) {
             // another file system: copy with cp
             if (QProcess::execute(u"cp"_s, {u"-r"_s, u"--"_s, dir, dest}) != 0) {
-                bump();
                 return u"copying failed: "_s + QFileInfo(dir).fileName();
             }
         }
     }
-    bump();
     return {};
+}
+} // namespace
+
+QString LookThemes::installArchive(const QString &url, const QString &kind)
+{
+    const QString file = localPath(url);
+    const QString target = targetDir(kind);
+    if (target.isEmpty()) return u"unknown kind"_s;
+    if (record(u"installArchive "_s + kind + u' ' + file)) return {};
+    const QString error = unpackTheme(file, target, kind);
+    bump();
+    return error;
+}
+
+// the same in a thread of its own: unpacking a big archive takes long;
+// archiveInstalled(kind, error) follows
+void LookThemes::installArchiveAsync(const QString &url, const QString &kind)
+{
+    const QString file = localPath(url);
+    const QString target = targetDir(kind);
+    if (target.isEmpty() || record(u"installArchive "_s + kind + u' ' + file)) {
+        const QString error = target.isEmpty() ? u"unknown kind"_s : QString();
+        QTimer::singleShot(0, this, [this, kind, error] { Q_EMIT archiveInstalled(kind, error); });
+        return;
+    }
+    auto *error = new QString;
+    QThread *thread = QThread::create([file, target, kind, error] { *error = unpackTheme(file, target, kind); });
+    connect(thread, &QThread::finished, this, [this, thread, kind, error] {
+        const QString e = *error;
+        delete error;
+        thread->deleteLater();
+        bump();
+        Q_EMIT archiveInstalled(kind, e);
+    });
+    thread->start();
 }
 
 bool LookThemes::removeFolderTheme(const QString &kind, const QString &id)

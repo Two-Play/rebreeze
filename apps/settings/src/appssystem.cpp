@@ -128,26 +128,66 @@ QString AppsSystem::size(double bytes) const
     return KFormat().formatByteSize(bytes);
 }
 
-int AppsSystem::moveContents(const QString &from, const QString &to)
+namespace
+{
+// moves what is in "from" into "to"; entries that exist there already are
+// counted (never overwritten), other failures are told in errors
+void moveAll(const QString &from, const QString &to, int *collisions, QStringList *errors)
 {
     const QDir source(from);
-    if (!source.exists() || QDir(from).canonicalPath() == QDir(to).canonicalPath()) return 0;
+    if (!source.exists() || QDir(from).canonicalPath() == QDir(to).canonicalPath()) return;
     QDir().mkpath(to);
-    int failed = 0;
     for (const QFileInfo &fi : source.entryInfoList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot)) {
         const QString target = to + u'/' + fi.fileName();
         if (QFileInfo::exists(target)) {
             // never overwrite anything in the new folder
-            ++failed;
+            ++*collisions;
             continue;
         }
         if (QFile::rename(fi.absoluteFilePath(), target)) continue;
-        // another file system: mv copies and removes
+        // another file system: mv copies and removes (no time limit: a big folder takes long)
         QProcess mv;
         mv.start(u"mv"_s, {u"-n"_s, u"--"_s, fi.absoluteFilePath(), to + u'/'});
-        if (!mv.waitForFinished(600000) || mv.exitCode() != 0) ++failed;
+        if (!mv.waitForFinished(-1) || mv.exitCode() != 0) {
+            const QString said = QString::fromLocal8Bit(mv.readAllStandardError()).trimmed();
+            errors->append(fi.fileName() + (said.isEmpty() ? QString() : u": "_s + said));
+        }
     }
-    return failed;
+}
+}
+
+AppsSystem::~AppsSystem()
+{
+    if (m_move) m_move->wait();
+}
+
+int AppsSystem::moveContents(const QString &from, const QString &to)
+{
+    int collisions = 0;
+    QStringList errors;
+    moveAll(from, to, &collisions, &errors);
+    return collisions + int(errors.size());
+}
+
+void AppsSystem::moveContentsAsync(const QString &from, const QString &to)
+{
+    if (moving()) {
+        Q_EMIT moveFinished(from, to, 0, {u"another move is still running"_s});
+        return;
+    }
+    auto *collisions = new int(0);
+    auto *errors = new QStringList;
+    QThread *thread = QThread::create([from, to, collisions, errors] { moveAll(from, to, collisions, errors); });
+    connect(thread, &QThread::finished, this, [this, thread, from, to, collisions, errors] {
+        const int c = *collisions;
+        const QStringList e = *errors;
+        delete collisions;
+        delete errors;
+        thread->deleteLater();
+        Q_EMIT moveFinished(from, to, c, e);
+    });
+    m_move = thread;
+    thread->start();
 }
 
 // KAuth's D-Bus protocol (KF6, DBusHelperProxy): performAction(action,

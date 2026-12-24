@@ -261,6 +261,7 @@ bool Document::load(const QString &path, const QString &encoding)
     m_encoding = d.encoding;
     m_lineEnding = d.lineEnding;
     m_mixed = d.mixedLineEndings;
+    m_unified = false;
     m_bom = d.hadBom;
     Q_EMIT formatChanged();
     setPath(path);
@@ -333,6 +334,8 @@ bool Document::save()
     setError(QString());
     setByteSize(bytes.size());
     m_doc->setModified(false);
+    // saving writes one kind of line ending: say so once, if there were several
+    if (m_mixed) m_unified = true;
     m_mixed = false;
     Q_EMIT formatChanged();
     rememberDiskState();
@@ -365,11 +368,19 @@ void Document::setEncoding(const QString &encoding)
     Q_EMIT formatChanged();
 }
 
+void Document::acknowledgeLineEndings()
+{
+    if (!m_unified) return;
+    m_unified = false;
+    Q_EMIT formatChanged();
+}
+
 void Document::setLineEnding(const QString &lineEnding)
 {
     if (m_lineEnding == lineEnding && !m_mixed) return;
     m_lineEnding = lineEnding;
     m_mixed = false;
+    m_unified = false;
     m_doc->setModified(true);
     Q_EMIT formatChanged();
 }

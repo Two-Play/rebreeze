@@ -59,18 +59,37 @@ QQC2.ApplicationWindow {
         win.showFullScreen();
     }
     // files and folders (urls): play them, or add them to the queue
+    // (read in a worker: a big folder does not freeze the window; true: something was handed over)
     function openUrls(urls, enqueue) {
-        const items = Library.expand(urls);
-        if (items.length === 0) return false;
-        if (enqueue) player.enqueue(items);
-        else player.playItems(items, 0);
+        if (!urls || urls.length === 0) return false;
+        expandThen(urls, items => {
+            if (items.length === 0) return;
+            if (enqueue) player.enqueue(items);
+            else player.playItems(items, 0);
+        });
         return true;
+    }
+    property int expandCount: 0
+    property var expandJobs: ({})
+    function expandThen(urls, then) {
+        const id = ++expandCount;
+        expandJobs[id] = then;
+        Library.expandAsync(urls, id);
+    }
+    Connections {
+        target: Library
+        function onExpanded(id, items) {
+            const then = win.expandJobs[id];
+            delete win.expandJobs[id];
+            if (then) then(items);
+        }
     }
 
     // ---- the player ---------------------------------------------------------
     Player {
         id: player
         videoOutput: nowPlaying.videoOutput
+        onOpenUri: uri => win.openUrls([uri], false)
         onCurrentChanged: {
             // a video opens the playing view (setting)
             if (current && current.video && Config.videoFullView && win.page !== "nowplaying") win.show("nowplaying");
@@ -82,16 +101,16 @@ QQC2.ApplicationWindow {
             openUrls(Instance.startUrls, false);
         } else if (Config.rememberQueue && Config.savedQueue.length > 0) {
             // the queue of the last time, ready but not playing
-            const items = Library.expand(Config.savedQueue);
-            if (items.length > 0) {
-                player.queue = items;
-                player.reorder(-1);
-                player.index = Math.max(0, Math.min(Config.savedIndex, items.length - 1));
-                player.media.source = items[player.index].url;
-            }
+            expandThen(Config.savedQueue, items => {
+                // not if something was started meanwhile
+                if (items.length > 0 && player.queue.length === 0) player.restoreQueue(items, Config.savedIndex);
+            });
         }
     }
     onClosing: Config.saveQueue(player.queue.map(x => x.url), player.index)
+
+    // no screen saver or lock while a video plays
+    Binding { target: ScreenSaver; property: "inhibit"; value: player.playing && player.hasVideo }
 
     Connections {
         target: Instance
@@ -374,8 +393,7 @@ QQC2.ApplicationWindow {
         keys: ["text/uri-list"]
         onEntered: drag => drag.accept(Qt.CopyAction)
         onDropped: drop => {
-            const ok = win.openUrls(drop.urls, false);
-            if (ok) drop.accept(Qt.CopyAction);
+            if (win.openUrls(drop.urls, false)) drop.accept(Qt.CopyAction);
         }
         Rectangle {
             anchors.fill: parent

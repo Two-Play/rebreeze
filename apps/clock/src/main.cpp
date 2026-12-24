@@ -18,6 +18,7 @@
 #include "config.h"
 #include "focus.h"
 #include "glass.h"
+#include "testhooks.h"
 #include "stopwatch.h"
 #include "system.h"
 #include "timers.h"
@@ -44,6 +45,7 @@ const QString kService = u"org.kde.rebreeze.clock"_s;
 
 int main(int argc, char **argv)
 {
+    if (const int r = TestHooks::answer(argc, argv); r >= 0) return r;
     QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("rebreeze-clock");
     app.setWindowIcon(QIcon::fromTheme(u"preferences-system-time"_s));
@@ -66,15 +68,20 @@ int main(int argc, char **argv)
     const QString page = parser.value(u"page"_s);
 
     // development: the test drives the window, on a test clock
-    const QString test = qEnvironmentVariable("REBREEZE_CLOCK_TEST");
+    const QString test = TEST_ENV("REBREEZE_CLOCK_TEST");
     ClockSource clock(!test.isEmpty());
 
     auto bus = QDBusConnection::sessionBus();
     Instance instance;
     if (test.isEmpty()) {
         if (!bus.registerService(kService)) {
-            // already running (the background part, or an open window)
-            if (background) return 0;
+            // already running (the background part, or an open window): a
+            // window that is open then stays running when it is closed
+            if (background) {
+                QDBusMessage msg = QDBusMessage::createMethodCall(kService, u"/Clock"_s, u"org.kde.rebreeze.Clock"_s, u"background"_s);
+                bus.call(msg, QDBus::Block, 3000);
+                return 0;
+            }
             QDBusMessage msg = QDBusMessage::createMethodCall(kService, u"/Clock"_s, u"org.kde.rebreeze.Clock"_s, u"activate"_s);
             msg << qEnvironmentVariable("XDG_ACTIVATION_TOKEN") << page;
             bus.call(msg, QDBus::Block, 3000);
@@ -88,6 +95,7 @@ int main(int argc, char **argv)
 
     Config config;
     System system(background);
+    QObject::connect(&instance, &Instance::backgroundRequested, &system, [&system] { system.setBackground(true); });
     system.applyTheme(config.theme());
     QString theme = config.theme();
     QObject::connect(&config, &Config::changed, &system, [&] {
@@ -123,9 +131,11 @@ int main(int argc, char **argv)
     qmlRegisterSingletonInstance(uri, 1, 0, "Focus", &focus);
     qmlRegisterSingletonInstance(uri, 1, 0, "Instance", &instance);
 
+#ifdef REBREEZE_TEST_HOOKS
     TestTools testTools;
     if (!test.isEmpty()) qmlRegisterSingletonInstance(uri, 1, 0, "TestTools", &testTools);
-    qml.rootContext()->setContextProperty(u"testOutput"_s, qEnvironmentVariable("REBREEZE_CLOCK_SHOTS"));
+#endif
+    qml.rootContext()->setContextProperty(u"testOutput"_s, TEST_ENV("REBREEZE_CLOCK_SHOTS"));
     qml.rootContext()->setContextProperty(u"startPage"_s, page);
     qml.load(test.isEmpty() ? QUrl(u"qrc:/qml/Main.qml"_s) : QUrl::fromLocalFile(test));
     if (qml.rootObjects().isEmpty()) return 1;

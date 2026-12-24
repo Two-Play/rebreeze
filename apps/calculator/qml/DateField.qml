@@ -27,7 +27,27 @@ QQC2.Button {
         const d = field.date.split("-");
         grid.year = parseInt(d[0]);
         grid.month = parseInt(d[1]) - 1;
+        popup.cursor = field.date;
+        typed.text = "";
         popup.open();
+    }
+
+    // "yyyy-MM-dd" (also d.M.yyyy) to a valid date, or "": for typing
+    function parse(text) {
+        let m = /^\s*(\d{4})-(\d{1,2})-(\d{1,2})\s*$/.exec(text);
+        let y, mo, d;
+        if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+        else if ((m = /^\s*(\d{1,2})\.(\d{1,2})\.(\d{4})\s*$/.exec(text))) { y = +m[3]; mo = +m[2]; d = +m[1]; }
+        else return "";
+        const date = new Date(y, mo - 1, d);
+        if (date.getFullYear() !== y || date.getMonth() !== mo - 1 || date.getDate() !== d) return "";
+        return iso(date);
+    }
+    // the day the keyboard is on: arrows move it, Enter picks it
+    function pick(isoDate) {
+        field.date = isoDate;
+        field.picked(isoDate);
+        popup.close();
     }
 
     function iso(d) {
@@ -42,16 +62,22 @@ QQC2.Button {
         padding: Kirigami.Units.largeSpacing
         modal: false
         focus: true
+        // the day the arrow keys are on ("yyyy-MM-dd")
+        property string cursor: ""
+        function moveCursor(days) {
+            const p = cursor.split("-");
+            const d = new Date(+p[0], +p[1] - 1, +p[2] + days);
+            cursor = field.iso(d);
+            grid.year = d.getFullYear();
+            grid.month = d.getMonth();
+        }
         // PageUp/PageDown: month, with Shift: year
         function step(months) {
             const m = grid.year * 12 + grid.month + months;
             grid.year = Math.floor(m / 12);
             grid.month = ((m % 12) + 12) % 12;
         }
-        Keys.onPressed: event => {
-            if (event.key === Qt.Key_PageUp) { step(event.modifiers & Qt.ShiftModifier ? -12 : -1); event.accepted = true; }
-            else if (event.key === Qt.Key_PageDown) { step(event.modifiers & Qt.ShiftModifier ? 12 : 1); event.accepted = true; }
-        }
+        onOpened: keys.forceActiveFocus()
         background: Rectangle {
             radius: Style.radiusLarge
             color: Style.raisedSolid
@@ -59,7 +85,22 @@ QQC2.Button {
         }
 
         contentItem: ColumnLayout {
+            id: keys
             spacing: Kirigami.Units.smallSpacing
+            focus: true
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_PageUp) { popup.step(event.modifiers & Qt.ShiftModifier ? -12 : -1); event.accepted = true; }
+                else if (event.key === Qt.Key_PageDown) { popup.step(event.modifiers & Qt.ShiftModifier ? 12 : 1); event.accepted = true; }
+                else if (typed.activeFocus) return;   // the arrow keys belong to the text then
+                else if (event.key === Qt.Key_Left) { popup.moveCursor(-1); event.accepted = true; }
+                else if (event.key === Qt.Key_Right) { popup.moveCursor(1); event.accepted = true; }
+                else if (event.key === Qt.Key_Up) { popup.moveCursor(-7); event.accepted = true; }
+                else if (event.key === Qt.Key_Down) { popup.moveCursor(7); event.accepted = true; }
+                else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) && popup.cursor !== "") {
+                    field.pick(popup.cursor);
+                    event.accepted = true;
+                }
+            }
             RowLayout {
                 Layout.fillWidth: true
                 QQC2.Label {
@@ -94,6 +135,19 @@ QQC2.Button {
                     onClicked: popup.step(12)
                 }
             }
+            // a date can also be typed: 2026-12-24 or 24.12.2026, Enter takes it
+            QQC2.TextField {
+                id: typed
+                objectName: "typedDate"
+                placeholderText: i18n("Type a date, such as 2026-12-24")
+                Accessible.name: i18n("Date")
+                Layout.fillWidth: true
+                color: field.parse(text) !== "" || text === "" ? Style.text : Style.negative
+                onAccepted: {
+                    const d = field.parse(text);
+                    if (d !== "") field.pick(d);
+                }
+            }
             QQC2.DayOfWeekRow {
                 locale: grid.locale
                 Layout.fillWidth: true
@@ -115,21 +169,19 @@ QQC2.Button {
                     required property var model
                     readonly property string iso: field.iso(model.date)
                     readonly property bool chosen: iso === field.date
+                    readonly property bool cursor: popup.visible && iso === popup.cursor
                     hoverEnabled: true
                     focusPolicy: Qt.NoFocus
                     opacity: model.month === grid.month ? 1 : 0.45
-                    onClicked: {
-                        field.date = iso;
-                        field.picked(iso);
-                        popup.close();
-                    }
+                    onClicked: field.pick(iso)
                     background: Rectangle {
                         anchors.centerIn: parent
                         width: Math.min(parent.width, parent.height)
                         height: width
                         radius: width / 2
                         color: day.chosen ? Style.accent : day.hovered ? Style.navHover : "transparent"
-                        border.width: day.model.today && !day.chosen ? 1 : 0
+                        // today ringed; the day of the keyboard framed
+                        border.width: day.cursor ? 2 : day.model.today && !day.chosen ? 1 : 0
                         border.color: Style.accent
                     }
                     contentItem: QQC2.Label {

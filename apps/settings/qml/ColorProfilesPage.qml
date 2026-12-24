@@ -273,6 +273,7 @@ OwnPage {
         acceptIcon: "edit-delete"
         destructive: true
         QQC2.Label {
+            textFormat: Text.PlainText
             text: removeDialog.prof ? i18n("“%1” will be deleted and taken away from all devices.", removeDialog.prof.title) : ""
             wrapMode: Text.Wrap
             Layout.fillWidth: true

@@ -179,12 +179,8 @@ OwnPage {
             }
         }
     }
-    function randomPassword() {
-        const chars = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-        let out = "";
-        for (let i = 0; i < 12; ++i) out += chars[Math.floor(Math.random() * chars.length)];
-        return out;
-    }
+    // from the system's secure random source (QRandomGenerator::system())
+    function randomPassword() { return Sys.randomPassword(12); }
     // the settings of a new connection of a kind
     function newSettings(kind, name, ssid, password, device, vlanId) {
         const conn = { id: name, autoconnect: true };

@@ -4,6 +4,7 @@
 #include "updates.h"
 #include "registry.h"
 #include "updatepolicy.h"
+#include "testhooks.h"
 
 #include <KConfig>
 #include <KConfigGroup>
@@ -47,10 +48,11 @@ QVariantMap fromNevra(const QString &nevra, const QString &action)
 }
 
 // tests on the real system bus (not cut off) ask neither PackageKit nor
-// NetworkManager: only a private test bus has stand-ins for them
+// NetworkManager: only a private test bus has stand-ins for them (test
+// build only, testhooks.h)
 bool systemBusAllowed()
 {
-    return qEnvironmentVariableIsEmpty("REBREEZE_SETTINGS_TEST") || !qEnvironmentVariableIsEmpty("DBUS_SYSTEM_BUS_ADDRESS");
+    return TEST_ENV("REBREEZE_SETTINGS_TEST").isEmpty() || !qEnvironmentVariableIsEmpty("DBUS_SYSTEM_BUS_ADDRESS");
 }
 
 QString kindOf(const QStringList &actions)
@@ -348,7 +350,14 @@ void Updates::logout()
 void Updates::checkNow()
 {
     auto msg = QDBusMessage::createMethodCall(u"org.kde.rebreeze.store.notifier"_s, u"/Notifier"_s, u"org.kde.rebreeze.StoreNotifier"_s, u"check"_s);
-    QDBusConnection::sessionBus().asyncCall(msg);
+    // the watcher answers at once (it checks on its own); an error here means
+    // it is not running or not reachable: the page says so
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(msg, 5000), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
+        const QString error = w->isError() ? (w->error().message().isEmpty() ? w->error().name() : w->error().message()) : QString();
+        w->deleteLater();
+        Q_EMIT done(u"checkNow"_s, error);
+    });
 }
 
 #include "updates.moc"

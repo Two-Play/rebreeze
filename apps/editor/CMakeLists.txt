@@ -44,8 +44,6 @@ qt_add_resources(rebreeze-editor "qml"
     PREFIX "/"
     FILES
         qml/Main.qml
-        qml/TabStrip.qml
-        qml/EditorTab.qml
         qml/EditorPage.qml
         qml/FindBar.qml
         qml/MenuBar.qml

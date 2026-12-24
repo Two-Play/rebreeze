@@ -199,7 +199,8 @@ OwnPage {
             from: 1
             to: Math.max(1, page.desktops.length)
             value: page.rows
-            onChanged: v => { Sys.setProp("session", "org.kde.KWin", "/VirtualDesktopManager", page.vdm, "rows", v, "u"); Sys.touch(); }
+            // without waiting; the revision moves on with the answer
+            onChanged: v => Sys.setPropAsync("session", "org.kde.KWin", "/VirtualDesktopManager", page.vdm, "rows", v, "u")
         }
         SwitchCard {
             visible: page.desktops.length > 1

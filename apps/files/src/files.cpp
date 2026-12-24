@@ -142,6 +142,8 @@ SETTING(bool, showExtensions, setShowExtensions, "ShowExtensions", true)
 SETTING(bool, checkboxes, setCheckboxes, "Checkboxes", false)
 SETTING(bool, descending, setDescending, "Descending", false)
 SETTING(int, sidebarWidth, setSidebarWidth, "SidebarWidth", 0)
+// the widths of the detail columns (date, type, size, folder), in grid units: "9.0,9.0,5.5,12.0"
+SETTING(QString, columnWidths, setColumnWidths, "ColumnWidths", QString())
 
 bool Files::singleClick() const
 {
