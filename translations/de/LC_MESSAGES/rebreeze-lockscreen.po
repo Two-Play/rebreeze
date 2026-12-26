@@ -1,0 +1,168 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rebreeze-lockscreen\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-26 12:00+0100\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "Wrong password. Try again."
+msgstr "Falsches Passwort. Versuchen Sie es noch einmal."
+
+msgid "Wrong password. Check Caps Lock and the keyboard layout."
+msgstr "Falsches Passwort. Prüfen Sie die Feststelltaste und die Tastaturbelegung."
+
+msgid "Screen locked. Press a key to sign in."
+msgstr "Bildschirm gesperrt. Drücken Sie eine Taste, um sich anzumelden."
+
+msgid "Press any key or click to sign in"
+msgstr "Zum Anmelden eine Taste drücken oder klicken"
+
+msgid "Sign in"
+msgstr "Anmelden"
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "Show password"
+msgstr "Passwort anzeigen"
+
+msgid "Hide password"
+msgstr "Passwort verbergen"
+
+msgid "Unlock"
+msgstr "Entsperren"
+
+msgid "Waiting for the chosen way to unlock …"
+msgstr "Warten auf die gewählte Art zu entsperren …"
+
+msgid "You can try again in %1 second."
+msgid_plural "You can try again in %1 seconds."
+msgstr[0] "Neuer Versuch in %1 Sekunde möglich."
+msgstr[1] "Neuer Versuch in %1 Sekunden möglich."
+
+msgid "Caps Lock is on"
+msgstr "Die Feststelltaste ist aktiv"
+
+msgid "or put your finger on the reader"
+msgstr "oder legen Sie den Finger auf den Leser"
+
+msgid "This way to unlock does not work at the moment. Choose another one."
+msgstr "Diese Art zu entsperren funktioniert im Moment nicht. Wählen Sie eine andere."
+
+msgid "Keyboard layout: %1. Switch to the next one"
+msgstr "Tastaturbelegung: %1. Zur nächsten wechseln"
+
+msgid "Switch user"
+msgstr "Benutzer wechseln"
+
+msgid "Sleep"
+msgstr "Energie sparen"
+
+msgid "Hibernate"
+msgstr "Ruhezustand"
+
+msgid "Restart"
+msgstr "Neu starten"
+
+msgid "Shut down"
+msgstr "Herunterfahren"
+
+msgid "Restart the computer?"
+msgstr "Den Rechner neu starten?"
+
+msgid "Shut down the computer?"
+msgstr "Den Rechner herunterfahren?"
+
+msgid "The session is locked and programs may still be open in it. Changes that were not saved are lost."
+msgstr "Die Sitzung ist gesperrt, und in ihr können noch Programme geöffnet sein. Nicht gespeicherte Änderungen gehen verloren."
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "%1 %, charging"
+msgstr "%1 %, wird geladen"
+
+msgid "%1 %"
+msgstr "%1 %"
+
+msgid "Battery at %1 %"
+msgstr "Akku bei %1 %"
+
+msgid "No title"
+msgstr "Kein Titel"
+
+msgid "Nothing playing"
+msgstr "Keine Wiedergabe"
+
+msgid "Previous track"
+msgstr "Vorheriger Titel"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Play"
+msgstr "Wiedergabe"
+
+msgid "Next track"
+msgstr "Nächster Titel"
+
+msgid "Install updates and restart"
+msgstr "Aktualisieren und neu starten"
+
+msgid "Install updates and shut down"
+msgstr "Aktualisieren und herunterfahren"
+
+msgid "Log out"
+msgstr "Abmelden"
+
+msgid "What would you like to do?"
+msgstr "Was möchten Sie tun?"
+
+msgid "Choose an action"
+msgstr "Wählen Sie eine Aktion"
+
+msgid "Restarting in %1 second"
+msgid_plural "Restarting in %1 seconds"
+msgstr[0] "Neustart in %1 Sekunde"
+msgstr[1] "Neustart in %1 Sekunden"
+
+msgid "Installing updates and restarting in %1 second"
+msgid_plural "Installing updates and restarting in %1 seconds"
+msgstr[0] "Aktualisierung und Neustart in %1 Sekunde"
+msgstr[1] "Aktualisierung und Neustart in %1 Sekunden"
+
+msgid "Installing updates and shutting down in %1 second"
+msgid_plural "Installing updates and shutting down in %1 seconds"
+msgstr[0] "Aktualisierung und Herunterfahren in %1 Sekunde"
+msgstr[1] "Aktualisierung und Herunterfahren in %1 Sekunden"
+
+msgid "Logging out in %1 second"
+msgid_plural "Logging out in %1 seconds"
+msgstr[0] "Abmeldung in %1 Sekunde"
+msgstr[1] "Abmeldung in %1 Sekunden"
+
+msgid "Shutting down in %1 second"
+msgid_plural "Shutting down in %1 seconds"
+msgstr[0] "Herunterfahren in %1 Sekunde"
+msgstr[1] "Herunterfahren in %1 Sekunden"
+
+msgid "After the restart the computer opens the UEFI firmware settings."
+msgstr "Nach dem Neustart öffnet der Rechner die UEFI-Firmware-Einstellungen."
+
+msgid "After the restart the computer opens the firmware setup."
+msgstr "Nach dem Neustart öffnet der Rechner die Firmware-Einstellungen."
+
+msgid "After the restart the computer shows the boot loader menu."
+msgstr "Nach dem Neustart zeigt der Rechner das Menü des Bootloaders."
+
+msgid "After the restart the computer starts %1."
+msgstr "Nach dem Neustart startet der Rechner %1."
+
+msgid "%1 other user is signed in. If the computer is shut down or restarted, that user may lose work."
+msgid_plural "%1 other users are signed in. If the computer is shut down or restarted, they may lose work."
+msgstr[0] "%1 weiterer Benutzer ist angemeldet. Beim Herunterfahren oder Neustart kann seine Arbeit verloren gehen."
+msgstr[1] "%1 weitere Benutzer sind angemeldet. Beim Herunterfahren oder Neustart kann ihre Arbeit verloren gehen."

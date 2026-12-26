@@ -104,6 +104,8 @@ HERE="$(dirname "$(readlink -f "$0")")"
 [[ -f "$CONF/environment.d/rebreeze-widgetstyle.conf" ]] && { "$HERE/widgetstyle.sh" uninstall || true; }
 # Password prompt (./polkitagent.sh install): remove the drop-in, KDE's agent comes back
 [[ -f "$CONF/systemd/user/plasma-polkit-agent.service.d/rebreeze.conf" ]] && { "$HERE/polkitagent.sh" uninstall || true; }
+# Lock screen and log-out dialog (./lockscreen.sh enable): package, drop-in, D-Bus file, its one setting
+[[ -d "$DATA/rebreeze/lockscreen" || -d "$DATA/plasma/shells/org.kde.rebreeze.lockscreen" ]] && { "$HERE/lockscreen.sh" disable || true; }
 # The apps' shared library (ReBreezeUi) goes with the last app that uses it
 # (./<app>.sh uninstall); here only if none is left. The apps themselves stay.
 ( cd "$HERE" && PREFIX="$HOME/.local" && TOOLBOX="${TOOLBOX:-rebreeze-dev}" && . tools/build.sh && rebreeze_uninstalled ) || true

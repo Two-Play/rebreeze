@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""List i18n/i18nc/i18np/i18ncp strings of an app that the German .po lacks.
+"""List i18n/i18nc/i18np/i18ncp strings of an app that the German .po lacks
+(also i18nd…, where the first argument names the catalog).
 
 Usage: tools/check-translations.py <app> [<app> ...]   (e.g. clock, or a plasmoid: quicksettings)
 Reads apps/<app>/{qml,src}, compares with translations/de/LC_MESSAGES/rebreeze-<app>.po.
 A name without apps/<app> is a plasmoid: plasmoid/org.kde.rebreeze.<name>/contents against
-plasma_applet_org.kde.rebreeze.<name>.po.
+plasma_applet_org.kde.rebreeze.<name>.po; "lockscreen" is the shell package
+shell/org.kde.rebreeze.lockscreen/contents against rebreeze-lockscreen.po.
 Prints missing entries as ready-to-paste .po stubs; exit 1 if any are missing.
 """
 import os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CALL = re.compile(r'\bi18n(c?p?)\s*\(')
+CALL = re.compile(r'\bi18n(d?)(c?p?)\s*\(')
 STR = re.compile(r'"((?:[^"\\]|\\.)*)"|\'((?:[^\'\\]|\\.)*)\'')
 
 def skip_ws(s, i):
@@ -48,8 +50,12 @@ def extract(path):
     s = open(path, encoding='utf-8').read()
     out = []
     for m in CALL.finditer(s):
-        kind = m.group(1)
+        kind = m.group(2)
         i = m.end()
+        if m.group(1):          # i18nd…: the catalog's name comes first
+            i = s.find(',', i) + 1
+            if i == 0:
+                continue
         args = []
         need = {'': 1, 'c': 2, 'p': 2, 'cp': 3}[kind]
         for n in range(need):
@@ -102,6 +108,9 @@ def main():
         if not os.path.isdir(os.path.join(ROOT, 'apps', app)) and os.path.isdir(plasmoid):
             po = os.path.join(ROOT, 'translations/de/LC_MESSAGES/plasma_applet_org.kde.rebreeze.%s.po' % app)
             bases = [os.path.join(plasmoid, 'contents')]
+        shell = os.path.join(ROOT, 'shell', 'org.kde.rebreeze.%s' % app)
+        if not os.path.isdir(os.path.join(ROOT, 'apps', app)) and os.path.isdir(shell):
+            bases = [os.path.join(shell, 'contents')]
         have = po_keys(po)
         seen = set()
         for base in bases:
