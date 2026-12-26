@@ -7,11 +7,10 @@
     the emoji picker (categories, search in German and English, skin tone,
     recently used, symbols and kaomoji), the keyboard, the names for screen
     readers, and what choosing does: on the clipboard, and typed into the
-    window that had the focus when KWin allows the keys, "Copied" otherwise.
+    window that had the focus when pasting is turned on, "Copied" otherwise.
 
     The run decides what is there: with the bridge or with a stand-in for
-    Klipper's D-Bus interface (text only), with or without the permission
-    for the paste keys.
+    Klipper's D-Bus interface (text only), with pasting turned on or left off.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -74,7 +73,7 @@ QtObject {
         () => {
             check("the popup window is there and hidden", win() !== null && !win().visible);
             check("emoji dictionaries of Plasma found", emoji.available);
-            note("paste keys allowed by KWin: " + fake + ", popup pastes: " + Popup.pastes);
+            note("KWin offers fake input: " + fake + ", pasting turned on: " + Popup.pastes);
             Tools.startTarget(targetFile);
             return true;
         },
@@ -191,7 +190,7 @@ QtObject {
             check("plain text: the whole text is on the clipboard", Tools.clipboardText() === longText, Tools.clipboardText().length);
             if (Popup.pastes) check("and pasted into the window that had the focus", target() === longText && Popup.pasted === 1, [target().length, Popup.pasted]);
             else {
-                check("without the permission it says that it only copied", Popup.notice.length > 0 && find(win().contentItem, "notice").visible, Popup.notice);
+                check("with pasting off it says that it only copied", Popup.notice.length > 0 && find(win().contentItem, "notice").visible, Popup.notice);
                 shot("copied");
             }
             return true;
@@ -199,7 +198,7 @@ QtObject {
         () => { return !Popup.open; },
         () => {
             check("nothing of the history is kept after the popup closed", history.total === 0 && history.count === 0);
-            check("no keys are sent without the permission", Popup.pastes || Popup.pasted === 0, Popup.pasted);
+            check("no keys are sent while pasting is off", Popup.pastes || Popup.pasted === 0, Popup.pasted);
             Popup.showHistory();
             return true;
         },
@@ -374,7 +373,7 @@ QtObject {
             if (Popup.pastes ? !arrived(picked) : Popup.notice === "") return false;
             check("Enter puts the emoji on the clipboard", Tools.clipboardText() === picked && picked !== "", [Tools.clipboardText(), picked]);
             if (Popup.pastes) check("and types it into the window that had the focus", target().endsWith(picked), target().slice(-12));
-            else check("without the permission it says that it only copied", Popup.notice.length > 0);
+            else check("with pasting off it says that it only copied", Popup.notice.length > 0);
             return true;
         },
         () => { if (Popup.open) return false; Popup.showEmoji(); return true; },

@@ -11,9 +11,9 @@
 #                                  owners are remembered) and add the widget to the
 #                                  system tray, invisible
 #   ./clipboard.sh disable         give both shortcuts back and take the widget out
-#   ./clipboard.sh paste on|off    let the popups type the chosen entry into the
-#                                  window that had the focus (off: they only copy);
-#                                  "on" lets this one program send key presses
+#   ./clipboard.sh paste on|off    let the popups paste the chosen entry into the
+#                                  window that had the focus by pressing Shift+Insert
+#                                  for you (off, the default: they only copy)
 #   ./clipboard.sh status          who has the shortcuts, and whether pasting is on
 #   ./clipboard.sh uninstall       disable, and remove the program again
 #   ./clipboard.sh test [shots]    its tests in a throw-away session with test entries
@@ -32,22 +32,32 @@ DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
 DESKTOP="$DATA/applications/org.kde.rebreeze.clipboard.desktop"
 PROGRAM="$PREFIX/bin/rebreeze-clipboard"
 WIDGET=org.kde.rebreeze.clipboard
-# what lets KWin hand its fake-input protocol to the program
+# the line a compositor asks for before it hands out its fake-input protocol
+# (written with "paste on"; the switch itself is the program's, --paste)
 ALLOW="X-KDE-Wayland-Interfaces=org_kde_kwin_fake_input"
 DENY="X-ReBreeze-Paste=off"
 
 build() { rebreeze_build apps/clipboard "$BUILD"; }
 test_build() { rebreeze_test_build apps/clipboard "$TEST_BUILD"; }
 
-# the desktop file: what the shortcuts start, and the paste permission ($1)
+# The desktop file: what the shortcuts start. $1: the paste line; $2 = keys:
+# with the two shortcuts, which is what makes KGlobalAccel know the program
+# (written by "enable" only: installing alone claims no key).
 write_desktop() {
+    local keys=(-e '/^@KEY_/d')
+    [ "${2:-}" = keys ] && keys=(-e 's|^@KEY_HISTORY@|X-KDE-Shortcuts=Meta+V|' -e 's|^@KEY_EMOJI@|X-KDE-Shortcuts=Meta+.|')
     mkdir -p "$(dirname "$DESKTOP")"
-    sed "s|@EXEC@|$PROGRAM|g; s|@PASTE@|$1|" apps/clipboard/org.kde.rebreeze.clipboard.desktop.in >"$DESKTOP"
+    sed -e "s|@EXEC@|$PROGRAM|g" -e "s|@PASTE@|$1|" "${keys[@]}" apps/clipboard/org.kde.rebreeze.clipboard.desktop.in >"$DESKTOP.new"
+    mv "$DESKTOP.new" "$DESKTOP"
     update-desktop-database "$DATA/applications" 2>/dev/null || true
     kbuildsycoca6 >/dev/null 2>&1 || true
 }
 paste_line() {
     if grep -qxF "$ALLOW" "$DESKTOP" 2>/dev/null; then echo "$ALLOW"; else echo "$DENY"; fi
+}
+# "keys" when the installed desktop file has the shortcuts (enabled)
+keys_state() {
+    if grep -q "^X-KDE-Shortcuts=" "$DESKTOP" 2>/dev/null; then echo keys; else echo nokeys; fi
 }
 need_installed() {
     if [ ! -x "$PROGRAM" ] || [ ! -f "$DESKTOP" ]; then
@@ -91,9 +101,9 @@ case "${1:-}" in
     install)
         build
         quit_running
-        keep=$(paste_line)
+        keep=$(paste_line); keys=$(keys_state)
         rebreeze_install "$BUILD"
-        write_desktop "$keep"
+        write_desktop "$keep" "$keys"
         echo "• ReBreeze Clipboard installed: $PROGRAM"
         echo "  ./clipboard.sh enable gives it Meta+V and Meta+.; nothing else was changed."
         ;;
@@ -103,8 +113,11 @@ case "${1:-}" in
             || kpackagetool6 --type Plasma/Applet --install "plasmoid/$WIDGET" >/dev/null
         tray_widget true
         echo "• The clipboard widget is in the system tray (it shows nothing): pictures, pinning and deleting work"
+        write_desktop "$(paste_line)" keys
+        # KGlobalAccel reads the new desktop file
+        sleep 1
         "$PROGRAM" --shortcuts enable
-        if [ "$(paste_line)" = "$ALLOW" ]; then
+        if "$PROGRAM" --paste status | grep -q "pasting: on"; then
             echo "  Choosing an entry pastes it into the window that had the focus (./clipboard.sh paste off: only copy)."
         else
             echo "  Choosing an entry copies it; paste it with Ctrl+V (./clipboard.sh paste on: paste at once)."
@@ -113,6 +126,7 @@ case "${1:-}" in
     disable)
         if [ -x "$PROGRAM" ]; then "$PROGRAM" --shortcuts disable || true; fi
         quit_running
+        [ -f "$DESKTOP" ] && write_desktop "$(paste_line)" nokeys
         tray_widget false
         kpackagetool6 --type Plasma/Applet --remove "$WIDGET" >/dev/null 2>&1 || true
         echo "• ReBreeze Clipboard is off: the shortcuts are back where they were, the widget is out of the tray"
@@ -121,13 +135,16 @@ case "${1:-}" in
         need_installed
         case "${2:-}" in
             on)
-                write_desktop "$ALLOW"
+                # the program's own switch, and the line KWin is meant to ask for
+                "$PROGRAM" --paste on >/dev/null
+                write_desktop "$ALLOW" "$(keys_state)"
                 quit_running
-                echo "• Pasting is on: KWin lets $PROGRAM send key presses (Shift+Insert after you choose an entry)."
-                echo "  The line \"$ALLOW\" in $DESKTOP is that permission; ./clipboard.sh paste off takes it out."
+                echo "• Pasting is on: after you choose an entry, $PROGRAM presses Shift+Insert for the window that had the focus."
+                echo "  ./clipboard.sh paste off turns it off again."
                 ;;
             off)
-                write_desktop "$DENY"
+                "$PROGRAM" --paste off >/dev/null
+                write_desktop "$DENY" "$(keys_state)"
                 quit_running
                 echo "• Pasting is off: the popups copy the chosen entry, you paste it with Ctrl+V."
                 ;;
@@ -137,7 +154,7 @@ case "${1:-}" in
     status)
         need_installed
         "$PROGRAM" --shortcuts status || true
-        if [ "$(paste_line)" = "$ALLOW" ]; then echo "pasting: on"; else echo "pasting: off (copy only)"; fi
+        "$PROGRAM" --paste status
         ;;
     uninstall)
         if [ -x "$PROGRAM" ]; then "$PROGRAM" --shortcuts disable || true; fi

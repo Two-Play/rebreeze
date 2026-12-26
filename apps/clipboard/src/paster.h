@@ -2,11 +2,13 @@
     Pasting into the window that has the focus: the keys Shift+Insert (or
     Ctrl+V) through KWin's fake-input protocol.
 
-    KWin offers that protocol only to a program whose desktop file asks for
-    it (X-KDE-Wayland-Interfaces=org_kde_kwin_fake_input), which
-    "./clipboard.sh paste on" writes and "paste off" takes out again.
-    Without it available() is false and nothing is ever sent: the popups
-    then only copy.
+    Sending keys is off unless the user turned it on ("./clipboard.sh paste
+    on"): only then is a Paster made at all. KWin is meant to offer the
+    protocol only to a program whose desktop file asks for it
+    (X-KDE-Wayland-Interfaces=org_kde_kwin_fake_input, which clipboard.sh
+    writes with "paste on"); KWin 6.8 hands it to any program of the
+    session, so the switch of this program is what counts. Where KWin
+    does not offer it, available() is false and the popups only copy.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */

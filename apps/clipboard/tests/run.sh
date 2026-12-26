@@ -7,12 +7,11 @@
 #
 # In that session run: the bridge plasmoid in plasmawindowed (with Klipper's
 # own history model, which there records the test session's clipboard into
-# the private data folder), and the popup program. A desktop file in the
-# private data folder gives the program KWin's permission to send the paste
-# keys, as "./clipboard.sh paste on" does for real.
+# the private data folder), and the popup program, with pasting turned on in
+# its private configuration as "./clipboard.sh paste on" does for real.
 #
 #   apps/clipboard/tests/run.sh [rebreeze-clipboard of the test build] [folder for screenshots]
-#   REBREEZE_TEST_NOPASTE=1     without the permission: the popup only copies
+#   REBREEZE_TEST_NOPASTE=1     pasting left off (the default): the popup only copies
 #   REBREEZE_TEST_KLIPPER=fake  without the bridge, with a stand-in for Klipper's
 #                               D-Bus interface (tests/fake-klipper.py): text only
 #   REBREEZE_TEST_SCHEME=light  REBREEZE_TEST_LANGUAGE=de
@@ -57,6 +56,8 @@ SCHEME="$REPO/colors/ReBreezeEisblau.colors"
 cp "${REBREEZE_TEST_COLORS:-$SCHEME}" "$TMP/config/kdeglobals"
 # pictures count as history in the test session (Klipper's setting)
 printf '[General]\nIgnoreImages=false\n' >"$TMP/config/klipperrc"
+# pasting is off until the user turns it on; most runs test it turned on
+[ -z "${REBREEZE_TEST_NOPASTE:-}" ] && printf '[General]\nPaste=true\n' >"$TMP/config/rebreeze-clipboardrc"
 echo "test file a" >"$TMP/home/Test folder/a.txt"
 echo "test file b" >"$TMP/home/Test folder/b.txt"
 echo "test file c" >"$TMP/home/Test folder/c.txt"
@@ -69,7 +70,7 @@ cp -r "$REPO/plasmoid/org.kde.rebreeze.clipboard" "$TMP/share/plasma/plasmoids/"
 PASTE="X-KDE-Wayland-Interfaces=org_kde_kwin_fake_input"
 [ -n "${REBREEZE_TEST_NOPASTE:-}" ] && PASTE="X-ReBreeze-Paste=off"
 {
-    sed "s|@EXEC@|$APP|g; s|@PASTE@|$PASTE|" "$REPO/apps/clipboard/org.kde.rebreeze.clipboard.desktop.in"
+    sed "s|@EXEC@|$APP|g; s|@PASTE@|$PASTE|; /^@KEY_/d" "$REPO/apps/clipboard/org.kde.rebreeze.clipboard.desktop.in"
 } >"$TMP/share/applications/org.kde.rebreeze.clipboard.desktop"
 
 # the German translation from the build folder (REBREEZE_TEST_LANGUAGE=de)

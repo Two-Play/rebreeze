@@ -276,17 +276,6 @@ FocusScope {
                     readonly property bool shown: entry.current || area.containsMouse || pinButton.hovered || plainButton.hovered || deleteButton.hovered
                                                   || pinButton.activeFocus || plainButton.activeFocus || deleteButton.activeFocus
                     IconButton {
-                        id: pinButton
-                        objectName: "pin"
-                        visible: !page.history.limited
-                        // a pinned entry keeps its pin in view
-                        opacity: buttons.shown || entry.starred ? 1 : 0
-                        chosen: entry.starred
-                        icon.name: entry.starred ? "window-unpin" : "window-pin"
-                        text: entry.starred ? i18n("Unpin") : i18n("Pin")
-                        onClicked: Popup.star(entry.uuid, !entry.starred)
-                    }
-                    IconButton {
                         id: plainButton
                         objectName: "plain"
                         visible: entry.kind !== History.Image
@@ -303,6 +292,17 @@ FocusScope {
                         icon.name: "edit-delete"
                         text: i18n("Delete")
                         onClicked: Popup.remove(entry.uuid)
+                    }
+                    IconButton {
+                        id: pinButton
+                        objectName: "pin"
+                        visible: !page.history.limited
+                        // a pinned entry keeps its pin in view
+                        opacity: buttons.shown || entry.starred ? 1 : 0
+                        chosen: entry.starred
+                        icon.name: entry.starred ? "window-unpin" : "window-pin"
+                        text: entry.starred ? i18n("Unpin") : i18n("Pin")
+                        onClicked: Popup.star(entry.uuid, !entry.starred)
                     }
                 }
             }

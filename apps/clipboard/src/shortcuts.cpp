@@ -14,6 +14,7 @@
 #include <QJsonObject>
 #include <QKeySequence>
 #include <QTextStream>
+#include <QThread>
 
 using namespace Qt::StringLiterals;
 
@@ -39,7 +40,7 @@ QDBusMessage call(const QString &method, const QVariantList &arguments)
     return QDBusConnection::sessionBus().call(m, QDBus::Block, 5000);
 }
 
-// who has a key: a(ssssssaiai), context (2), component (2), action (2), keys, default keys
+// who has a key: a(ssssssaiai): action (name, text), component (name, text), context (name, text), keys, default keys
 bool holders(int key, QList<Holder> *out)
 {
     const QDBusMessage reply = call(u"getGlobalShortcutsByKey"_s, {key});
@@ -51,7 +52,7 @@ bool holders(int key, QList<Holder> *out)
         QString context, contextName;
         QList<int> defaults;
         argument.beginStructure();
-        argument >> context >> contextName >> h.component >> h.componentName >> h.action >> h.actionName >> h.keys >> defaults;
+        argument >> h.action >> h.actionName >> h.component >> h.componentName >> context >> contextName >> h.keys >> defaults;
         argument.endStructure();
         out->append(h);
     }
@@ -135,11 +136,17 @@ int Shortcuts::run(const QString &verb, const QString &backup)
                 if (setKeys(h, rest)) out << "• " << name(w.key) << " taken from " << h.component << " / " << h.action << "\n";
                 else ++failed;
             }
-            if (!setKeys({Component, w.action, u"ReBreeze Clipboard"_s, w.action == "emoji"_L1 ? u"Emoji picker"_s : u"Clipboard history"_s, {}}, {w.key})) ++failed;
-            // did it arrive?
-            list.clear();
-            holders(w.key, &list);
-            const bool ours = std::any_of(list.cbegin(), list.cend(), [&](const Holder &h) { return h.component == Component && h.action == w.action; });
+            // KGlobalAccel learns of the desktop file a moment after it was written
+            // (it follows the application database): try for a few seconds
+            const Holder mine{Component, w.action, u"ReBreeze Clipboard"_s, w.action == "emoji"_L1 ? u"Emoji picker"_s : u"Clipboard history"_s, {}};
+            bool ours = false;
+            for (int attempt = 0; attempt < 32 && !ours; ++attempt) {
+                if (attempt) QThread::msleep(250);
+                setKeys(mine, {w.key});
+                list.clear();
+                holders(w.key, &list);
+                ours = std::any_of(list.cbegin(), list.cend(), [&](const Holder &h) { return h.component == Component && h.action == w.action; });
+            }
             if (ours) out << "• " << name(w.key) << " opens " << (w.action == "emoji"_L1 ? "the emoji picker" : "the clipboard history") << "\n";
             else {
                 err << "rebreeze-clipboard: " << name(w.key) << " could not be given to " << Component << " / " << w.action << "\n";

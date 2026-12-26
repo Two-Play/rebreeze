@@ -39,6 +39,18 @@ QDBusMessage klipperCall(const QString &method, const QVariantList &arguments = 
 }
 }
 
+bool Popup::pasteWanted()
+{
+    return KSharedConfig::openConfig(u"rebreeze-clipboardrc"_s)->group(u"General"_s).readEntry("Paste", false);
+}
+
+void Popup::setPasteWanted(bool on)
+{
+    KSharedConfig::Ptr config = KSharedConfig::openConfig(u"rebreeze-clipboardrc"_s);
+    config->group(u"General"_s).writeEntry("Paste", on);
+    config->sync();
+}
+
 Popup::Popup(Emoji *emoji, QObject *parent)
     : QObject(parent)
     , m_emoji(emoji)
@@ -46,6 +58,9 @@ Popup::Popup(Emoji *emoji, QObject *parent)
     , m_bridgeWatcher(new QDBusServiceWatcher(this))
 {
     m_started.start();
+    // off unless the user asked for it: without that, the program does not
+    // even ask KWin for the protocol that sends keys
+    if (pasteWanted()) m_paster = std::make_unique<Paster>();
     const KConfigGroup group = m_config->group(u"Emoji"_s);
     m_emoji->setRecent(group.readEntry("Recent", QStringList()));
     m_emoji->setTone(group.readEntry("Tone", 0));
@@ -82,11 +97,6 @@ bool Popup::registerOn()
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.registerObject(u"/Popup"_s, this, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals)) return false;
     return bus.registerService(Service);
-}
-
-bool Popup::pastes() const
-{
-    return m_paster.available() && m_config->group(u"General"_s).readEntry("Paste", true);
 }
 
 // ---- showing ---------------------------------------------------------------
@@ -325,7 +335,7 @@ void Popup::pasteWhenReady()
     m_pastePending = false;
     m_pasteTimer.stop();
     const QString keys = m_config->group(u"General"_s).readEntry("PasteKeys", u"shift-insert"_s);
-    if (m_paster.paste(keys == "ctrl-v"_L1 ? Paster::CtrlV : Paster::ShiftInsert)) {
+    if (m_paster && m_paster->paste(keys == "ctrl-v"_L1 ? Paster::CtrlV : Paster::ShiftInsert)) {
         ++m_pasted;
         Q_EMIT pastedChanged();
     }

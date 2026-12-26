@@ -102,11 +102,14 @@ void TestTools::logShown(Popup *popup)
     const QString folder = qEnvironmentVariable("XDG_CACHE_HOME");
     if (folder.isEmpty()) return;
     const QString file = u"%1/../started-%2.log"_s.arg(folder).arg(QCoreApplication::applicationPid());
-    QObject::connect(popup, &Popup::openChanged, popup, [popup, file] {
+    const auto log = [popup, file] {
         if (!popup->open()) return;
         QFile f(file);
         if (f.open(QIODevice::Append)) f.write("SHOWN " + popup->mode().toUtf8() + "\n");
-    });
+    };
+    QObject::connect(popup, &Popup::openChanged, popup, log);
+    // the other shortcut while it is open changes the page only
+    QObject::connect(popup, &Popup::modeChanged, popup, log);
 }
 
 void TestTools::copyText(const QString &text)
@@ -183,25 +186,25 @@ QString TestTools::home() const
 
 bool TestTools::fakeInput() const
 {
-    return m_popup->paster()->available();
+    return m_input.available();
 }
 
 void TestTools::movePointer(qreal x, qreal y)
 {
-    m_popup->paster()->movePointer(x, y);
+    m_input.movePointer(x, y);
 }
 
 void TestTools::click()
 {
-    m_popup->paster()->click();
+    m_input.click();
 }
 
 void TestTools::key(uint code, const QList<uint> &modifiers)
 {
-    for (const uint m : modifiers) m_popup->paster()->key(m, true);
-    m_popup->paster()->key(code, true);
-    m_popup->paster()->key(code, false);
-    for (const uint m : modifiers) m_popup->paster()->key(m, false);
+    for (const uint m : modifiers) m_input.key(m, true);
+    m_input.key(code, true);
+    m_input.key(code, false);
+    for (const uint m : modifiers) m_input.key(m, false);
 }
 
 void TestTools::startTarget(const QString &file)

@@ -25,6 +25,8 @@
 #include <QObject>
 #include <QTimer>
 
+#include <memory>
+
 class Emoji;
 class QDBusServiceWatcher;
 class QQuickWindow;
@@ -38,7 +40,9 @@ class Popup : public QObject, protected QDBusContext
     Q_PROPERTY(QString mode READ mode NOTIFY modeChanged)
     // a line shown in the popup before it closes ("Copied …")
     Q_PROPERTY(QString notice READ notice NOTIFY noticeChanged)
-    // choosing pastes into the focused window (else it only copies)
+    // choosing pastes into the focused window (else it only copies): only
+    // when the user has turned that on ("./clipboard.sh paste on", [General]
+    // Paste in rebreeze-clipboardrc) and KWin offers its fake input
     Q_PROPERTY(bool pastes READ pastes CONSTANT)
     Q_PROPERTY(History *history READ history CONSTANT)
     Q_PROPERTY(Emoji *emoji READ emoji CONSTANT)
@@ -48,14 +52,16 @@ public:
     Popup(Emoji *emoji, QObject *parent = nullptr);
 
     bool registerOn();
+    // the user's switch for pasting ("--paste on|off")
+    static bool pasteWanted();
+    static void setPasteWanted(bool on);
     bool open() const { return m_open; }
     QString mode() const { return m_mode; }
     QString notice() const { return m_notice; }
-    bool pastes() const;
+    bool pastes() const { return m_paster && m_paster->available(); }
     History *history() { return &m_history; }
     Emoji *emoji() { return m_emoji; }
     int pasted() const { return m_pasted; }
-    Paster *paster() { return &m_paster; }
 
     // an entry of the history: on the clipboard (as plain text only when
     // asked), then pasted or announced
@@ -100,7 +106,8 @@ private:
 
     Emoji *m_emoji;
     History m_history;
-    Paster m_paster;
+    // only there when the user has turned pasting on
+    std::unique_ptr<Paster> m_paster;
     KSharedConfig::Ptr m_config;
     QDBusServiceWatcher *m_bridgeWatcher;
     bool m_open = false;

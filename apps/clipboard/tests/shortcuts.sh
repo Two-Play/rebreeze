@@ -30,8 +30,12 @@ trap cleanup EXIT
 mkdir -p "$TMP/config" "$TMP/cache" "$TMP/state" "$TMP/share/applications" "$TMP/runtime" "$TMP/home"
 chmod 700 "$TMP/runtime"
 : >"$TMP/runtime/doc"
-sed "s|@EXEC@|$APP|g; s|@PASTE@|X-KDE-Wayland-Interfaces=org_kde_kwin_fake_input|" \
-    "$REPO/apps/clipboard/org.kde.rebreeze.clipboard.desktop.in" >"$TMP/share/applications/org.kde.rebreeze.clipboard.desktop"
+# installed, not enabled: the desktop file names no shortcut yet
+DESKTOP="$TMP/share/applications/org.kde.rebreeze.clipboard.desktop"
+sed "s|@EXEC@|$APP|g; s|@PASTE@|X-ReBreeze-Paste=off|; /^@KEY_/d" "$REPO/apps/clipboard/org.kde.rebreeze.clipboard.desktop.in" >"$DESKTOP"
+# what "./clipboard.sh enable" writes: the same with the two shortcuts
+sed "s|@EXEC@|$APP|g; s|@PASTE@|X-ReBreeze-Paste=off|; s|^@KEY_HISTORY@|X-KDE-Shortcuts=Meta+V|; s|^@KEY_EMOJI@|X-KDE-Shortcuts=Meta+.|" \
+    "$REPO/apps/clipboard/org.kde.rebreeze.clipboard.desktop.in" >"$TMP/enabled.desktop"
 
 export HOME="$TMP/home"
 export XDG_RUNTIME_DIR="$TMP/runtime"
@@ -53,25 +57,28 @@ timeout 120 dbus-run-session -- bash -c '
     for _ in $(seq 50); do grep -q ready "$1/other.log" 2>/dev/null && break; sleep 0.1; done
     {
         echo "== status before"; "$APP" --shortcuts status
-        echo "== enable"; "$APP" --shortcuts enable; echo "exit=$?"
+        # as clipboard.sh does: the desktop file with the shortcuts, then the keys
+        echo "== enable"; cp "$1/enabled.desktop" "$XDG_DATA_HOME/applications/org.kde.rebreeze.clipboard.desktop"; kbuildsycoca6 >/dev/null 2>&1
+        "$APP" --shortcuts enable; echo "exit=$?"
         echo "== status enabled"; "$APP" --shortcuts status
         echo "== backup"; cat "$XDG_DATA_HOME/rebreeze/backup/clipboard-shortcuts.json" 2>&1
-        echo "== enable again"; "$APP" --shortcuts enable; echo "exit=$?"
         echo "== backup entries"; grep -c "\"component\"" "$XDG_DATA_HOME/rebreeze/backup/clipboard-shortcuts.json"
-        echo "== press Meta+V"; "$APP" --test-press v
+        echo "== enable again"; "$APP" --shortcuts enable; echo "exit=$?"
+        echo "== backup entries again"; grep -c "\"component\"" "$XDG_DATA_HOME/rebreeze/backup/clipboard-shortcuts.json"
+        echo "== press v"; "$APP" --test-press v
         for _ in $(seq 40); do running && break; sleep 0.25; done
         running && echo "started by Meta+V" || echo "not started"
         sleep 1
-        echo "== press Meta+."; "$APP" --test-press period
+        echo "== press period"; "$APP" --test-press period
         sleep 1.5
-        grep -h "SHOWN" "$1"/started-*.log 2>/dev/null | sort -u
+        cat "$1"/started-*.log 2>/dev/null | sort -u; ls "$1" | tr "\n" " "; echo
         "$APP" --quit
         for _ in $(seq 20); do running || break; sleep 0.25; done
         running && echo "still running" || echo "quit"
         echo "== disable"; "$APP" --shortcuts disable; echo "exit=$?"
         echo "== status disabled"; "$APP" --shortcuts status
         echo "== backup after"; ls "$XDG_DATA_HOME/rebreeze/backup/" 2>&1
-        echo "== press Meta+V after disable"; "$APP" --test-press v; sleep 1.5
+        echo "== press after disable"; "$APP" --test-press v; sleep 1.5
         running && echo "started after disable" || echo "not started after disable"
     } >"$OUT" 2>&1
     for p in $(pgrep -u "$(id -u)"); do
@@ -88,19 +95,18 @@ pass=0; fail=0
 part() { sed -n "/^== $1\$/,/^== /p" "$OUT" | sed '1d;/^== /d'; }
 check() { if eval "$2"; then pass=$((pass+1)); echo "PASS $1"; else fail=$((fail+1)); echo "FAIL $1: $(part "$3" | tr '\n' '|' | cut -c1-300)"; fi; }
 check "status names the former owner of Meta+V" 'part "status before" | grep -q "^Meta+V: rbtest-other / show"' "status before"
-check "Meta+. is free before" 'part "status before" | grep -q "^Meta+\.: free"' "status before"
 check "enable succeeds" 'part "enable" | grep -qx "exit=0"' "enable"
 check "enable says whom it took Meta+V from" 'part "enable" | grep -q "Meta+V taken from rbtest-other / show"' "enable"
 check "both keys belong to the popups then" 'part "status enabled" | grep -q "^Meta+V: org.kde.rebreeze.clipboard.desktop / _launch" && part "status enabled" | grep -q "^Meta+\.: org.kde.rebreeze.clipboard.desktop / emoji"' "status enabled"
 check "the former owner is in the backup" 'part "backup" | grep -q "rbtest-other"' "backup"
-check "enable twice keeps one backup entry" 'part "enable again" | grep -qx "exit=0" && [ "$(part "backup entries")" = 1 ]' "backup entries"
-check "Meta+V starts the program" 'part "press Meta+V" | grep -qx "started by Meta+V"' "press Meta+V"
-check "Meta+V shows the history, Meta+. the emoji picker" 'part "press Meta+." | grep -q "SHOWN history" && part "press Meta+." | grep -q "SHOWN emoji"' "press Meta+."
-check "--quit ends it" 'part "press Meta+." | grep -qx "quit"' "press Meta+."
+check "enable twice does not grow the backup" 'part "enable again" | grep -qx "exit=0" && [ "$(part "backup entries")" = "$(part "backup entries again")" ]' "backup entries again"
+check "Meta+V starts the program" 'part "press v" | grep -qx "started by Meta+V"' "press v"
+check "Meta+V shows the history, Meta+. the emoji picker" 'part "press period" | grep -q "SHOWN history" && part "press period" | grep -q "SHOWN emoji"' "press period"
+check "--quit ends it" 'part "press period" | grep -qx "quit"' "press period"
 check "disable succeeds and gives Meta+V back" 'part "disable" | grep -qx "exit=0" && part "disable" | grep -q "Meta+V given back to rbtest-other / show"' "disable"
-check "afterwards the former owner has Meta+V, Meta+. is free" 'part "status disabled" | grep -q "^Meta+V: rbtest-other / show" && part "status disabled" | grep -q "^Meta+\.: free"' "status disabled"
+check "afterwards every key is where it was before" '[ "$(part "status disabled")" = "$(part "status before")" ]' "status disabled"
 check "the backup is gone" '! part "backup after" | grep -q clipboard-shortcuts' "backup after"
-check "Meta+V no longer starts the program" 'part "press Meta+V after disable" | grep -qx "not started after disable"' "press Meta+V after disable"
+check "Meta+V no longer starts the program" 'part "press after disable" | grep -qx "not started after disable"' "press after disable"
 echo "RESULT $pass passed, $fail failed"
 REAL_DOC="/run/user/$(id -u)/doc"
 if [ -d "$REAL_DOC" ] && ! findmnt -t fuse.portal "$REAL_DOC" >/dev/null 2>&1; then

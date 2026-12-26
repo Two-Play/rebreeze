@@ -8,6 +8,8 @@
 */
 #pragma once
 
+#include "paster.h"
+
 #include <QColor>
 #include <QObject>
 #include <QProcess>
@@ -57,5 +59,7 @@ public:
 
 private:
     Popup *m_popup;
+    // the tests' own fake input (pointer, keys), whatever the paste switch says
+    Paster m_input;
     QProcess m_target;
 };

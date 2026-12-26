@@ -8,6 +8,10 @@
       rebreeze-clipboard --shortcuts enable|disable|status
                                      give Meta+V and Meta+. to this program,
                                      or back (see shortcuts.h)
+      rebreeze-clipboard --paste on|off|status
+                                     whether choosing an entry also sends the
+                                     paste keys to the focused window (off
+                                     until turned on, see paster.h)
 
     The first call stays in the background, later ones only tell it what
     to show. It keeps no clipboard history of its own and does not watch
@@ -70,6 +74,16 @@ int main(int argc, char **argv)
                                   QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/rebreeze/backup/clipboard-shortcuts.json"_s);
         }
     }
+    for (int i = 1; i + 1 < argc; ++i) {
+        if (qstrcmp(argv[i], "--paste") == 0) {
+            QCoreApplication app(argc, argv);
+            const QByteArray verb(argv[i + 1]);
+            if (verb == "on" || verb == "off") Popup::setPasteWanted(verb == "on");
+            else if (verb != "status") return 64;
+            QTextStream(stdout) << (Popup::pasteWanted() ? "pasting: on\n" : "pasting: off (copy only)\n");
+            return 0;
+        }
+    }
 #ifdef REBREEZE_TEST_HOOKS
     for (int i = 1; i + 1 < argc; ++i)
         if (qstrcmp(argv[i], "--test-target") == 0) return TestTools::target(argc, argv, QString::fromLocal8Bit(argv[i + 1]));
@@ -91,6 +105,7 @@ int main(int argc, char **argv)
     parser.addOption({u"history"_s, i18n("Show the clipboard history")});
     parser.addOption({u"emoji"_s, i18n("Show the emoji picker")});
     parser.addOption({u"quit"_s, i18n("End the program that runs in the background")});
+    parser.addOption({u"paste"_s, i18n("Paste the chosen entry into the focused window (on), only copy it (off), or show which it is (status)"), u"on|off|status"_s});
     parser.addOption({u"shortcuts"_s, i18n("Give Meta+V and Meta+. to this program (enable), give them back (disable) or show who has them (status)"), u"verb"_s});
     about.setupCommandLine(&parser);
     parser.process(app);
