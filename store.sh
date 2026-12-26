@@ -49,6 +49,8 @@ case "${1:-}" in
               "$PREFIX/etc/xdg/autostart/org.kde.rebreeze.store.notifier.desktop" \
               "$PREFIX/share/locale/de/LC_MESSAGES/rebreeze-store.mo"
         echo "• ReBreeze store removed"
+        # the shared library goes with the last app that used it
+        rebreeze_uninstalled store
         ;;
     *) sed -n '2,6p' "$0"; exit 1 ;;
 esac

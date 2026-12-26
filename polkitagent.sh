@@ -96,6 +96,8 @@ UNIT
               "$PREFIX/share/applications/org.kde.rebreeze.polkitagent.desktop" \
               "$PREFIX/share/locale/de/LC_MESSAGES/rebreeze-polkit-agent.mo"
         echo "• ReBreeze polkit agent removed, KDE's agent is back"
+        # the shared library goes with the last app that used it
+        rebreeze_uninstalled polkitagent
         ;;
     *) sed -n '2,19p' "$0"; exit 1 ;;
 esac

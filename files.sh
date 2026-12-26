@@ -163,6 +163,8 @@ case "${1:-}" in
               "$PREFIX/share/applications/org.kde.rebreeze.files.desktop" \
               "$PREFIX/share/locale/de/LC_MESSAGES/rebreeze-files.mo"
         echo "• ReBreeze Files removed"
+        # the shared library goes with the last app that used it
+        rebreeze_uninstalled files
         ;;
     *) sed -n '2,10p' "$SELF"; exit 1 ;;
 esac

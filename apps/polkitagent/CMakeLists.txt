@@ -38,8 +38,8 @@ qt_add_resources(rebreeze-polkit-agent "qml"
 )
 
 # ReBreeze.Ui: the building blocks shared by all ReBreeze apps
-include(${CMAKE_CURRENT_SOURCE_DIR}/../common/rebreeze-ui.cmake)
-rebreeze_add_ui(rebreeze-polkit-agent)
+find_package(ReBreezeUi 1.0 REQUIRED)
+rebreeze_ui_app(rebreeze-polkit-agent)
 
 target_link_libraries(rebreeze-polkit-agent PRIVATE
     Qt6::Core Qt6::Gui Qt6::Widgets Qt6::DBus Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2

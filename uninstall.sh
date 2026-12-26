@@ -104,6 +104,9 @@ HERE="$(dirname "$(readlink -f "$0")")"
 [[ -f "$CONF/environment.d/rebreeze-widgetstyle.conf" ]] && { "$HERE/widgetstyle.sh" uninstall || true; }
 # Password prompt (./polkitagent.sh install): remove the drop-in, KDE's agent comes back
 [[ -f "$CONF/systemd/user/plasma-polkit-agent.service.d/rebreeze.conf" ]] && { "$HERE/polkitagent.sh" uninstall || true; }
+# The apps' shared library (ReBreezeUi) goes with the last app that uses it
+# (./<app>.sh uninstall); here only if none is left. The apps themselves stay.
+( cd "$HERE" && PREFIX="$HOME/.local" && TOOLBOX="${TOOLBOX:-rebreeze-dev}" && . tools/build.sh && rebreeze_uninstalled ) || true
 rm -f "$DATA"/color-schemes/ReBreeze*.colors
 # GTK colour chooser style: our CSS file and its @import line in gtk.css (host and Flatpak apps)
 bash "$HERE/tools/gtk-colorchooser.sh" remove || true

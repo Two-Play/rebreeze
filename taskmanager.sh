@@ -64,6 +64,8 @@ case "${1:-}" in
               "$PREFIX/share/locale/de/LC_MESSAGES/rebreeze-taskmanager.mo"
         kwriteconfig6 --file rebreeze-taskmanagerrc --group General --key ShortcutRegistered --delete
         echo "• ReBreeze task manager removed"
+        # the shared library goes with the last app that used it
+        rebreeze_uninstalled taskmanager
         ;;
     *) sed -n '2,8p' "$0"; exit 1 ;;
 esac

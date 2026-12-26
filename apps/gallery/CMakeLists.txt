@@ -47,8 +47,8 @@ qt_add_resources(rebreeze-gallery "qml"
 )
 
 # ReBreeze.Ui: the library this app shows
-include(${CMAKE_CURRENT_SOURCE_DIR}/../common/rebreeze-ui.cmake)
-rebreeze_add_ui(rebreeze-gallery)
+find_package(ReBreezeUi 1.0 REQUIRED)
+rebreeze_ui_app(rebreeze-gallery)
 
 target_link_libraries(rebreeze-gallery PRIVATE
     Qt6::Core Qt6::Gui Qt6::Widgets Qt6::DBus Qt6::Qml Qt6::Quick Qt6::QuickControls2

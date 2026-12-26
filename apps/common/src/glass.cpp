@@ -382,8 +382,15 @@ void Glass::setSystemControls(bool on)
     Q_EMIT changed();
 }
 
+// the registration of the QML module ReBreeze.Style (libReBreezeStyle)
+extern void qml_register_types_ReBreeze_Style();
+
 void Glass::applyControlStyle()
 {
+    // the style's library has to be loaded with this one: its QML files are
+    // in it. Naming a function of it keeps the linker from dropping it.
+    static const volatile auto styleModule = &qml_register_types_ReBreeze_Style;
+    Q_UNUSED(styleModule)
     if (!qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) return;
     // ReBreeze.Style: KDE's desktop style with soft hover fills, own text
     // fields and sliders and native lists

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Checks the shell scripts without touching the real system: syntax, the shared
-# install helper, the panel scripts (taskbar.sh, startmenu.sh) with stand-ins for
+# install helper (also: the shared library is built and installed before an
+# app and removed with the last one), the panel scripts (taskbar.sh, startmenu.sh) with stand-ins for
 # kquitapp6, pgrep, systemctl, kpackagetool6 … in a private HOME/XDG tree, and
 # that the German catalogs of the four newer apps are complete.
 #
@@ -86,6 +87,107 @@ priv_env() {  # fresh private HOME for one run
     . tools/build.sh
     [ "$(rebreeze_test_build_dir clock)" = "$(dirname "$(rebreeze_build_dir clock)")/clock-test-build" ]
 ) && ok "the test build has a folder of its own" || bad "the test build has a folder of its own"
+# --- 3b. the shared library: installed before the app, removed with the last one ---------
+# a stand-in cmake that "installs" what a build folder lists (files.txt),
+# as the real one does, and writes install_manifest.txt
+cat >"$BIN/cmake" <<STUB
+#!/bin/sh
+echo "cmake \$*" >>"$LOG"
+[ "\$1" = --install ] || exit 0
+[ -f "\$2/files.txt" ] || exit 0
+: >"\$2/install_manifest.txt"
+while read -r f; do mkdir -p "\$(dirname "\$f")"; echo x >"\$f"; echo "\$f" >>"\$2/install_manifest.txt"; done <"\$2/files.txt"
+STUB
+chmod +x "$BIN/cmake"
+fake_builds() {  # a library build folder and two app build folders that found it
+    P="$HOME/.local"; UI="$TMP/b/ui-build"
+    mkdir -p "$UI/lib/cmake/ReBreezeUi" "$TMP/b/clock-build" "$TMP/b/notes-build"
+    : >"$UI/CMakeCache.txt"
+    printf '%s\n' "$P/lib64/libReBreezeUi.so.1.0.0" "$P/lib64/libReBreezeUi.so.1" "$P/lib64/qml/ReBreeze/Ui/qmldir" \
+        "$P/lib64/qml/ReBreeze/Style/qmldir" "$P/lib64/cmake/ReBreezeUi/ReBreezeUiConfig.cmake" \
+        "$P/include/ReBreezeUi/glass.h" >"$UI/files.txt"
+    for a in clock notes; do
+        echo "ReBreezeUi_DIR:PATH=$UI/lib/cmake/ReBreezeUi" >"$TMP/b/$a-build/CMakeCache.txt"
+        echo "$P/bin/rebreeze-$a" >"$TMP/b/$a-build/files.txt"
+    done
+}
+(
+    priv_env; export PATH="$BIN:$PATH" TOOLBOX=tb PREFIX="$HOME/.local"
+    . tools/build.sh
+    rm -rf --one-file-system "$TMP/b"; fake_builds
+    mkdir -p "$PREFIX/lib64"; echo keep >"$PREFIX/lib64/libOther.so"
+    rebreeze_install "$TMP/b/clock-build" || exit 1
+    # the library first, then the app
+    [ "$(grep -c -- --install "$LOG")" = 2 ] || exit 2
+    sed -n 1p "$LOG" | grep -qx "cmake --install $UI" || exit 3
+    sed -n 2p "$LOG" | grep -qx "cmake --install $TMP/b/clock-build" || exit 4
+    [ -f "$PREFIX/lib64/libReBreezeUi.so.1" ] && [ -f "$PREFIX/bin/rebreeze-clock" ] || exit 5
+    [ -f "$PREFIX/share/rebreeze-ui/users/clock" ] || exit 6
+    rebreeze_install "$TMP/b/notes-build" || exit 7
+    # the first of two goes: the library stays
+    rebreeze_uninstalled clock >"$TMP/out"
+    [ -f "$PREFIX/lib64/libReBreezeUi.so.1" ] && [ ! -s "$TMP/out" ] || exit 8
+    # the last one goes: the library's files and its own folders go, nothing else
+    rebreeze_uninstalled notes >"$TMP/out"
+    grep -q "shared library" "$TMP/out" || exit 9
+    [ -z "$(find "$PREFIX" -iname '*ReBreeze*' ! -name 'rebreeze-*')" ] || exit 10
+    [ ! -e "$PREFIX/share/rebreeze-ui" ] || exit 11
+    [ "$(cat "$PREFIX/lib64/libOther.so")" = keep ] && [ -d "$PREFIX/lib64" ] || exit 12
+    # the programs are the app scripts' business
+    [ -f "$PREFIX/bin/rebreeze-clock" ] || exit 13
+) && ok "shared library: installed before the app, kept while used, removed with the last app" || bad "shared library install/remove (step $?)"
+(
+    priv_env; export PATH="$BIN:$PATH" TOOLBOX=tb PREFIX="$HOME/.local"
+    . tools/build.sh
+    rm -rf --one-file-system "$TMP/b"; fake_builds
+    mkdir -p "$TMP/outside"; echo mine >"$TMP/outside/file"
+    rebreeze_install "$TMP/b/clock-build"
+    # a manifest that names files elsewhere: they stay
+    printf '%s\n' "$TMP/outside/file" "$PREFIX/../outside2" >>"$PREFIX/share/rebreeze-ui/files"
+    rebreeze_uninstalled clock >/dev/null
+    [ "$(cat "$TMP/outside/file")" = mine ]
+) && ok "shared library: the removal never leaves the prefix" || bad "shared library: the removal never leaves the prefix"
+(
+    priv_env; export PATH="$BIN:$PATH" TOOLBOX=tb PREFIX="$HOME/.local"
+    . tools/build.sh
+    # nothing installed at all: nothing happens, nothing is created
+    rebreeze_uninstalled clock >"$TMP/out" && [ ! -s "$TMP/out" ] && [ ! -e "$PREFIX/share/rebreeze-ui" ]
+) && ok "shared library: removing an app that never noted it is harmless" || bad "shared library: removing an app that never noted it is harmless"
+# an app that uses the library is built after it and pointed at its build folder
+(
+    priv_env; export PATH="$BIN:$PATH" TOOLBOX=tb PREFIX="$HOME/.local"
+    printf '#!/bin/sh\nexit 0\n' >"$BIN/podman"; chmod +x "$BIN/podman"
+    . tools/build.sh
+    rebreeze_build apps/clock "$TMP/b2/clock-build" >/dev/null
+    ui=$(rebreeze_ui_dir)
+    grep -n . "$LOG" | awk -F: -v ui="$ui" '
+        /-S .*apps\/common -B/ && index($0, "-B " ui " ") {l=$1}
+        /-S .*apps\/clock -B/ && index($0, "-DCMAKE_PREFIX_PATH=" ui " ") {a=$1}
+        END{exit !(l&&a&&l<a)}' || exit 1
+    # the library's build never gets the test switches, the app's does when asked
+    ! grep -- "-S .*apps/common " "$LOG" | grep -q REBREEZE_TEST_HOOKS || exit 2
+    : >"$LOG"; rebreeze_test_build apps/clock "$TMP/b2/clock-test-build" >/dev/null
+    grep -- "-S .*apps/clock " "$LOG" | grep -q -- "-DREBREEZE_TEST_HOOKS=ON" || exit 3
+    ! grep -- "-S .*apps/common " "$LOG" | grep -q REBREEZE_TEST_HOOKS || exit 4
+    # the widget style does not use it: no library build
+    : >"$LOG"; rebreeze_build apps/widgetstyle "$TMP/b2/widgetstyle-build" >/dev/null
+    ! grep -q "apps/common" "$LOG" || exit 5
+) && ok "an app is built after the shared library and finds it in its build folder" || bad "building against the shared library (step $?)"
+rm -f "$BIN/podman"
+# every app that uses the library asks for the package, none reaches into apps/common
+users=$(grep -l '^find_package(ReBreezeUi' apps/*/CMakeLists.txt | wc -l)
+check "every app asks for the library as a package ($users apps)" '[ "$users" -ge 20 ]'
+reach=$(grep -lE '\.\./common|rebreeze_add_ui' apps/*/CMakeLists.txt | grep -v '^apps/common/' | tr '\n' ' ')
+check "no app reaches into apps/common (found: ${reach:-none})" '[ -z "$reach" ]'
+# every script that installs such an app tells the helper when it is removed
+miss=""
+for f in *.sh; do
+    grep -q 'rebreeze_install' "$f" || continue
+    app=$(sed -n 's/^BUILD=\$(rebreeze_build_dir \([a-z]*\)).*/\1/p' "$f")
+    grep -q '^find_package(ReBreezeUi' "apps/$app/CMakeLists.txt" 2>/dev/null || continue
+    grep -q "rebreeze_uninstalled $app\$" "$f" || miss="$miss $f"
+done
+check "every app script releases the shared library on uninstall (missing:${miss:- none})" '[ -z "$miss" ]'
 # every app script that installs goes through the shared helper
 dups=$(grep -lE 'cmake --install' *.sh | tr '\n' ' ')
 check "no app script carries its own copy of the install code (found: ${dups:-none})" '[ -z "$dups" ]'

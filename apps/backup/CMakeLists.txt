@@ -28,9 +28,9 @@ include(KDECMakeSettings)
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets DBus Qml Quick QuickControls2 Concurrent)
 find_package(KF6 REQUIRED COMPONENTS CoreAddons Config I18n ColorScheme Solid)
 
-# ReBreeze.Ui: the building blocks shared by all ReBreeze apps; also the
-# test switches (REBREEZE_TEST_HOOKS, src/testhooks.h) for every target here
-include(${CMAKE_CURRENT_SOURCE_DIR}/../common/rebreeze-ui.cmake)
+# ReBreezeUi: the library shared by all ReBreeze apps (apps/common); also
+# the test switches (REBREEZE_TEST_HOOKS, testhooks.h) for every target here
+find_package(ReBreezeUi 1.0 REQUIRED)
 
 # the logic, shared by the app and the unit test
 add_library(backupcore STATIC
@@ -44,8 +44,8 @@ add_library(backupcore STATIC
     src/timeline.cpp src/timeline.h
     src/snapper.cpp src/snapper.h
 )
-target_include_directories(backupcore PUBLIC src ${REBREEZE_UI_SRC})
-target_link_libraries(backupcore PUBLIC Qt6::Core Qt6::Gui Qt6::DBus Qt6::Quick Qt6::Concurrent
+target_include_directories(backupcore PUBLIC src)
+target_link_libraries(backupcore PUBLIC ReBreeze::TestHooks Qt6::Core Qt6::Gui Qt6::DBus Qt6::Quick Qt6::Concurrent
     KF6::ConfigCore KF6::CoreAddons KF6::I18n KF6::ColorScheme KF6::Solid)
 
 qt_add_executable(rebreeze-backup src/main.cpp)
@@ -68,7 +68,7 @@ qt_add_resources(rebreeze-backup "qml"
         qml/EmptyState.qml
 )
 
-rebreeze_add_ui(rebreeze-backup)
+rebreeze_ui_app(rebreeze-backup)
 
 target_link_libraries(rebreeze-backup PRIVATE
     backupcore

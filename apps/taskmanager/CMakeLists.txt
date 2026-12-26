@@ -60,8 +60,8 @@ qt_add_resources(rebreeze-taskmanager "qml"
 )
 
 # ReBreeze.Ui: the building blocks shared by all ReBreeze apps
-include(${CMAKE_CURRENT_SOURCE_DIR}/../common/rebreeze-ui.cmake)
-rebreeze_add_ui(rebreeze-taskmanager)
+find_package(ReBreezeUi 1.0 REQUIRED)
+rebreeze_ui_app(rebreeze-taskmanager)
 
 target_link_libraries(rebreeze-taskmanager PRIVATE
     Qt6::Core Qt6::Gui Qt6::Widgets Qt6::DBus Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2
@@ -84,9 +84,10 @@ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.taskmanager.desktop D
 if(BUILD_TESTING)
     find_package(Qt6 COMPONENTS Test)
     if(Qt6Test_FOUND)
-        add_executable(launchfailuretest tests/launchfailuretest.cpp src/launchfailure.cpp ../common/src/async.cpp)
-        target_include_directories(launchfailuretest PRIVATE src ../common/src)
-        target_link_libraries(launchfailuretest PRIVATE Qt6::Core Qt6::DBus Qt6::Concurrent Qt6::Test KF6::I18n)
+        # Async comes from the shared library
+        add_executable(launchfailuretest tests/launchfailuretest.cpp src/launchfailure.cpp)
+        target_include_directories(launchfailuretest PRIVATE src)
+        target_link_libraries(launchfailuretest PRIVATE ReBreeze::Ui Qt6::Core Qt6::DBus Qt6::Concurrent Qt6::Test KF6::I18n)
         add_test(NAME launchfailure COMMAND launchfailuretest)
         add_executable(gpuprocstest tests/gpuprocstest.cpp src/gpuprocs.cpp src/gpuprocs.h)
         target_include_directories(gpuprocstest PRIVATE src)
@@ -101,9 +102,9 @@ if(BUILD_TESTING)
             add_executable(${t}test tests/${t}test.cpp src/processmodel.cpp src/processmodel.h
                                     src/procdetails.cpp src/procdetails.h
                                     src/appinfo.cpp src/appinfo.h src/procscan.cpp src/procscan.h)
-            # ../common/src: testhooks.h (the elevation helper of the tests)
-            target_include_directories(${t}test PRIVATE src ../common/src)
-            target_link_libraries(${t}test PRIVATE Qt6::Core Qt6::Gui Qt6::Test KF6::I18n KF6::Service KF6::CoreAddons)
+            # ReBreeze::TestHooks: testhooks.h (the elevation helper of the tests)
+            target_include_directories(${t}test PRIVATE src)
+            target_link_libraries(${t}test PRIVATE ReBreeze::TestHooks Qt6::Core Qt6::Gui Qt6::Test KF6::I18n KF6::Service KF6::CoreAddons)
             add_test(NAME ${t} COMMAND ${t}test)
             set_tests_properties(${t} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
         endforeach()

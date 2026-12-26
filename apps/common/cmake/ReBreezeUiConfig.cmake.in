@@ -1,0 +1,14 @@
+# find_package(ReBreezeUi 1.0 REQUIRED): the targets ReBreeze::Ui (C++ and
+# the QML modules ReBreeze.Ui, ReBreeze.Ui.Native) and ReBreeze::Style, the
+# function rebreeze_ui_app() and the option REBREEZE_TEST_HOOKS.
+#
+# SPDX-License-Identifier: GPL-2.0-or-later
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+find_dependency(Qt6 6.8 COMPONENTS Core Gui Widgets DBus Concurrent Qml Quick QuickControls2)
+find_dependency(KF6Config)
+find_dependency(KF6WindowSystem)
+
+include(${CMAKE_CURRENT_LIST_DIR}/ReBreezeUiTargets.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/ReBreezeUiMacros.cmake)

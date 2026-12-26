@@ -13,6 +13,7 @@
 
 #include <QObject>
 #include <QPointer>
+#include <QSize>
 
 class QWindow;
 

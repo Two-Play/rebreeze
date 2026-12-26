@@ -30,7 +30,7 @@ set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
 include(KDEInstallDirs)
 include(KDECMakeSettings)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets DBus Network Qml Quick QuickControls2)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets DBus Qml Quick QuickControls2)
 find_package(KF6 6.16 REQUIRED COMPONENTS CoreAddons Config I18n KIO Service WindowSystem)
 
 qt_add_executable(rebreeze-quicklook
@@ -58,11 +58,11 @@ qt_add_resources(rebreeze-quicklook "qml"
 )
 
 # ReBreeze.Ui: the building blocks shared by all ReBreeze apps
-include(${CMAKE_CURRENT_SOURCE_DIR}/../common/rebreeze-ui.cmake)
-rebreeze_add_ui(rebreeze-quicklook)
+find_package(ReBreezeUi 1.0 REQUIRED)
+rebreeze_ui_app(rebreeze-quicklook)
 
 target_link_libraries(rebreeze-quicklook PRIVATE
-    Qt6::Core Qt6::Gui Qt6::Widgets Qt6::DBus Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2
+    Qt6::Core Qt6::Gui Qt6::Widgets Qt6::DBus Qt6::Qml Qt6::Quick Qt6::QuickControls2
     KF6::CoreAddons KF6::ConfigCore KF6::I18n KF6::I18nQml KF6::Service
     KF6::KIOCore KF6::KIOGui KF6::KIOWidgets KF6::WindowSystem
 )

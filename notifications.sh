@@ -106,6 +106,8 @@ case "${1:-}" in
         tray_bell false
         restart_plasma
         echo "• ReBreeze Notifications removed; Plasma shows the notifications again."
+        # the shared library goes with the last app that used it
+        rebreeze_uninstalled notifications
         ;;
     test)
         test_build
