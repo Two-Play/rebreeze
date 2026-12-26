@@ -64,12 +64,22 @@ case "$NAME" in
 quicksettings|look|datetime|startbutton)
     sed -i "s/preferredRepresentation: compactRepresentation/preferredRepresentation: fullRepresentation/" "$UI/main.qml" ;;
 esac
+# the German texts (REBREEZE_TEST_LANGUAGE=de)
+PO="$HERE/../../translations/de/LC_MESSAGES/plasma_applet_$ID.po"
+if [ -f "$PO" ] && command -v msgfmt >/dev/null 2>&1; then
+    mkdir -p "$TMP/data/locale/de/LC_MESSAGES"
+    msgfmt -o "$TMP/data/locale/de/LC_MESSAGES/plasma_applet_$ID.mo" "$PO" 2>/dev/null
+fi
 # stand-in backends: pictures with test data, and nothing real to switch
 [ "$NAME" = look ] && cp "$HERE"/fakes/*.qml "$UI/"
+# fixed events for the calendar (the real plugins are only asked whether they load)
+[ "$NAME" = datetime ] && cp "$HERE"/fakes/datetime/*.qml "$UI/"
 
 export XDG_RUNTIME_DIR="$TMP/runtime" HOME="$TMP/home" XDG_CONFIG_HOME="$TMP/config" XDG_CACHE_HOME="$TMP/cache" \
        XDG_STATE_HOME="$TMP/state" XDG_DATA_HOME="$TMP/data" XDG_CURRENT_DESKTOP=KDE QT_FORCE_STDERR_LOGGING=1 \
        LANGUAGE=${REBREEZE_TEST_LANGUAGE:-en} TZ=${REBREEZE_TEST_TZ:-UTC}
+# dates and numbers in English too, unless a language was asked for
+[ -z "${REBREEZE_TEST_LANGUAGE:-}" ] && export LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8
 unset DBUS_SESSION_BUS_ADDRESS DISPLAY
 # set before the private bus starts (see startmenu.sh)
 export WAYLAND_DISPLAY=rbtest-panel QT_QPA_PLATFORM=wayland

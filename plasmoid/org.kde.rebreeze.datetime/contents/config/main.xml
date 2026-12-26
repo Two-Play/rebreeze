@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <!-- the date below the time in the panel -->
+    <entry name="showDate" type="Bool"><default>true</default></entry>
+    <!-- short (24.12.2026), long (24 December 2026), weekday (Thu 24 Dec),
+         iso (2026-12-24) or custom (customDateFormat) -->
+    <entry name="dateFormat" type="String"><default>short</default></entry>
+    <!-- a Qt date format, e.g. "ddd d MMM" -->
+    <entry name="customDateFormat" type="String"><default>ddd d MMM</default></entry>
+    <!-- seconds in the panel (the popup always shows them) -->
+    <entry name="showSeconds" type="Bool"><default>false</default></entry>
+    <!-- locale, 12 or 24 -->
+    <entry name="hourFormat" type="String"><default>locale</default></entry>
+    <!-- a column with the week numbers in the calendar -->
+    <entry name="showWeekNumbers" type="Bool"><default>false</default></entry>
+    <!-- Plasma's calendar plugins that supply events (holidays, PIM events, …) -->
+    <entry name="enabledCalendarPlugins" type="StringList"><default>holidaysevents</default></entry>
+  </group>
+</kcfg>

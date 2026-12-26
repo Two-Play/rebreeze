@@ -89,6 +89,9 @@ rm -f "$DATA/locale/de/LC_MESSAGES/plasma_applet_org.kde.rebreeze.quicksettings.
 kpackagetool6 --type Plasma/Applet --remove org.kde.rebreeze.startmenu >/dev/null 2>&1 || true
 rm -f "$DATA/locale/de/LC_MESSAGES/plasma_applet_org.kde.rebreeze.startmenu.mo" \
       "$DATA/locale/de/LC_MESSAGES/plasma_applet_org.kde.rebreeze.tasks.mo"
+# ReBreeze date and time (./datetime.sh enable): the panel configuration above is restored from the backup
+kpackagetool6 --type Plasma/Applet --remove org.kde.rebreeze.datetime >/dev/null 2>&1 || true
+rm -f "$DATA/locale/de/LC_MESSAGES/plasma_applet_org.kde.rebreeze.datetime.mo"
 # Store update watcher (./store.sh install): no longer start it with the session
 pkill -x -f "$HOME/.local/bin/rebreeze-store --notifier" 2>/dev/null || true
 rm -f "$CONF/autostart/org.kde.rebreeze.store.notifier.desktop"

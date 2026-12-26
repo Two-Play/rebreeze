@@ -58,6 +58,7 @@ The first run backs up the touched configuration to `~/.local/share/rebreeze/bac
 | [Animated taskbar](docs/taskbar.md) | `./taskbar.sh enable` | gliding active pill, live window previews, jump lists, progress and badges |
 | [Quick settings](docs/quick-settings.md) | `./tray.sh quick` | one tray button for Wi-Fi, Bluetooth, volume, brightness, power … |
 | [Start menu](docs/start-menu.md) | `./startmenu.sh enable` | start menu: search, pinned apps, all apps, recent files, power |
+| [Date and time](docs/datetime.md) | `./datetime.sh enable` | the clock in the panel: time and date, a month calendar with the day's events and week numbers, links to the clock app |
 | [Icon theme](docs/icons.md) | `./icons.sh install` | **ReBreeze Fluent**: outline symbols, accent folders, file types, app tiles |
 | [Sign-in screen](docs/sign-in.md) | `./sddm.sh` | lock view with clock and weather, then sign-in; `--test` to preview first |
 

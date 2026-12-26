@@ -90,11 +90,13 @@ priv_env() {  # fresh private HOME for one run
 dups=$(grep -lE 'cmake --install' *.sh | tr '\n' ' ')
 check "no app script carries its own copy of the install code (found: ${dups:-none})" '[ -z "$dups" ]'
 
-# --- 4. taskbar.sh / startmenu.sh: wait for plasmashell, swap, restart ---------------
+# --- 4. taskbar.sh / startmenu.sh / datetime.sh: wait for plasmashell, swap, restart ---------------
 for pair in "taskbar.sh enable org.kde.plasma.icontasks org.kde.rebreeze.tasks" \
             "taskbar.sh disable org.kde.rebreeze.tasks org.kde.plasma.icontasks" \
             "startmenu.sh enable org.kde.plasma.kickoff org.kde.rebreeze.startmenu" \
-            "startmenu.sh disable org.kde.rebreeze.startmenu org.kde.plasma.kickoff"; do
+            "startmenu.sh disable org.kde.rebreeze.startmenu org.kde.plasma.kickoff" \
+            "datetime.sh enable org.kde.plasma.digitalclock org.kde.rebreeze.datetime" \
+            "datetime.sh disable org.kde.rebreeze.datetime org.kde.plasma.digitalclock"; do
     set -- $pair; script=$1 action=$2 from=$3 to=$4
     (
         priv_env; export PATH="$BIN:$PATH"
@@ -120,6 +122,20 @@ for a in clock imageviewer mediaplayer modelviewer; do
     check "German catalog of $a has every i18n string" '[ ! -s "$TMP/miss" ]'
     check "msgfmt -c accepts rebreeze-$a.po" 'msgfmt -c -o /dev/null translations/de/LC_MESSAGES/rebreeze-$a.po 2>/dev/null'
 done
+# the plasmoids (their catalogs are plasma_applet_org.kde.rebreeze.<name>.po) and the notifications
+for a in quicksettings startmenu tasks datetime; do
+    python3 -I tools/check-translations.py $a >"$TMP/miss" 2>/dev/null
+    check "German catalog of the plasmoid $a has every i18n string" '[ ! -s "$TMP/miss" ]'
+    check "msgfmt -c accepts plasma_applet_org.kde.rebreeze.$a.po" 'msgfmt -c -o /dev/null translations/de/LC_MESSAGES/plasma_applet_org.kde.rebreeze.$a.po 2>/dev/null'
+done
+python3 -I tools/check-translations.py notifications >"$TMP/miss" 2>/dev/null
+check "German catalog of notifications has every i18n string" '[ ! -s "$TMP/miss" ]'
+(
+    priv_env; export PATH="$BIN:$PATH"
+    printf '[Containments][2][Applets][5]\nplugin=org.kde.plasma.kickoff\n' >"$XDG_CONFIG_HOME/plasma-org.kde.plasma.desktop-appletsrc"
+    bash ./datetime.sh enable >"$TMP/out" 2>&1; rc=$?
+    [ $rc = 0 ] && grep -q "nothing to do" "$TMP/out" && ! grep -q kquitapp6 "$LOG"
+) && ok "datetime.sh leaves a panel without a clock alone" || bad "datetime.sh leaves a panel without a clock alone"
 
 echo "$pass passed, $fail failed"
 [ $fail = 0 ]
