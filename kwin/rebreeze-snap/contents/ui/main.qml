@@ -578,6 +578,7 @@ KWinComponents.SceneEffect {
             required property var window
             readonly property string windowId: String(window.internalId)
             property var resizeFrom: null
+            property bool maximizing: false
             target: window
 
             function onInteractiveMoveResizeStarted() {
@@ -601,6 +602,14 @@ KWinComponents.SceneEffect {
                     effect.dragFinished(window);
                 }
             }
+            // while a window is being maximised its geometry can change before its
+            // "maximised" state does: that geometry is not its floating one
+            function onMaximizedAboutToChange(mode) {
+                maximizing = mode !== 0;
+            }
+            function onMaximizedChanged() {
+                maximizing = false;
+            }
             function onFrameGeometryChanged(oldGeometry) {
                 if (effect.snapped[windowId]) {
                     // KWin tiled it itself (Meta+arrow, a screen edge): that takes over
@@ -610,7 +619,7 @@ KWinComponents.SceneEffect {
                     }
                     return;
                 }
-                if (window.normalWindow && !window.tile && !window.fullScreen && !effect.isMaximized(window)) {
+                if (window.normalWindow && !window.tile && !window.fullScreen && !maximizing && !effect.isMaximized(window)) {
                     effect.floating[windowId] = effect.rectOf(window.frameGeometry);
                 }
             }

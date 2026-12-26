@@ -38,6 +38,28 @@ META_SHIFT_BACKTAB=318767106
 
 kwin_call() { dbus-send --session --print-reply --dest=org.kde.KWin "$@" 2>/dev/null; }
 reconfigure() { kwin_call /KWin org.kde.KWin.reconfigure >/dev/null || true; }
+kwin_runs() { kwin_call /KWin org.kde.KWin.currentDesktop >/dev/null; }
+# KWin finds packages through KPackage, which keeps its list of packages for
+# 30 seconds: a package installed a moment ago may not be seen at once.
+# patiently <command …>: try for up to 36 seconds; fails at once when KWin is not running
+patiently() {
+    local i
+    kwin_runs || return 1
+    for i in $(seq 1 18); do
+        "$@" && return 0
+        [[ $i == 1 ]] && echo "  (waiting until KWin sees the new package, up to half a minute)"
+        sleep 2
+    done
+    return 1
+}
+snap_loaded() {
+    kwin_call /Effects org.kde.kwin.Effects.loadEffect string:rebreeze-snap >/dev/null
+    kwin_call /Effects org.kde.kwin.Effects.isEffectLoaded string:rebreeze-snap | grep -q 'boolean true'
+}
+desktops_loaded() {
+    kwin_call /Scripting org.kde.kwin.Scripting.start >/dev/null
+    kwin_call /Scripting org.kde.kwin.Scripting.isScriptLoaded string:rebreeze-desktops | grep -q 'boolean true'
+}
 
 # ---- what was set before ---------------------------------------------------------
 # remember <part> <file> <group> <key>: once per key, until "disable" puts it back
@@ -130,7 +152,7 @@ install_parts() {
 enable_snap() {
     setting snap kwinrc Plugins rebreeze-snapEnabled true
     mark snap true
-    if kwin_call /Effects org.kde.kwin.Effects.loadEffect string:rebreeze-snap | grep -q 'boolean true'; then
+    if patiently snap_loaded; then
         echo "• Snap layouts are on: Meta+Z, or drag a window to the top edge"
     else
         echo "• Snap layouts are switched on; KWin loads them after signing in again"
@@ -169,7 +191,7 @@ enable_overview() {
     reconfigure
     kwin_call /VirtualDesktopManager org.freedesktop.DBus.Properties.Set string:org.kde.KWin.VirtualDesktopManager \
         string:rows variant:uint32:1 >/dev/null || true
-    kwin_call /Scripting org.kde.kwin.Scripting.start >/dev/null || true
+    patiently desktops_loaded || echo "  Note: KWin loads the desktop shortcuts after signing in again"
     kwin_call /Effects org.kde.kwin.Effects.reconfigureEffect string:overview >/dev/null || true
     # Meta+Tab opens the overview instead of walking through the windows (Alt+Tab keeps doing that)
     local overview walk back

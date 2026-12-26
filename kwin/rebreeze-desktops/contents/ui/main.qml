@@ -27,9 +27,10 @@ Item {
         if (desktops.length >= 20) {
             return;
         }
+        const before = desktops.length;      // the list itself may be a live one
         KWinComponents.Workspace.createDesktop(position, "");
         const now = KWinComponents.Workspace.desktops;
-        if (now.length > desktops.length && position < now.length) {
+        if (now.length > before && position < now.length) {
             KWinComponents.Workspace.currentDesktop = now[position];
         }
     }

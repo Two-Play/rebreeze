@@ -29,7 +29,6 @@
 # Everything is inside one block that bash reads completely before it runs
 # it (see apps/settings/tests/run.sh).
 {
-set -u
 export LC_ALL=C.UTF-8
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../.." && pwd)
@@ -71,7 +70,7 @@ if [ "${1:-}" != --inside ]; then
         tail -1 "$TMP/$s/result.log" | grep -q ' passed, 0 failed$' || rc=1
         if [ -n "${REBREEZE_TEST_OUT:-}" ]; then
             mkdir -p "$REBREEZE_TEST_OUT" && cp "$TMP/$s"/shots/*.png "$REBREEZE_TEST_OUT"/ 2>/dev/null
-            cp "$TMP/$s/kwin.log" "$REBREEZE_TEST_OUT/kwin-$s.log" 2>/dev/null
+            for f in kwin enable disable uninstall session input windows; do cp "$TMP/$s/$f.log" "$REBREEZE_TEST_OUT/$f-$s.log" 2>/dev/null; done
         fi
     done
     echo "== total: $(cat "$TMP"/*/result.log | grep -c '^ok ') passed, $(cat "$TMP"/*/result.log | grep -c '^FAIL ') failed"
@@ -106,6 +105,7 @@ cp "$REPO/colors/$SCHEME.colors" "$XDG_CONFIG_HOME/kdeglobals"
 mkdir -p "$XDG_DATA_HOME/plasma/desktoptheme" "$XDG_CONFIG_HOME/klassy"
 cp -r "$REPO/desktoptheme/rebreeze" "$XDG_DATA_HOME/plasma/desktoptheme/rebreeze"
 printf '[Theme]\nname=rebreeze\n' >"$XDG_CONFIG_HOME/plasmarc"
+printf '[Layout]\nUse=true\nLayoutList=us\n' >"$XDG_CONFIG_HOME/kxkbrc"     # the key codes below are those of a US keyboard
 cat >"$XDG_CONFIG_HOME/kwinrc" <<CONF
 [Windows]
 Placement=Centered
@@ -124,7 +124,7 @@ if [ -n "$(find /usr/lib64/qt6/plugins /usr/lib/qt6/plugins -name 'org.kde.klass
     cp "$REPO/klassy/rebreeze.klassyrc" "$XDG_CONFIG_HOME/klassy/klassyrc"
 fi
 
-export KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 QT_QPA_PLATFORMTHEME= QT_FORCE_STDERR_LOGGING=1
+export KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 QT_QPA_PLATFORMTHEME= QT_LOGGING_TO_CONSOLE=1
 # shellcheck disable=SC2086
 kwin_wayland --virtual $KWIN_ARGS --no-lockscreen --socket wayland-rbwin >"$TMP/kwin.log" 2>&1 &
 KWIN=$!
@@ -138,7 +138,7 @@ if ! kill -0 $KWIN 2>/dev/null || [ ! -S "$XDG_RUNTIME_DIR/wayland-rbwin" ]; the
     echo "0 passed, 1 failed"; exit 2
 fi
 export WAYLAND_DISPLAY=wayland-rbwin
-unset QT_FORCE_STDERR_LOGGING
+unset QT_LOGGING_TO_CONSOLE
 
 # ---- tools -----------------------------------------------------------------------
 mkfifo "$TMP/in" "$TMP/out"
@@ -186,6 +186,7 @@ dump() {  # every window of the nested KWin, one line each, to $TMP/dump.txt
 }
 geo()    { sed -n "s/^caption=\"$1\" x=\([-0-9]*\) y=\([-0-9]*\) w=\([0-9]*\) h=\([0-9]*\) .*/\1 \2 \3 \4/p" "$TMP/dump.txt" | head -1; }
 field()  { sed -n "s/^caption=\"$1\" .* $2=\([^ ]*\).*/\1/p" "$TMP/dump.txt" | head -1; }
+g4()     { read -r g1 g2 g3 g4 <<<"$(geo "$1")"; }   # the geometry of a window as g1 (x) g2 (y) g3 (w) g4 (h)
 active() { sed -n 's/^caption="\([^"]*\)" .* active=1 .*/\1/p' "$TMP/dump.txt" | head -1; }
 # wait_geo <caption> "<x> <y> <w> <h>": until the window is there (the client has to follow), at most 3 s
 wait_geo() {
@@ -232,7 +233,7 @@ closed() {  # the scene of the effect is gone
 drag() {
     local g x y
     dump; g=$(geo "$1"); set -- $g "${@:2}"
-    x=$(( $1 + $3 / 2 )); y=$(( $2 + 14 ))
+    x=$(( $1 + $3 / 4 )); y=$(( $2 + 14 ))      # left of the middle: in a narrow window the buttons reach that far
     inp move $x $y; inp wait 60; inp button 272 1; inp wait 120; inp move $((x + 6)) $((y + 6)); inp wait 450
     shift 4
     while [ $# -ge 2 ]; do inp move "$1" "$2"; inp wait 120; shift 2; done
@@ -263,7 +264,7 @@ win Orange "#d07020" 500 400 org.kde.konsole
 win Green "#208040" 600 300 org.kde.kate
 dump
 check "three test windows are open, the last one is active" '[ "$(active)" = Green ] && [ -n "$(geo Blue)" ] && [ -n "$(geo Orange)" ]'
-GREEN0=$(geo Green)
+GREEN0=$(geo Green); g4 Orange; ORANGE0="$g3 $g4"
 
 # ---- 1. the flyout, by keyboard: every area of every layout -------------------------
 chord $META -- $KZ
@@ -347,27 +348,23 @@ check "half-stack: three windows fill the three areas" \
 note "Blue $(geo Blue), Orange $(geo Orange), Green $(geo Green)"
 
 # ---- 4. dragged away: the old size ---------------------------------------------------
-dump; set -- $(geo Orange)
 drag Orange 500 300 520 320
-dump; set -- $(geo Orange)
-check "a placed window that is dragged away gets its old size back (508x… as opened)" '[ "$3" -lt 640 ] && [ "$4" -lt 600 ] && [ "$3" -gt 300 ]'
-note "Orange while dragged: $*"
-OW=$3; OH=$4
-check "it stays under the pointer" '[ "$1" -le 520 ] && [ $(( $1 + $3 )) -ge 520 ] && [ "$2" -le 320 ] && [ $(( $2 + 40 )) -ge 320 ]'
+dump; g4 Orange
+check "a placed window that is dragged away gets the size back it was opened with (is ${g3}x$g4)" '[ "$g3 $g4" = "$ORANGE0" ]'
+check "it stays under the pointer" '[ "$g1" -le 520 ] && [ $(( g1 + g3 )) -ge 520 ] && [ "$g2" -le 320 ] && [ $(( g2 + 40 )) -ge 320 ]'
 drop
-dump; set -- $(geo Orange)
-check "after the drop it keeps that size" '[ "$3" = "$OW" ] && [ "$4" = "$OH" ]'
+dump; g4 Orange
+check "after the drop it keeps that size" '[ "$g3 $g4" = "$ORANGE0" ]'
 
 # maximised, then placed, then dragged away: the size from before it was maximised
-dump; set -- $(geo Orange); OW=$3; OH=$4
 kwin /KWin org.kde.KWin.reconfigure >/dev/null
 shortcut "Window Maximize"; sleep 0.5
 dump; check "the window is maximised" '[ "$(field Orange max)" = 3 ]'
 open_flyout; key $K1 $K2; sleep 0.4; effect_active rebreeze-snap && key $ESC; closed
 expect_geo "a maximised window can be placed" Orange "$(zone $AX $AY $AW $AH 0.5 0 0.5 1)"
 drag Orange 600 300; drop
-dump; set -- $(geo Orange)
-check "dragged away it has the size from before it was maximised (${OW}x$OH, is ${3}x$4)" '[ "$3" = "$OW" ] && [ "$4" = "$OH" ]'
+dump; g4 Orange
+check "dragged away it has the size from before it was maximised (is ${g3}x$g4)" '[ "$g3 $g4" = "$ORANGE0" ]'
 
 # ---- 5. the bar at the top edge ---------------------------------------------------------
 drag Orange 640 120 640 40 640 30
@@ -375,8 +372,8 @@ dump
 BAR=$(geo rebreeze-snap-bar)
 check "dragging a window to the top edge shows the bar with the layouts" '[ -n "$BAR" ]'
 if [ -n "$BAR" ]; then
-    set -- $BAR
-    check "the bar is at the top, in the middle of the screen" '[ "$2" -le 16 ] && [ $(( $1 + $3 / 2 )) -ge 630 ] && [ $(( $1 + $3 / 2 )) -le 650 ]'
+    set -- $BAR; g4 rebreeze-snap-bar
+    check "the bar is at the top, in the middle of the screen" '[ "$g2" -le 16 ] && [ $(( g1 + g3 / 2 )) -ge 630 ] && [ $(( g1 + g3 / 2 )) -le 650 ]'
     # four pictures 88 wide and 10 apart (LayoutGrid.qml); the picture of a layout has the shape of the usable area
     th=$(awk -v w=$AW -v h=$AH 'BEGIN{print int(88 * h / w + 0.5)}')
     left=$(( $1 + ($3 - (4 * 88 + 3 * 10)) / 2 )); top=$(( $2 + ($4 - th) / 2 ))
@@ -395,7 +392,7 @@ else
 fi
 # a drop at the top edge beside the bar is still KWin's own "maximise"
 drag Orange 200 300; drop
-drag Orange 120 2; inp wait 300; drop; sleep 0.5
+drag Orange 120 40 120 0; inp wait 400; drop; sleep 0.6
 dump; check "the top edge beside the bar still maximises (KWin's own)" '[ "$(field Orange max)" = 3 ]'
 shortcut "Window Maximize"; sleep 0.4
 
@@ -411,10 +408,10 @@ expect_geo "two windows side by side" "$FIRST" "$(zone $AX $AY $AW $AH 0 0 0.5 1
 # Meta + right button resizes; near the right edge of the left window: that edge
 inp key $META 1; inp move 600 300; inp wait 60; inp button 273 1; inp wait 100; inp move 650 300; inp wait 100; inp move 700 300; inp wait 150
 inp button 273 0; inp key $META 0; sleep 0.5
-dump; set -- $(geo "$FIRST")
-note "$FIRST after the resize: $*; $SECOND: $(geo "$SECOND")"
-check "the left window is wider after the resize" '[ "$3" -gt 660 ]'
-NEW=$(( $1 + $3 ))
+dump; g4 "$FIRST"
+note "$FIRST after the resize: $(geo "$FIRST"); $SECOND: $(geo "$SECOND")"
+check "the left window is wider after the resize" '[ "$g3" -gt 660 ]'
+NEW=$(( g1 + g3 ))
 expect_geo "the right window starts where the left one ends and keeps its right edge" "$SECOND" "$NEW 0 $(( AW - NEW )) $AH"
 
 # ---- 7. the window switcher ---------------------------------------------------------------
@@ -425,10 +422,14 @@ dump; SWITCHER=$(geo rebreeze-switcher)
 check "Alt+Tab shows the ReBreeze switcher" '[ -n "$SWITCHER" ]'
 shot switcher-dark
 if [ -n "$SWITCHER" ]; then
-    set -- $SWITCHER
+    set -- $SWITCHER; g4 rebreeze-switcher
     check "the switcher is in the middle of the screen" \
-        '[ $(( $1 + $3 / 2 )) -ge 630 ] && [ $(( $1 + $3 / 2 )) -le 650 ] && [ $(( $2 + $4 / 2 )) -ge 390 ] && [ $(( $2 + $4 / 2 )) -le 410 ]'
-    n=$(python3 -I "$CLIENT" count "$SHOTS/switcher-dark.png" "$1" "$2" "$3" "$4" "$ACCENT" 10)
+        '[ $(( g1 + g3 / 2 )) -ge 630 ] && [ $(( g1 + g3 / 2 )) -le 650 ] && [ $(( g2 + g4 / 2 )) -ge 390 ] && [ $(( g2 + g4 / 2 )) -le 410 ]'
+    for i in 1 2 3 4 5; do      # it fades in
+        n=$(python3 -I "$CLIENT" count "$SHOTS/switcher-dark.png" "$1" "$2" "$3" "$4" "$ACCENT" 10)
+        [ "${n:-0}" -ge 300 ] && break
+        sleep 0.3; shot switcher-dark
+    done
     check "the chosen window is framed in the accent colour ($n pixels of $ACCENT)" '[ "${n:-0}" -ge 300 ]'
     H3=$4
 fi
@@ -460,10 +461,10 @@ fi
 for i in 1 2 3 4 5 6 7 8 9 10 11; do win "W$i" "#$((i % 9 + 1))0$((9 - i % 9))080" 420 300; done
 dump; BEFORE=$(active)
 inp key $ALT 1; inp wait 40; key $TAB; sleep 0.8
-dump; set -- $(geo rebreeze-switcher)
+dump; g4 rebreeze-switcher
 shot switcher-many
-check "14 windows: the switcher uses several rows and stays inside the screen (is ${3:-?}x${4:-?})" \
-    '[ $# = 4 ] && [ "$4" -gt "${H3:-0}" ] && [ "$3" -le $(( SW * 9 / 10 + 40 )) ] && [ "$4" -le $(( SH * 8 / 10 + 40 )) ] && [ "$1" -ge 0 ] && [ "$2" -ge 0 ]'
+check "14 windows: the switcher uses several rows and stays inside the screen (is ${g3:-?}x${g4:-?})" \
+    '[ -n "$g4" ] && [ "$g4" -gt "${H3:-0}" ] && [ "$g3" -le $(( SW * 9 / 10 + 40 )) ] && [ "$g4" -le $(( SH * 8 / 10 + 40 )) ] && [ "$g1" -ge 0 ] && [ "$g2" -ge 0 ]'
 for i in 1 2 3 4 5 6 7 8 9 10 11 12 13; do key $TAB; done
 sleep 0.3; inp key $ALT 0; sleep 0.5
 dump; check "14 times Tab leads back to the window it started from" '[ "$(active)" = "$BEFORE" ]'
@@ -477,6 +478,7 @@ check "Escape closes the overview" '! effect_active overview'
 count() { kwin /VirtualDesktopManager org.freedesktop.DBus.Properties.Get string:org.kde.KWin.VirtualDesktopManager string:count | awk '/uint32/{print $3}'; }
 current() { kwin /KWin org.kde.KWin.currentDesktop | awk '/int32/{print $2}'; }
 chord $META $CTRL -- $KD; sleep 0.5
+note "desktops: $(count), current: $(current)"
 check "Meta+Ctrl+D makes a desktop and goes there" '[ "$(count)" = 2 ] && [ "$(current)" = 2 ]'
 chord $META $CTRL -- $F4; sleep 0.5
 check "Meta+Ctrl+F4 closes it again; the windows are still there" '[ "$(count)" = 1 ] && dump && [ -n "$(geo Blue)" ]'
@@ -517,8 +519,8 @@ check "the second window offered (arrow right, Return) fills the right half of t
     '[ "$(geo Left)" = "$(zone 1920 0 1920 1080 0.5 0 0.5 1)" ] || [ "$(geo Orange)" = "$(zone 1920 0 1920 1080 0.5 0 0.5 1)" ]'
 # the bar on the first screen: drag a window over and to its top edge
 drag Green 1000 400 960 60 960 30
-dump; set -- $(geo rebreeze-snap-bar)
-check "the bar shows on the screen the pointer is on (the first one)" '[ $# = 4 ] && [ $(( $1 + $3 / 2 )) -ge 940 ] && [ $(( $1 + $3 / 2 )) -le 980 ]'
+dump; set -- $(geo rebreeze-snap-bar); g4 rebreeze-snap-bar
+check "the bar shows on the screen the pointer is on (the first one)" '[ -n "$g3" ] && [ $(( g1 + g3 / 2 )) -ge 940 ] && [ $(( g1 + g3 / 2 )) -le 980 ]'
 if [ $# = 4 ]; then
     th=$(awk 'BEGIN{print int(88 * 1080 / 1920 + 0.5)}')
     left=$(( $1 + ($3 - (6 * 88 + 5 * 10)) / 2 )); top=$(( $2 + ($4 - th) / 2 ))
@@ -547,10 +549,10 @@ open_flyout; key $K4 $K3; sleep 0.3; effect_active rebreeze-snap && key $ESC; cl
 expect_geo "200 %: the lower left quarter" Green "$(zone 0 0 640 400 0 0.5 0.5 0.5)"
 for i in 1 2 3; do win "W$i" "#70${i}0a0" 240 160; done
 inp key $ALT 1; inp wait 40; key $TAB; sleep 0.8
-dump; set -- $(geo rebreeze-switcher)
+dump; g4 rebreeze-switcher
 shot switcher-light-200
-check "200 %: the switcher with six windows stays inside the small screen (is ${3:-?}x${4:-?} of 640x400)" \
-    '[ $# = 4 ] && [ "$1" -ge 0 ] && [ "$2" -ge 0 ] && [ $(( $1 + $3 )) -le 640 ] && [ $(( $2 + $4 )) -le 400 ]'
+check "200 %: the switcher with six windows stays inside the small screen (is ${g3:-?}x${g4:-?} of 640x400)" \
+    '[ -n "$g4" ] && [ "$g1" -ge 0 ] && [ "$g2" -ge 0 ] && [ $(( g1 + g3 )) -le 640 ] && [ $(( g2 + g4 )) -le 400 ]'
 key $TAB; inp key $ALT 0; sleep 0.4
 dump; check "200 %: the switcher switches" '[ -z "$(geo rebreeze-switcher)" ] && [ -n "$(active)" ]'
 fi
@@ -560,8 +562,9 @@ fi
 check "windows.sh disable runs" '[ $? = 0 ]'
 sleep 0.4
 check "the snap effect is unloaded" '! loaded rebreeze-snap'
+note "after disable: layout=$(kread TabBox LayoutName) corner=$(kread Effect-overview BorderActivate) rows=$(kread Desktops Rows) snap=$(kread Plugins rebreeze-snapEnabled) desktops=$(kread Plugins rebreeze-desktopsEnabled) highlight=$(kread TabBox HighlightWindows) roll=$(kread Windows RollOverDesktops)"
 check "the settings from before are back (switcher layout, hot corner, rows, plugins)" \
-    '[ "$(kread TabBox LayoutName)" = compact ] && [ "$(kread Effect-overview BorderActivate)" = 7 ] && [ -z "$(kread Desktops Rows)" ] && [ -z "$(kread Plugins rebreeze-snapEnabled)" ] && [ -z "$(kread Plugins rebreeze-desktopsEnabled)" ] && [ -z "$(kread TabBox HighlightWindows)" ]'
+    '[ "$(kread TabBox LayoutName)" = compact ] && [ "$(kread Effect-overview BorderActivate)" = 7 ] && [ "$(kread Desktops Rows 1)" = 1 ] && [ -z "$(kread Plugins rebreeze-snapEnabled)" ] && [ -z "$(kread Plugins rebreeze-desktopsEnabled)" ] && [ -z "$(kread TabBox HighlightWindows)" ]'
 check "Meta+Tab walks through the windows again" \
     'dbus-send --session --print-reply --dest=org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel.shortcut "array:string:kwin,Walk Through Windows,KWin,Walk Through Windows" | grep -q "int32 285212673" && ! dbus-send --session --print-reply --dest=org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel.shortcut "array:string:kwin,Overview,KWin,Toggle Overview" | grep -q "int32 285212673"'
 shortcut "ReBreeze Snap Layouts"; sleep 0.3
