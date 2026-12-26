@@ -22,7 +22,7 @@ check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 
 # --- 1. syntax of every script -------------------------------------------------
 syntax=1
-for f in *.sh tools/*.sh tools/tests/*.sh apps/*/tests/*.sh plasmoid/tests/*.sh kwin/effects/*/tests/*.sh kwin/effects/rebreeze-glass/rebreeze-glass-check; do
+for f in *.sh tools/*.sh tools/tests/*.sh apps/*/tests/*.sh plasmoid/tests/*.sh shell/*/tests/*.sh kwin/effects/*/tests/*.sh kwin/effects/rebreeze-glass/rebreeze-glass-check; do
     [ -f "$f" ] || continue
     bash -n "$f" 2>"$TMP/err" || { syntax=0; echo "  syntax error in $f: $(head -1 "$TMP/err")"; }
 done
@@ -330,6 +330,102 @@ else
     echo "skip glass.sh (kreadconfig6/kwriteconfig6 not installed)"
 fi
 rm -f "$BIN/podman" "$BIN/python3" "$BIN/kwin_wayland" "$BIN/dbus-send" "$BIN/notify-send"
+
+# --- 4c. lockscreen.sh: only the two programs get the package, the guard decides ---------
+# stand-ins: plasmashell (its version from a file), the greeter (a file that
+# knows PLASMA_DEFAULT_SHELL), Plasma's log-out program and its D-Bus file
+lock_stubs() {
+    printf '#!/bin/sh\necho "plasmashell $(cat "%s/plasma.version")"\n' "$TMP" >"$BIN/plasmashell"
+    printf '#!/bin/sh\necho "shell=${PLASMA_DEFAULT_SHELL:-} args=$*" >"%s/logout.ran"\n' "$TMP" >"$BIN/fake-logout"
+    chmod +x "$BIN/plasmashell" "$BIN/fake-logout"
+    echo 6.8.4 >"$TMP/plasma.version"
+    printf '#!/bin/sh\n# PLASMA_DEFAULT_SHELL\n' >"$TMP/greeter"; chmod +x "$TMP/greeter"
+    rm -rf --one-file-system "$TMP/sysdata" "$TMP/run"; mkdir -p "$TMP/sysdata/dbus-1/services" "$TMP/run"
+    printf '[D-BUS Service]\nName=org.kde.LogoutPrompt\nExec=%s\n' "$BIN/fake-logout" >"$TMP/sysdata/dbus-1/services/org.kde.LogoutPrompt.service"
+    export REBREEZE_GREETER="$TMP/greeter" XDG_DATA_DIRS="$TMP/sysdata" XDG_RUNTIME_DIR="$TMP/run"
+    rm -f "$TMP/logout.ran"
+}
+LOCK_ID=org.kde.rebreeze.lockscreen
+(
+    priv_env; lock_stubs; export PATH="$BIN:$PATH"
+    L="$XDG_DATA_HOME/plasma/shells/$LOCK_ID"; G="$XDG_DATA_HOME/rebreeze/lockscreen/guard"
+    D="$XDG_CONFIG_HOME/systemd/user/plasma-kwin_wayland.service.d/rebreeze-lockscreen.conf"
+    bash ./lockscreen.sh enable >"$TMP/out" 2>&1 || { cat "$TMP/out"; exit 1; }
+    [ -f "$L/metadata.json" ] && [ -f "$L/contents/lockscreen/LockScreen.qml" ] && [ -f "$L/contents/logout/Logout.qml" ] && [ ! -e "$L/tests" ] || exit 2
+    grep -q "^ExecStartPre=-\"$G\" env\$" "$D" && grep -q '^EnvironmentFile=-%t/rebreeze-lockscreen.env$' "$D" || exit 3
+    grep -q "^Exec=\"$G\" logout\$" "$XDG_DATA_HOME/dbus-1/services/org.kde.LogoutPrompt.service" || exit 4
+    grep -q "systemctl --user daemon-reload" "$LOG" || exit 5
+    # the desktop's own setting is not written: plasmashell keeps its shell and its panels
+    [ ! -e "$XDG_CONFIG_HOME/plasmashellrc" ] || exit 6
+    [ -f "$XDG_DATA_HOME/locale/de/LC_MESSAGES/rebreeze-lockscreen.mo" ] || exit 7
+    "$G" env && grep -qx "PLASMA_DEFAULT_SHELL=$LOCK_ID" "$TMP/run/rebreeze-lockscreen.env" || exit 8
+    "$G" logout --windowed && grep -qx "shell=$LOCK_ID args=--windowed" "$TMP/logout.ran" || exit 9
+    bash ./lockscreen.sh status >"$TMP/out" 2>&1 && grep -q "installed and switched on" "$TMP/out" && grep -q "the guard agrees" "$TMP/out" || exit 10
+) && ok "lockscreen.sh enable: package, drop-in for KWin, D-Bus file, guard; plasmashellrc untouched" || bad "lockscreen.sh enable (step $?)"
+(
+    priv_env; lock_stubs; export PATH="$BIN:$PATH"
+    G="$XDG_DATA_HOME/rebreeze/lockscreen/guard"
+    bash ./lockscreen.sh enable >"$TMP/out" 2>&1 || exit 1
+    # Plasma is updated to another series: new greeter, new version
+    echo 6.9.0 >"$TMP/plasma.version"; printf '# newer\n' >>"$TMP/greeter"
+    "$G" env; [ -f "$TMP/run/rebreeze-lockscreen.env" ] && [ ! -s "$TMP/run/rebreeze-lockscreen.env" ] || exit 2
+    "$G" logout && grep -qx "shell= args=" "$TMP/logout.ran" || exit 3
+    # a patch release of the same series keeps it
+    echo 6.8.5 >"$TMP/plasma.version"; printf '# patch\n' >>"$TMP/greeter"
+    "$G" env; grep -qx "PLASMA_DEFAULT_SHELL=$LOCK_ID" "$TMP/run/rebreeze-lockscreen.env" || exit 4
+    # switched off in the settings app
+    printf '[LockScreen]\nEnabled=false\n' >"$XDG_CONFIG_HOME/rebreezerc"
+    "$G" env; [ ! -s "$TMP/run/rebreeze-lockscreen.env" ] || exit 5
+    printf '[LockScreen]\nEnabled=true\n' >"$XDG_CONFIG_HOME/rebreezerc"
+    # the package is gone or damaged
+    rm "$XDG_DATA_HOME/plasma/shells/$LOCK_ID/contents/lockscreen/LockScreen.qml"
+    "$G" env; [ ! -s "$TMP/run/rebreeze-lockscreen.env" ] || exit 6
+    "$G" logout && grep -qx "shell= args=" "$TMP/logout.ran" || exit 7
+) && ok "the guard hands out the package only for the Plasma series it was tried with, when switched on and complete" || bad "lockscreen guard (step $?)"
+(
+    priv_env; lock_stubs; export PATH="$BIN:$PATH"
+    echo 6.9.0 >"$TMP/plasma.version"
+    bash ./lockscreen.sh enable >"$TMP/out" 2>&1 && exit 1
+    grep -q "Nothing was changed" "$TMP/out" || exit 2
+    [ ! -e "$XDG_DATA_HOME/plasma" ] && [ ! -e "$XDG_CONFIG_HOME/systemd" ] && [ ! -e "$XDG_DATA_HOME/dbus-1" ] && [ ! -e "$XDG_DATA_HOME/rebreeze" ] || exit 3
+    echo 6.8.4 >"$TMP/plasma.version"
+    printf '[Shell]\nShellPackage=org.kde.plasma.mobile\n' >"$XDG_CONFIG_HOME/plasmashellrc"
+    bash ./lockscreen.sh enable >"$TMP/out" 2>&1 && exit 4
+    [ ! -e "$XDG_DATA_HOME/plasma" ] && grep -qx "ShellPackage=org.kde.plasma.mobile" "$XDG_CONFIG_HOME/plasmashellrc" || exit 5
+    printf '#!/bin/sh\n' >"$TMP/greeter"       # a greeter that takes its lock screen from elsewhere
+    rm "$XDG_CONFIG_HOME/plasmashellrc"
+    bash ./lockscreen.sh enable >"$TMP/out" 2>&1 && exit 6
+    [ ! -e "$XDG_DATA_HOME/plasma" ] || exit 7
+) && ok "lockscreen.sh enable refuses another Plasma series, another desktop shell, another kind of greeter" || bad "lockscreen.sh enable refuses (step $?)"
+(
+    priv_env; lock_stubs; export PATH="$BIN:$PATH"
+    printf '[Other]\na=1\n\n[Shell]\nShellPackage=org.kde.plasma.desktop\nx=2\n\n[Last]\nb=3\n' >"$XDG_CONFIG_HOME/plasmashellrc"
+    cp "$XDG_CONFIG_HOME/plasmashellrc" "$TMP/rc.before"
+    mkdir -p "$XDG_DATA_HOME/rebreeze/backup"; : >"$XDG_DATA_HOME/rebreeze/backup/.complete"     # install.sh's own backup
+    bash ./lockscreen.sh enable >"$TMP/out" 2>&1 || { cat "$TMP/out"; exit 1; }
+    # written out with its default it would hide the variable: removed, the rest stays
+    ! grep -q ShellPackage "$XDG_CONFIG_HOME/plasmashellrc" && grep -qx "x=2" "$XDG_CONFIG_HOME/plasmashellrc" || exit 2
+    cmp -s "$TMP/rc.before" "$XDG_DATA_HOME/rebreeze/lockscreen/backup/plasmashellrc" || exit 3
+    bash ./lockscreen.sh enable >"$TMP/out" 2>&1 || exit 4          # a second time keeps the first backup
+    cmp -s "$TMP/rc.before" "$XDG_DATA_HOME/rebreeze/lockscreen/backup/plasmashellrc" || exit 5
+    : >"$LOG"
+    bash ./lockscreen.sh disable >"$TMP/out" 2>&1 || { cat "$TMP/out"; exit 6; }
+    cmp -s "$TMP/rc.before" "$XDG_CONFIG_HOME/plasmashellrc" || { diff "$TMP/rc.before" "$XDG_CONFIG_HOME/plasmashellrc"; exit 7; }
+    [ ! -e "$XDG_DATA_HOME/plasma/shells/$LOCK_ID" ] && [ ! -e "$XDG_DATA_HOME/rebreeze/lockscreen" ] \
+        && [ ! -e "$XDG_CONFIG_HOME/systemd/user/plasma-kwin_wayland.service.d" ] \
+        && [ ! -e "$XDG_DATA_HOME/dbus-1/services/org.kde.LogoutPrompt.service" ] \
+        && [ ! -e "$XDG_DATA_HOME/locale/de/LC_MESSAGES/rebreeze-lockscreen.mo" ] || exit 8
+    [ -f "$XDG_DATA_HOME/rebreeze/backup/.complete" ] || exit 9      # not ours: stays
+    grep -q "systemctl --user daemon-reload" "$LOG" || exit 10
+    bash ./lockscreen.sh disable >"$TMP/out" 2>&1 || exit 11         # nothing there: no error
+    bash ./lockscreen.sh status >"$TMP/out" 2>&1 && grep -q "not installed" "$TMP/out" || exit 12
+) && ok "lockscreen.sh: backup of the one setting it changes, disable puts everything back" || bad "lockscreen.sh disable (step $?)"
+rm -f "$BIN/plasmashell" "$BIN/fake-logout"
+check "uninstall.sh removes the lock screen before its state folder" \
+    'awk "/lockscreen.sh\" disable/{a=NR} /rm -rf .*\\\$DATA\/rebreeze\"/{b=NR} END{exit !(a&&b&&a<b)}" uninstall.sh'
+python3 -I tools/check-translations.py lockscreen >"$TMP/miss" 2>/dev/null
+check "German catalog of the lock screen has every i18n string" '[ ! -s "$TMP/miss" ]'
+check "msgfmt -c accepts rebreeze-lockscreen.po" 'msgfmt -c -o /dev/null translations/de/LC_MESSAGES/rebreeze-lockscreen.po 2>/dev/null'
 
 # --- 5. translations of the newer apps are complete -----------------------------------
 for a in clock imageviewer mediaplayer modelviewer; do
