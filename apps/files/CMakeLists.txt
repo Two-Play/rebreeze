@@ -69,8 +69,8 @@ qt_add_resources(rebreeze-files "qml"
 )
 
 # ReBreeze.Ui: the building blocks shared by all ReBreeze apps
-include(${CMAKE_CURRENT_SOURCE_DIR}/../common/rebreeze-ui.cmake)
-rebreeze_add_ui(rebreeze-files)
+find_package(ReBreezeUi 1.0 REQUIRED)
+rebreeze_ui_app(rebreeze-files)
 
 target_link_libraries(rebreeze-files PRIVATE
     Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus

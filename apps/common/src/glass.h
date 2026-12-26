@@ -30,6 +30,8 @@
 */
 #pragma once
 
+#include "rebreezeui_export.h"
+
 #include <KConfigWatcher>
 #include <KSharedConfig>
 
@@ -43,7 +45,7 @@
 class QFileSystemWatcher;
 class WindowGlass;
 
-class Glass : public QObject
+class REBREEZEUI_EXPORT Glass : public QObject
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "org.kde.rebreeze.Glass")
@@ -131,7 +133,7 @@ private:
     QString m_lastPlace;
 };
 
-class WindowGlass : public QObject
+class REBREEZEUI_EXPORT WindowGlass : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QWindow *window READ window WRITE setWindow NOTIFY windowChanged)

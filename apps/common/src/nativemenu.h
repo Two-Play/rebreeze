@@ -25,6 +25,8 @@
 */
 #pragma once
 
+#include "rebreezeui_export.h"
+
 #include <QObject>
 
 #include <functional>
@@ -36,7 +38,7 @@
 class QMenu;
 class QQuickItem;
 
-class NativeMenu : public QObject
+class REBREEZEUI_EXPORT NativeMenu : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(bool opened READ opened NOTIFY openedChanged)

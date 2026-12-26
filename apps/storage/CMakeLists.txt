@@ -27,9 +27,9 @@ include(KDECMakeSettings)
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Concurrent Gui Widgets DBus Qml Quick QuickControls2)
 find_package(KF6 REQUIRED COMPONENTS CoreAddons Config I18n)
 
-# ReBreeze.Ui: the building blocks shared by all ReBreeze apps; also the
-# test switches (REBREEZE_TEST_HOOKS, src/testhooks.h) for every target here
-include(${CMAKE_CURRENT_SOURCE_DIR}/../common/rebreeze-ui.cmake)
+# ReBreezeUi: the library shared by all ReBreeze apps (apps/common); also
+# the test switches (REBREEZE_TEST_HOOKS, testhooks.h) for every target here
+find_package(ReBreezeUi 1.0 REQUIRED)
 
 # measuring and cleaning, shared by the app and the unit test
 add_library(storagecore STATIC
@@ -38,8 +38,8 @@ add_library(storagecore STATIC
     src/cleaners.cpp src/cleaners.h
     src/autoclean.cpp src/autoclean.h
 )
-target_include_directories(storagecore PUBLIC src ${REBREEZE_UI_SRC})
-target_link_libraries(storagecore PUBLIC Qt6::Core Qt6::DBus KF6::ConfigCore KF6::CoreAddons KF6::I18n)
+target_include_directories(storagecore PUBLIC src)
+target_link_libraries(storagecore PUBLIC ReBreeze::TestHooks Qt6::Core Qt6::DBus KF6::ConfigCore KF6::CoreAddons KF6::I18n)
 
 qt_add_executable(rebreeze-storage
     src/main.cpp
@@ -56,7 +56,7 @@ qt_add_resources(rebreeze-storage "qml"
     FILES ${storage_pages}
 )
 
-rebreeze_add_ui(rebreeze-storage)
+rebreeze_ui_app(rebreeze-storage)
 
 target_link_libraries(rebreeze-storage PRIVATE
     storagecore

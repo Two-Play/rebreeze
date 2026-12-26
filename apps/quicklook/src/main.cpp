@@ -13,6 +13,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "glass.h"
+#include "offline.h"
 #include "placement.h"
 #include "preview.h"
 #include "testhooks.h"
@@ -29,9 +30,6 @@
 #include <QDir>
 #include <QIcon>
 #include <QKeyEvent>
-#include <QNetworkAccessManager>
-#include <QNetworkReply>
-#include <QQmlNetworkAccessManagerFactory>
 #ifdef REBREEZE_TEST_HOOKS
 #include <QProcess>
 #endif
@@ -49,31 +47,6 @@ const QString kPath = u"/QuickLook"_s;
 // how long a hidden preview waits for the next file before it quits
 constexpr int kIdleQuit = 5 * 60 * 1000;
 }
-
-// A previewed file must not make the program reach the network: Qt Quick
-// loads the pictures of rich text and Markdown, and remote images, by
-// itself. Only local and built-in addresses get through.
-class OfflineAccessManager : public QNetworkAccessManager
-{
-public:
-    using QNetworkAccessManager::QNetworkAccessManager;
-
-protected:
-    QNetworkReply *createRequest(Operation op, const QNetworkRequest &request, QIODevice *body) override
-    {
-        const QString scheme = request.url().scheme();
-        if (scheme == u"file" || scheme == u"qrc" || scheme == u"data") return QNetworkAccessManager::createRequest(op, request, body);
-        QNetworkRequest blocked(request);
-        blocked.setUrl(QUrl(u"blocked:/"_s));
-        return QNetworkAccessManager::createRequest(op, blocked, body);
-    }
-};
-
-class OfflineFactory : public QQmlNetworkAccessManagerFactory
-{
-public:
-    QNetworkAccessManager *create(QObject *parent) override { return new OfflineAccessManager(parent); }
-};
 
 #ifdef REBREEZE_TEST_HOOKS
 // development (test build only): the test drives the window and saves pictures of it
@@ -177,6 +150,8 @@ int main(int argc, char **argv)
 
     Placement placement;
     QQmlApplicationEngine qml;
+    // a note or a previewed file must not make the program reach the
+    // network (offline.h): only local and built-in addresses get through
     OfflineFactory offline;
     qml.setNetworkAccessManagerFactory(&offline);
     KLocalization::setupLocalizedContext(&qml);

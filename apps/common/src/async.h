@@ -26,6 +26,8 @@
 */
 #pragma once
 
+#include "rebreezeui_export.h"
+
 #include <QByteArray>
 #include <QDBusArgument>
 #include <QDBusConnection>
@@ -58,7 +60,7 @@ struct ProcessResult {
 // is killed when the context object is destroyed before it ended. The
 // returned process may be terminated early (done() still comes); it
 // deletes itself.
-QProcess *run(QObject *context, const QString &program, const QStringList &args,
+REBREEZEUI_EXPORT QProcess *run(QObject *context, const QString &program, const QStringList &args,
               std::function<void(const ProcessResult &)> done, int timeoutMs = 30000, const QByteArray &input = {});
 
 // the answer of a D-Bus call
@@ -78,11 +80,11 @@ struct Reply {
 
 // sends a method call; done() gets the answer, an error or, after
 // timeoutMs (-1: D-Bus's default of 25 s), the NoReply error
-void call(QObject *context, const QDBusConnection &bus, const QDBusMessage &message, std::function<void(const Reply &)> done,
+REBREEZEUI_EXPORT void call(QObject *context, const QDBusConnection &bus, const QDBusMessage &message, std::function<void(const Reply &)> done,
           int timeoutMs = -1);
 
 // org.freedesktop.DBus.Properties.Get as a message for call()
-QDBusMessage propertyMessage(const QString &service, const QString &path, const QString &interface, const QString &name);
+REBREEZEUI_EXPORT QDBusMessage propertyMessage(const QString &service, const QString &path, const QString &interface, const QString &name);
 
 // runs work() in the thread pool and gives its result to done() in the
 // context object's thread (done() takes no argument when work() returns

@@ -14,6 +14,7 @@
 */
 #include "desktop.h"
 #include "glass.h"
+#include "offline.h"
 #include "noteeditor.h"
 #include "notestore.h"
 #include "testhooks.h"
@@ -27,42 +28,14 @@
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QIcon>
-#include <QNetworkAccessManager>
-#include <QNetworkReply>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
-#include <QQmlNetworkAccessManagerFactory>
 
 using namespace Qt::StringLiterals;
 
 namespace
 {
 const QString kService = u"org.kde.rebreeze.notes"_s;
-
-// A note (imported, synced) must not make the program reach the network:
-// the text field loads the pictures of a note by itself, remote ones
-// too. Only local and built-in addresses get through.
-class OfflineAccessManager : public QNetworkAccessManager
-{
-public:
-    using QNetworkAccessManager::QNetworkAccessManager;
-
-protected:
-    QNetworkReply *createRequest(Operation op, const QNetworkRequest &request, QIODevice *body) override
-    {
-        const QString scheme = request.url().scheme();
-        if (scheme == u"file" || scheme == u"qrc" || scheme == u"data") return QNetworkAccessManager::createRequest(op, request, body);
-        QNetworkRequest blocked(request);
-        blocked.setUrl(QUrl(u"blocked:/"_s));
-        return QNetworkAccessManager::createRequest(op, blocked, body);
-    }
-};
-
-class OfflineFactory : public QQmlNetworkAccessManagerFactory
-{
-public:
-    QNetworkAccessManager *create(QObject *parent) override { return new OfflineAccessManager(parent); }
-};
 }
 
 int main(int argc, char **argv)
@@ -112,6 +85,8 @@ int main(int argc, char **argv)
     Settings settings;
 
     QQmlApplicationEngine qml;
+    // a note or a previewed file must not make the program reach the
+    // network (offline.h): only local and built-in addresses get through
     OfflineFactory offline;
     qml.setNetworkAccessManagerFactory(&offline);
     KLocalization::setupLocalizedContext(&qml);

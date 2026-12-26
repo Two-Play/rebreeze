@@ -73,8 +73,8 @@ qt_add_resources(rebreeze-clock "qml"
 )
 
 # ReBreeze.Ui: the building blocks shared by all ReBreeze apps
-include(${CMAKE_CURRENT_SOURCE_DIR}/../common/rebreeze-ui.cmake)
-rebreeze_add_ui(rebreeze-clock)
+find_package(ReBreezeUi 1.0 REQUIRED)
+rebreeze_ui_app(rebreeze-clock)
 
 target_link_libraries(rebreeze-clock PRIVATE
     clockcore

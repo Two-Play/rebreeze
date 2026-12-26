@@ -38,8 +38,8 @@ qt_add_resources(rebreeze-notifications "qml"
         qml/HistoryItem.qml
 )
 
-include(${CMAKE_CURRENT_SOURCE_DIR}/../common/rebreeze-ui.cmake)
-rebreeze_add_ui(rebreeze-notifications)
+find_package(ReBreezeUi 1.0 REQUIRED)
+rebreeze_ui_app(rebreeze-notifications)
 
 target_link_libraries(rebreeze-notifications PRIVATE
     Qt6::Core Qt6::Gui Qt6::Widgets Qt6::DBus Qt6::Qml Qt6::Quick Qt6::QuickControls2
