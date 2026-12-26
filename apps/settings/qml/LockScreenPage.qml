@@ -75,6 +75,12 @@ OwnPage {
         return Nav.fileUrl(path);
     }
 
+    // ---- ReBreeze lock screen (lockscreen.sh) ---------------------------
+    // installed by ./lockscreen.sh enable; its guard reads this switch at
+    // every sign-in, so a change shows after the next one
+    readonly property bool ownInstalled: { Sys.revision; return Sys.hasData("plasma/shells/org.kde.rebreeze.lockscreen/metadata.json"); }
+    readonly property bool ownOn: { Sys.revision; return ownInstalled && flag(Sys.read("rebreezerc", "LockScreen", "Enabled", true)); }
+
     // ---- Lock key (kglobalaccel) ----------------------------------------
     property int keyTick: 0
     readonly property var lockShortcut: {
@@ -246,6 +252,16 @@ OwnPage {
             title: i18n("Appearance")
             subtitle: i18n("Background, clock and media controls")
             onClicked: page.level = "look"
+        }
+        SwitchCard {
+            objectName: "ownLockScreen"
+            iconName: "preferences-desktop-user-password"
+            title: i18n("ReBreeze lock screen")
+            subtitle: page.ownInstalled ? i18n("Lock screen and log-out dialog in the look of the sign-in screen. A change shows after the next sign-in")
+                                        : i18n("Not installed: ./lockscreen.sh enable sets it up")
+            enabled: page.ownInstalled
+            isOn: page.ownOn
+            onSwitched: on => Sys.write("rebreezerc", "LockScreen", "Enabled", on)
         }
 
         SectionLabel { text: i18n("More") }
