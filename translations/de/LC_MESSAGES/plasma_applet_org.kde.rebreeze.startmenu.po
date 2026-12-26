@@ -5,6 +5,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgid "All apps"
 msgstr "Alle Apps"
@@ -89,6 +90,94 @@ msgstr "Empfohlen:"
 
 msgid "Show recently used files"
 msgstr "Zuletzt verwendete Dateien zeigen"
+
+msgid "Search finds:"
+msgstr "Die Suche findet:"
+
+msgid "Apps"
+msgstr "Apps"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Documents, folders and recently used files"
+msgstr "Dokumente, Ordner und zuletzt verwendete Dateien"
+
+msgid "Calculations and unit conversions"
+msgstr "Rechnungen und Einheiten"
+
+msgid "Web search keywords and bookmarks"
+msgstr "Web-Kürzel und Lesezeichen"
+
+msgid "Commands, power and session actions, windows"
+msgstr "Befehle, Ein/Aus und Sitzung, Fenster"
+
+msgid "File search needs the file index of the system. What is switched off in the search settings of Plasma stays off here too."
+msgstr "Die Dateisuche braucht den Dateiindex des Systems. Was in den Sucheinstellungen von Plasma ausgeschaltet ist, bleibt auch hier aus."
+
+msgid "All"
+msgstr "Alle"
+
+msgid "Documents"
+msgstr "Dokumente"
+
+msgid "Best match"
+msgstr "Höchste Übereinstimmung"
+
+msgid "Calculator"
+msgstr "Rechner"
+
+msgid "Web"
+msgstr "Web"
+
+msgid "System"
+msgstr "System"
+
+msgid "Command line"
+msgstr "Befehlszeile"
+
+msgid "Copy result"
+msgstr "Ergebnis kopieren"
+
+msgid "Run as administrator"
+msgstr "Als Administrator ausführen"
+
+msgid "Unpin from task bar"
+msgstr "Von der Taskleiste lösen"
+
+msgid "Pin to task bar"
+msgstr "An die Taskleiste anheften"
+
+msgid "Open file location"
+msgstr "Dateispeicherort öffnen"
+
+msgid "Open location"
+msgstr "Speicherort öffnen"
+
+msgid "Show"
+msgstr "Anzeigen"
+
+msgid "Searching"
+msgstr "Suche läuft"
+
+msgid "Check the spelling or try another word."
+msgstr "Prüfen Sie die Schreibweise oder versuchen Sie ein anderes Wort."
+
+msgid "Show all results"
+msgstr "Alle Ergebnisse zeigen"
+
+msgctxt "keyboard key"
+msgid "Enter"
+msgstr "Eingabe"
+
+msgctxt "keyboard keys"
+msgid "Ctrl+Enter"
+msgstr "Strg+Eingabe"
+
+msgid "There is one result of another kind."
+msgid_plural "There are %1 results of other kinds."
+msgstr[0] "Es gibt ein Ergebnis anderer Art."
+msgstr[1] "Es gibt %1 Ergebnisse anderer Art."
 
 # ── pages of the settings app (tools/sync-settings-pages.py) ──
 

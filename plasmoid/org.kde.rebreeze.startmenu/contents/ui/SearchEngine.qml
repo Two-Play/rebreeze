@@ -9,13 +9,14 @@
     kind and from the order its source gave it; ReBreeze's own apps and
     settings pages get a little more. The highest is the "best match"; the
     others follow in groups: apps, settings, documents, calculator, web,
-    commands.
+    system (power, session, windows) and, always last, the command line: it
+    offers to run any word that is a program.
 
     Calm. The plugins answer one after another, some after a second. The
     list is built once, a moment after typing stops (or as soon as every
     source has answered). What comes later for the same text is added at
-    the end of its group: the best match stays, and nothing that is shown
-    changes its place.
+    the end of its group: the best match stays, the results keep their order,
+    and only what is below a new row moves down.
 
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
@@ -52,7 +53,7 @@ Item {
     // counts up with every other text or filter: the next list is a new one
     property int generation: 0
 
-    readonly property var kinds: ["apps", "settings", "documents", "calc", "web", "other"]
+    readonly property var kinds: ["apps", "settings", "documents", "calc", "web", "other", "command"]
     readonly property var filters: [
         { id: "all", text: i18n("All") },
         { id: "apps", text: i18n("Apps") },
@@ -67,11 +68,12 @@ Item {
         case "documents": return i18n("Documents");
         case "calc": return i18n("Calculator");
         case "web": return i18n("Web");
-        default: return i18n("Commands and more");
+        case "command": return i18n("Command line");
+        default: return i18n("System");
         }
     }
     // rows of a group while every kind is shown, and with a filter
-    readonly property var caps: ({ apps: 6, settings: 4, documents: 6, calc: 2, web: 3, other: 3 })
+    readonly property var caps: ({ apps: 6, settings: 4, documents: 6, calc: 2, web: 3, other: 3, command: 1 })
     readonly property int filteredCap: 30
 
     // ── sources ───────────────────────────────────────────────────────────
@@ -115,15 +117,24 @@ Item {
     SearchSource {
         id: otherSource
         kind: "other"
-        runners: ["krunner_sessions", "krunner_powerdevil", "krunner_shell", "krunner_kwin"]
+        runners: ["krunner_sessions", "krunner_powerdevil", "krunner_kwin"]
         active: Plasmoid.configuration.searchCommands
     }
-    property var sources: [appsSource, pagesSource, kcmSource, filesSource, calcSource, webSource, otherSource]
+    SearchSource {
+        id: commandSource
+        kind: "command"
+        runners: ["krunner_shell"]
+        active: Plasmoid.configuration.searchCommands
+    }
+    property var sources: [appsSource, pagesSource, kcmSource, filesSource, calcSource, webSource, otherSource, commandSource]
 
     readonly property int revision: sources.reduce((sum, s) => sum + s.revision, 0)
 
     // ── ranking ───────────────────────────────────────────────────────────
     function score(e, text, row) {
+        // "Run <text>" fits every word that is a program: never before a real result
+        if (e.kind === "command")
+            return 1;
         const title = e.title.toLowerCase();
         let s;
         if (title === text)
@@ -138,8 +149,8 @@ Item {
             s = 40;
         else
             s = 25;     // found by a keyword, a description or the content
-        // a calculation is what was asked for; a command line fits any word
-        s += ({ calc: 40, apps: 10, settings: 6, web: 2, documents: 0, other: -20 })[e.kind];
+        // a calculation is what was asked for
+        s += ({ calc: 40, apps: 10, settings: 6, web: 2, documents: 0, other: 0 })[e.kind] || 0;
         if (e.own || String(e.favoriteId || "").indexOf("org.kde.rebreeze.") >= 0)
             s += 8;
         return s - Math.min(row, 20) * 0.5;

@@ -51,8 +51,10 @@ def qml(pages):
     rows = []
     for pid, title, text, icon, words in pages:
         w = 'i18nc("%s", "%s")' % (CTX, words) if words else '""'
-        rows.append('        { id: "%s", title: i18nc("%s", "%s"), text: i18nc("%s", "%s"), icon: "%s", words: %s }'
-                    % (pid, CTX, title, CTX, text, icon, w))
+        # the English texts too: "display" finds the page in every language
+        english = ' '.join((title, text, words)).lower()
+        rows.append('        { id: "%s", title: i18nc("%s", "%s"), text: i18nc("%s", "%s"), icon: "%s", words: %s, english: "%s" }'
+                    % (pid, CTX, title, CTX, text, icon, w, english))
     lines.append(',\n'.join(rows))
     lines += ['    ]', '}', '']
     return '\n'.join(lines)

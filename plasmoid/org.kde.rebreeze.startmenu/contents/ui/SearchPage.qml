@@ -131,7 +131,8 @@ Item {
             // the plugin's own "open containing folder": there is one already
             if (location && a.icon === "document-open-folder")
                 return;
-            rows.push({ id: "model", text: String(a.text), icon: typeof a.icon === "string" ? a.icon : "", hint: "",
+            // "&Open": the text of a menu entry, without its accelerator mark
+            rows.push({ id: "model", text: String(a.text).replace(/&(.)/g, "$1"), icon: typeof a.icon === "string" ? a.icon : "", hint: "",
                         actionId: a.actionId, actionArgument: a.actionArgument });
         });
         return rows.slice(0, 9);

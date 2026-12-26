@@ -325,11 +325,11 @@
                 check("Down moves through the actions", searchPage.actionRows.itemAt(pin).activeFocus);
                 keys.keyClick(Qt.Key_Return);
                 check("Enter runs the action: pinned to Start", root.isPinned(searchPage.current.favoriteId) && actionTexts()[pin] === "Unpin from Start", actionTexts());
+                shot("search-actions");
             },
             () => {
                 const pin = actionTexts().indexOf("Unpin from Start");
                 check("the focus stays on the action that changed", pin > 0 && searchPage.actionRows.itemAt(pin).activeFocus);
-                shot("search-actions");
                 keys.keyClick(Qt.Key_Space);
                 check("Space runs it too: unpinned", !root.isPinned(searchPage.current.favoriteId), actionTexts());
             },
@@ -362,6 +362,8 @@
                 const hint = searchPage.actionRows.itemAt(1).Accessible.name;
                 check("the action tells its key", hint.indexOf("Ctrl+Enter") > 0, hint);
                 shot("search-document");
+            },
+            () => {
                 searchField.input.forceActiveFocus();
                 keys.keyClick(Qt.Key_Return, Qt.ControlModifier);
                 const opened = root.testOpened[root.testOpened.length - 1] || "";
@@ -384,11 +386,13 @@
                 keys.keyClick(Qt.Key_Right);
                 check("Documents: only documents", engine.filter === "documents" && rows().length === 3 && rows().every(r => r.e.kind === "documents"), titles());
                 shot("search-filter-documents");
-                keys.keyClick(Qt.Key_Right);
-                check("Settings: nothing of that kind, and it says so", engine.filter === "settings" && rows().length === 0 && searchPage.emptyState.visible && engine.total >= 5, engine.total);
             },
             () => {
+                keys.keyClick(Qt.Key_Right);
+                check("Settings: nothing of that kind, and it says so", engine.filter === "settings" && rows().length === 0 && searchPage.emptyState.visible && engine.total >= 5, engine.total);
                 shot("search-filter-empty");
+            },
+            () => {
                 keys.keyClick(Qt.Key_Escape);
                 check("Escape in the chips leads back and keeps text and filter", searchField.input.activeFocus && searchField.text === "quillfeather" && engine.filter === "settings");
                 let button = null;
@@ -405,8 +409,8 @@
                 check("a calculation is answered on top", r.section === "best" && r.e.kind === "calc" && r.e.title === "5", [r.section, r.e.kind, r.e.title]);
                 check("its action copies the result", actionTexts()[0] === "Copy result", actionTexts());
                 shot("search-calculator");
-                type("10 km in miles");
             },
+            () => { type("10 km in miles"); },
             () => {
                 if (!idle() || rows().length === 0) return false;
                 const r = rows()[0];
@@ -420,10 +424,18 @@
                 const r = rows()[0];
                 check("a ReBreeze settings page is the best match", r.e.kind === "settings" && r.e.page === "@display" && r.e.title === "Display", [r.e.kind, r.e.title]);
                 check("KDE's module for it is not listed beside it", titles().indexOf("Display Configuration") < 0, titles());
+                // ("display" is also a program on many systems: the command line offers to run it)
+                check("a command line is never before a real result", rows().every((x, i) => x.e.kind !== "command" || i === rows().length - 1), rows().map(x => x.e.kind));
                 keys.keyClick(Qt.Key_Return);
                 const cmd = root.testRan[root.testRan.length - 1] || "";
                 check("Enter opens that page in the settings app", cmd.endsWith("exec rebreeze-settings '@display'"), cmd);
+            },
+            () => { type("display"); },
+            () => {
+                if (!idle() || rows().length === 0) return false;
                 shot("search-settings");
+            },
+            () => {
                 keys.keyClick(Qt.Key_Backtab);
                 for (let i = 0; i < 3; ++i) keys.keyClick(Qt.Key_Right);
                 check("Settings chip: only settings", engine.filter === "settings" && rows().length > 0 && rows().every(x => x.e.kind === "settings"), titles());
@@ -432,6 +444,7 @@
             () => {
                 if (!idle() || rows().length === 0) return false;
                 check("a page is found by its search words", titles().indexOf("Network") >= 0, titles());
+                check("and by its English words whatever the language", root.search.sources[1].pages.every(p => p.english.indexOf(p.id === "@display" ? "resolution" : "") >= 0));
                 check("every page of the list has what a result needs", root.search.sources[1].pages.length > 60
                       && root.search.sources[1].pages.every(p => p.id.charAt(0) === "@" && p.title !== "" && p.text !== "" && p.icon !== ""));
                 // without the ReBreeze settings app: KDE's modules
@@ -472,8 +485,8 @@
                 walk(searchPage.emptyState, i => { if (i.text !== undefined && i.font && i.font.weight === Font.DemiBold) text = i.text; });
                 check("nothing found says so, with the text", rows().length === 0 && searchPage.emptyState.visible && !searchPage.card.visible && text.indexOf("zzqxv quillfeatherless") > 0, text);
                 shot("search-nothing");
-                type("quillfeather");
             },
+            () => { type("quillfeather"); },
             () => {
                 if (!idle() || rows().length < 5) return false;
                 // a result is started (the test apps run "true")
@@ -494,7 +507,8 @@
             // ── stand-ins: when which source answers ──────────────────────
             () => {
                 realSources = engine.sources;
-                useFakes(["apps", "documents", "other"]);
+                useFakes(["apps", "documents", "command"]);
+                fake.command.titles = ["Run alpha"];
                 fake.apps.titles = ["Alphabet", "Alpha Editor"];
                 fake.documents.querying = true;        // slow: still searching
                 type("alpha");
@@ -502,7 +516,7 @@
             },
             () => {
                 if (!engine.settled) return false;
-                check("the first list does not wait for a slow source", engine.querying && JSON.stringify(titles()) === JSON.stringify(["Alpha Editor", "Alphabet"]), titles());
+                check("the first list does not wait for a slow source", engine.querying && JSON.stringify(titles()) === JSON.stringify(["Alpha Editor", "Alphabet", "Run alpha"]), titles());
                 check("the word that starts the title wins", rows()[0].section === "best" && rows()[0].e.title === "Alpha Editor");
                 searchPage.select(1);
                 before = rows().map(r => r.key);
@@ -511,7 +525,7 @@
                 fake.documents.revision++;
             },
             () => {
-                if (rows().length < 3) return false;
+                if (rows().length < 4) return false;
                 const now = rows();
                 check("late results do not move what is shown", now[0].key === before[0] && now[1].key === before[1] && now[0].section === "best", now.map(r => [r.section, r.e.title]));
                 check("they are added in their group below", now[2].section === "documents" && now[2].e.title === "alpha");
@@ -524,14 +538,15 @@
                 fake.documents.querying = false;
             },
             () => {
-                if (rows().length < 5) return false;
+                if (rows().length < 6) return false;
                 check("more results join the end of their group, in one step",
-                      JSON.stringify(rows().map(r => r.section + ":" + r.e.title)) === JSON.stringify(["best:Alpha Editor", "apps:Alphabet", "apps:Alpha Zed", "documents:alpha", "documents:alpha two"]),
+                      JSON.stringify(rows().map(r => r.section + ":" + r.e.title)) === JSON.stringify(["best:Alpha Editor", "apps:Alphabet", "apps:Alpha Zed", "documents:alpha", "documents:alpha two", "command:Run alpha"]),
                       rows().map(r => r.section + ":" + r.e.title));
                 check("the selection is still the same", searchPage.currentKey === before[1]);
                 // Enter right after other text: never the best match of the old text
                 fake.apps.titles = ["Beta Player"];
                 fake.documents.titles = [];
+                fake.command.titles = [];
                 searchField.clear();
                 searchField.insertText("beta");
                 keys.keyClick(Qt.Key_Return);
@@ -554,6 +569,8 @@
                 check("searching: a quiet line, no “nothing found”", searchPage.busyLine.shown && engine.settled && !searchPage.emptyState.visible && rows().length === 0,
                       [searchPage.busyLine.shown, engine.settled, searchPage.emptyState.visible]);
                 shot("search-loading");
+            },
+            () => {
                 fake.apps.querying = false;
                 fake.documents.querying = false;
             },

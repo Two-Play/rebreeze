@@ -28,14 +28,14 @@ Item {
     readonly property var pages: catalog.pages
 
     // every word of the query must be in the title, the description or the
-    // search words of a page
+    // search words of a page (in the language of the desktop or in English)
     function rows() {
         const words = query.toLowerCase().split(/\s+/).filter(w => w !== "");
         if (!active || words.length === 0 || query.trim().length < 2)
             return [];
         const out = [];
         pages.forEach(p => {
-            const hay = (p.title + " " + p.text + " " + p.words).toLowerCase();
+            const hay = (p.title + " " + p.text + " " + p.words).toLowerCase() + " " + p.english;
             if (!words.every(w => hay.indexOf(w) >= 0))
                 return;
             out.push({
