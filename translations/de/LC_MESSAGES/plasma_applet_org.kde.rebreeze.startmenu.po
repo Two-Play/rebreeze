@@ -89,3 +89,659 @@ msgstr "Empfohlen:"
 
 msgid "Show recently used files"
 msgstr "Zuletzt verwendete Dateien zeigen"
+
+# ── pages of the settings app (tools/sync-settings-pages.py) ──
+
+msgctxt "Settings page"
+msgid "Display"
+msgstr "Bildschirm"
+
+msgctxt "Settings page"
+msgid "Resolution, scale, refresh rate, HDR"
+msgstr "Auflösung, Skalierung, Bildwiederholrate, HDR"
+
+msgctxt "Settings page"
+msgid "monitor screen resolution refresh rate rotation orientation scaling brightness hdr night"
+msgstr "Monitor Bildschirm Auflösung Bildwiederholrate Drehung Ausrichtung Skalierung Helligkeit HDR Nacht"
+
+msgctxt "Settings page"
+msgid "Sound"
+msgstr "Klang"
+
+msgctxt "Settings page"
+msgid "Volume, output, input, apps"
+msgstr "Lautstärke, Ausgabe, Eingabe, Apps"
+
+msgctxt "Settings page"
+msgid "audio speaker microphone volume headphones output input"
+msgstr "Audio Lautsprecher Mikrofon Lautstärke Kopfhörer Ausgabe Eingabe"
+
+msgctxt "Settings page"
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+msgctxt "Settings page"
+msgid "Do not disturb, pop-ups, apps"
+msgstr "Nicht stören, Pop-ups, Apps"
+
+msgctxt "Settings page"
+msgid "popups do not disturb alerts"
+msgstr "Popups Nicht stören Benachrichtigungen Hinweise"
+
+msgctxt "Settings page"
+msgid "Power"
+msgstr "Energie"
+
+msgctxt "Settings page"
+msgid "Screen off, sleep, power mode"
+msgstr "Bildschirm aus, Energiesparen, Energiemodus"
+
+msgctxt "Settings page"
+msgid "battery sleep suspend hibernate screen off energy saver performance"
+msgstr "Akku Ruhezustand Standby Energiesparen Bildschirm aus Leistung"
+
+msgctxt "Settings page"
+msgid "Night light"
+msgstr "Nachtlicht"
+
+msgctxt "Settings page"
+msgid "Warmer colours in the evening"
+msgstr "Wärmere Farben am Abend"
+
+msgctxt "Settings page"
+msgid "blue light colour temperature evening"
+msgstr "Blaulicht Farbtemperatur Abend"
+
+msgctxt "Settings page"
+msgid "Multitasking"
+msgstr "Multitasking"
+
+msgctxt "Settings page"
+msgid "Virtual desktops, snapping, task switcher"
+msgstr "Arbeitsflächen, Andocken, Fensterwechsel"
+
+msgctxt "Settings page"
+msgid "virtual desktops snap tiling alt tab hot corners"
+msgstr "Arbeitsflächen virtuelle Desktops Kacheln Einrasten Alt-Tab Bildschirmecken"
+
+msgctxt "Settings page"
+msgid "About"
+msgstr "Info"
+
+msgctxt "Settings page"
+msgid "Device name, hardware, versions"
+msgstr "Gerätename, Hardware, Versionen"
+
+msgctxt "Settings page"
+msgid "computer name hostname version kernel memory processor graphics"
+msgstr "Computername Rechnername Version Kernel Speicher Prozessor Grafik"
+
+msgctxt "Settings page"
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+msgctxt "Settings page"
+msgid "Pair and connect devices"
+msgstr "Geräte koppeln und verbinden"
+
+msgctxt "Settings page"
+msgid "wireless pair headphones devices"
+msgstr "Bluetooth drahtlos koppeln Kopfhörer Geräte"
+
+msgctxt "Settings page"
+msgid "Mouse & touchpad"
+msgstr "Maus & Touchpad"
+
+msgctxt "Settings page"
+msgid "Pointer speed, buttons, scrolling"
+msgstr "Zeigergeschwindigkeit, Tasten, Scrollen"
+
+msgctxt "Settings page"
+msgid "touchpad trackpad cursor scroll click acceleration pointer"
+msgstr "Touchpad Trackpad Zeiger Bildlauf Klick Beschleunigung Maus"
+
+msgctxt "Settings page"
+msgid "Keyboard"
+msgstr "Tastatur"
+
+msgctxt "Settings page"
+msgid "Layouts, key repeat, Num Lock"
+msgstr "Layouts, Tastenwiederholung, Num-Taste"
+
+msgctxt "Settings page"
+msgid "layout language repeat caps lock num lock shortcuts typing"
+msgstr "Belegung Sprache Wiederholung Feststelltaste Num-Taste Kürzel Tippen"
+
+msgctxt "Settings page"
+msgid "Game controllers"
+msgstr "Gamecontroller"
+
+msgctxt "Settings page"
+msgid "Battery, live test, use as pointer"
+msgstr "Akku, Live-Test, als Zeiger verwenden"
+
+msgctxt "Settings page"
+msgid "Network"
+msgstr "Netzwerk"
+
+msgctxt "Settings page"
+msgid "Wi-Fi, Ethernet, VPN"
+msgstr "WLAN, Ethernet, VPN"
+
+msgctxt "Settings page"
+msgid "wifi wi-fi ethernet vpn internet connection wireless"
+msgstr "WLAN WiFi Ethernet VPN Internet Verbindung drahtlos"
+
+msgctxt "Settings page"
+msgid "Lock screen"
+msgstr "Sperrbildschirm"
+
+msgctxt "Settings page"
+msgid "When the screen locks"
+msgstr "Wann der Bildschirm gesperrt wird"
+
+msgctxt "Settings page"
+msgid "password sleep timeout screen saver"
+msgstr "Passwort Ruhezustand Zeitlimit Bildschirmschoner Sperre"
+
+msgctxt "Settings page"
+msgid "Your account"
+msgstr "Dein Konto"
+
+msgctxt "Settings page"
+msgid "Name, picture, password"
+msgstr "Name, Bild, Passwort"
+
+msgctxt "Settings page"
+msgid "user password avatar picture fingerprint login"
+msgstr "Benutzer Passwort Profilbild Foto Fingerabdruck Anmeldung"
+
+msgctxt "Settings page"
+msgid "Date & time"
+msgstr "Datum & Uhrzeit"
+
+msgctxt "Settings page"
+msgid "Time zone, automatic time"
+msgstr "Zeitzone, automatische Uhrzeit"
+
+msgctxt "Settings page"
+msgid "clock timezone time zone ntp calendar"
+msgstr "Uhr Zeitzone Zeit NTP Kalender Datum"
+
+msgctxt "Settings page"
+msgid "Themes"
+msgstr "Designs"
+
+msgctxt "Settings page"
+msgid "Colours, icons, pointer, global theme"
+msgstr "Farben, Symbole, Zeiger, globales Design"
+
+msgctxt "Settings page"
+msgid "dark mode light mode colours icons cursor style appearance accent"
+msgstr "Dunkelmodus Hellmodus Farben Symbole Zeiger Stil Erscheinungsbild Akzent"
+
+msgctxt "Settings page"
+msgid "Default apps"
+msgstr "Standard-Apps"
+
+msgctxt "Settings page"
+msgid "Browser, mail, files, media, terminal"
+msgstr "Browser, E-Mail, Dateien, Medien, Terminal"
+
+msgctxt "Settings page"
+msgid "browser email mail music video terminal file manager open with"
+msgstr "Browser E-Mail Musik Video Terminal Dateimanager Öffnen mit Standard"
+
+msgctxt "Settings page"
+msgid "Autostart"
+msgstr "Autostart"
+
+msgctxt "Settings page"
+msgid "Apps that start at login"
+msgstr "Apps, die bei der Anmeldung starten"
+
+msgctxt "Settings page"
+msgid "startup login boot apps scripts"
+msgstr "Autostart Start Anmeldung Apps Skripte"
+
+msgctxt "Settings page"
+msgid "Background"
+msgstr "Hintergrund"
+
+msgctxt "Settings page"
+msgid "Desktop picture, fit, lock screen"
+msgstr "Hintergrundbild, Anpassung, Sperrbildschirm"
+
+msgctxt "Settings page"
+msgid "background picture image slideshow desktop"
+msgstr "Hintergrund Bild Diashow Arbeitsfläche Desktop"
+
+msgctxt "Settings page"
+msgid "Fonts"
+msgstr "Schriftarten"
+
+msgctxt "Settings page"
+msgid "Font, text size, smoothing"
+msgstr "Schriftart, Textgröße, Glättung"
+
+msgctxt "Settings page"
+msgid "typeface text size font smoothing antialiasing dpi"
+msgstr "Schriftart Textgröße Schrift Glättung Kantenglättung DPI"
+
+msgctxt "Settings page"
+msgid "Accessibility"
+msgstr "Barrierefreiheit"
+
+msgctxt "Settings page"
+msgid "Zoom, colour filters, keyboard aids"
+msgstr "Lupe, Farbfilter, Tastaturhilfen"
+
+msgctxt "Settings page"
+msgid "screen reader magnifier zoom contrast sticky keys bell"
+msgstr "Bildschirmleser Lupe Zoom Kontrast Einrasttasten Signalton"
+
+msgctxt "Settings page"
+msgid "Printers"
+msgstr "Drucker"
+
+msgctxt "Settings page"
+msgid "Add printers, queue, print defaults"
+msgstr "Drucker hinzufügen, Warteschlange, Druckvorgaben"
+
+msgctxt "Settings page"
+msgid "print scanner cups"
+msgstr "Drucken Drucker Scanner CUPS"
+
+msgctxt "Settings page"
+msgid "Keyboard shortcuts"
+msgstr "Tastenkombinationen"
+
+msgctxt "Settings page"
+msgid "Search, change and reset shortcuts"
+msgstr "Tastenkürzel suchen, ändern und zurücksetzen"
+
+msgctxt "Settings page"
+msgid "hotkeys keybinding global shortcut"
+msgstr "Tastenkürzel Tastenbelegung globales Kürzel"
+
+msgctxt "Settings page"
+msgid "Window scripts"
+msgstr "Fenster-Skripte"
+
+msgctxt "Settings page"
+msgid "Add-ons for window behaviour"
+msgstr "Erweiterungen für das Fensterverhalten"
+
+msgctxt "Settings page"
+msgid "File types"
+msgstr "Dateitypen"
+
+msgctxt "Settings page"
+msgid "Which app opens which file"
+msgstr "Welche App welche Datei öffnet"
+
+msgctxt "Settings page"
+msgid "Window rules"
+msgstr "Fensterregeln"
+
+msgctxt "Settings page"
+msgid "Special settings for certain windows"
+msgstr "Besondere Einstellungen für bestimmte Fenster"
+
+msgctxt "Settings page"
+msgid "force size position window class"
+msgstr "Fenster Regel Größe Position Fensterklasse erzwingen"
+
+msgctxt "Settings page"
+msgid "Language & region"
+msgstr "Sprache & Region"
+
+msgctxt "Settings page"
+msgid "Language, formats, spell checking"
+msgstr "Sprache, Formate, Rechtschreibprüfung"
+
+msgctxt "Settings page"
+msgid "language locale format currency keyboard spelling"
+msgstr "Sprache Region Format Währung Tastatur Rechtschreibung"
+
+msgctxt "Settings page"
+msgid "General behaviour"
+msgstr "Allgemeines Verhalten"
+
+msgctxt "Settings page"
+msgid "Clicking, animations, scroll bars"
+msgstr "Klicken, Animationen, Bildlaufleisten"
+
+msgctxt "Settings page"
+msgid "Window behaviour"
+msgstr "Fensterverhalten"
+
+msgctxt "Settings page"
+msgid "Focus, title bar, where windows open"
+msgstr "Fokus, Titelleiste, wo Fenster öffnen"
+
+msgctxt "Settings page"
+msgid "Screen edges"
+msgstr "Bildschirmränder"
+
+msgctxt "Settings page"
+msgid "Corners and edges of the screen"
+msgstr "Ecken und Ränder des Bildschirms"
+
+msgctxt "Settings page"
+msgid "Search"
+msgstr "Suche"
+
+msgctxt "Settings page"
+msgid "Where the search looks"
+msgstr "Wo die Suche sucht"
+
+msgctxt "Settings page"
+msgid "Sign in and out"
+msgstr "An- und Abmelden"
+
+msgctxt "Settings page"
+msgid "Restore apps, confirm signing out"
+msgstr "Apps wiederherstellen, Abmelden bestätigen"
+
+msgctxt "Settings page"
+msgid "Update"
+msgstr "Aktualisierung"
+
+msgctxt "Settings page"
+msgid "Automatic updates, restarts, history"
+msgstr "Automatische Aktualisierungen, Neustarts, Verlauf"
+
+msgctxt "Settings page"
+msgid "software upgrade packages firmware"
+msgstr "Software Aktualisierung Update Pakete Firmware"
+
+msgctxt "Settings page"
+msgid "Activity history"
+msgstr "Aktivitätsverlauf"
+
+msgctxt "Settings page"
+msgid "Recently used files and apps"
+msgstr "Zuletzt verwendete Dateien und Apps"
+
+msgctxt "Settings page"
+msgid "System sounds"
+msgstr "Systemklänge"
+
+msgctxt "Settings page"
+msgid "Sound theme, sounds on or off"
+msgstr "Klangdesign, Klänge ein oder aus"
+
+msgctxt "Settings page"
+msgid "Desktop effects"
+msgstr "Desktop-Effekte"
+
+msgctxt "Settings page"
+msgid "Window animations, blur, wobbly windows"
+msgstr "Fensteranimationen, Unschärfe, wabbelnde Fenster"
+
+msgctxt "Settings page"
+msgid "Day and night"
+msgstr "Tag und Nacht"
+
+msgctxt "Settings page"
+msgid "Light and dark by itself, times of day"
+msgstr "Selbstständig hell und dunkel, Tageszeiten"
+
+msgctxt "Settings page"
+msgid "Start screen"
+msgstr "Startbildschirm"
+
+msgctxt "Settings page"
+msgid "Shown while the desktop starts"
+msgstr "Wird beim Start der Arbeitsfläche angezeigt"
+
+msgctxt "Settings page"
+msgid "Background services"
+msgstr "Hintergrunddienste"
+
+msgctxt "Settings page"
+msgid "Services that run with the desktop"
+msgstr "Dienste, die mit der Arbeitsfläche laufen"
+
+msgctxt "Settings page"
+msgid "Password wallet"
+msgstr "Passwortspeicher"
+
+msgctxt "Settings page"
+msgid "Keep passwords of apps safe"
+msgstr "Passwörter von Apps sicher aufbewahren"
+
+msgctxt "Settings page"
+msgid "passwords secrets keyring kwallet"
+msgstr "Passwörter Geheimnisse Schlüsselbund KWallet Brieftasche"
+
+msgctxt "Settings page"
+msgid "Activities"
+msgstr "Aktivitäten"
+
+msgctxt "Settings page"
+msgid "Separate sets of windows and widgets"
+msgstr "Getrennte Sätze von Fenstern und Miniprogrammen"
+
+msgctxt "Settings page"
+msgid "Proxy"
+msgstr "Proxy"
+
+msgctxt "Settings page"
+msgid "Connect through a proxy server"
+msgstr "Über einen Proxy-Server verbinden"
+
+msgctxt "Settings page"
+msgid "Removable media"
+msgstr "Wechselmedien"
+
+msgctxt "Settings page"
+msgid "Mount USB sticks and drives by themselves"
+msgstr "USB-Sticks und Laufwerke selbstständig einhängen"
+
+msgctxt "Settings page"
+msgid "Folders"
+msgstr "Ordner"
+
+msgctxt "Settings page"
+msgid "Desktop, downloads, documents, pictures"
+msgstr "Schreibtisch, Downloads, Dokumente, Bilder"
+
+msgctxt "Settings page"
+msgid "Web search keywords"
+msgstr "Web-Suchkürzel"
+
+msgctxt "Settings page"
+msgid "Search sites with keywords like wp:"
+msgstr "Seiten mit Kürzeln wie wp: durchsuchen"
+
+msgctxt "Settings page"
+msgid "On-screen keyboard"
+msgstr "Bildschirmtastatur"
+
+msgctxt "Settings page"
+msgid "Keyboard on the screen for touch input"
+msgstr "Tastatur auf dem Bildschirm für Toucheingabe"
+
+msgctxt "Settings page"
+msgid "Remote desktop"
+msgstr "Fernzugriff"
+
+msgctxt "Settings page"
+msgid "Control this desktop from another computer"
+msgstr "Diese Arbeitsfläche von einem anderen Computer steuern"
+
+msgctxt "Settings page"
+msgid "rdp vnc remote control share screen"
+msgstr "RDP VNC Fernsteuerung Fernzugriff Bildschirm teilen"
+
+msgctxt "Settings page"
+msgid "Feedback"
+msgstr "Feedback"
+
+msgctxt "Settings page"
+msgid "Anonymous usage information for KDE"
+msgstr "Anonyme Nutzungsinformationen für KDE"
+
+msgctxt "Settings page"
+msgid "File search"
+msgstr "Dateisuche"
+
+msgctxt "Settings page"
+msgid "Index files and their contents"
+msgstr "Dateien und ihre Inhalte indizieren"
+
+msgctxt "Settings page"
+msgid "Drawing tablet"
+msgstr "Grafiktablett"
+
+msgctxt "Settings page"
+msgid "Pen buttons, pressure, screen area"
+msgstr "Stifttasten, Druck, Bildschirmbereich"
+
+msgctxt "Settings page"
+msgid "Touch screen"
+msgstr "Touchscreen"
+
+msgctxt "Settings page"
+msgid "Which screen a touch screen belongs to"
+msgstr "Zu welchem Bildschirm ein Touchscreen gehört"
+
+msgctxt "Settings page"
+msgid "Thunderbolt"
+msgstr "Thunderbolt"
+
+msgctxt "Settings page"
+msgid "Allow Thunderbolt devices"
+msgstr "Thunderbolt-Geräte erlauben"
+
+msgctxt "Settings page"
+msgid "Cameras"
+msgstr "Kameras"
+
+msgctxt "Settings page"
+msgid "Digital cameras on USB"
+msgstr "Digitalkameras über USB"
+
+msgctxt "Settings page"
+msgid "Colour profiles"
+msgstr "Farbprofile"
+
+msgctxt "Settings page"
+msgid "Colour calibration of screens and printers"
+msgstr "Farbkalibrierung von Bildschirmen und Druckern"
+
+msgctxt "Settings page"
+msgid "Drive health"
+msgstr "Laufwerkszustand"
+
+msgctxt "Settings page"
+msgid "Warnings when a drive is about to fail"
+msgstr "Warnungen, wenn ein Laufwerk auszufallen droht"
+
+msgctxt "Settings page"
+msgid "Device actions"
+msgstr "Geräteaktionen"
+
+msgctxt "Settings page"
+msgid "What happens when a device is plugged in"
+msgstr "Was passiert, wenn ein Gerät angeschlossen wird"
+
+msgctxt "Settings page"
+msgid "Audio CDs"
+msgstr "Audio-CDs"
+
+msgctxt "Settings page"
+msgid "Ripping, encoders, track names"
+msgstr "Auslesen, Encoder, Titelnamen"
+
+msgctxt "Settings page"
+msgid "Mobile hotspot"
+msgstr "Mobiler Hotspot"
+
+msgctxt "Settings page"
+msgid "Share the internet connection over Wi-Fi"
+msgstr "Die Internetverbindung über WLAN teilen"
+
+msgctxt "Settings page"
+msgid "Mobile network"
+msgstr "Mobilfunknetz"
+
+msgctxt "Settings page"
+msgid "SIM, data, roaming, access points"
+msgstr "SIM, Daten, Roaming, Zugangspunkte"
+
+msgctxt "Settings page"
+msgid "Connection preferences"
+msgstr "Verbindungseinstellungen"
+
+msgctxt "Settings page"
+msgid "Uploads, FTP and timeouts for network folders"
+msgstr "Uploads, FTP und Zeitlimits für Netzwerkordner"
+
+msgctxt "Settings page"
+msgid "Font management"
+msgstr "Schriftartenverwaltung"
+
+msgctxt "Settings page"
+msgid "Install, remove, turn on and off, preview"
+msgstr "Installieren, entfernen, ein- und ausschalten, Vorschau"
+
+msgctxt "Settings page"
+msgid "Login screen"
+msgstr "Anmeldebildschirm"
+
+msgctxt "Settings page"
+msgid "Look and behaviour of the login screen"
+msgstr "Aussehen und Verhalten des Anmeldebildschirms"
+
+msgctxt "Settings page"
+msgid "App permissions"
+msgstr "App-Berechtigungen"
+
+msgctxt "Settings page"
+msgid "What Flatpak and Snap apps may access"
+msgstr "Worauf Flatpak- und Snap-Apps zugreifen dürfen"
+
+msgctxt "Settings page"
+msgid "Legacy X11 apps"
+msgstr "Ältere X11-Apps"
+
+msgctxt "Settings page"
+msgid "Keys and windows older apps may see"
+msgstr "Tasten und Fenster, die ältere Apps sehen dürfen"
+
+msgctxt "Settings page"
+msgid "Rendering"
+msgstr "Darstellung"
+
+msgctxt "Settings page"
+msgid "How Qt Quick apps draw"
+msgstr "Wie Qt-Quick-Apps zeichnen"
+
+msgctxt "Settings page"
+msgid "Online accounts"
+msgstr "Online-Konten"
+
+msgctxt "Settings page"
+msgid "Accounts of web services for apps"
+msgstr "Konten von Webdiensten für Apps"
+
+msgctxt "Settings page"
+msgid "Push notifications"
+msgstr "Push-Benachrichtigungen"
+
+msgctxt "Settings page"
+msgid "Messages from servers to apps"
+msgstr "Nachrichten von Servern an Apps"
+
+msgctxt "Settings page"
+msgid "Trash"
+msgstr "Papierkorb"
+
+msgctxt "Settings page"
+msgid "Size limit and emptying the trash"
+msgstr "Größenbegrenzung und Leeren des Papierkorbs"
+
+# ── end of the pages of the settings app ──

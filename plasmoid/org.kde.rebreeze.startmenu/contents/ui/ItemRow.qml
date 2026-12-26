@@ -19,6 +19,8 @@ Item {
     property int iconSize: Kirigami.Units.iconSizes.smallMedium
     property bool current
     property bool showCurrent: current
+    // reached with the keyboard: a ring, as on every button of the panel
+    property bool ring: false
 
     signal activated()
     signal contextMenuRequested(real x, real y)
@@ -42,6 +44,15 @@ Item {
         height: Math.round(parent.height * 0.4)
         radius: 1.5
         color: root.accent
+    }
+
+    Rectangle {
+        visible: row.ring
+        anchors.fill: parent
+        radius: Kirigami.Units.cornerRadius + 2
+        color: "transparent"
+        border.width: 2
+        border.color: Kirigami.Theme.focusColor
     }
 
     RowLayout {

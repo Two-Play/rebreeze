@@ -19,6 +19,18 @@ KCM.SimpleKCM {
     property bool cfg_allAppsByCategoryDefault: false
     property alias cfg_showRecommended: showRecommended.checked
     property bool cfg_showRecommendedDefault: true
+    property alias cfg_searchApps: searchApps.checked
+    property bool cfg_searchAppsDefault: true
+    property alias cfg_searchSettings: searchSettings.checked
+    property bool cfg_searchSettingsDefault: true
+    property alias cfg_searchFiles: searchFiles.checked
+    property bool cfg_searchFilesDefault: true
+    property alias cfg_searchCalculator: searchCalculator.checked
+    property bool cfg_searchCalculatorDefault: true
+    property alias cfg_searchWeb: searchWeb.checked
+    property bool cfg_searchWebDefault: true
+    property alias cfg_searchCommands: searchCommands.checked
+    property bool cfg_searchCommandsDefault: true
     // pinned apps are changed in the menu itself
     property var cfg_pinned
     property var cfg_pinnedDefault
@@ -52,6 +64,44 @@ KCM.SimpleKCM {
             id: showRecommended
             Kirigami.FormData.label: i18n("Recommended:")
             text: i18n("Show recently used files")
+        }
+
+        Item {
+            Kirigami.FormData.isSection: true
+        }
+
+        QQC2.CheckBox {
+            id: searchApps
+            Kirigami.FormData.label: i18n("Search finds:")
+            text: i18n("Apps")
+        }
+        QQC2.CheckBox {
+            id: searchSettings
+            text: i18n("Settings")
+        }
+        QQC2.CheckBox {
+            id: searchFiles
+            text: i18n("Documents, folders and recently used files")
+        }
+        QQC2.CheckBox {
+            id: searchCalculator
+            text: i18n("Calculations and unit conversions")
+        }
+        QQC2.CheckBox {
+            id: searchWeb
+            text: i18n("Web search keywords and bookmarks")
+        }
+        QQC2.CheckBox {
+            id: searchCommands
+            text: i18n("Commands, power and session actions, windows")
+        }
+        QQC2.Label {
+            Layout.fillWidth: true
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 22
+            wrapMode: Text.Wrap
+            font: Kirigami.Theme.smallFont
+            opacity: 0.7
+            text: i18n("File search needs the file index of the system. What is switched off in the search settings of Plasma stays off here too.")
         }
     }
 }
