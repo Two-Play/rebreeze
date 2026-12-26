@@ -140,6 +140,17 @@ would be run. In test mode the app runs no program from anywhere else.
 A file outside the test home, with links to it from the caches, must
 survive every run.
 
+The tests use a build of their own, the test build
+(`~/.cache/rebreeze/storage-test-build`, `-DREBREEZE_TEST_HOOKS=ON`). Only
+it knows the switches `REBREEZE_STORAGE_TEST`, `_ROOT`, `_FAKEBIN`,
+`_ELEVATE`, `_MOUNTS`, `_NOTIFYLOG`, `_TEST_QML` and `_SHOTS`; in the normal
+(installed) build their names are not even in the program, so nothing can
+redirect it to another root, other tools or another elevation helper.
+`tests/run.sh` refuses a program without them (`--has-test-hooks`), and
+`./storage.sh install` installs only the normal build. Outside the tests
+`pkexec` and every program it runs as root come from the system's folders
+(`/usr/bin`, `/usr/sbin`, `/bin`, `/sbin`), never through `PATH`.
+
 The unit test checks the sizes, each category's choices and what its
 clean-up removes, that a forged item (a toolbox, the running kernel, every
 copy of a duplicate, a path with `..`) is still refused, that every

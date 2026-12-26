@@ -19,19 +19,17 @@ TOOLBOX="${TOOLBOX:-rebreeze-dev}"
 PREFIX="$HOME/.local"
 . tools/build.sh
 BUILD=$(rebreeze_build_dir storage)
+# the tests use a build of their own, with the test switches (tools/build.sh)
+TEST_BUILD=$(rebreeze_test_build_dir storage)
 DESKTOP=org.kde.rebreeze.storage.desktop
 UNITDIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 
 build() { rebreeze_build apps/storage "$BUILD"; }
+test_build() { rebreeze_test_build apps/storage "$TEST_BUILD"; }
 # installing only copies files into ~/.local: with the host's cmake, or (the
-# toolbox shares the home folder) with the toolbox's when the host has none
-install_build() {
-    if command -v cmake >/dev/null; then
-        cmake --install "$BUILD" >/dev/null
-    else
-        toolbox run -c "$TOOLBOX" cmake --install "$BUILD" >/dev/null
-    fi
-}
+# toolbox shares the home folder) with the toolbox's when the host has none;
+# never a test build
+install_build() { rebreeze_install "$BUILD"; }
 
 case "${1:-}" in
     install)
@@ -64,11 +62,11 @@ case "${1:-}" in
         echo "• ReBreeze storage removed (its settings stay in ~/.config/rebreeze-storagerc)"
         ;;
     test)
-        build
+        test_build
         SHOTS="${2:-}"
         status=0
         echo "• logic (unit test, fake home and fake tools)"
-        apps/storage/tests/run.sh unit "$BUILD/storagetest" || status=1
+        apps/storage/tests/run.sh unit "$TEST_BUILD/storagetest" || status=1
         for run in dark light de; do
             echo "• window: $run"
             case $run in
@@ -77,7 +75,7 @@ case "${1:-}" in
                 de) env=(REBREEZE_TEST_LANGUAGE=de) ;;
             esac
             env "${env[@]}" ${SHOTS:+REBREEZE_TEST_LOG="$SHOTS/$run.log"} \
-                apps/storage/tests/run.sh window "$BUILD/rebreeze-storage" ${SHOTS:+"$SHOTS/$run"} || status=1
+                apps/storage/tests/run.sh window "$TEST_BUILD/rebreeze-storage" ${SHOTS:+"$SHOTS/$run"} || status=1
         done
         # the tests must never touch the user's document portal
         if [ -d "/run/user/$(id -u)/doc" ] && ! findmnt "/run/user/$(id -u)/doc" >/dev/null 2>&1; then

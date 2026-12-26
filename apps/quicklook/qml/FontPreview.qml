@@ -37,6 +37,7 @@ Item {
             QQC2.Label {
                 objectName: "fontFamily"
                 text: root.family
+                textFormat: Text.PlainText
                 font.family: root.family
                 font.pixelSize: Kirigami.Units.gridUnit * 2.4
                 color: Style.text
@@ -79,6 +80,7 @@ Item {
                     }
                     Text {
                         text: root.sample
+                        textFormat: Text.PlainText
                         font.family: root.family
                         font.pixelSize: parent.modelData
                         color: Style.text

@@ -13,7 +13,11 @@
 #include "autoclean.h"
 #include "glass.h"
 #include "storage.h"
+#include "sys.h"
+#include "testhooks.h"
+#ifdef REBREEZE_TEST_HOOKS
 #include "testtools.h"
+#endif
 
 #include <KAboutData>
 #include <KLocalizedQmlContext>
@@ -47,7 +51,7 @@ int runAuto()
     }
     if (r.warned) out << "warning: " << r.warning << '\n';
     out.flush();
-    if (!r.warned || !qEnvironmentVariableIsEmpty("REBREEZE_STORAGE_TEST")) return 0;
+    if (!r.warned || Paths::testMode()) return 0;
     // a while for a click on the warning: then the window opens
     WarningWaiter waiter;
     if (waiter.wait(5 * 60 * 1000)) QProcess::startDetached(QCoreApplication::applicationFilePath(), {u"--page"_s, u"overview"_s});
@@ -57,6 +61,8 @@ int runAuto()
 
 int main(int argc, char **argv)
 {
+    // "rebreeze-storage --has-test-hooks": 0 in a test build, 1 otherwise (tests/run.sh asks)
+    if (const int r = TestHooks::answer(argc, argv); r >= 0) return r;
     bool autoRun = false;
     for (int i = 1; i < argc; ++i)
         if (qstrcmp(argv[i], "--auto") == 0) autoRun = true;
@@ -96,10 +102,12 @@ int main(int argc, char **argv)
     qmlRegisterUncreatableType<Category>(uri, 1, 0, "Category", u"from Storage.categories"_s);
 
     // development: the test drives the window
-    const QString test = qEnvironmentVariable("REBREEZE_STORAGE_TEST_QML");
+    const QString test = TEST_ENV("REBREEZE_STORAGE_TEST_QML");
+#ifdef REBREEZE_TEST_HOOKS
     TestTools testTools;
     if (!test.isEmpty()) qmlRegisterSingletonInstance(uri, 1, 0, "TestTools", &testTools);
-    qml.rootContext()->setContextProperty(u"testOutput"_s, qEnvironmentVariable("REBREEZE_STORAGE_SHOTS"));
+#endif
+    qml.rootContext()->setContextProperty(u"testOutput"_s, TEST_ENV("REBREEZE_STORAGE_SHOTS"));
     qml.rootContext()->setContextProperty(u"startPage"_s, parser.value(u"page"_s));
     qml.load(test.isEmpty() ? QUrl(u"qrc:/qml/Main.qml"_s) : QUrl::fromLocalFile(test));
     if (qml.rootObjects().isEmpty()) return 1;

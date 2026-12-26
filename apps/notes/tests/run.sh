@@ -8,13 +8,19 @@
 # The program runs twice in the same session (phase 1 and 2): the second
 # run checks what the first left (text, colours, places and sizes).
 #
-#   apps/notes/tests/run.sh [path to rebreeze-notes] [folder for screenshots]
+#   apps/notes/tests/run.sh [rebreeze-notes of the test build] [folder for screenshots]
 #
 #   REBREEZE_TEST_SCHEME=light   the light colour scheme (default: dark)
 #   REBREEZE_TEST_LANGUAGE=de    the German translation
 #   REBREEZE_TEST_GLASS=off      a solid overview (default: see-through)
 set -u
-APP=${1:-$HOME/.local/bin/rebreeze-notes}
+APP=${1:-${XDG_CACHE_HOME:-$HOME/.cache}/rebreeze/notes-test-build/rebreeze-notes}
+# only a test build (cmake -DREBREEZE_TEST_HOOKS=ON, tools/build.sh) obeys
+# the test switches; a normal or installed program ignores them
+if ! "$APP" --has-test-hooks >/dev/null 2>&1; then
+    echo "$APP is no test build (or missing): its test switches are compiled out. Use the test build, ~/.cache/rebreeze/notes-test-build (tools/build.sh: rebreeze_test_build)." >&2
+    exit 2
+fi
 SHOTS=${2:-}
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../.." && pwd)

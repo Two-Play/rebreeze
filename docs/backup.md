@@ -164,6 +164,17 @@ recorded and compared. restic for the tests comes from
 `REBREEZE_BACKUP_RESTIC` (for example `restic` from `dnf download restic`,
 unpacked; nothing is installed); without it the restic parts are skipped.
 
+The tests use a build of their own, the test build
+(`~/.cache/rebreeze/backup-test-build`, `-DREBREEZE_TEST_HOOKS=ON`). Only
+it knows the test switches (`REBREEZE_BACKUP_TEST`, `_NOW`, `_HOST`,
+`_SNAPPER`, `_SECRET_TOOL`, `_TEST_DRIVES`, `_TEST_DISK`, `_SHOTS` and the
+program overrides `REBREEZE_BACKUP_<PROGRAM>` such as `_RESTIC`); the
+normal (installed) build ignores them, their names are not even in it.
+`tests/run.sh` refuses a program without them (`--has-test-hooks`), and
+`./backup.sh install` installs only the normal build. Outside the tests
+`pkexec snapper` runs with both programs' full paths from the system's
+folders, never found through `PATH`.
+
 - `backuptest` (unit test, real rsync and restic): two backups with
   changes and a deleted folder, exclusions (caches, trash, Flatpak data,
   downloads, build folders, an own pattern), not due after 30 minutes,

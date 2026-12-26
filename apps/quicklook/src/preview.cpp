@@ -2,6 +2,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "preview.h"
+#include "testhooks.h"
 
 #include <KApplicationTrader>
 #include <KFormat>
@@ -37,7 +38,7 @@ constexpr int kMaxEntries = 5000;
 
 bool testing()
 {
-    return !qEnvironmentVariableIsEmpty("REBREEZE_QUICKLOOK_TEST");
+    return !TEST_ENV("REBREEZE_QUICKLOOK_TEST").isEmpty();
 }
 
 QString archiveProtocol(const QMimeType &mime)

@@ -141,6 +141,36 @@ jobs:
           cmake -S apps/widgetstyle -B build/widgetstyle -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
           cmake --build build/widgetstyle
 
+      - name: Build backup
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/backup -B build/backup -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/backup
+
+      - name: Build storage clean-up
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/storage -B build/storage -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/storage
+
+      - name: Build voice recorder
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/recorder -B build/recorder -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/recorder
+
+      - name: Build notes
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/notes -B build/notes -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/notes
+
+      - name: Build quick preview
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/quicklook -B build/quicklook -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/quicklook
+
       - name: Build task manager
         if: ${{ !cancelled() }}
         run: |
@@ -148,7 +178,8 @@ jobs:
           cmake --build build/taskmanager --target rebreeze-taskmanager
 
       # the programs above as they are installed: no test switch may be
-      # honoured, so none may be in the binary (allowed: the setup
+      # honoured, so none may be in the binary (allowed: the recorder's
+      # model file and the notes folder, which are documented options, the setup
       # assistant's repository and dry run, which setup.sh uses, and the
       # widget style's base style)
       - name: Check that the normal builds have no test switches
@@ -163,7 +194,7 @@ jobs:
             case "$f" in *widgetstyle-test) continue ;; esac
             checked=$((checked + 1))
             found=$(grep -aoE 'REBREEZE_[A-Z0-9_]+' "$f" | sort -u |
-                    grep -vxE 'REBREEZE_(REPO|INSTALLER_DRYRUN|BASE_STYLE)' || true)
+                    grep -vxE 'REBREEZE_(REPO|INSTALLER_DRYRUN|BASE_STYLE|WHISPER_MODEL|NOTES_DIR)' || true)
             if [ -n "$found" ]; then
               echo "::error::$f contains test switches: $(echo $found)"; status=1
             fi
@@ -174,7 +205,7 @@ jobs:
             esac
           done
           echo "$checked files checked"
-          [ "$checked" -ge 15 ] || { echo "::error::too few programs found"; status=1; }
+          [ "$checked" -ge 20 ] || { echo "::error::too few programs found"; status=1; }
           exit $status
 
       # with the test switches: its unit tests use them

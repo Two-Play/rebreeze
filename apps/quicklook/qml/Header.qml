@@ -64,6 +64,7 @@ Item {
             QQC2.Label {
                 objectName: "fileName"
                 text: bar.info.name || ""
+                textFormat: Text.PlainText
                 font.weight: Font.DemiBold
                 elide: Text.ElideMiddle
                 color: Style.text
@@ -72,6 +73,7 @@ Item {
             QQC2.Label {
                 objectName: "facts"
                 text: bar.facts
+                textFormat: Text.PlainText
                 font.pointSize: Kirigami.Theme.smallFont.pointSize
                 color: Style.subText
                 elide: Text.ElideRight

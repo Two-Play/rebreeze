@@ -17,6 +17,7 @@
 #include "library.h"
 #include "meter.h"
 #include "recorder.h"
+#include "testhooks.h"
 #include "waveform.h"
 
 #include <KAboutData>
@@ -40,6 +41,7 @@ const QString kService = u"org.kde.rebreeze.recorder"_s;
 
 int main(int argc, char **argv)
 {
+    if (const int r = TestHooks::answer(argc, argv); r >= 0) return r;
     QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("rebreeze-recorder");
     app.setWindowIcon(QIcon::fromTheme(u"audio-input-microphone"_s));
@@ -59,8 +61,8 @@ int main(int argc, char **argv)
     about.processCommandLine(&parser);
     const bool toggle = parser.isSet(u"toggle"_s);
 
-    // development: the test drives the window
-    const QString test = qEnvironmentVariable("REBREEZE_RECORDER_TEST");
+    // development: the test drives the window (test build only, testhooks.h)
+    const QString test = TEST_ENV("REBREEZE_RECORDER_TEST");
 
     auto bus = QDBusConnection::sessionBus();
     if (test.isEmpty() && !bus.registerService(kService)) {
@@ -97,9 +99,11 @@ int main(int argc, char **argv)
     qmlRegisterSingletonInstance(uri, 1, 0, "Instance", &instance);
     qmlRegisterSingletonInstance(uri, 1, 0, "System", &system);
 
+#ifdef REBREEZE_TEST_HOOKS
     TestTools testTools;
     if (!test.isEmpty()) qmlRegisterSingletonInstance(uri, 1, 0, "TestTools", &testTools);
-    qml.rootContext()->setContextProperty(u"testOutput"_s, qEnvironmentVariable("REBREEZE_RECORDER_SHOTS"));
+#endif
+    qml.rootContext()->setContextProperty(u"testOutput"_s, TEST_ENV("REBREEZE_RECORDER_SHOTS"));
     qml.rootContext()->setContextProperty(u"startRecording"_s, toggle);
     qml.load(test.isEmpty() ? QUrl(u"qrc:/qml/Main.qml"_s) : QUrl::fromLocalFile(test));
     if (qml.rootObjects().isEmpty()) return 1;

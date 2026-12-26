@@ -112,6 +112,7 @@ ColumnLayout {
             }
             QQC2.Label {
                 text: Library.total === 0 ? i18n("Your recordings show up here.") : i18n("No name or transcript contains “%1”.", Library.search.trim())
+                textFormat: Text.PlainText
                 color: Style.subText
                 font: Kirigami.Theme.smallFont
                 horizontalAlignment: Text.AlignHCenter

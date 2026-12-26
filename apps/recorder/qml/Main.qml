@@ -250,6 +250,7 @@ QQC2.ApplicationWindow {
                 objectName: "titleBar"
                 visible: win.ownFrame
                 window: win
+                iconSource: "audio-input-microphone"
                 Layout.fillWidth: true
             }
             Item { implicitHeight: Kirigami.Units.smallSpacing; visible: !win.ownFrame }

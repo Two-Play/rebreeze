@@ -2,6 +2,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "sys.h"
+#include "testhooks.h"
 
 #include <KLocalizedString>
 
@@ -24,12 +25,14 @@ using namespace Qt::StringLiterals;
 
 bool Paths::testMode()
 {
-    return !qEnvironmentVariableIsEmpty("REBREEZE_STORAGE_TEST");
+    // only a test build knows the switch (testhooks.h)
+    return !TEST_ENV("REBREEZE_STORAGE_TEST").isEmpty();
 }
 
 QString Paths::sys(const QString &path)
 {
-    const QString root = qEnvironmentVariable("REBREEZE_STORAGE_ROOT");
+    // the fake root counts only in test mode of a test build
+    const QString root = testMode() ? TEST_ENV("REBREEZE_STORAGE_ROOT") : QString();
     if (root.isEmpty()) return path;
     return QDir::cleanPath(root + u'/' + path);
 }
@@ -81,7 +84,20 @@ namespace
 {
 QString fakeBin()
 {
-    return qEnvironmentVariable("REBREEZE_STORAGE_FAKEBIN");
+    return Paths::testMode() ? TEST_ENV("REBREEZE_STORAGE_FAKEBIN") : QString();
+}
+
+// where a program that runs as root may come from: the system's folders
+// only, never one the user can write to (~/.local/bin, a PATH entry)
+const QStringList kSystemBin = {u"/usr/bin"_s, u"/usr/sbin"_s, u"/bin"_s, u"/sbin"_s};
+
+QString systemProgram(const QString &program)
+{
+    if (program.startsWith(u'/')) {
+        const QFileInfo fi(program);
+        return fi.isExecutable() && kSystemBin.contains(fi.absolutePath()) ? program : QString();
+    }
+    return QStandardPaths::findExecutable(program, kSystemBin);
 }
 
 // in test mode a program counts only when it lies in the fake folder
@@ -141,20 +157,25 @@ Run::Result Run::exec(const QString &program, const QStringList &arguments, int 
 Elevate::Result Elevate::run(const QString &program, const QStringList &arguments, int timeoutMs)
 {
     Result r;
-    QString helper = qEnvironmentVariable("REBREEZE_STORAGE_ELEVATE");
-    if (helper.isEmpty()) {
-        // tests never get a real password prompt
-        if (Paths::testMode()) {
+    QString helper;
+    QString path;
+    if (Paths::testMode()) {
+        // tests never get a real password prompt: only the fake helper
+        // in the fake folder (a test build only, testhooks.h)
+        helper = TEST_ENV("REBREEZE_STORAGE_ELEVATE");
+        if (helper.isEmpty() || !allowed(QFileInfo(helper).absoluteFilePath())) {
             r.status = Status::Blocked;
             return r;
         }
-        helper = QStandardPaths::findExecutable(u"pkexec"_s);
-    } else if (!allowed(QFileInfo(helper).absoluteFilePath())) {
-        r.status = Status::Blocked;
-        return r;
+        path = Run::find(program);
+    } else {
+        // pkexec and the program from the system's folders, never through
+        // PATH: a program the user (or anything running as the user) put
+        // in an earlier PATH folder must not get root rights
+        helper = systemProgram(u"pkexec"_s);
+        path = systemProgram(program);
     }
     // the program with its full path: pkexec runs it as root
-    const QString path = Run::find(program);
     if (helper.isEmpty() || path.isEmpty()) {
         r.status = Status::Missing;
         return r;

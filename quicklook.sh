@@ -17,19 +17,16 @@ TOOLBOX="${TOOLBOX:-rebreeze-dev}"
 PREFIX="$HOME/.local"
 . tools/build.sh
 BUILD=$(rebreeze_build_dir quicklook)
+# the tests use a build of their own, with the test switches (tools/build.sh)
+TEST_BUILD=$(rebreeze_test_build_dir quicklook)
 DESKTOP=org.kde.rebreeze.quicklook.desktop
 SERVICEMENU=rebreeze-quicklook.desktop
 
 build() { rebreeze_build apps/quicklook "$BUILD"; }
+test_build() { rebreeze_test_build apps/quicklook "$TEST_BUILD"; }
 # installing only copies files into ~/.local: with the host's cmake, or (the
 # toolbox shares the home folder) with the toolbox's when the host has none
-install_build() {
-    if command -v cmake >/dev/null; then
-        cmake --install "$BUILD" >/dev/null
-    else
-        toolbox run -c "$TOOLBOX" cmake --install "$BUILD" >/dev/null
-    fi
-}
+install_build() { rebreeze_install "$BUILD"; }
 
 case "${1:-}" in
     install)
@@ -56,7 +53,7 @@ case "${1:-}" in
         echo "• ReBreeze quick preview removed"
         ;;
     test)
-        build
+        test_build
         SHOTS="${2:-}"
         status=0
         for run in dark light de; do
@@ -66,7 +63,7 @@ case "${1:-}" in
                 light) env=(REBREEZE_TEST_SCHEME=light) ;;
                 de) env=(REBREEZE_TEST_LANGUAGE=de) ;;
             esac
-            out=$(env "${env[@]}" ${SHOTS:+REBREEZE_TEST_LOG="$SHOTS/$run.log"} apps/quicklook/tests/run.sh "$BUILD/rebreeze-quicklook" ${SHOTS:+"$SHOTS/$run"} 2>&1) || status=1
+            out=$(env "${env[@]}" ${SHOTS:+REBREEZE_TEST_LOG="$SHOTS/$run.log"} apps/quicklook/tests/run.sh "$TEST_BUILD/rebreeze-quicklook" ${SHOTS:+"$SHOTS/$run"} 2>&1) || status=1
             grep -E "FAIL|RESULT|WARNING|NOTE|Error" <<<"$out" || true
         done
         # the tests must never touch the user's document portal

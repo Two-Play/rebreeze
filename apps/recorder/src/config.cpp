@@ -171,6 +171,8 @@ void Config::releaseWindow(QWindow *window)
 
 // ---- tests -------------------------------------------------------------------
 
+#ifdef REBREEZE_TEST_HOOKS
+
 bool TestTools::grab(QWindow *window, const QString &path)
 {
     auto *quick = qobject_cast<QQuickWindow *>(window);
@@ -251,3 +253,4 @@ qreal TestTools::maxVolume(const QString &path) const
     const qreal v = err.mid(at + 11).section(u' ', 1, 1).toDouble(&ok);
     return ok ? v : -91;
 }
+#endif

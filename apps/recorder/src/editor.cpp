@@ -2,6 +2,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "editor.h"
+#include "async.h"
 #include "library.h"
 #include "meter.h"
 
@@ -124,15 +125,17 @@ QByteArray Editor::cutPeaks(const QByteArray &peaks, qint64 start, qint64 end)
     return peaks.left(a) + peaks.mid(b);
 }
 
-qint64 Editor::probe(const QString &path) const
+void Editor::probe(const QString &path, std::function<void(qint64)> done)
 {
-    QProcess p;
-    p.start(QFileInfo(m_ffmpeg).absolutePath() + u"/ffprobe"_s,
-            {u"-v"_s, u"error"_s, u"-show_entries"_s, u"format=duration"_s, u"-of"_s, u"csv=p=0"_s, path});
-    if (!p.waitForFinished(10000)) return -1;
-    bool ok = false;
-    const double s = QString::fromUtf8(p.readAllStandardOutput()).trimmed().toDouble(&ok);
-    return ok ? qint64(s * 1000.0 + 0.5) : -1;
+    Async::run(
+        this, QFileInfo(m_ffmpeg).absolutePath() + u"/ffprobe"_s,
+        {u"-v"_s, u"error"_s, u"-show_entries"_s, u"format=duration"_s, u"-of"_s, u"csv=p=0"_s, path},
+        [done](const Async::ProcessResult &r) {
+            bool ok = false;
+            const double s = QString::fromUtf8(r.out).trimmed().toDouble(&ok);
+            done(r.ok() && ok ? qint64(s * 1000.0 + 0.5) : -1);
+        },
+        10000);
 }
 
 // ---- edits ---------------------------------------------------------------------------
@@ -169,21 +172,27 @@ bool Editor::runEdit(const QString &path, qint64 start, qint64 end, bool overwri
     m_process->setProcessChannelMode(QProcess::MergedChannels);
     connect(m_process, &QProcess::finished, this, [=, this](int code, QProcess::ExitStatus status) {
         const QString output = QString::fromUtf8(m_process->readAll()).trimmed();
-        finish();
         if (status != QProcess::NormalExit || code != 0 || !QFileInfo::exists(temp)) {
+            finish();
             QFile::remove(temp);
             Q_EMIT edited(path, {}, output.isEmpty() ? i18n("The recording could not be edited.") : output);
             return;
         }
         if (overwrite) m_library->forget(path);
         if (std::rename(QFile::encodeName(temp).constData(), QFile::encodeName(result).constData()) != 0) {
+            finish();
             QFile::remove(temp);
             Q_EMIT edited(path, {}, i18n("The edited recording could not be saved."));
             return;
         }
-        m_library->adopt(result, probe(result), cutOut ? cutMarkers(markers, start, end) : trimMarkers(markers, start, end),
-                         cutOut ? cutPeaks(peaks, start, end) : trimPeaks(peaks, start, end));
-        Q_EMIT edited(path, result, {});
+        // the new length from ffprobe, without waiting for it in the window
+        // (still busy until then)
+        probe(result, [=, this](qint64 length) {
+            finish();
+            m_library->adopt(result, length, cutOut ? cutMarkers(markers, start, end) : trimMarkers(markers, start, end),
+                             cutOut ? cutPeaks(peaks, start, end) : trimPeaks(peaks, start, end));
+            Q_EMIT edited(path, result, {});
+        });
     });
     m_process->start(m_ffmpeg, args);
     Q_EMIT busyChanged();

@@ -99,6 +99,8 @@ Some *emphasis*, some **bold** text and `inline code`.
 | a    | 1     |
 
 > A quote at the end.
+
+![remote picture](http://127.0.0.1:9/pixel.png) stays text: a document loads no pictures.
 MD
 
 # ---- a font, a 3D model, a folder, something unknown -------------------------------------

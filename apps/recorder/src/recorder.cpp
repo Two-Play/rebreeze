@@ -6,6 +6,7 @@
 #include "editor.h"
 #include "library.h"
 #include "meter.h"
+#include "testhooks.h"
 
 #include <KLocalizedString>
 #include <KStatusNotifierItem>
@@ -210,7 +211,7 @@ void Recorder::done(const QString &path)
     if (m_hidden) {
         // closed while recording: say where it went, then end
         notify(i18n("Recording saved"), QFileInfo(path).completeBaseName());
-        if (qEnvironmentVariableIsEmpty("REBREEZE_RECORDER_TEST")) QTimer::singleShot(500, qApp, &QCoreApplication::quit);
+        if (TEST_ENV("REBREEZE_RECORDER_TEST").isEmpty()) QTimer::singleShot(500, qApp, &QCoreApplication::quit);
     }
 }
 

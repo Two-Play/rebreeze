@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "snapper.h"
 #include "common.h"
+#include "testhooks.h"
 #include "timeline.h"
 
 #include <KLocalizedString>
@@ -24,6 +25,13 @@ struct Out {
     int code = -1;
     QByteArray out, err;
 };
+
+// a program from the system's folders only, never through PATH: what runs
+// as root (pkexec snapper) must not be one the user's PATH put first
+QString systemProgram(const QString &name)
+{
+    return QStandardPaths::findExecutable(name, {u"/usr/bin"_s, u"/usr/sbin"_s, u"/bin"_s, u"/sbin"_s});
+}
 
 Out runTool(const QString &program, const QStringList &args, int timeout = 30000)
 {
@@ -63,9 +71,8 @@ Snapper::Snapper(QObject *parent)
 QString Snapper::snapper() const
 {
     // in the tests only the fake; never the system's snapper
-    const QString over = qEnvironmentVariable("REBREEZE_BACKUP_SNAPPER");
-    if (testMode()) return over;
-    return over.isEmpty() ? QStandardPaths::findExecutable(u"snapper"_s) : over;
+    if (testMode()) return TEST_ENV("REBREEZE_BACKUP_SNAPPER");
+    return systemProgram(u"snapper"_s);
 }
 
 bool Snapper::available() const
@@ -175,7 +182,7 @@ void Snapper::refresh()
             const Out g = runTool(bin, {u"--jsonout"_s, u"-c"_s, r.config, u"get-config"_s});
             if (g.code == 0) r.settings = QJsonDocument::fromJson(g.out).object().toVariantMap();
             // the disk: the test's numbers, or the subvolume's file system
-            const QStringList test = qEnvironmentVariable("REBREEZE_BACKUP_TEST_DISK").split(u',');
+            const QStringList test = TEST_ENV("REBREEZE_BACKUP_TEST_DISK").split(u',');
             if (testMode() && test.size() == 2) {
                 r.total = test[0].toLongLong();
                 r.free = test[1].toLongLong();
@@ -255,8 +262,9 @@ void Snapper::closeBrowse()
 bool Snapper::canRestoreInPlace(const QString &path) const
 {
     // only into the user's own folders: the system's need the administrator
+    // (cleaned first: "/home/me/../other" is not the user's)
     const QString home = QDir::homePath();
-    if (!path.startsWith(home + u'/')) return false;
+    if (!QDir::isAbsolutePath(path) || !QDir::cleanPath(path).startsWith(home + u'/')) return false;
     const QFileInfo parent(QFileInfo(path).path());
     return parent.exists() ? parent.isWritable() : true;
 }
@@ -268,7 +276,13 @@ void Snapper::restore(int number, const QString &path, const QString &destinatio
         return;
     }
     const QString sub = subvolume();
-    const QString src = QDir::cleanPath(snapshotRoot(number) + u'/' + path.mid(sub == u"/" ? 0 : sub.size()));
+    const QString root = snapshotRoot(number);
+    const QString src = QDir::cleanPath(root + u'/' + path.mid(sub == u"/" ? 0 : sub.size()));
+    // only what lies in the snapshot ("..": nothing beside it)
+    if (number <= 0 || !src.startsWith(root + u'/')) {
+        Q_EMIT restored(false, {}, i18n("This is not in the snapshot."));
+        return;
+    }
     QDateTime time;
     for (const QVariant &v : std::as_const(m_snapshots))
         if (v.toMap().value(u"number"_s).toInt() == number) time = v.toMap().value(u"date"_s).toDateTime();
@@ -300,14 +314,21 @@ void Snapper::restore(int number, const QString &path, const QString &destinatio
 
 void Snapper::runAsRoot(const QStringList &args)
 {
-    const QStringList command = QStringList{u"pkexec"_s, u"snapper"_s, u"-c"_s, m_config} + args;
     if (testMode()) {
         // never run in the tests: only recorded
-        m_rootCommands << command.join(u' ');
+        m_rootCommands << (QStringList{u"pkexec"_s, u"snapper"_s, u"-c"_s, m_config} + args).join(u' ');
         Q_EMIT rootCommandsChanged();
         Q_EMIT rootDone(true, {});
         return;
     }
+    // full paths from the system's folders: pkexec would otherwise look
+    // for snapper in the caller's PATH
+    const QString pkexec = systemProgram(u"pkexec"_s), bin = systemProgram(u"snapper"_s);
+    if (pkexec.isEmpty() || bin.isEmpty()) {
+        Q_EMIT rootDone(false, i18n("pkexec or snapper is not installed."));
+        return;
+    }
+    const QStringList command = QStringList{pkexec, bin, u"-c"_s, m_config} + args;
     m_rootBusy = true;
     Q_EMIT rootCommandsChanged();
     later<Out>(

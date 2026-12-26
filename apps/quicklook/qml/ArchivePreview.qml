@@ -55,6 +55,7 @@ Item {
                 }
                 QQC2.Label {
                     text: row.modelData.name
+                    textFormat: Text.PlainText
                     elide: Text.ElideMiddle
                     Layout.fillWidth: true
                 }
@@ -95,6 +96,7 @@ Item {
         QQC2.Label {
             objectName: "archiveMessage"
             text: root.summary.error ? i18n("The archive cannot be read: %1", root.summary.error) : i18n("The archive is empty.")
+            textFormat: Text.PlainText
             wrapMode: Text.Wrap
             horizontalAlignment: Text.AlignHCenter
             color: Style.subText

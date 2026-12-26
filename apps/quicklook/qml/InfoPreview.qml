@@ -61,6 +61,7 @@ Item {
             QQC2.Label {
                 objectName: "infoName"
                 text: root.info.name || ""
+                textFormat: Text.PlainText
                 font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.4
                 font.weight: Font.DemiBold
                 wrapMode: Text.WrapAnywhere
@@ -70,6 +71,7 @@ Item {
             }
             QQC2.Label {
                 text: root.missing ? i18n("This file is not there any more.") : (root.info.typeName || "")
+                textFormat: Text.PlainText
                 color: root.missing ? Style.negative : Style.subText
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true

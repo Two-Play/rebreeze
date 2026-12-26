@@ -32,6 +32,9 @@ include(KDECMakeSettings)
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets DBus Qml Quick QuickControls2)
 find_package(KF6 REQUIRED COMPONENTS CoreAddons Config I18n KIO StatusNotifierItem WindowSystem)
 
+# ReBreeze.Ui and the test switches (REBREEZE_TEST_HOOKS, for every target below)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../common/rebreeze-ui.cmake)
+
 # the parts without a window, shared by the app and the unit test
 add_library(recordercore STATIC
     src/config.cpp src/config.h
@@ -39,8 +42,10 @@ add_library(recordercore STATIC
     src/library.cpp src/library.h
     src/editor.cpp src/editor.h
 )
-target_include_directories(recordercore PUBLIC src)
-target_link_libraries(recordercore PUBLIC Qt6::Core Qt6::Gui Qt6::Quick KF6::ConfigCore KF6::I18n KF6::KIOCore KF6::KIOGui)
+# Editor uses Async (also compiled into the app by rebreeze_add_ui)
+target_sources(recordercore PRIVATE ${REBREEZE_UI_SRC}/async.cpp ${REBREEZE_UI_SRC}/async.h)
+target_include_directories(recordercore PUBLIC src ${REBREEZE_UI_SRC})
+target_link_libraries(recordercore PUBLIC Qt6::Core Qt6::Gui Qt6::Quick Qt6::DBus Qt6::Concurrent KF6::ConfigCore KF6::I18n KF6::KIOCore KF6::KIOGui)
 
 qt_add_executable(rebreeze-recorder
     src/main.cpp
@@ -52,7 +57,6 @@ qt_add_resources(rebreeze-recorder "qml"
     PREFIX "/"
     FILES
         qml/Main.qml
-        qml/TitleBar.qml
         qml/Sidebar.qml
         qml/RecordingRow.qml
         qml/RecordPage.qml
@@ -64,7 +68,6 @@ qt_add_resources(rebreeze-recorder "qml"
 )
 
 # ReBreeze.Ui: the building blocks shared by all ReBreeze apps
-include(${CMAKE_CURRENT_SOURCE_DIR}/../common/rebreeze-ui.cmake)
 rebreeze_add_ui(rebreeze-recorder)
 
 target_link_libraries(rebreeze-recorder PRIVATE

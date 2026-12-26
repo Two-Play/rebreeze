@@ -13,12 +13,18 @@
 #include "cleaners.h"
 #include "scan.h"
 #include "sys.h"
+#include "testhooks.h"
 
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QTest>
+
+// without the test switches the test would see the real system
+#ifndef REBREEZE_TEST_HOOKS
+#error "storagetest needs a test build (cmake -DREBREEZE_TEST_HOOKS=ON)"
+#endif
 
 using namespace Qt::StringLiterals;
 
@@ -587,5 +593,13 @@ private Q_SLOTS:
     }
 };
 
-QTEST_GUILESS_MAIN(StorageTest)
+int main(int argc, char **argv)
+{
+    // "storagetest --has-test-hooks": tests/run.sh asks before it starts
+    if (const int r = TestHooks::answer(argc, argv); r >= 0) return r;
+    QCoreApplication app(argc, argv);
+    StorageTest test;
+    QTEST_SET_MAIN_SOURCE_PATH
+    return QTest::qExec(&test, argc, argv);
+}
 #include "storagetest.moc"

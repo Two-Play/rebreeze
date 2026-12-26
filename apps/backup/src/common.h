@@ -13,7 +13,8 @@
 
 namespace Backup
 {
-// REBREEZE_BACKUP_TEST is set: no real snapper, no polkit, no real drives,
+// REBREEZE_BACKUP_TEST is set (only a test build knows it, testhooks.h):
+// no real snapper, no polkit, no real drives,
 // no real power or network state; the clock is a test clock
 bool testMode();
 
@@ -32,7 +33,8 @@ QString cacheDir();
 QString prettyPath(const QString &path);
 // "~/x" and "$HOME/x" to absolute paths
 QString expandPath(const QString &path);
-// a program by name: the env override (REBREEZE_BACKUP_<NAME>) or PATH
+// a program by name: in a test build the env override
+// (REBREEZE_BACKUP_<NAME>), else PATH (and ~/.local/bin, ~/bin)
 QString findProgram(const QString &name);
 // the name of this computer, as backups are tagged with it
 QString hostName();

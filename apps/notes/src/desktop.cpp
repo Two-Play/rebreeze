@@ -409,6 +409,8 @@ void Settings::setView(const QString &v)
 
 // ---- tests --------------------------------------------------------------------------------
 
+#ifdef REBREEZE_TEST_HOOKS
+
 bool TestTools::grab(QWindow *window, const QString &path)
 {
     auto *quick = qobject_cast<QQuickWindow *>(window);
@@ -535,3 +537,4 @@ QString TestTools::setting(const QString &file, const QString &group, const QStr
     KConfig c(file, KConfig::SimpleConfig);
     return c.group(group).readEntry(key, QString());
 }
+#endif

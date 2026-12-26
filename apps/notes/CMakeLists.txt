@@ -22,8 +22,11 @@ set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
 include(KDEInstallDirs)
 include(KDECMakeSettings)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets DBus Qml Quick QuickControls2)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets DBus Network Qml Quick QuickControls2)
 find_package(KF6 REQUIRED COMPONENTS CoreAddons Config I18n)
+
+# ReBreeze.Ui and the test switches (REBREEZE_TEST_HOOKS, for every target below)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../common/rebreeze-ui.cmake)
 
 # the notes' logic, shared by the app and the unit test
 add_library(notescore STATIC
@@ -31,7 +34,7 @@ add_library(notescore STATIC
     src/notestore.cpp src/notestore.h
     src/noteeditor.cpp src/noteeditor.h
 )
-target_include_directories(notescore PUBLIC src)
+target_include_directories(notescore PUBLIC src ${REBREEZE_UI_SRC})
 target_link_libraries(notescore PUBLIC Qt6::Core Qt6::Gui Qt6::Quick)
 
 qt_add_executable(rebreeze-notes
@@ -54,12 +57,11 @@ qt_add_resources(rebreeze-notes "qml"
 )
 
 # ReBreeze.Ui: the building blocks shared by all ReBreeze apps
-include(${CMAKE_CURRENT_SOURCE_DIR}/../common/rebreeze-ui.cmake)
 rebreeze_add_ui(rebreeze-notes)
 
 target_link_libraries(rebreeze-notes PRIVATE
     notescore
-    Qt6::Core Qt6::Gui Qt6::Widgets Qt6::DBus Qt6::Qml Qt6::Quick Qt6::QuickControls2
+    Qt6::Core Qt6::Gui Qt6::Widgets Qt6::DBus Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2
     KF6::CoreAddons KF6::ConfigCore KF6::I18n KF6::I18nQml
 )
 

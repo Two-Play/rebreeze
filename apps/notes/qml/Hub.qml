@@ -330,7 +330,7 @@ QQC2.ApplicationWindow {
             id: undoRow
             anchors.centerIn: parent
             spacing: Kirigami.Units.largeSpacing
-            QQC2.Label { text: undoBar.message }
+            QQC2.Label { text: undoBar.message; textFormat: Text.PlainText }
             QQC2.Button {
                 objectName: "undoDelete"
                 text: i18n("Undo")

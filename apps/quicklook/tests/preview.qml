@@ -234,6 +234,7 @@ Item {
             const plain = md.getText(0, md.length);
             check("Markdown: rendered", md.textFormat === TextEdit.MarkdownText && plain.indexOf("Test notes") === 0 && plain.indexOf("#") < 0 && plain.indexOf("**") < 0,
                   plain.substring(0, 40));
+            check("Markdown: a picture is not loaded, its text stays", plain.indexOf("remote picture") >= 0 && plain.indexOf("\ufffc") < 0, plain.slice(-90));
             test.shot("markdown");
             key(Qt.Key_Right);
             return () => at("archive.zip") && loaded("ArchivePreview") && !item().loading && item().summary.count !== undefined;

@@ -102,6 +102,7 @@ Item {
                     objectName: "cardTitle"
                     Layout.fillWidth: true
                     text: card.noteTitle !== "" ? card.noteTitle : i18n("Empty note")
+                    textFormat: Text.PlainText
                     color: card.ink
                     opacity: card.noteTitle !== "" ? 1 : 0.6
                     font.weight: Font.DemiBold

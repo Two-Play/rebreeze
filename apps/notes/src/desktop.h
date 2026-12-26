@@ -132,7 +132,8 @@ private:
     KSharedConfigPtr m_config;
 };
 
-// development only: pictures, keys and files for the tests
+#ifdef REBREEZE_TEST_HOOKS
+// development only (test build): pictures, keys and files for the tests
 class TestTools : public QObject
 {
     Q_OBJECT
@@ -155,3 +156,4 @@ public:
     Q_INVOKABLE void setClipboardHtml(const QString &html, const QString &text);
     Q_INVOKABLE QString setting(const QString &file, const QString &group, const QString &key) const;
 };
+#endif

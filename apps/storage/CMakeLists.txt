@@ -27,6 +27,10 @@ include(KDECMakeSettings)
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Concurrent Gui Widgets DBus Qml Quick QuickControls2)
 find_package(KF6 REQUIRED COMPONENTS CoreAddons Config I18n)
 
+# ReBreeze.Ui: the building blocks shared by all ReBreeze apps; also the
+# test switches (REBREEZE_TEST_HOOKS, src/testhooks.h) for every target here
+include(${CMAKE_CURRENT_SOURCE_DIR}/../common/rebreeze-ui.cmake)
+
 # measuring and cleaning, shared by the app and the unit test
 add_library(storagecore STATIC
     src/sys.cpp src/sys.h
@@ -34,14 +38,17 @@ add_library(storagecore STATIC
     src/cleaners.cpp src/cleaners.h
     src/autoclean.cpp src/autoclean.h
 )
-target_include_directories(storagecore PUBLIC src)
+target_include_directories(storagecore PUBLIC src ${REBREEZE_UI_SRC})
 target_link_libraries(storagecore PUBLIC Qt6::Core Qt6::DBus KF6::ConfigCore KF6::CoreAddons KF6::I18n)
 
 qt_add_executable(rebreeze-storage
     src/main.cpp
     src/storage.cpp src/storage.h
-    src/testtools.h
 )
+# the window tests' helpers: only in a test build
+if(REBREEZE_TEST_HOOKS)
+    target_sources(rebreeze-storage PRIVATE src/testtools.h)
+endif()
 
 file(GLOB storage_pages RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/qml/*.qml)
 qt_add_resources(rebreeze-storage "qml"
@@ -49,8 +56,6 @@ qt_add_resources(rebreeze-storage "qml"
     FILES ${storage_pages}
 )
 
-# ReBreeze.Ui: the building blocks shared by all ReBreeze apps
-include(${CMAKE_CURRENT_SOURCE_DIR}/../common/rebreeze-ui.cmake)
 rebreeze_add_ui(rebreeze-storage)
 
 target_link_libraries(rebreeze-storage PRIVATE
@@ -68,8 +73,10 @@ file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.storage.desktop "${_desk
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/org.kde.rebreeze.storage.desktop)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.storage.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 
-# tests: tests/run.sh unit <build>/storagetest (a throw-away session)
-if(BUILD_TESTING)
+# tests: tests/run.sh unit <build>/storagetest (a throw-away session);
+# only in a test build: without the test switches it would see the real
+# system (its tools, /var, pkexec)
+if(BUILD_TESTING AND REBREEZE_TEST_HOOKS)
     find_package(Qt6 COMPONENTS Test)
     if(Qt6Test_FOUND)
         add_executable(storagetest tests/storagetest.cpp)

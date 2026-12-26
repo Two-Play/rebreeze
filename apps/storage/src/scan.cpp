@@ -3,6 +3,7 @@
 */
 #include "scan.h"
 #include "sys.h"
+#include "testhooks.h"
 
 #include <QDir>
 #include <QFile>
@@ -89,7 +90,7 @@ QList<Volume> Volumes::list()
     QList<QPair<QString, int>> points;
     QString home = QDir::cleanPath(Paths::home());
 
-    const QString fake = qEnvironmentVariable("REBREEZE_STORAGE_MOUNTS");
+    const QString fake = Paths::testMode() ? TEST_ENV("REBREEZE_STORAGE_MOUNTS") : QString();
     if (!fake.isEmpty()) {
         QFile f(fake);
         if (!f.open(QIODevice::ReadOnly)) return out;

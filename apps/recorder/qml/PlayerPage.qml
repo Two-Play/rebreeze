@@ -449,6 +449,7 @@ ScrollPage {
                 text: transcriptCard.working ? i18n("Writing down what was said…")
                     : page.transcriptError !== "" ? page.transcriptError
                     : i18n("Writes down what was said, on this computer (%1). Nothing is sent anywhere.", Editor.model)
+                textFormat: Text.PlainText
                 color: page.transcriptError !== "" ? Style.negative : Style.subText
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
@@ -470,6 +471,7 @@ ScrollPage {
             objectName: "transcriptText"
             visible: (page.info.transcript || "") !== ""
             text: page.info.transcript || ""
+            textFormat: TextEdit.PlainText
             readOnly: true
             wrapMode: Text.Wrap
             selectByMouse: true
@@ -531,6 +533,7 @@ ScrollPage {
         QQC2.Label {
             visible: renameDialog.error !== ""
             text: renameDialog.error
+            textFormat: Text.PlainText
             color: Style.negative
             wrapMode: Text.Wrap
             Layout.fillWidth: true

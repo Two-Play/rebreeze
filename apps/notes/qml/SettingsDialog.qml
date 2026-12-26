@@ -121,6 +121,7 @@ FormDialog {
         QQC2.Label {
             Layout.fillWidth: true
             text: Notes.folder
+            textFormat: Text.PlainText
             color: Style.subText
             elide: Text.ElideMiddle
         }

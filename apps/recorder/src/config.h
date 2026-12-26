@@ -76,7 +76,8 @@ private:
     static Config *s_instance;
 };
 
-// development only: pictures, keys and files for the tests
+#ifdef REBREEZE_TEST_HOOKS
+// development only (test build): pictures, keys and files for the tests
 class TestTools : public QObject
 {
     Q_OBJECT
@@ -98,3 +99,4 @@ public:
     Q_INVOKABLE qreal maxVolume(const QString &path) const;
     Q_INVOKABLE bool writeFile(const QString &path, const QString &text) const;
 };
+#endif

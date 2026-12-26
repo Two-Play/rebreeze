@@ -20,6 +20,7 @@
 #include "snapper.h"
 #include "system.h"
 #include "timeline.h"
+#include "testhooks.h"
 
 #include <KLocalizedString>
 
@@ -28,6 +29,12 @@
 #include <QFile>
 #include <QSignalSpy>
 #include <QTest>
+
+// without the test switches the test would use the real snapper, password
+// store and drives
+#ifndef REBREEZE_TEST_HOOKS
+#error "backuptest needs a test build (cmake -DREBREEZE_TEST_HOOKS=ON)"
+#endif
 
 using namespace Qt::StringLiterals;
 
@@ -318,7 +325,7 @@ private Q_SLOTS:
     {
         QVERIFY2(Backup::testMode(), "run through tests/run.sh");
         KLocalizedString::setApplicationDomain("rebreeze-backup");
-        QVERIFY(home().startsWith(scratch()));
+        QVERIFY2(!scratch().isEmpty() && home().startsWith(scratch() + u'/'), "run through tests/run.sh");
         settings = new Settings(this);
         system = new System(this);
         drives = new Drives(this);
@@ -508,5 +515,13 @@ private Q_SLOTS:
     }
 };
 
-QTEST_GUILESS_MAIN(BackupTest)
+int main(int argc, char **argv)
+{
+    // "backuptest --has-test-hooks": tests/run.sh asks before it starts
+    if (const int r = TestHooks::answer(argc, argv); r >= 0) return r;
+    QCoreApplication app(argc, argv);
+    BackupTest test;
+    QTEST_SET_MAIN_SOURCE_PATH
+    return QTest::qExec(&test, argc, argv);
+}
 #include "backuptest.moc"

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "common.h"
+#include "testhooks.h"
 
 #include <QDir>
 #include <QStandardPaths>
@@ -18,7 +19,8 @@ QDateTime s_start;
 
 bool testMode()
 {
-    static const bool test = !qEnvironmentVariableIsEmpty("REBREEZE_BACKUP_TEST");
+    // only a test build knows the switch (testhooks.h)
+    static const bool test = !TEST_ENV("REBREEZE_BACKUP_TEST").isEmpty();
     return test;
 }
 
@@ -27,7 +29,7 @@ QDateTime now()
     if (!testMode()) return QDateTime::currentDateTime();
     if (!s_started) {
         s_started = true;
-        s_start = QDateTime::fromString(qEnvironmentVariable("REBREEZE_BACKUP_NOW"), Qt::ISODate);
+        s_start = QDateTime::fromString(TEST_ENV("REBREEZE_BACKUP_NOW"), Qt::ISODate);
         if (!s_start.isValid()) s_start = QDateTime(QDate(2026, 12, 7), QTime(9, 0));
     }
     return s_start.addSecs(s_offset);
@@ -81,9 +83,12 @@ QString expandPath(const QString &path)
 
 QString findProgram(const QString &name)
 {
+#ifdef REBREEZE_TEST_HOOKS
+    // the tests' stand-ins (REBREEZE_BACKUP_RESTIC, …): a test build only
     const QByteArray var = "REBREEZE_BACKUP_" + name.toUpper().replace(u'-', u'_').toLatin1();
     const QString over = qEnvironmentVariable(var.constData());
     if (!over.isEmpty()) return over;
+#endif
     // ~/.local/bin is often not in a systemd user unit's PATH
     QString found = QStandardPaths::findExecutable(name);
     if (found.isEmpty()) found = QStandardPaths::findExecutable(name, {QDir::homePath() + u"/.local/bin"_s, QDir::homePath() + u"/bin"_s});
@@ -92,7 +97,7 @@ QString findProgram(const QString &name)
 
 QString hostName()
 {
-    const QString test = qEnvironmentVariable("REBREEZE_BACKUP_HOST");
+    const QString test = TEST_ENV("REBREEZE_BACKUP_HOST");
     if (!test.isEmpty()) return test;
     return QSysInfo::machineHostName();
 }

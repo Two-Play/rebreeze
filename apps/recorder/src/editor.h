@@ -77,7 +77,8 @@ Q_SIGNALS:
 private:
     bool runEdit(const QString &path, qint64 start, qint64 end, bool overwrite, bool cut);
     void finish();
-    qint64 probe(const QString &path) const;
+    // the length of a sound file in ms (-1: unknown), measured by ffprobe
+    void probe(const QString &path, std::function<void(qint64)> done);
 
     Library *m_library;
     QString m_ffmpeg;

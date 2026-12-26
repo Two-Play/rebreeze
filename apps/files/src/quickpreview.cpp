@@ -3,6 +3,8 @@
 */
 #include "quickpreview.h"
 
+#include "testhooks.h"
+
 #include <KWaylandExtras>
 
 #include <QCoreApplication>
@@ -32,8 +34,8 @@ const QString kInterface = u"org.kde.rebreeze.QuickLook"_s;
 QuickPreview::QuickPreview(QObject *parent)
     : QObject(parent)
 {
-    // the file manager's test, without REBREEZE_QUICKLOOK: only remembers
-    m_fake = !qEnvironmentVariableIsEmpty("REBREEZE_FILES_TEST") && qEnvironmentVariableIsEmpty("REBREEZE_QUICKLOOK");
+    // the file manager's test (test build only), without REBREEZE_QUICKLOOK: only remembers
+    m_fake = !TEST_ENV("REBREEZE_FILES_TEST").isEmpty() && TEST_ENV("REBREEZE_QUICKLOOK").isEmpty();
     if (m_fake) return;
     auto bus = QDBusConnection::sessionBus();
     bus.connect(kService, kPath, kInterface, u"shownChanged"_s, this, SLOT(onShownChanged(bool)));
@@ -45,7 +47,8 @@ QuickPreview::QuickPreview(QObject *parent)
 
 QString QuickPreview::program() const
 {
-    const QString env = qEnvironmentVariable("REBREEZE_QUICKLOOK");
+    // the test build runs the program the test names (never a normal build)
+    const QString env = TEST_ENV("REBREEZE_QUICKLOOK");
     if (!env.isEmpty()) return env;
     // installed next to the file manager (~/.local/bin is often not in PATH)
     const QString beside = QCoreApplication::applicationDirPath() + u"/rebreeze-quicklook"_s;
@@ -114,10 +117,19 @@ void QuickPreview::show(const QStringList &files, int index, const QString &toke
         setOpen(false);
         return;
     }
-    // <file> --list <all>
+    // <file> --list <all>; the command line has a limit, so a very large
+    // folder hands over only the files around the current one
+    constexpr int kMaxList = 2000;
+    QStringList list = files;
+    int at = index;
+    if (list.size() > kMaxList) {
+        const int from = qBound(0, index - kMaxList / 2, int(list.size()) - kMaxList);
+        list = list.mid(from, kMaxList);
+        at = index - from;
+    }
     QProcess process;
     process.setProgram(exe);
-    process.setArguments(QStringList{files.at(index), u"--list"_s} + files);
+    process.setArguments(QStringList{list.at(at), u"--list"_s} + list);
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     if (!token.isEmpty()) env.insert(u"XDG_ACTIVATION_TOKEN"_s, token);
     process.setProcessEnvironment(env);

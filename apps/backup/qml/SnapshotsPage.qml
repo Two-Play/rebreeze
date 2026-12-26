@@ -249,7 +249,7 @@ ScrollPage {
             objectName: "cleanUp"
             text: i18n("Clean up by the limits")
             icon.name: "security-high"
-            onClicked: Snapper.cleanUp()
+            onClicked: cleanUpDialog.open()
             QQC2.ToolTip.text: i18n("Removes the timeline snapshots beyond the limits. Needs the administrator password.")
             QQC2.ToolTip.visible: hovered
         }
@@ -352,6 +352,16 @@ ScrollPage {
         id: limitsDialog
         objectName: "limitsDialog"
         limits: page.limits
+    }
+    ConfirmDialog {
+        id: cleanUpDialog
+        objectName: "cleanUpDialog"
+        title: i18n("Clean up the snapshots?")
+        text: i18n("The timeline snapshots beyond the limits are removed: their files can no longer be restored. This needs the administrator password.")
+        acceptText: i18n("Clean up")
+        acceptIcon: "security-high"
+        destructive: true
+        onAccepted: Snapper.cleanUp()
     }
     ConfirmDialog {
         id: removeDialog

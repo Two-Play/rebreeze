@@ -51,6 +51,7 @@ QQC2.AbstractButton {
             spacing: Kirigami.Units.smallSpacing
             QQC2.Label {
                 text: row.name
+                textFormat: Text.PlainText
                 font.weight: row.selected ? Font.DemiBold : Font.Normal
                 elide: Text.ElideRight
                 Layout.fillWidth: true

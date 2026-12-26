@@ -288,8 +288,14 @@ bool Timeline::existsNow(const QString &path) const
     return QFileInfo::exists(path);
 }
 
-void Timeline::restore(const QString &snapshot, const QString &path, const QString &destination, const QString &mode)
+void Timeline::restore(const QString &snapshot, const QString &original, const QString &destination, const QString &mode)
 {
+    // an absolute path without "..": the stage + path below stays in the stage
+    if (!QDir::isAbsolutePath(original) || original.split(u'/').contains(u".."_s)) {
+        Q_EMIT restored(false, {}, i18n("Could not restore: %1", original));
+        return;
+    }
+    const QString path = QDir::cleanPath(original);
     const Repo repo = m_backups->currentRepo();
     if (repo.location.isEmpty()) {
         Q_EMIT restored(false, {}, i18n("The backup target cannot be reached."));

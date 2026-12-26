@@ -22,7 +22,7 @@ file in it. Space or Esc close it again.
 | Video and music | plays at once (QtMultimedia), with play/pause, a bar to jump, the time and sound on/off; music shows its cover (where KIO finds one), title and artist |
 | PDF | the pages one below the other, fitted to the width; Page Up/Down turn pages, a chip says "Page 2 of 5" |
 | Text and code | the first 512 KiB in a fixed font with line numbers, coloured by its language (KDE's syntax highlighting, as in Kate) |
-| Markdown | rendered: headings, lists, emphasis, code, tables, quotes |
+| Markdown | rendered: headings, lists, emphasis, code, tables, quotes; pictures in the document are not loaded, only web and mail links open |
 | Archives | zip, tar.*, 7z, ar: the folders and files inside with their sizes, read through KIO's archive workers (nothing is unpacked) |
 | Fonts | the name, the alphabet and figures, a sample sentence in seven sizes |
 | 3D models | glTF/GLB, OBJ, STL, PLY, FBX … read like in the 3D viewer, lit and slowly turning; drag to turn, wheel to zoom |
@@ -82,6 +82,11 @@ dbus-send --session --print-reply --dest=org.kde.rebreeze.quicklook /QuickLook \
 ```
 
 ## Tests
+
+The tests use the **test build** (`~/.cache/rebreeze/quicklook-test-build`, built
+by `./quicklook.sh test`): only it reads the test switches (`REBREEZE_QUICKLOOK_TEST`, …,
+see `apps/common/src/testhooks.h`); the installed program ignores them and
+does not contain their names. `tests/run.sh` refuses a build without them.
 
 `./quicklook.sh test` runs `apps/quicklook/tests/run.sh` three times (dark,
 light, German) in a throw-away session (nested KWin, private bus and

@@ -2,6 +2,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "noteeditor.h"
+#include "testhooks.h"
 #include "markdown.h"
 #include "notestore.h"
 
@@ -36,7 +37,7 @@ bool isOrdered(QTextListFormat::Style s)
 
 bool testing()
 {
-    return !qEnvironmentVariableIsEmpty("REBREEZE_NOTES_TEST");
+    return !TEST_ENV("REBREEZE_NOTES_TEST").isEmpty();
 }
 }
 

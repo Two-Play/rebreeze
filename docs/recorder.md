@@ -99,6 +99,11 @@ recording, the recording chosen in the list, or the settings.
 
 ## Tests
 
+The tests use the **test build** (`~/.cache/rebreeze/recorder-test-build`, built
+by `./recorder.sh test`): only it reads the test switches (`REBREEZE_RECORDER_TEST`, …,
+see `apps/common/src/testhooks.h`); the installed program ignores them and
+does not contain their names. `tests/run.sh` refuses a build without them.
+
 `./recorder.sh test [shots]` runs a unit test (peaks, markers and
 waveforms after trimming and cutting, settings) and the window test
 (`apps/recorder/tests/pages.qml`) dark, light and German, each in a

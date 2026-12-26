@@ -28,6 +28,10 @@ include(KDECMakeSettings)
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets DBus Qml Quick QuickControls2 Concurrent)
 find_package(KF6 REQUIRED COMPONENTS CoreAddons Config I18n ColorScheme Solid)
 
+# ReBreeze.Ui: the building blocks shared by all ReBreeze apps; also the
+# test switches (REBREEZE_TEST_HOOKS, src/testhooks.h) for every target here
+include(${CMAKE_CURRENT_SOURCE_DIR}/../common/rebreeze-ui.cmake)
+
 # the logic, shared by the app and the unit test
 add_library(backupcore STATIC
     src/common.cpp src/common.h
@@ -40,7 +44,7 @@ add_library(backupcore STATIC
     src/timeline.cpp src/timeline.h
     src/snapper.cpp src/snapper.h
 )
-target_include_directories(backupcore PUBLIC src)
+target_include_directories(backupcore PUBLIC src ${REBREEZE_UI_SRC})
 target_link_libraries(backupcore PUBLIC Qt6::Core Qt6::Gui Qt6::DBus Qt6::Quick Qt6::Concurrent
     KF6::ConfigCore KF6::CoreAddons KF6::I18n KF6::ColorScheme KF6::Solid)
 
@@ -64,7 +68,6 @@ qt_add_resources(rebreeze-backup "qml"
         qml/EmptyState.qml
 )
 
-include(${CMAKE_CURRENT_SOURCE_DIR}/../common/rebreeze-ui.cmake)
 rebreeze_add_ui(rebreeze-backup)
 
 target_link_libraries(rebreeze-backup PRIVATE
@@ -80,12 +83,14 @@ file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.backup.desktop "${_deskt
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/org.kde.rebreeze.backup.desktop)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.backup.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 
-if(BUILD_TESTING)
+# the unit test (tests/run.sh unit): only in a test build, without the test
+# switches it would use the real snapper, password store and drives
+if(BUILD_TESTING AND REBREEZE_TEST_HOOKS)
     find_package(Qt6 COMPONENTS Test)
     if(Qt6Test_FOUND)
         add_executable(backuptest tests/backuptest.cpp)
         target_link_libraries(backuptest PRIVATE backupcore Qt6::Test)
-        add_test(NAME backup COMMAND backuptest)
+        # no add_test: it runs only in the throw-away session of tests/run.sh
     endif()
 endif()
 

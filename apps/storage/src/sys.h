@@ -3,7 +3,8 @@
     are run, how something runs with administrator rights, and how files
     are measured and removed without ever leaving the place they belong to.
 
-    Tests
+    Tests (only in a test build, cmake -DREBREEZE_TEST_HOOKS=ON, see
+    testhooks.h; an installed program ignores all of these)
     -----
     REBREEZE_STORAGE_TEST=1        test mode: programs are only found in
                                    REBREEZE_STORAGE_FAKEBIN (fakes that only
@@ -13,6 +14,10 @@
                                    /var/lib) are read below this folder
     REBREEZE_STORAGE_ELEVATE=prog  instead of pkexec (in test mode it must
                                    lie in the fake folder as well)
+
+    Outside test mode, what runs as root (pkexec and the program it runs)
+    comes from the system's folders only (/usr/bin, /usr/sbin, /bin,
+    /sbin), never through PATH.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */

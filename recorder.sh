@@ -17,18 +17,15 @@ TOOLBOX="${TOOLBOX:-rebreeze-dev}"
 PREFIX="$HOME/.local"
 . tools/build.sh
 BUILD=$(rebreeze_build_dir recorder)
+# the tests use a build of their own, with the test switches (tools/build.sh)
+TEST_BUILD=$(rebreeze_test_build_dir recorder)
 DESKTOP=org.kde.rebreeze.recorder.desktop
 
 build() { rebreeze_build apps/recorder "$BUILD"; }
+test_build() { rebreeze_test_build apps/recorder "$TEST_BUILD"; }
 # installing only copies files into ~/.local: with the host's cmake, or (the
 # toolbox shares the home folder) with the toolbox's when the host has none
-install_build() {
-    if command -v cmake >/dev/null; then
-        cmake --install "$BUILD" >/dev/null
-    else
-        toolbox run -c "$TOOLBOX" cmake --install "$BUILD" >/dev/null
-    fi
-}
+install_build() { rebreeze_install "$BUILD"; }
 
 case "${1:-}" in
     install)
@@ -51,13 +48,13 @@ case "${1:-}" in
         echo "• ReBreeze voice recorder removed (the recordings and ~/.config/rebreeze-recorderrc stay)"
         ;;
     test)
-        build
+        test_build
         SHOTS="${2:-}"
         status=0
         echo "• logic (unit test)"
         # its settings go to a throw-away folder, never the user's
         UNIT=$(mktemp -d /tmp/rbrecunit.XXXXXX)
-        out=$(toolbox run -c "$TOOLBOX" bash -c "cd '$BUILD' && HOME='$UNIT' XDG_CONFIG_HOME='$UNIT/config' XDG_DATA_HOME='$UNIT/data' XDG_CACHE_HOME='$UNIT/cache' QT_QPA_PLATFORM=offscreen LANGUAGE=en ./recordertest" 2>&1) || status=1
+        out=$(toolbox run -c "$TOOLBOX" bash -c "cd '$TEST_BUILD' && HOME='$UNIT' XDG_CONFIG_HOME='$UNIT/config' XDG_DATA_HOME='$UNIT/data' XDG_CACHE_HOME='$UNIT/cache' QT_QPA_PLATFORM=offscreen LANGUAGE=en ./recordertest" 2>&1) || status=1
         rm -rf --one-file-system "$UNIT"
         grep -E "^(FAIL|Totals)|Loc:|Actual|Expected" <<<"$out" || true
         for run in dark light de; do
@@ -67,7 +64,7 @@ case "${1:-}" in
                 light) env=(REBREEZE_TEST_SCHEME=light) ;;
                 de) env=(REBREEZE_TEST_LANGUAGE=de) ;;
             esac
-            out=$(env "${env[@]}" ${SHOTS:+REBREEZE_TEST_LOG="$SHOTS/$run.log"} apps/recorder/tests/run.sh "$BUILD/rebreeze-recorder" ${SHOTS:+"$SHOTS/$run"} 2>&1) || status=1
+            out=$(env "${env[@]}" ${SHOTS:+REBREEZE_TEST_LOG="$SHOTS/$run.log"} apps/recorder/tests/run.sh "$TEST_BUILD/rebreeze-recorder" ${SHOTS:+"$SHOTS/$run"} 2>&1) || status=1
             grep -E "FAIL|RESULT|WARNING|Error" <<<"$out" || true
         done
         # the tests must never touch the user's document portal

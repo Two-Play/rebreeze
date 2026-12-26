@@ -16,6 +16,7 @@
 #include "glass.h"
 #include "noteeditor.h"
 #include "notestore.h"
+#include "testhooks.h"
 
 #include <KAboutData>
 #include <KLocalizedQmlContext>
@@ -26,18 +27,47 @@
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QIcon>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QQmlNetworkAccessManagerFactory>
 
 using namespace Qt::StringLiterals;
 
 namespace
 {
 const QString kService = u"org.kde.rebreeze.notes"_s;
+
+// A note (imported, synced) must not make the program reach the network:
+// the text field loads the pictures of a note by itself, remote ones
+// too. Only local and built-in addresses get through.
+class OfflineAccessManager : public QNetworkAccessManager
+{
+public:
+    using QNetworkAccessManager::QNetworkAccessManager;
+
+protected:
+    QNetworkReply *createRequest(Operation op, const QNetworkRequest &request, QIODevice *body) override
+    {
+        const QString scheme = request.url().scheme();
+        if (scheme == u"file" || scheme == u"qrc" || scheme == u"data") return QNetworkAccessManager::createRequest(op, request, body);
+        QNetworkRequest blocked(request);
+        blocked.setUrl(QUrl(u"blocked:/"_s));
+        return QNetworkAccessManager::createRequest(op, blocked, body);
+    }
+};
+
+class OfflineFactory : public QQmlNetworkAccessManagerFactory
+{
+public:
+    QNetworkAccessManager *create(QObject *parent) override { return new OfflineAccessManager(parent); }
+};
 }
 
 int main(int argc, char **argv)
 {
+    if (const int r = TestHooks::answer(argc, argv); r >= 0) return r;
     QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("rebreeze-notes");
     app.setWindowIcon(QIcon::fromTheme(u"view-pim-notes"_s));
@@ -59,8 +89,8 @@ int main(int argc, char **argv)
     const bool background = parser.isSet(u"background"_s);
     const bool newNote = parser.isSet(u"new"_s);
 
-    // development: the test drives the windows (in a private session)
-    const QString test = qEnvironmentVariable("REBREEZE_NOTES_TEST");
+    // development: the test drives the windows, in a private session (test build only, testhooks.h)
+    const QString test = TEST_ENV("REBREEZE_NOTES_TEST");
 
     auto bus = QDBusConnection::sessionBus();
     Desktop desktop(background);
@@ -82,6 +112,8 @@ int main(int argc, char **argv)
     Settings settings;
 
     QQmlApplicationEngine qml;
+    OfflineFactory offline;
+    qml.setNetworkAccessManagerFactory(&offline);
     KLocalization::setupLocalizedContext(&qml);
     const char *uri = "ReBreeze.Notes";
     qmlRegisterSingletonInstance(uri, 1, 0, "Notes", &store);
@@ -89,9 +121,11 @@ int main(int argc, char **argv)
     qmlRegisterSingletonInstance(uri, 1, 0, "Settings", &settings);
     qmlRegisterType<NoteFilter>(uri, 1, 0, "NoteFilter");
     qmlRegisterType<NoteEditor>(uri, 1, 0, "NoteEditor");
+#ifdef REBREEZE_TEST_HOOKS
     TestTools testTools;
     if (!test.isEmpty()) qmlRegisterSingletonInstance(uri, 1, 0, "TestTools", &testTools);
-    qml.rootContext()->setContextProperty(u"testOutput"_s, qEnvironmentVariable("REBREEZE_NOTES_SHOTS"));
+#endif
+    qml.rootContext()->setContextProperty(u"testOutput"_s, TEST_ENV("REBREEZE_NOTES_SHOTS"));
     qml.rootContext()->setContextProperty(u"startNew"_s, newNote);
 
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &store, [&] {

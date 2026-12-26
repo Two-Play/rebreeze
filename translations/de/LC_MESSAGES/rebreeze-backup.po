@@ -865,3 +865,18 @@ msgstr "Geändert %1"
 
 msgid "In the backup of %1"
 msgstr "In der Sicherung vom %1"
+
+msgid "Clean up the snapshots?"
+msgstr "Schnappschüsse aufräumen?"
+
+msgid "The timeline snapshots beyond the limits are removed: their files can no longer be restored. This needs the administrator password."
+msgstr "Die Schnappschüsse der Zeitleiste über den Grenzen werden entfernt: Ihre Dateien lassen sich dann nicht mehr wiederherstellen. Dafür ist das Administratorpasswort nötig."
+
+msgid "Clean up"
+msgstr "Aufräumen"
+
+msgid "This is not in the snapshot."
+msgstr "Das liegt nicht im Schnappschuss."
+
+msgid "pkexec or snapper is not installed."
+msgstr "pkexec oder snapper ist nicht installiert."

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "secrets.h"
 #include "common.h"
+#include "testhooks.h"
 
 #include <QProcess>
 
@@ -11,7 +12,7 @@ namespace Secrets
 static QString tool()
 {
     // the tests: only their fake store, never the user's password store
-    if (Backup::testMode()) return qEnvironmentVariable("REBREEZE_BACKUP_SECRET_TOOL");
+    if (Backup::testMode()) return TEST_ENV("REBREEZE_BACKUP_SECRET_TOOL");
     return Backup::findProgram(u"secret-tool"_s);
 }
 

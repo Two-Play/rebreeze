@@ -15,6 +15,7 @@
 #include "glass.h"
 #include "placement.h"
 #include "preview.h"
+#include "testhooks.h"
 #include "thumbnails.h"
 
 #include <KAboutData>
@@ -28,7 +29,12 @@
 #include <QDir>
 #include <QIcon>
 #include <QKeyEvent>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QQmlNetworkAccessManagerFactory>
+#ifdef REBREEZE_TEST_HOOKS
 #include <QProcess>
+#endif
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
@@ -44,7 +50,33 @@ const QString kPath = u"/QuickLook"_s;
 constexpr int kIdleQuit = 5 * 60 * 1000;
 }
 
-// development: the test drives the window and saves pictures of it
+// A previewed file must not make the program reach the network: Qt Quick
+// loads the pictures of rich text and Markdown, and remote images, by
+// itself. Only local and built-in addresses get through.
+class OfflineAccessManager : public QNetworkAccessManager
+{
+public:
+    using QNetworkAccessManager::QNetworkAccessManager;
+
+protected:
+    QNetworkReply *createRequest(Operation op, const QNetworkRequest &request, QIODevice *body) override
+    {
+        const QString scheme = request.url().scheme();
+        if (scheme == u"file" || scheme == u"qrc" || scheme == u"data") return QNetworkAccessManager::createRequest(op, request, body);
+        QNetworkRequest blocked(request);
+        blocked.setUrl(QUrl(u"blocked:/"_s));
+        return QNetworkAccessManager::createRequest(op, blocked, body);
+    }
+};
+
+class OfflineFactory : public QQmlNetworkAccessManagerFactory
+{
+public:
+    QNetworkAccessManager *create(QObject *parent) override { return new OfflineAccessManager(parent); }
+};
+
+#ifdef REBREEZE_TEST_HOOKS
+// development (test build only): the test drives the window and saves pictures of it
 class TestTools : public QObject
 {
     Q_OBJECT
@@ -70,9 +102,11 @@ public:
         QProcess::startDetached(QCoreApplication::applicationFilePath(), args);
     }
 };
+#endif
 
 int main(int argc, char **argv)
 {
+    if (const int r = TestHooks::answer(argc, argv); r >= 0) return r;
     // QApplication: KIO's open-with dialog is a widget
     QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("rebreeze-quicklook");
@@ -109,7 +143,8 @@ int main(int argc, char **argv)
         }
     }
 
-    const QString test = qEnvironmentVariable("REBREEZE_QUICKLOOK_TEST");
+    // test build only (testhooks.h)
+    const QString test = TEST_ENV("REBREEZE_QUICKLOOK_TEST");
     if (files.isEmpty() && test.isEmpty()) {
         parser.showHelp(1);
     }
@@ -142,16 +177,20 @@ int main(int argc, char **argv)
 
     Placement placement;
     QQmlApplicationEngine qml;
+    OfflineFactory offline;
+    qml.setNetworkAccessManagerFactory(&offline);
     KLocalization::setupLocalizedContext(&qml);
     qml.addImageProvider(u"thumb"_s, new ThumbProvider);
     const char *uri = "ReBreeze.QuickLook";
     qmlRegisterSingletonInstance(uri, 1, 0, "Preview", &preview);
     qmlRegisterSingletonInstance(uri, 1, 0, "Placement", &placement);
+#ifdef REBREEZE_TEST_HOOKS
     TestTools testTools;
     if (!test.isEmpty()) qmlRegisterSingletonInstance(uri, 1, 0, "TestTools", &testTools);
-    qml.rootContext()->setContextProperty(u"testOutput"_s, qEnvironmentVariable("REBREEZE_QUICKLOOK_SHOTS"));
+#endif
+    qml.rootContext()->setContextProperty(u"testOutput"_s, TEST_ENV("REBREEZE_QUICKLOOK_SHOTS"));
     qml.rootContext()->setContextProperty(u"testMode"_s, !test.isEmpty());
-    qml.rootContext()->setContextProperty(u"testDir"_s, qEnvironmentVariable("REBREEZE_QUICKLOOK_DIR"));
+    qml.rootContext()->setContextProperty(u"testDir"_s, TEST_ENV("REBREEZE_QUICKLOOK_DIR"));
     qml.load(test.isEmpty() ? QUrl(u"qrc:/qml/Main.qml"_s) : QUrl::fromLocalFile(test));
     if (qml.rootObjects().isEmpty()) return 1;
     if (!files.isEmpty()) preview.show(files, index, qEnvironmentVariable("XDG_ACTIVATION_TOKEN"));

@@ -4,6 +4,7 @@
 #include "autoclean.h"
 #include "cleaners.h"
 #include "sys.h"
+#include "testhooks.h"
 
 #include <KConfigGroup>
 #include <KFormat>
@@ -238,7 +239,7 @@ AutoReport AutoClean::run(qint64 now)
 
 uint AutoClean::notify(const QString &summary, const QString &body, int urgency, bool openAction)
 {
-    const QString log = qEnvironmentVariable("REBREEZE_STORAGE_NOTIFYLOG");
+    const QString log = TEST_ENV("REBREEZE_STORAGE_NOTIFYLOG");
     if (Paths::testMode()) {
         if (!log.isEmpty()) {
             QFile f(log);

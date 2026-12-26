@@ -2,6 +2,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "library.h"
+#include "testhooks.h"
 #include "meter.h"
 
 #include <KEMailClientLauncherJob>
@@ -48,7 +49,7 @@ Library::Library(QObject *parent)
     : QAbstractListModel(parent)
     , m_watcher(new QFileSystemWatcher(this))
     , m_rescan(new QTimer(this))
-    , m_test(!qEnvironmentVariableIsEmpty("REBREEZE_RECORDER_TEST"))
+    , m_test(!TEST_ENV("REBREEZE_RECORDER_TEST").isEmpty())
 {
     s_instance = this;
     m_rescan->setSingleShot(true);

@@ -103,6 +103,11 @@ windows find each other by a short-lived title (`rbnote:<id>:<x>:<y>:…`).
 
 ## Tests
 
+The tests use the **test build** (`~/.cache/rebreeze/notes-test-build`, built
+by `./notes.sh test`): only it reads the test switches (`REBREEZE_NOTES_TEST`, …,
+see `apps/common/src/testhooks.h`); the installed program ignores them and
+does not contain their names. `tests/run.sh` refuses a build without them.
+
 ```bash
 ./notes.sh test [folder for screenshots]
 ```

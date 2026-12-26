@@ -25,18 +25,16 @@ TOOLBOX="${TOOLBOX:-rebreeze-dev}"
 PREFIX="$HOME/.local"
 . tools/build.sh
 BUILD=$(rebreeze_build_dir backup)
+# the tests use a build of their own, with the test switches (tools/build.sh)
+TEST_BUILD=$(rebreeze_test_build_dir backup)
 DESKTOP=org.kde.rebreeze.backup.desktop
 UNITS=(rebreeze-backup.service rebreeze-backup.timer rebreeze-backup-watch.service)
 UNITDIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 
 build() { rebreeze_build apps/backup "$BUILD"; }
-install_build() {
-    if command -v cmake >/dev/null; then
-        cmake --install "$BUILD" >/dev/null
-    else
-        toolbox run -c "$TOOLBOX" cmake --install "$BUILD" >/dev/null
-    fi
-}
+test_build() { rebreeze_test_build apps/backup "$TEST_BUILD"; }
+# installing only copies files into ~/.local (tools/build.sh); never a test build
+install_build() { rebreeze_install "$BUILD"; }
 
 case "${1:-}" in
     install)
@@ -72,11 +70,11 @@ case "${1:-}" in
         echo "• ReBreeze Backup removed (the backups and ~/.config/rebreeze-backuprc stay)"
         ;;
     test)
-        build
+        test_build
         SHOTS="${2:-}"
         status=0
         echo "• backup cycle (unit test)"
-        apps/backup/tests/run.sh unit "$BUILD" || status=1
+        apps/backup/tests/run.sh unit "$TEST_BUILD" || status=1
         for run in dark light de; do
             echo "• window: $run"
             case $run in
@@ -84,7 +82,7 @@ case "${1:-}" in
                 light) env=(REBREEZE_TEST_SCHEME=light) ;;
                 de) env=(REBREEZE_TEST_LANGUAGE=de) ;;
             esac
-            out=$(env "${env[@]}" ${SHOTS:+REBREEZE_TEST_LOG="$SHOTS/$run.log"} apps/backup/tests/run.sh window "$BUILD" ${SHOTS:+"$SHOTS/$run"} 2>&1) || status=1
+            out=$(env "${env[@]}" ${SHOTS:+REBREEZE_TEST_LOG="$SHOTS/$run.log"} apps/backup/tests/run.sh window "$TEST_BUILD" ${SHOTS:+"$SHOTS/$run"} 2>&1) || status=1
             grep -E "FAIL|RESULT|WARNING|Error" <<<"$out" || true
         done
         if [ -d "/run/user/$(id -u)/doc" ] && ! findmnt "/run/user/$(id -u)/doc" >/dev/null 2>&1; then

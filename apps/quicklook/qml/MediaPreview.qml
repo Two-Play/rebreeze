@@ -106,6 +106,7 @@ Item {
         QQC2.Label {
             objectName: "mediaTitle"
             text: root.title || root.info.name
+            textFormat: Text.PlainText
             font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.3
             font.weight: Font.DemiBold
             elide: Text.ElideMiddle
@@ -114,6 +115,7 @@ Item {
         }
         QQC2.Label {
             text: root.artist
+            textFormat: Text.PlainText
             visible: text !== ""
             color: Style.subText
             elide: Text.ElideRight

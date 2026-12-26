@@ -22,6 +22,7 @@
 #include "settings.h"
 #include "snapper.h"
 #include "system.h"
+#include "testhooks.h"
 #include "timeline.h"
 
 #include <KAboutData>
@@ -137,6 +138,8 @@ bool hasArg(int argc, char **argv, const char *name)
 
 int main(int argc, char **argv)
 {
+    // "rebreeze-backup --has-test-hooks": 0 in a test build, 1 otherwise (tests/run.sh asks)
+    if (const int r = TestHooks::answer(argc, argv); r >= 0) return r;
     // the background modes need no display
     const bool headless = hasArg(argc, argv, "--scheduled") || hasArg(argc, argv, "--watch") || hasArg(argc, argv, "--now");
     std::unique_ptr<QCoreApplication> app;
@@ -187,7 +190,8 @@ int main(int argc, char **argv)
     }
 
     const QString page = parser.value(u"page"_s);
-    const QString test = qEnvironmentVariable("REBREEZE_BACKUP_TEST");
+    // development: the test drives the window (a test build only)
+    const QString test = TEST_ENV("REBREEZE_BACKUP_TEST");
     auto bus = QDBusConnection::sessionBus();
     Instance instance;
     if (test.isEmpty()) {
@@ -212,7 +216,6 @@ int main(int argc, char **argv)
     Timeline timeline(&backups);
     Snapper snapper;
     Format format;
-    TestTools testTools;
 
     QQmlApplicationEngine qml;
     KLocalization::setupLocalizedContext(&qml);
@@ -225,8 +228,11 @@ int main(int argc, char **argv)
     qmlRegisterSingletonInstance(uri, 1, 0, "Snapper", &snapper);
     qmlRegisterSingletonInstance(uri, 1, 0, "Format", &format);
     qmlRegisterSingletonInstance(uri, 1, 0, "Instance", &instance);
+#ifdef REBREEZE_TEST_HOOKS
+    TestTools testTools;
     if (!test.isEmpty()) qmlRegisterSingletonInstance(uri, 1, 0, "TestTools", &testTools);
-    qml.rootContext()->setContextProperty(u"testOutput"_s, qEnvironmentVariable("REBREEZE_BACKUP_SHOTS"));
+#endif
+    qml.rootContext()->setContextProperty(u"testOutput"_s, TEST_ENV("REBREEZE_BACKUP_SHOTS"));
     qml.rootContext()->setContextProperty(u"startPage"_s, page);
     qml.load(test.isEmpty() ? QUrl(u"qrc:/qml/Main.qml"_s) : QUrl::fromLocalFile(test));
     if (qml.rootObjects().isEmpty()) return 1;

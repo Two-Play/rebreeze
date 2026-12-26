@@ -214,6 +214,7 @@ Window {
                         Layout.fillWidth: true
                         Layout.leftMargin: Kirigami.Units.smallSpacing
                         text: win.collapsed ? (win.noteTitle !== "" ? win.noteTitle : i18n("Note")) : ""
+                        textFormat: Text.PlainText
                         color: win.ink
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight

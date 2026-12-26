@@ -87,6 +87,8 @@ private:
     QStringList m_unplugged;
 };
 
+#ifdef REBREEZE_TEST_HOOKS
+// the window tests' helpers (testhooks.h): only in a test build
 class TestTools : public QObject
 {
     Q_OBJECT
@@ -105,3 +107,4 @@ public:
     Q_INVOKABLE void advance(int seconds);
     Q_INVOKABLE QString now() const;
 };
+#endif

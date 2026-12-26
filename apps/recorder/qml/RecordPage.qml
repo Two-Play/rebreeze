@@ -220,6 +220,7 @@ ScrollPage {
     QQC2.Label {
         visible: !Recorder.active
         text: i18n("Recordings are saved in %1.", Config.folder)
+        textFormat: Text.PlainText
         color: Style.subText
         font: Kirigami.Theme.smallFont
         wrapMode: Text.Wrap

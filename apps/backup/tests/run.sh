@@ -7,18 +7,33 @@
 # secret-tool are fakes (tests/fakes); no real drive, snapshot, password
 # store or polkit is touched.
 #
-#   apps/backup/tests/run.sh unit <build folder>
+#   apps/backup/tests/run.sh unit [build folder]
 #       the unit test (backuptest): the full backup cycle with real rsync
 #       (and restic, if REBREEZE_BACKUP_RESTIC names one)
-#   apps/backup/tests/run.sh window <build folder> [folder for screenshots]
+#   apps/backup/tests/run.sh window [build folder] [folder for screenshots]
 #       tests/pages.qml in a nested KWin without its own window
+#
+# The build folder is the test build (default
+# ~/.cache/rebreeze/backup-test-build, cmake -DREBREEZE_TEST_HOOKS=ON): only
+# it knows the fake snapper, password store, drives and clock. A normal
+# build would use the real ones, so the script refuses it.
 #
 #   REBREEZE_TEST_SCHEME=light   the light colour scheme (default: dark)
 #   REBREEZE_TEST_LANGUAGE=de    the German translation
 #   REBREEZE_BACKUP_RESTIC=…     a restic binary for the tests
 set -u
 MODE=${1:?unit or window}
-BUILD=$(cd "${2:?build folder}" && pwd)
+case $MODE in unit | window) ;; *) echo "unit or window" >&2; exit 2 ;; esac
+BUILD=${2:-${XDG_CACHE_HOME:-$HOME/.cache}/rebreeze/backup-test-build}
+BUILD=$(cd "$BUILD" 2>/dev/null && pwd) || { echo "no build folder: ${2:-backup-test-build}" >&2; exit 2; }
+[ "$MODE" = unit ] && PROG="$BUILD/backuptest" || PROG="$BUILD/rebreeze-backup"
+# only a test build (cmake -DREBREEZE_TEST_HOOKS=ON, tools/build.sh) obeys
+# the test switches; a normal or installed program ignores them and would
+# use the real snapper, password store and drives
+if ! "$PROG" --has-test-hooks >/dev/null 2>&1; then
+    echo "$PROG is no test build (or missing): its test switches are compiled out. Use the test build, ~/.cache/rebreeze/backup-test-build (tools/build.sh: rebreeze_test_build)." >&2
+    exit 2
+fi
 SHOTS=${3:-}
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../.." && pwd)

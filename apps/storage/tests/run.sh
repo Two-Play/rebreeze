@@ -7,14 +7,31 @@
 # what would be run (tests/fake-tool.sh, also in place of pkexec). The
 # window test runs in a nested KWin without its own window.
 #
-#   apps/storage/tests/run.sh unit   <path to storagetest>
-#   apps/storage/tests/run.sh window <path to rebreeze-storage> [folder for screenshots]
+#   apps/storage/tests/run.sh unit   [storagetest of the test build]
+#   apps/storage/tests/run.sh window [rebreeze-storage of the test build] [folder for screenshots]
+#
+# Both must come from the test build (~/.cache/rebreeze/storage-test-build,
+# cmake -DREBREEZE_TEST_HOOKS=ON): only it knows the fake root, the fake
+# tools and the fake pkexec. A normal build would see the real system, so
+# the script refuses it.
 #
 #   REBREEZE_TEST_SCHEME=light   the light colour scheme (default: dark)
 #   REBREEZE_TEST_LANGUAGE=de    the German translation
 set -u
 MODE=${1:?unit or window}
-APP=${2:?the program}
+TEST_BUILD=${XDG_CACHE_HOME:-$HOME/.cache}/rebreeze/storage-test-build
+case $MODE in
+    unit) APP=${2:-$TEST_BUILD/storagetest} ;;
+    window) APP=${2:-$TEST_BUILD/rebreeze-storage} ;;
+    *) echo "unit or window" >&2; exit 2 ;;
+esac
+# only a test build (cmake -DREBREEZE_TEST_HOOKS=ON, tools/build.sh) obeys
+# the test switches; a normal or installed program ignores them and would
+# clean the real system
+if ! "$APP" --has-test-hooks >/dev/null 2>&1; then
+    echo "$APP is no test build (or missing): its test switches are compiled out. Use the test build, ~/.cache/rebreeze/storage-test-build (tools/build.sh: rebreeze_test_build)." >&2
+    exit 2
+fi
 SHOTS=${3:-}
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../.." && pwd)

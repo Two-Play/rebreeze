@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "system.h"
 #include "common.h"
+#include "testhooks.h"
 
 #include <KColorSchemeManager>
 #include <KColorSchemeModel>
@@ -154,7 +155,7 @@ Drives::Drives(QObject *parent)
 {
     if (Backup::testMode()) {
         // "uuid|name|folder;…": fake drives, folders in the scratch folder
-        const QStringList fakes = qEnvironmentVariable("REBREEZE_BACKUP_TEST_DRIVES").split(u';', Qt::SkipEmptyParts);
+        const QStringList fakes = TEST_ENV("REBREEZE_BACKUP_TEST_DRIVES").split(u';', Qt::SkipEmptyParts);
         for (const QString &f : fakes) {
             const QStringList p = f.split(u'|');
             if (p.size() < 3) continue;
@@ -252,7 +253,9 @@ void Drives::simulate(const QString &uuid, bool plugged)
     if (plugged) Q_EMIT this->plugged(uuid);
 }
 
-// ---- tests ------------------------------------------------------------------------
+// ---- tests (a test build only) ----------------------------------------------------
+
+#ifdef REBREEZE_TEST_HOOKS
 
 bool TestTools::grab(QWindow *window, const QString &path)
 {
@@ -319,3 +322,4 @@ QString TestTools::now() const
 {
     return Backup::now().toString(Qt::ISODate);
 }
+#endif

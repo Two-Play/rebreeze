@@ -19,20 +19,17 @@ TOOLBOX="${TOOLBOX:-rebreeze-dev}"
 PREFIX="$HOME/.local"
 . tools/build.sh
 BUILD=$(rebreeze_build_dir notes)
+# the tests use a build of their own, with the test switches (tools/build.sh)
+TEST_BUILD=$(rebreeze_test_build_dir notes)
 DESKTOP=org.kde.rebreeze.notes.desktop
 UNIT=rebreeze-notes.service
 UNITDIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 
 build() { rebreeze_build apps/notes "$BUILD"; }
+test_build() { rebreeze_test_build apps/notes "$TEST_BUILD"; }
 # installing only copies files into ~/.local: with the host's cmake, or (the
 # toolbox shares the home folder) with the toolbox's when the host has none
-install_build() {
-    if command -v cmake >/dev/null; then
-        cmake --install "$BUILD" >/dev/null
-    else
-        toolbox run -c "$TOOLBOX" cmake --install "$BUILD" >/dev/null
-    fi
-}
+install_build() { rebreeze_install "$BUILD"; }
 
 case "${1:-}" in
     install)
@@ -65,12 +62,12 @@ case "${1:-}" in
         echo "• ReBreeze notes removed (the notes stay in ${XDG_DATA_HOME:-$HOME/.local/share}/rebreeze-notes)"
         ;;
     test)
-        build
+        test_build
         SHOTS="${2:-}"
         status=0
         echo "• logic (unit test)"
         # in a temporary home: never the user's notes
-        out=$(toolbox run -c "$TOOLBOX" bash -c "cd '$BUILD' && T=\$(mktemp -d) && HOME=\$T XDG_DATA_HOME=\$T/data XDG_CONFIG_HOME=\$T/config QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 LANGUAGE=en ./notestest; s=\$?; rm -rf --one-file-system \"\$T\"; exit \$s" 2>&1) || status=1
+        out=$(toolbox run -c "$TOOLBOX" bash -c "cd '$TEST_BUILD' && T=\$(mktemp -d) && HOME=\$T XDG_DATA_HOME=\$T/data XDG_CONFIG_HOME=\$T/config QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 LANGUAGE=en ./notestest; s=\$?; rm -rf --one-file-system \"\$T\"; exit \$s" 2>&1) || status=1
         grep -E "^(FAIL|Totals)|Loc:|Actual|Expected" <<<"$out" || true
         for run in dark light de; do
             echo "• windows: $run"
@@ -79,7 +76,7 @@ case "${1:-}" in
                 light) env=(REBREEZE_TEST_SCHEME=light) ;;
                 de) env=(REBREEZE_TEST_LANGUAGE=de) ;;
             esac
-            out=$(env "${env[@]}" ${SHOTS:+REBREEZE_TEST_LOG="$SHOTS/$run.log"} apps/notes/tests/run.sh "$BUILD/rebreeze-notes" ${SHOTS:+"$SHOTS/$run"} 2>&1) || status=1
+            out=$(env "${env[@]}" ${SHOTS:+REBREEZE_TEST_LOG="$SHOTS/$run.log"} apps/notes/tests/run.sh "$TEST_BUILD/rebreeze-notes" ${SHOTS:+"$SHOTS/$run"} 2>&1) || status=1
             grep -E "FAIL|RESULT|WARNING|Error" <<<"$out" || true
         done
         # the tests must never touch the user's document portal
