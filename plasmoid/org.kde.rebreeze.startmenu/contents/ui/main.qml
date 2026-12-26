@@ -1,8 +1,8 @@
 /*
     ReBreeze Start Menu
 
-    A start menu: search on top (apps, settings,
-    files and more through KRunner), a grid of pinned apps, recently used files
+    A start menu: search on top (apps, settings, files, calculations and
+    more through KRunner, see SearchEngine.qml), a grid of pinned apps, recently used files
     ("Recommended"), an alphabetical list of all apps, and a footer with the
     user and the power options.
 
@@ -15,6 +15,7 @@ import QtQuick
 
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.plasma5support as P5Support
 import org.kde.plasma.private.kicker as Kicker
 import org.kde.kirigami as Kirigami
 
@@ -71,20 +72,19 @@ PlasmoidItem {
     }
     readonly property alias recentModel: recentModel
 
-    // Search: KRunner plugins, merged into one list sorted by relevance
-    Kicker.RunnerModel {
-        id: runnerModel
-        appletInterface: root
-        mergeResults: true
-        runners: [
-            "krunner_services", "krunner_systemsettings", "krunner_sessions",
-            "krunner_powerdevil", "calculator", "unitconverter",
-            "baloosearch", "krunner_recentdocuments", "locations",
-            "krunner_placesrunner", "krunner_shell", "krunner_bookmarksrunner",
-            "krunner_webshortcuts", "krunner_kwin"
-        ]
+    // Search: KRunner plugins by kind and the pages of the ReBreeze
+    // settings, ranked and grouped (SearchEngine.qml)
+    SearchEngine {
+        id: search
+        ownSettings: ownSettingsApp.count > 0
+        run: root.run
     }
-    readonly property alias runnerModel: runnerModel
+    readonly property alias search: search
+    // is the ReBreeze settings app installed? (the model drops apps that are not)
+    Kicker.SimpleFavoritesModel {
+        id: ownSettingsApp
+        Component.onCompleted: favorites = ["org.kde.rebreeze.settings.desktop"]
+    }
 
     // Lock, log out, switch user, sleep, hibernate, restart, shut down
     Kicker.SystemModel {
@@ -98,6 +98,52 @@ PlasmoidItem {
     function editApplications() {
         processRunner.runMenuEditor();
         root.expanded = false;
+    }
+
+    // ── starting things ─────────────────────────────────────────────────────
+    P5Support.DataSource {
+        id: launcher
+        engine: "executable"
+        onNewData: sourceName => disconnectSource(sourceName)
+    }
+    // A shell command line. Text from outside (paths, names) goes in only
+    // through shellQuote().
+    function run(command) {
+        launcher.connectSource(command);
+    }
+    function shellQuote(text) {
+        return "'" + String(text).replace(/'/g, "'\\''") + "'";
+    }
+    function openUrl(url) {
+        Qt.openUrlExternally(url);
+    }
+    // "file:///a/b%20c" → "/a/b c"; "" for anything that is not a local file
+    function localPath(url) {
+        const u = String(url || "");
+        if (!u.startsWith("file://"))
+            return "";
+        try {
+            return decodeURIComponent(u.substring(7));
+        } catch (e) {
+            return "";
+        }
+    }
+    // the folder a local file is in, as a URL
+    function folderOf(url) {
+        const u = String(url || "");
+        const cut = u.lastIndexOf("/");
+        return u.startsWith("file:///") && cut > 7 ? u.substring(0, cut) : u.startsWith("file:///") ? "file:///" : "";
+    }
+    // An app with the rights of the administrator: its command line (the
+    // first Exec line of its desktop file, without the %-fields) through
+    // kdesu, which asks for the password; pkexec where kdesu is missing.
+    function runAsAdministrator(desktopFile) {
+        if (desktopFile === "")
+            return false;
+        run("f=" + shellQuote(desktopFile) + "; c=$(sed -n 's/^Exec=//p' \"$f\" | head -n 1 | sed 's/ *%[a-zA-Z]//g'); [ -n \"$c\" ] || exit 1; "
+            + "if command -v kdesu >/dev/null 2>&1; then exec kdesu -c \"$c\"; "
+            + "else exec pkexec env DISPLAY=\"$DISPLAY\" WAYLAND_DISPLAY=\"$WAYLAND_DISPLAY\" XDG_RUNTIME_DIR=\"$XDG_RUNTIME_DIR\" sh -c \"$c\"; fi");
+        return true;
     }
 
     // ── pinning ────────────────────────────────────────────────────────────
@@ -126,6 +172,41 @@ PlasmoidItem {
         const entry = pinnedEntry(favoriteId);
         if (entry !== undefined)
             pinnedModel.removeFavorite(entry);
+    }
+
+    // ── pinning to the task bar ────────────────────────────────────────────
+    // The ReBreeze task bars in the same panel: their list of pinned apps
+    // ("launchers") is the one KDE's task bar keeps too. KDE's own task
+    // bars are served by the launcher model ("Pin to Task Manager" among
+    // the actions of an app).
+    property var taskBars: {
+        const c = Plasmoid.containment;
+        const applets = c && c.applets ? Array.from(c.applets) : [];
+        return applets.filter(a => a && a.pluginName === "org.kde.rebreeze.tasks" && a.configuration);
+    }
+    function taskBarEntry(bar, favoriteId) {
+        const id = appId(favoriteId);
+        return Array.from(bar.configuration.launchers || []).map(String).find(l => appId(l.split("?")[0]) === id);
+    }
+    function isOnTaskBar(favoriteId) {
+        return taskBars.length > 0 && taskBars.every(bar => taskBarEntry(bar, favoriteId) !== undefined);
+    }
+    function pinToTaskBar(favoriteId) {
+        if (!canPin(favoriteId))
+            return;
+        taskBars.forEach(bar => {
+            if (taskBarEntry(bar, favoriteId) === undefined)
+                bar.configuration.launchers = Array.from(bar.configuration.launchers || []).map(String).concat(["applications:" + appId(favoriteId)]);
+        });
+        taskBarsChanged();
+    }
+    function unpinFromTaskBar(favoriteId) {
+        taskBars.forEach(bar => {
+            const entry = taskBarEntry(bar, favoriteId);
+            if (entry !== undefined)
+                bar.configuration.launchers = Array.from(bar.configuration.launchers || []).map(String).filter(l => l !== entry);
+        });
+        taskBarsChanged();
     }
 
     // ── colours ────────────────────────────────────────────────────────────

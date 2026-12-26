@@ -5,8 +5,10 @@
 
     Keyboard: the search field has the focus when the menu opens, so typing
     searches at once. Arrow keys move through results (or into the pinned
-    grid), Enter starts, Escape clears the search, then goes back, then closes.
-    In the grids and lists, any printable key goes back into the search.
+    grid), Enter starts, Ctrl+Enter opens the place of a result, Tab leads to
+    its actions and Shift+Tab to the filter (SearchPage.qml). Escape clears
+    the search, then goes back, then closes. In the grids and lists, any
+    printable key goes back into the search.
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
 import QtQuick
@@ -110,7 +112,7 @@ PlasmaExtras.Representation {
             Layout.leftMargin: menu.pad + Kirigami.Units.largeSpacing
             Layout.rightMargin: menu.pad + Kirigami.Units.largeSpacing
             placeholder: i18n("Search for apps, settings and files")
-            onTextChanged: root.runnerModel.query = text.trim()
+            onTextChanged: root.search.query = text
 
             onKeyPressed: event => {
                 switch (event.key) {
@@ -129,21 +131,25 @@ PlasmaExtras.Representation {
                     break;
                 case Qt.Key_Tab:
                     if (menu.searching)
-                        searchPage.move(1);
+                        searchPage.focusActions();
                     else
                         menu.currentPage().enterFromTop();
                     event.accepted = true;
                     break;
                 case Qt.Key_Backtab:
                     if (menu.searching)
-                        searchPage.move(-1);
+                        searchPage.focusChips();
                     else
                         footer.focusLast();
                     event.accepted = true;
                     break;
                 case Qt.Key_Return:
                 case Qt.Key_Enter:
-                    if (menu.searching)
+                    if (!menu.searching)
+                        ;
+                    else if (event.modifiers & Qt.ControlModifier)
+                        searchPage.openLocation();
+                    else
                         searchPage.triggerCurrent();
                     event.accepted = true;
                     break;
