@@ -24,6 +24,10 @@ public:
 
     // "--test-target <file>": a normal window with a text field
     static int target(int argc, char **argv, const QString &file);
+    // "--test-press v|period": Meta and that key through KWin's fake input
+    static int press(int argc, char **argv, const QString &key);
+    // writes "SHOWN <mode>" to <XDG_CACHE_HOME>/../started-<pid>.log whenever a popup opens
+    static void logShown(Popup *popup);
 
     Q_INVOKABLE void copyText(const QString &text);
     // text marked as a password (x-kde-passwordManagerHint), as password managers do

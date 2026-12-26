@@ -17,7 +17,9 @@
     loads that file (tests/run.sh), REBREEZE_CLIPBOARD_SHOTS=<folder> is
     where it puts its pictures, REBREEZE_CLIPBOARD_EMOJI=<folder> where the
     dictionaries are, --test-target <file> is a plain window with a text
-    field that writes what it holds to the file.
+    field that writes what it holds to the file, --test-press v|period
+    presses Meta+V or Meta+. through KWin's fake input (tests/shortcuts.sh),
+    and every popup shown is noted in <XDG_CACHE_HOME>/../started-<pid>.log.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -71,6 +73,8 @@ int main(int argc, char **argv)
 #ifdef REBREEZE_TEST_HOOKS
     for (int i = 1; i + 1 < argc; ++i)
         if (qstrcmp(argv[i], "--test-target") == 0) return TestTools::target(argc, argv, QString::fromLocal8Bit(argv[i + 1]));
+    for (int i = 1; i + 1 < argc; ++i)
+        if (qstrcmp(argv[i], "--test-press") == 0) return TestTools::press(argc, argv, QString::fromLocal8Bit(argv[i + 1]));
 #endif
 
     // NativeMenu (ReBreeze.Ui) is a real QMenu: a QApplication
@@ -125,10 +129,15 @@ int main(int argc, char **argv)
     if (!test.isEmpty()) qmlRegisterSingletonInstance("ReBreeze.Clipboard", 1, 0, "Tools", &tools);
 #endif
     engine.rootContext()->setContextProperty(u"testOutput"_s, TEST_ENV("REBREEZE_CLIPBOARD_SHOTS"));
+    // the log of the stand-in for Klipper (tests/fake-klipper.py), when that run uses one
+    engine.rootContext()->setContextProperty(u"klipperLog"_s, TEST_ENV("REBREEZE_TEST_KLIPPERLOG"));
 
     engine.load(QUrl(u"qrc:/qml/Main.qml"_s));
     if (engine.rootObjects().isEmpty()) return 1;
     if (!test.isEmpty()) engine.load(QUrl::fromLocalFile(test));
+#ifdef REBREEZE_TEST_HOOKS
+    TestTools::logShown(&popup);
+#endif
     if (show) QMetaObject::invokeMethod(&popup, method.toUtf8().constData(), Qt::QueuedConnection);
     return app.exec();
 }

@@ -104,7 +104,7 @@ FocusScope {
             IconButton {
                 id: clearButton
                 objectName: "clearAll"
-                visible: page.history.total > 0
+                visible: page.history.total > page.history.pinned || (page.history.limited && page.history.total > 0)
                 icon.name: "edit-clear-history"
                 text: i18n("Clear all")
                 onClicked: page.confirming = true
@@ -129,7 +129,7 @@ FocusScope {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     color: Style.text
-                    text: page.history.pinned > 0 ? i18n("Clear the whole clipboard history? The pinned entries are removed too.")
+                    text: page.history.pinned > 0 ? i18n("Clear the clipboard history? Pinned entries stay.")
                                                   : i18n("Clear the whole clipboard history?")
                 }
                 RowLayout {

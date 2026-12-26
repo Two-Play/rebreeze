@@ -1,0 +1,25 @@
+[Desktop Entry]
+Type=Application
+Name=ReBreeze Clipboard
+Name[de]=ReBreeze Zwischenablage
+GenericName=Clipboard history
+GenericName[de]=Zwischenablage-Verlauf
+Comment=The clipboard history and the emoji picker of the desktop
+Comment[de]=Der Zwischenablage-Verlauf und die Emoji-Auswahl des Desktops
+Exec=@EXEC@ --history
+Icon=klipper
+Terminal=false
+NoDisplay=true
+StartupNotify=false
+Categories=Qt;KDE;Utility;
+@PASTE@
+X-KDE-Shortcuts=Meta+V
+Actions=emoji;
+
+[Desktop Action emoji]
+Name=Emoji picker
+Name[de]=Emoji-Auswahl
+Exec=@EXEC@ --emoji
+Icon=face-smile
+X-KDE-Shortcuts=Meta+.
+

@@ -52,15 +52,18 @@ Window {
         placed = true;
         page.reset();
     }
+    // shown, but not on the screen yet: the pointer is known only after that
+    property bool waiting: false
     onVisibleChanged: {
-        if (visible) {
-            placed = false;
-            fallback.restart();
-            if (hover.hovered) put(hover.point.position.x, hover.point.position.y);
-        } else {
-            fallback.stop();
-            placed = false;
-        }
+        fallback.stop();
+        placed = false;
+        waiting = visible;
+    }
+    onFrameSwapped: {
+        if (!waiting) return;
+        waiting = false;
+        if (hover.hovered) put(hover.point.position.x, hover.point.position.y);
+        else fallback.restart();
     }
     Connections {
         target: Popup

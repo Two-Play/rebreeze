@@ -8,7 +8,8 @@
       - only while the popup is open (between its signals "opened" and
         "closed"): the entries as JSON, again whenever they change;
       - and it carries out what the popup asks for on Klipper's own model:
-        put an entry on the clipboard, delete one, pin (star) one, clear all.
+        put an entry on the clipboard, delete one, pin (star) one, clear all
+        but the pinned ones.
 
     So there is one history and one program that records the clipboard:
     Klipper. What Klipper does not store (entries marked as passwords,
@@ -121,7 +122,8 @@ PlasmoidItem {
         function dbuscommand(name, argument) {
             if (!root.open) return;
             const uuid = String(argument);
-            switch (String(name)) {
+            const what = String(name);
+            switch (what) {
             case "select":
                 history.moveToTop(uuid);
                 break;
@@ -133,7 +135,7 @@ PlasmoidItem {
             case "star":
             case "unstar": {
                 const o = root.entry(uuid);
-                if (o) o.model.starred = name === "star";
+                if (o) o.model.starred = what === "star";
                 break;
             }
             case "remove": {
@@ -143,9 +145,17 @@ PlasmoidItem {
                 history.remove(uuid);
                 break;
             }
-            case "clear":
-                history.clearHistory();
+            case "clear": {
+                // everything but the pinned entries, one by one: Klipper's own
+                // "clear history" would ask again with a dialog of its own
+                const gone = [];
+                for (let i = 0; i < entries.count; ++i) {
+                    const o = entries.objectAt(i);
+                    if (o && !o.starred) gone.push(o.uuid);
+                }
+                gone.forEach(u => history.remove(u));
                 break;
+            }
             }
         }
     }

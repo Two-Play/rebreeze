@@ -82,6 +82,33 @@ Window {
     return app.exec();
 }
 
+int TestTools::press(int argc, char **argv, const QString &key)
+{
+    QGuiApplication app(argc, argv);
+    Paster paster;
+    if (!paster.available()) return 3;
+    const uint code = key == "period"_L1 ? 52 /* KEY_DOT */ : 47 /* KEY_V */;
+    paster.key(125 /* KEY_LEFTMETA */, true);
+    paster.key(code, true);
+    paster.key(code, false);
+    paster.key(125, false);
+    // let the compositor read it before the connection closes
+    QTimer::singleShot(300, &app, &QCoreApplication::quit);
+    return app.exec();
+}
+
+void TestTools::logShown(Popup *popup)
+{
+    const QString folder = qEnvironmentVariable("XDG_CACHE_HOME");
+    if (folder.isEmpty()) return;
+    const QString file = u"%1/../started-%2.log"_s.arg(folder).arg(QCoreApplication::applicationPid());
+    QObject::connect(popup, &Popup::openChanged, popup, [popup, file] {
+        if (!popup->open()) return;
+        QFile f(file);
+        if (f.open(QIODevice::Append)) f.write("SHOWN " + popup->mode().toUtf8() + "\n");
+    });
+}
+
 void TestTools::copyText(const QString &text)
 {
     auto *data = new QMimeData;
