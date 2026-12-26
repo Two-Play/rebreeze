@@ -19,6 +19,8 @@ class Tools : public QObject
     Q_PROPERTY(uint lastReason MEMBER m_lastReason NOTIFY signalled)
     Q_PROPERTY(uint lastActionId MEMBER m_lastActionId NOTIFY signalled)
     Q_PROPERTY(QString lastAction MEMBER m_lastAction NOTIFY signalled)
+    Q_PROPERTY(uint lastReplyId MEMBER m_lastReplyId NOTIFY signalled)
+    Q_PROPERTY(QString lastReply MEMBER m_lastReply NOTIFY signalled)
 public:
     explicit Tools(QObject *parent = nullptr);
 
@@ -43,6 +45,8 @@ public:
     Q_INVOKABLE uint inhibit(const QString &desktopEntry, const QString &reason);
     Q_INVOKABLE void uninhibit(uint cookie);
     Q_INVOKABLE void vacate();
+    // moves the pointer to a place in a window, as the mouse would (tests)
+    Q_INVOKABLE void hover(QObject *window, qreal x, qreal y);
     // a top-level window by its objectName
     Q_INVOKABLE QObject *window(const QString &objectName);
 
@@ -55,10 +59,13 @@ Q_SIGNALS:
 private Q_SLOTS:
     void onClosed(uint id, uint reason);
     void onAction(uint id, const QString &key);
+    void onReplied(uint id, const QString &text);
 
 private:
     uint m_lastClosed = 0;
     uint m_lastReason = 0;
     uint m_lastActionId = 0;
     QString m_lastAction;
+    uint m_lastReplyId = 0;
+    QString m_lastReply;
 };

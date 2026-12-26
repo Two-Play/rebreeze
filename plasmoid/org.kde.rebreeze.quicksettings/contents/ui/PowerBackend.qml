@@ -99,6 +99,52 @@ Item {
         onTriggered: refreshNightLight()
     }
 
+    // ── Blocking sleep and screen locking ───────────────────────────────────
+    // What KDE's battery applet calls "Manually block sleep and screen
+    // locking", through the same object it uses (InhibitionControl of
+    // org.kde.plasma.private.batterymonitor). That one asks PowerDevil's
+    // PolicyAgent (org.kde.Solid.PowerManagement.PolicyAgent: AddInhibition,
+    // ReleaseInhibition) on the bus connection of plasmashell: the block ends
+    // with the switch, with this plasmoid, and at the latest with plasmashell.
+    // Nothing is stored: after signing in again it is off.
+    readonly property bool canBlockSleep: true
+    readonly property string ownReason: i18n("Sleep and screen locking were blocked in the quick settings")
+    readonly property bool sleepBlocked: inhibition.isManuallyInhibited
+    readonly property bool sleepBlockFailed: inhibition.isManuallyInhibitedError
+    function setSleepBlocked(on) {
+        if (on === sleepBlocked)
+            return;
+        if (on)
+            inhibition.inhibit(ownReason);
+        else
+            inhibition.uninhibit();
+    }
+    // the apps that block sleep or screen locking right now (not this switch)
+    readonly property var blockers: {
+        const out = [];
+        const list = inhibition.requestedInhibitions;
+        const seen = {};
+        for (let i = 0; i < list.length; ++i) {
+            const r = list[i];
+            // the switch above is not an app; sleep and screen locking of one
+            // app are one row
+            const key = r.appName + "\n" + r.reason;
+            if (r.reason === ownReason || seen[key])
+                continue;
+            seen[key] = true;
+            out.push({ appName: r.appName, name: r.prettyName || r.appName, icon: r.icon || "",
+                       reason: r.reason || "", active: r.active, allowed: r.allowed });
+        }
+        return out;
+    }
+    // "ignore what this app asks for" and back, as in KDE's applet
+    function setBlockerAllowed(appName, reason, allowed) {
+        inhibition.setInhibitionAllowed(appName, reason, allowed);
+    }
+    InhibitionControl { id: inhibition; isSilent: true }
+    // removed from the panel while it blocks: let go
+    Component.onDestruction: if (inhibition.isManuallyInhibited) inhibition.uninhibit()
+
     BatteryControlModel { id: battery }
     PowerProfilesControl { id: profilesControl; isSilent: true }
     ScreenBrightnessControl { id: brightness; isSilent: true }

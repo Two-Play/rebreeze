@@ -14,6 +14,9 @@ tray: network, volume and battery as one button (scroll = volume, middle click
 mode, power saver, night light and do not disturb, sliders for brightness and
 volume, and pages for networks (with password entry), Bluetooth devices, sound
 outputs and power modes. Tiles only appear when the hardware is there. The
-covered tray items move into the ^ menu, where they keep working (volume keys,
+power page (also behind the battery in the footer) has a switch that blocks
+sleep and screen locking, as Plasma's battery applet does, and lists the apps
+that block them right now; the block ends with the switch, and with the
+plasmoid. The covered tray items move into the ^ menu, where they keep working (volume keys,
 battery warnings). Plasma restarts briefly; the previous panel configuration is
 kept as `plasma-org.kde.plasma.desktop-appletsrc.rebreeze-tray.bak`.

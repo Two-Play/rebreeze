@@ -58,6 +58,7 @@ The first run backs up the touched configuration to `~/.local/share/rebreeze/bac
 | [Animated taskbar](docs/taskbar.md) | `./taskbar.sh enable` | gliding active pill, live window previews, jump lists, progress and badges |
 | [Quick settings](docs/quick-settings.md) | `./tray.sh quick` | one tray button for Wi-Fi, Bluetooth, volume, brightness, power … |
 | [Start menu](docs/start-menu.md) | `./startmenu.sh enable` | start menu: search, pinned apps, all apps, recent files, power |
+| [Date and time](docs/datetime.md) | `./datetime.sh enable` | the clock in the panel: time and date, a month calendar with the day's events and week numbers, links to the clock app |
 | [Icon theme](docs/icons.md) | `./icons.sh install` | **ReBreeze Fluent**: outline symbols, accent folders, file types, app tiles |
 | [Sign-in screen](docs/sign-in.md) | `./sddm.sh` | lock view with clock and weather, then sign-in; `--test` to preview first |
 
@@ -78,7 +79,7 @@ behind the window).
 | [Task manager](docs/taskmanager.md) | processes grouped by app, live graphs for CPU, memory, disks, network, GPU and NPU, battery, temperatures and fans |
 | [Store](docs/store.md) | Fedora packages and Flatpaks: categories, search, app pages, updates with a tray notifier |
 | UI Gallery (`./gallery.sh run`) | every building block of `ReBreeze.Ui` and `ReBreeze.Style`, live, with its code and a search; shown in any colour scheme |
-| Notifications (`./notifications.sh install`) | the notification popups in the ReBreeze look, stacked bottom right as toasts, with actions, pictures and progress; its own bell in the tray opens a notification centre with the missed ones grouped by app and do not disturb; replaces Plasma's popups and bell |
+| Notifications (`./notifications.sh install`) | the notification popups in the ReBreeze look, stacked bottom right as toasts, with actions, a reply field, pictures and progress; its own bell in the tray opens a notification centre with the missed ones grouped by app, do not disturb, quiet hours and muted apps; replaces Plasma's popups and bell ([docs](docs/notifications.md)) |
 | Dialog style (`./widgetstyle.sh install`) | a Qt widget style over Breeze (or your current one): KDE input and password dialogs get 24 px margins, a footer band and an accent-filled default button |
 | Password prompt (`./polkitagent.sh install`) | the administrator password prompt (polkit) as a ReBreeze dialog, in place of KDE's |
 | [Terminal](docs/terminal.md) | tabs, several shells, find, colour schemes, own emulation without extra packages |

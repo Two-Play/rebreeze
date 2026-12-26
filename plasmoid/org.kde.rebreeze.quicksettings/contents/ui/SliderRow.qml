@@ -21,6 +21,8 @@ RowLayout {
     property bool hasDetails
     property string detailsToolTip
     property string accessibleName
+    // false: the icon only says what the slider is for (no hover, no click)
+    property bool iconClickable: true
     signal moved(real value)
     signal iconClicked()
     signal detailsRequested()
@@ -28,12 +30,29 @@ RowLayout {
     spacing: Kirigami.Units.smallSpacing
 
     PlasmaComponents3.ToolButton {
+        id: iconButton
+        visible: row.iconClickable
         icon.name: row.iconName
         display: PlasmaComponents3.AbstractButton.IconOnly
         text: row.iconToolTip
         PlasmaComponents3.ToolTip.text: row.iconToolTip
         PlasmaComponents3.ToolTip.visible: hovered && row.iconToolTip !== ""
         onClicked: row.iconClicked()
+    }
+    // the same place and size as the button, so all sliders line up
+    Item {
+        visible: !row.iconClickable
+        implicitWidth: iconButton.implicitWidth
+        implicitHeight: iconButton.implicitHeight
+        Kirigami.Icon {
+            anchors.centerIn: parent
+            width: Kirigami.Units.iconSizes.smallMedium
+            height: width
+            source: row.iconName
+        }
+        HoverHandler { id: iconHover }
+        PlasmaComponents3.ToolTip.text: row.iconToolTip
+        PlasmaComponents3.ToolTip.visible: iconHover.hovered && row.iconToolTip !== ""
     }
 
     T.Slider {

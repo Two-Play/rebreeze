@@ -56,6 +56,11 @@ struct Notification {
     int serial = 0;       // changes on every replace (popups restart their time)
     bool explicitTimeout = false; // the app chose the time: it expires
     bool read = false;    // seen in the notification centre
+    // KDE's inline reply (action "inline-reply"): the label of its button,
+    // the hint in its field
+    bool canReply = false;
+    QString replyLabel;
+    QString replyPlaceholder;
 };
 
 // the data of a notification for QML (the roles of both lists)
@@ -82,11 +87,16 @@ public:
     void replace(int row, const Notification &n);
     Notification take(int row);
     void markRead();
+    // how many notifications an app has here (the group's header)
+    Q_INVOKABLE int groupSize(const QString &appName) const;
+    // the apps in here, in the order of their groups
+    Q_INVOKABLE QStringList apps() const;
 
 Q_SIGNALS:
     void countChanged();
 
 private:
+    void groupsChanged();
     QList<Notification> m_items;
 };
 
@@ -112,6 +122,17 @@ class Server : public QAbstractListModel, protected QDBusContext
     Q_PROPERTY(bool quiet READ quiet NOTIFY quietChanged)
     // the extension of Plasma's server (org.freedesktop.Notifications)
     Q_PROPERTY(bool Inhibited READ quiet NOTIFY quietChanged SCRIPTABLE true)
+    // when do not disturb ends by itself (invalid: until it is turned off)
+    Q_PROPERTY(QDateTime doNotDisturbUntil READ doNotDisturbUntil NOTIFY quietChanged)
+    // quiet hours: every day from … to … (minutes of the day; over midnight
+    // when from is later than to)
+    Q_PROPERTY(bool scheduleEnabled READ scheduleEnabled WRITE setScheduleEnabled NOTIFY scheduleChanged)
+    Q_PROPERTY(int scheduleFrom READ scheduleFrom WRITE setScheduleFrom NOTIFY scheduleChanged)
+    Q_PROPERTY(int scheduleTo READ scheduleTo WRITE setScheduleTo NOTIFY scheduleChanged)
+    // the quiet hours are running now
+    Q_PROPERTY(bool scheduledQuiet READ scheduledQuiet NOTIFY quietChanged)
+    // apps whose notifications never pop up (they go to the history, seen)
+    Q_PROPERTY(QStringList mutedApps READ mutedApps NOTIFY mutedAppsChanged)
 
 public:
     enum Roles {
@@ -130,6 +151,14 @@ public:
         SerialRole,
         ResidentRole,
         ReadRole,
+        CanReplyRole,
+        ReplyLabelRole,
+        ReplyPlaceholderRole,
+        // popups: how many more of this app wait for a place (on its newest popup)
+        MoreRole,
+        // history: the place in the app's group, and the group's size
+        GroupIndexRole,
+        GroupSizeRole,
     };
     enum CloseReason { Expired = 1, Dismissed = 2, ClosedByCall = 3, Undefined = 4 };
 
@@ -155,7 +184,20 @@ public:
     bool doNotDisturb() const { return m_dnd; }
     void setDoNotDisturb(bool on);
     bool inhibitedByApps() const { return !m_inhibitions.isEmpty(); }
-    bool quiet() const { return m_dnd || inhibitedByApps(); }
+    bool quiet() const { return m_dnd || inhibitedByApps() || m_scheduled; }
+    QDateTime doNotDisturbUntil() const { return m_dndUntil; }
+    // on for so many minutes (0: until it is turned off)
+    Q_INVOKABLE void setDoNotDisturbFor(int minutes);
+    bool scheduleEnabled() const { return m_scheduleEnabled; }
+    void setScheduleEnabled(bool on);
+    int scheduleFrom() const { return m_scheduleFrom; }
+    void setScheduleFrom(int minutes);
+    int scheduleTo() const { return m_scheduleTo; }
+    void setScheduleTo(int minutes);
+    bool scheduledQuiet() const { return m_scheduled; }
+    QStringList mutedApps() const { return m_muted; }
+    Q_INVOKABLE bool isMuted(const QString &appName) const { return m_muted.contains(appName); }
+    Q_INVOKABLE void setMuted(const QString &appName, bool muted);
 
     // the notification centre was opened: all seen
     Q_INVOKABLE void markRead();
@@ -169,6 +211,13 @@ public:
     Q_INVOKABLE void openLink(const QString &link);
     Q_INVOKABLE void expire(uint id);
     Q_INVOKABLE void dismiss(uint id);
+    // every popup away at once: as if their time were over (they stay in
+    // the notification centre), the waiting ones too
+    Q_INVOKABLE void hidePopups() { hidePopups({}, true); }
+    // the same for one app (its "+3 more" opens the notification centre)
+    Q_INVOKABLE void hidePopupsOf(const QString &appName) { hidePopups(appName, false); }
+    // the text typed into a popup's reply field (KDE's inline reply)
+    Q_INVOKABLE void reply(uint id, const QString &text);
     // the user picked an action ("default" for a click on the popup);
     // window: the popup, for an activation token
     Q_INVOKABLE void invoke(uint id, const QString &action, QWindow *window = nullptr);
@@ -188,13 +237,22 @@ Q_SIGNALS:
     Q_SCRIPTABLE void NotificationClosed(uint id, uint reason);
     Q_SCRIPTABLE void ActionInvoked(uint id, const QString &actionKey);
     Q_SCRIPTABLE void ActivationToken(uint id, const QString &activationToken);
+    // KDE's extension (capability "inline-reply")
+    Q_SCRIPTABLE void NotificationReplied(uint id, const QString &text);
 
     void registeredChanged();
     void countChanged();
     void unreadChanged();
     void quietChanged();
+    void scheduleChanged();
+    void mutedAppsChanged();
 
 private:
+    void readOwnSettings();
+    void updateSchedule();
+    void moreChanged();
+    void hidePopups(const QString &appName, bool all);
+    int waitingOf(const QString &appName) const;
     void close(uint id, uint reason);
     void toHistory(const Notification &n);
     void readDoNotDisturb();
@@ -208,6 +266,12 @@ private:
     QList<Notification> m_queue;
     NotificationList m_history;
     bool m_dnd = false;
+    QDateTime m_dndUntil;
+    bool m_scheduleEnabled = false;
+    int m_scheduleFrom = 22 * 60;
+    int m_scheduleTo = 7 * 60;
+    bool m_scheduled = false;
+    QStringList m_muted;
     QHash<uint, QString> m_inhibitions; // cookie → app
     uint m_nextCookie = 1;
     KConfigWatcher::Ptr m_watcher;

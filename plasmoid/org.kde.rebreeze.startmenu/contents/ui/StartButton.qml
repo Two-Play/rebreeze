@@ -1,6 +1,6 @@
 /*
-    The button in the panel. A MouseArea, so the ReBreeze taskbar can put
-    its hover plate behind it (LauncherHover.qml reads containsMouse/pressed).
+    The button in the panel, with the same hover plate as the task bar's
+    buttons and the other ReBreeze panel buttons (PanelHighlight.qml).
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
 import QtQuick
@@ -42,12 +42,18 @@ MouseArea {
         }
     }
 
+    PanelHighlight {
+        hovered: button.containsMouse
+        pressed: button.pressed
+        open: root.expanded
+        focused: button.activeFocus
+    }
+
     Kirigami.Icon {
         id: icon
         anchors.centerIn: parent
         width: Kirigami.Units.iconSizes.roundedIconSize(Math.min(button.width, button.height) * 0.6)
         height: width
         source: Plasmoid.icon
-        active: button.containsMouse || root.expanded
     }
 }

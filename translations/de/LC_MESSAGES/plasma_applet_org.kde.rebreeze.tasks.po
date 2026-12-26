@@ -89,3 +89,12 @@ msgstr "Dauer der Animationen"
 
 msgid "%1 ms"
 msgstr "%1 ms"
+
+msgid "active"
+msgstr "aktiv"
+
+msgid "minimized"
+msgstr "minimiert"
+
+msgid "pinned"
+msgstr "angeheftet"

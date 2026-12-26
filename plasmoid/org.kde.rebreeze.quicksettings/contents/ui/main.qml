@@ -128,6 +128,8 @@ PlasmoidItem {
             lines.push(audio.muted ? i18n("Volume: muted") : i18n("Volume: %1%", audio.percent));
         if (power && power.hasBattery)
             lines.push(i18n("Battery: %1%", power.percent));
+        if (power && power.sleepBlocked === true)
+            lines.push(i18n("Sleep and screen locking are blocked"));
         return lines.join("\n");
     }
 

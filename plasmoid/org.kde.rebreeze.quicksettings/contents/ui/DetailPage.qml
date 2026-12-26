@@ -17,9 +17,15 @@ ColumnLayout {
     property string settingsText: i18n("More settings")
     property alias model: list.model
     property alias delegate: list.delegate
+    // below the rows, scrolling with them
+    property alias listFooter: list.footer
+    readonly property alias listItem: list
     signal back()
     signal switchToggled(bool on)
     signal settingsRequested()
+    // the keyboard starts at the back button
+    function focusFirst() { backButton.forceActiveFocus(Qt.OtherFocusReason); }
+    readonly property alias backItem: backButton
 
     spacing: Kirigami.Units.smallSpacing
 
@@ -27,6 +33,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing
         PlasmaComponents3.ToolButton {
+            id: backButton
             icon.name: "go-previous-symbolic"
             display: PlasmaComponents3.AbstractButton.IconOnly
             text: i18n("Back")

@@ -10,7 +10,7 @@ import org.kde.kirigami as Kirigami
 Rectangle {
     anchors.fill: parent
     anchors.margins: 1
-    radius: parent && parent.radius !== undefined ? parent.radius : Kirigami.Units.cornerRadius
+    radius: parent && parent.radius !== undefined ? parent.radius : 6
     color: "transparent"
     border.width: 2
     border.color: Kirigami.Theme.focusColor

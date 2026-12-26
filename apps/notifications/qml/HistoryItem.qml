@@ -1,7 +1,9 @@
 /*
     One notification in the notification centre: a card with the app's
     icon, title, text, time and the app's actions. A click runs the default
-    action (and brings the app forward); the cross on hover closes it.
+    action (and brings the app forward); the cross on hover closes it. An
+    app that takes a reply gets a field for it. Folded away (the older
+    ones of a long group) it takes no room.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -25,7 +27,24 @@ QQC2.AbstractButton {
     required property int urgency
     required property int progress
     required property date time
+    required property string appName
+    required property int groupIndex
+    required property bool canReply
+    required property string replyLabel
+    required property string replyPlaceholder
     property string when: ""
+    // the older ones of a long group, until the group is opened
+    property bool folded: false
+    // room below the card (the list itself has no spacing: a folded entry
+    // would leave a gap)
+    readonly property int gap: Kirigami.Units.smallSpacing * 2
+    visible: !folded
+    height: folded ? 0 : implicitHeight
+    bottomInset: gap
+    bottomPadding: padding + gap
+    function sendReply() {
+        if (replyField.text.trim() !== "") Server.reply(notificationId, replyField.text);
+    }
 
     objectName: "entry-" + notificationId
     hoverEnabled: true
@@ -34,14 +53,16 @@ QQC2.AbstractButton {
     // the title as plain text (it comes with HTML entities)
     readonly property string plainSummary: summary.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;/g, "'").replace(/&amp;/g, "&")
     // the cross shows on hover and on keyboard focus
-    readonly property bool showClose: hovered || activeFocus || closeButton.activeFocus
+    readonly property bool showClose: hovered || activeFocus || closeButton.activeFocus || replyField.activeFocus
     focusPolicy: Qt.StrongFocus
     Accessible.name: plainSummary
 
     background: Rectangle {
         radius: Style.radius
         color: item.down && item.hasDefault ? Style.cardPressed : item.hovered ? Style.cardHover : Style.card
-        border.color: Style.cardBorder
+        border.color: item.visualFocus ? Style.accent : Style.cardBorder
+        border.width: item.visualFocus ? 2 : 1
+        Behavior on color { ColorAnimation { duration: Style.fast } }
         // critical: the red line, like the popup
         Rectangle {
             visible: item.urgency === 2
@@ -169,6 +190,27 @@ QQC2.AbstractButton {
                     Layout.preferredWidth: 1
                     onClicked: Server.invoke(item.notificationId, modelData.id, Window.window)
                 }
+            }
+        }
+        // the reply
+        RowLayout {
+            objectName: "replyRow"
+            visible: item.canReply
+            spacing: Kirigami.Units.smallSpacing * 2
+            Layout.fillWidth: true
+            QQC2.TextField {
+                id: replyField
+                objectName: "replyField"
+                placeholderText: item.replyPlaceholder !== "" ? item.replyPlaceholder : i18n("Write a reply")
+                Layout.fillWidth: true
+                Accessible.name: item.replyLabel !== "" ? item.replyLabel : i18n("Reply")
+                onAccepted: item.sendReply()
+            }
+            QQC2.Button {
+                objectName: "replySend"
+                enabled: replyField.text.trim() !== ""
+                text: i18n("Send")
+                onClicked: item.sendReply()
             }
         }
     }

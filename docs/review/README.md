@@ -34,9 +34,9 @@ grep -c '^| \[ \]' docs/review/*.md
 | [editor-calculator.md](editor-calculator.md) | 30 | 1 | 0 | 0 | Rechner 16 + 67/67/68, Editor 26 + 102 |
 | [clock-media.md](clock-media.md) | 33 | 4 | 0 | 0 | Uhr 23 + 86/86/87, Bildbetrachter 70, Medienplayer 62, 3D-Betrachter 83 |
 | [taskmanager-terminal.md](taskmanager-terminal.md) | 23 | 7 | 0 | 0 | Terminal 19 + 6 + 4 Unit, Fenster 86; Task-Manager 28/10/12/9/14 Unit, Fenster 145 (Fenster und zwei Unit-Tests zuletzt nachgeprüft) |
-| [shell.md](shell.md) | 19 | 15 | 0 | 0 | Benachrichtigungen 66, Startmenü 36, Schnelleinstellungen 39, Taskleiste 30 |
+| [shell.md](shell.md) | 21 | 13 | 0 | 0 | Benachrichtigungen 111, Startmenü 36, Schnelleinstellungen 54, Aussehen 15, Startknopf 8, Datum 61, Taskleiste 30 |
 | [system.md](system.md) | 29 | 5 | 0 | 0 | Store 101, Polkit 32/32, Installer 55, Skripte 19 |
-| **Summe (309)** | **265** | **42** | **2** | **0** | |
+| **Summe (309)** | **267** | **40** | **2** | **0** | |
 
 Zweiter Durchgang (24.12.): Entscheidungen des Nutzers umgesetzt (U-13,
 B-03, P-10, P-12 bis P-15, die drei übergreifenden Punkte unten), die

@@ -11,6 +11,7 @@
 #include <QDBusReply>
 #include <QGuiApplication>
 #include <QImage>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QQuickWindow>
 
@@ -59,6 +60,23 @@ Tools::Tools(QObject *parent)
     qDBusRegisterMetaType<ImageData>();
     bus().connect(kService, kPath, kService, u"NotificationClosed"_s, this, SLOT(onClosed(uint, uint)));
     bus().connect(kService, kPath, kService, u"ActionInvoked"_s, this, SLOT(onAction(uint, QString)));
+    bus().connect(kService, kPath, kService, u"NotificationReplied"_s, this, SLOT(onReplied(uint, QString)));
+}
+
+void Tools::onReplied(uint id, const QString &text)
+{
+    m_lastReplyId = id;
+    m_lastReply = text;
+    Q_EMIT signalled();
+}
+
+void Tools::hover(QObject *window, qreal x, qreal y)
+{
+    auto *w = qobject_cast<QWindow *>(window);
+    if (!w) return;
+    const QPointF local(x, y);
+    QMouseEvent move(QEvent::MouseMove, local, w->mapToGlobal(local), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(w, &move);
 }
 
 void Tools::onClosed(uint id, uint reason)
@@ -104,7 +122,9 @@ uint Tools::notifyWithImage(const QString &appName, const QString &summary, cons
     d.stride = int(image.bytesPerLine());
     d.pixels = QByteArray(reinterpret_cast<const char *>(image.constBits()), int(image.sizeInBytes()));
     QVariantMap hints{{u"image-data"_s, QVariant::fromValue(d)}};
-    return notify(appName, u"im-user"_s, summary, body, {u"default"_s, u"Open"_s, u"reply"_s, u"Reply"_s}, hints);
+    // a message one can answer in the popup (KDE's inline reply)
+    hints.insert(u"x-kde-reply-placeholder-text"_s, u"Reply to %1"_s.arg(summary));
+    return notify(appName, u"im-user"_s, summary, body, {u"default"_s, u"Open"_s, u"inline-reply"_s, u"Reply"_s}, hints);
 }
 
 uint Tools::notifyWithBadImage(int width, int height, int stride, int pixelBytes)
@@ -114,7 +134,9 @@ uint Tools::notifyWithBadImage(int width, int height, int stride, int pixelBytes
     d.height = height;
     d.stride = stride;
     d.pixels = QByteArray(pixelBytes, '\x7f');
-    return notify(u"Bad"_s, u"dialog-information"_s, u"Bad picture"_s, u"image-data with wrong numbers"_s, {},
+    // (each as an app of its own: only two popups of one app show at once)
+    static int serial = 0;
+    return notify(u"Bad %1"_s.arg(++serial), u"dialog-information"_s, u"Bad picture"_s, u"image-data with wrong numbers"_s, {},
                   {{u"image-data"_s, QVariant::fromValue(d)}}, 0);
 }
 

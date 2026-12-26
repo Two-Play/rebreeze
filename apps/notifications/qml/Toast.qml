@@ -4,7 +4,12 @@
     left, the title in bold and the text below, a progress bar, and the
     app's actions as buttons of equal width. A click on the card is the
     app's default action; a swipe to the right dismisses it. The time it
-    stays pauses while the pointer is on it.
+    stays runs out as a thin line at the bottom and pauses while the
+    pointer is on it or a reply is being written.
+
+    More of the same app than fit are counted on its newest popup ("+3
+    more", which opens the notification centre). An app that takes a reply
+    (KDE's inline reply) gets a text field in place of its buttons.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -33,6 +38,10 @@ Item {
     required property int timeout
     required property int progress
     required property int serial
+    required property int more
+    required property bool canReply
+    required property string replyLabel
+    required property string replyPlaceholder
 
     objectName: "toast-" + notificationId
     readonly property bool critical: urgency === 2
@@ -41,6 +50,22 @@ Item {
     // time left (ms); paused while hovered
     property int remaining: 0
     readonly property bool hovered: hover.hovered
+    // the reply field is open: the popups take the keyboard meanwhile
+    property bool replying: false
+    onReplyingChanged: {
+        const w = toast.Window.window;
+        if (!w) return;
+        if (replying) w.replyingId = notificationId;
+        else if (w.replyingId === notificationId) w.replyingId = 0;
+    }
+    // going away (closed by the app, or all hidden at once) while replying
+    ListView.onRemove: replying = false
+    function sendReply() {
+        const text = replyField.text;
+        if (text.trim() === "") return;
+        replying = false;
+        Server.reply(notificationId, text);
+    }
 
     implicitHeight: card.implicitHeight
     height: implicitHeight
@@ -56,7 +81,7 @@ Item {
     Timer {
         interval: 100
         repeat: true
-        running: toast.ready && toast.timeout > 0 && !toast.hovered && !drag.active
+        running: toast.ready && toast.timeout > 0 && !toast.hovered && !toast.replying && !drag.active
         onTriggered: {
             toast.remaining -= interval;
             if (toast.remaining <= 0) {
@@ -90,6 +115,19 @@ Item {
         color: Style.dark ? Qt.tint(Style.window, Qt.rgba(1, 1, 1, 0.04)) : Qt.tint(Style.window, Qt.rgba(1, 1, 1, 0.6))
         border.color: Style.chipBorder
         opacity: 1 - Math.min(0.8, Math.max(0, x) / width)
+
+        // the time left, as a thin line along the bottom edge
+        Rectangle {
+            objectName: "countdown"
+            visible: toast.timeout > 0
+            x: card.radius
+            y: parent.height - height - 1
+            height: 2
+            radius: 1
+            width: (parent.width - card.radius * 2) * Math.max(0, Math.min(1, toast.remaining / Math.max(1, toast.timeout)))
+            color: Style.alpha(Style.text, toast.hovered ? 0.32 : 0.18)
+            Behavior on width { NumberAnimation { duration: 100 } }
+        }
 
         // critical: a red line on the left, like a Notice
         Rectangle {
@@ -134,10 +172,43 @@ Item {
                 }
                 QQC2.Label {
                     text: toast.appName !== "" ? toast.appName : i18n("Notification")
+                    textFormat: Text.PlainText
                     color: Style.subText
                     font: Kirigami.Theme.smallFont
                     elide: Text.ElideRight
                     Layout.fillWidth: true
+                }
+                // more of this app wait for a place: all of them are in the
+                // notification centre after a click
+                QQC2.AbstractButton {
+                    id: moreButton
+                    objectName: "more"
+                    visible: toast.more > 0
+                    hoverEnabled: true
+                    leftPadding: Kirigami.Units.smallSpacing * 2
+                    rightPadding: Kirigami.Units.smallSpacing * 2
+                    implicitHeight: Kirigami.Units.gridUnit * 1.3
+                    implicitWidth: moreText.implicitWidth + leftPadding + rightPadding
+                    text: i18np("+1 more", "+%1 more", toast.more)
+                    Accessible.name: text
+                    QQC2.ToolTip.visible: hovered
+                    QQC2.ToolTip.text: i18n("Show all in the notification centre")
+                    onClicked: {
+                        Server.hidePopupsOf(toast.appName);
+                        Tray.open = true;
+                    }
+                    background: Rectangle {
+                        radius: height / 2
+                        color: moreButton.down ? Style.chipHover : moreButton.hovered ? Style.chipHover : Style.chip
+                    }
+                    contentItem: QQC2.Label {
+                        id: moreText
+                        text: moreButton.text
+                        font: Kirigami.Theme.smallFont
+                        color: Style.text
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
                 }
                 // a small close button, shown on hover (and always when it stays)
                 QQC2.AbstractButton {
@@ -254,18 +325,34 @@ Item {
                     warnAt: 2
                 }
                 QQC2.Label {
-                    text: toast.progress + " %"
+                    objectName: "percent"
+                    text: toast.progress >= 100 ? i18n("Done") : i18n("%1 %", toast.progress)
                     color: Style.subText
                     font: Kirigami.Theme.smallFont
+                    horizontalAlignment: Text.AlignRight
+                    Layout.minimumWidth: Kirigami.Units.gridUnit * 2.2
                 }
             }
 
             // ---- actions: buttons of equal width ----
             RowLayout {
-                visible: toast.actions.length > 0
+                visible: (toast.actions.length > 0 || toast.canReply) && !toast.replying
                 spacing: Kirigami.Units.smallSpacing * 2
                 Layout.fillWidth: true
                 Layout.topMargin: Kirigami.Units.smallSpacing
+                // the reply first: it is what a message is for
+                QQC2.Button {
+                    objectName: "replyButton"
+                    visible: toast.canReply
+                    text: toast.replyLabel !== "" ? toast.replyLabel : i18n("Reply")
+                    icon.name: "mail-reply-sender-symbolic"
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    onClicked: {
+                        toast.replying = true;
+                        replyField.forceActiveFocus();
+                    }
+                }
                 Repeater {
                     model: toast.actions
                     // the first one filled with the accent when it matters
@@ -294,6 +381,33 @@ Item {
                             }
                         }
                     }
+                }
+            }
+
+            // ---- the reply: a field in place of the buttons ----
+            RowLayout {
+                objectName: "replyRow"
+                visible: toast.replying
+                spacing: Kirigami.Units.smallSpacing * 2
+                Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                QQC2.TextField {
+                    id: replyField
+                    objectName: "replyField"
+                    placeholderText: toast.replyPlaceholder !== "" ? toast.replyPlaceholder : i18n("Write a reply")
+                    Layout.fillWidth: true
+                    Accessible.name: i18n("Reply")
+                    onAccepted: toast.sendReply()
+                    Keys.onEscapePressed: {
+                        text = "";
+                        toast.replying = false;
+                    }
+                }
+                AccentButton {
+                    objectName: "replySend"
+                    enabled: replyField.text.trim() !== ""
+                    text: i18n("Send")
+                    onClicked: toast.sendReply()
                 }
             }
         }

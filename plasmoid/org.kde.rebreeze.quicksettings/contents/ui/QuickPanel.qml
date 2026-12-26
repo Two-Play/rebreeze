@@ -46,6 +46,28 @@ PlasmaExtras.Representation {
             event.accepted = false;
         }
     }
+    // The keyboard follows the pages: a page that opens takes the focus (its
+    // back button), and going back returns it to what opened the page.
+    // Without a focus ring unless the keyboard was used (no Tab reason).
+    property Item opener: null
+    onPageChanged: {
+        if (page !== "") {
+            const w = panel.Window.window;
+            const f = w ? w.activeFocusItem : null;
+            if (!opener && f && f !== panel)
+                opener = f;
+            if (detail.item && detail.shown === page)
+                detail.item.focusFirst();
+        } else if (mainPage.visible) {
+            returnFocus();
+        }
+        // (else: once the main page is visible again, see mainPage)
+    }
+    function returnFocus() {
+        if (opener)
+            opener.forceActiveFocus(Qt.OtherFocusReason);
+        opener = null;
+    }
 
     // media playback: its own box above the popup
     MediaFlyout {
@@ -117,6 +139,7 @@ PlasmaExtras.Representation {
             x: panel.page === "" ? 0 : -pages.width * 0.25
             opacity: panel.page === "" ? 1 : 0
             visible: opacity > 0
+            onVisibleChanged: if (visible && panel.page === "") panel.returnFocus()
             spacing: Kirigami.Units.largeSpacing
             Behavior on x { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
             Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
@@ -161,6 +184,7 @@ PlasmaExtras.Representation {
                     SliderRow {
                         Layout.fillWidth: true
                         iconName: "brightness-high"
+                        iconClickable: false
                         iconToolTip: model.label || model.displayName
                         accessibleName: i18n("Brightness of %1", model.label || model.displayName)
                         value: model.brightness
@@ -209,6 +233,8 @@ PlasmaExtras.Representation {
                 item.anchors.fill = detail;
                 item.anchors.margins = panel.pad;
                 item.back.connect(() => panel.page = "");
+                if (panel.page !== "")
+                    item.focusFirst();
             }
         }
     }
@@ -231,20 +257,37 @@ PlasmaExtras.Representation {
             anchors.rightMargin: panel.pad
             spacing: Kirigami.Units.smallSpacing
 
+            // power: the battery where there is one; opens the power page
+            // (modes, blocking sleep), which links on to the settings
             PlasmaComponents3.ToolButton {
-                visible: root.power !== null && root.power.hasBattery
-                icon.name: root.power ? root.power.batteryIcon : ""
-                text: root.power ? i18n("%1%", root.power.percent) : ""
+                id: powerButton
+                objectName: "powerButton"
+                readonly property bool battery: root.power !== null && root.power.hasBattery
+                visible: root.power !== null
+                icon.name: battery ? root.power.batteryIcon : "preferences-system-power-management"
+                text: battery ? i18n("%1%", root.power.percent) : i18n("Power")
+                Accessible.name: battery ? i18n("Battery: %1%", root.power.percent) : i18n("Power")
                 PlasmaComponents3.ToolTip.text: {
-                    if (!root.power)
-                        return "";
+                    if (!battery)
+                        return i18n("Power modes, block sleep");
                     if (root.power.pluggedIn)
                         return root.power.charging ? i18n("Charging") : i18n("Plugged in");
                     const min = Math.round(root.power.remainingMsec / 60000);
                     return min > 0 ? i18n("%1 h %2 min remaining", Math.floor(min / 60), min % 60) : i18n("On battery");
                 }
                 PlasmaComponents3.ToolTip.visible: hovered
-                onClicked: root.openSettings("kcm_powerdevilprofilesconfig")
+                onClicked: panel.page = panel.page === "power" ? "" : "power"
+            }
+            // shown while this panel keeps the computer awake
+            PlasmaComponents3.ToolButton {
+                objectName: "sleepBlockedHint"
+                visible: root.power !== null && root.power.sleepBlocked === true
+                icon.name: "system-suspend-inhibited"
+                text: i18n("Sleep blocked")
+                Accessible.name: i18n("Sleep and screen locking are blocked")
+                PlasmaComponents3.ToolTip.text: Accessible.name
+                PlasmaComponents3.ToolTip.visible: hovered
+                onClicked: panel.page = "power"
             }
             Item { Layout.fillWidth: true }
             PlasmaComponents3.ToolButton {
