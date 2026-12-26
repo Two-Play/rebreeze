@@ -23,7 +23,7 @@
 #           desktop shortcuts, disabling gives every setting back
 #   wide    two screens 1920x1080: thirds, areas on the second screen, a
 #           window brought over from the other screen by the assist
-#   scaled  one screen at 200 % (640x400 logical), light scheme: areas,
+#   scaled  one screen at 200 % (1280x800 logical, 2560x1600 pixels), light scheme: areas,
 #           the switcher within the screen
 #
 # Everything is inside one block that bash reads completely before it runs
@@ -95,7 +95,7 @@ check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 case $SCENARIO in
     main)   KWIN_ARGS="--width 1280 --height 800"; SCHEME=ReBreezeEisblau; SW=1280; SH=800; PANEL=48 ;;
     wide)   KWIN_ARGS="--width 1920 --height 1080 --output-count 2"; SCHEME=ReBreezeEisblau; SW=1920; SH=1080; PANEL=0 ;;
-    scaled) KWIN_ARGS="--width 1280 --height 800 --scale 2"; SCHEME=ReBreezeEisblauLight; SW=640; SH=400; PANEL=0 ;;
+    scaled) KWIN_ARGS="--width 640 --height 400 --scale 2"; SCHEME=ReBreezeEisblauLight; SW=1280; SH=800; PANEL=0 ;;
 esac
 ACCENT=$(sed -n '/^\[Colors:Selection\]/,/^\[/s/^BackgroundNormal=//p' "$REPO/colors/$SCHEME.colors" | head -1 \
          | awk -F, '{printf "#%02x%02x%02x", $1, $2, $3}')
@@ -536,23 +536,23 @@ fi
 
 if [ "$SCENARIO" = scaled ]; then
 # ======================================================================================
-win Blue "#2060c0" 300 200 org.kde.dolphin
-win Orange "#d07020" 280 180 org.kde.konsole
-win Green "#208040" 260 160 org.kde.kate
+win Blue "#2060c0" 700 500 org.kde.dolphin
+win Orange "#d07020" 500 400 org.kde.konsole
+win Green "#208040" 600 300 org.kde.kate
 open_flyout; sleep 0.3; shot flyout-light-200
 check "200 %: the flyout opens" 'effect_active rebreeze-snap'
 key $K1 $K2; sleep 0.5
 shot assist-light-200
 effect_active rebreeze-snap && key $ESC; closed
-expect_geo "200 %: the right half in logical pixels" Green "$(zone 0 0 640 400 0.5 0 0.5 1)"
+expect_geo "200 %: the right half in logical pixels" Green "$(zone 0 0 $SW $SH 0.5 0 0.5 1)"
 open_flyout; key $K4 $K3; sleep 0.3; effect_active rebreeze-snap && key $ESC; closed
-expect_geo "200 %: the lower left quarter" Green "$(zone 0 0 640 400 0 0.5 0.5 0.5)"
-for i in 1 2 3; do win "W$i" "#70${i}0a0" 240 160; done
+expect_geo "200 %: the lower left quarter" Green "$(zone 0 0 $SW $SH 0 0.5 0.5 0.5)"
+for i in 1 2 3; do win "W$i" "#70${i}0a0" 420 300; done
 inp key $ALT 1; inp wait 40; key $TAB; sleep 0.8
 dump; g4 rebreeze-switcher
 shot switcher-light-200
-check "200 %: the switcher with six windows stays inside the small screen (is ${g3:-?}x${g4:-?} of 640x400)" \
-    '[ -n "$g4" ] && [ "$g1" -ge 0 ] && [ "$g2" -ge 0 ] && [ $(( g1 + g3 )) -le 640 ] && [ $(( g2 + g4 )) -le 400 ]'
+check "200 %: the switcher with six windows stays inside the screen (is ${g3:-?}x${g4:-?} of ${SW}x$SH)" \
+    '[ -n "$g4" ] && [ "$g1" -ge 0 ] && [ "$g2" -ge 0 ] && [ $(( g1 + g3 )) -le $SW ] && [ $(( g2 + g4 )) -le $SH ]'
 key $TAB; inp key $ALT 0; sleep 0.4
 dump; check "200 %: the switcher switches" '[ -z "$(geo rebreeze-switcher)" ] && [ -n "$(active)" ]'
 fi
