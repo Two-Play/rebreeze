@@ -22,7 +22,7 @@ check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 
 # --- 1. syntax of every script -------------------------------------------------
 syntax=1
-for f in *.sh tools/*.sh tools/tests/*.sh apps/*/tests/*.sh plasmoid/tests/*.sh shell/*/tests/*.sh kwin/effects/*/tests/*.sh kwin/effects/rebreeze-glass/rebreeze-glass-check; do
+for f in *.sh tools/*.sh tools/tests/*.sh apps/*/tests/*.sh plasmoid/tests/*.sh shell/*/tests/*.sh kwin/tests/*/*.sh kwin/effects/*/tests/*.sh kwin/effects/rebreeze-glass/rebreeze-glass-check; do
     [ -f "$f" ] || continue
     bash -n "$f" 2>"$TMP/err" || { syntax=0; echo "  syntax error in $f: $(head -1 "$TMP/err")"; }
 done
@@ -427,6 +427,78 @@ python3 -I tools/check-translations.py lockscreen >"$TMP/miss" 2>/dev/null
 check "German catalog of the lock screen has every i18n string" '[ ! -s "$TMP/miss" ]'
 check "msgfmt -c accepts rebreeze-lockscreen.po" 'msgfmt -c -o /dev/null translations/de/LC_MESSAGES/rebreeze-lockscreen.po 2>/dev/null'
 
+# --- 4d. windows.sh: every setting it changes is written down and given back -------------
+# stand-ins (next to kpackagetool6 and sleep from above): KWin answers (or not: windows.kwin),
+# its shortcut service hands out the keys of three actions
+windows_stubs() {
+    cat >"$BIN/dbus-send" <<STUB
+#!/bin/sh
+echo "dbus-send \$*" >>"$LOG"
+[ "\$(cat "$TMP/windows.kwin")" = up ] || exit 1
+case "\$*" in
+    *KGlobalAccel.shortcut*"Walk Through Windows (Reverse)"*) printf '   int32 184549377\n   int32 318767105\n   int32 318767106\n' ;;
+    *KGlobalAccel.shortcut*"Walk Through Windows"*) printf '   int32 150994945\n   int32 285212673\n' ;;
+    *KGlobalAccel.shortcut*Overview*) printf '   int32 268435543\n' ;;
+    *) echo "   boolean true" ;;
+esac
+STUB
+    chmod +x "$BIN/dbus-send"
+    echo up >"$TMP/windows.kwin"
+}
+if command -v kreadconfig6 >/dev/null && command -v kwriteconfig6 >/dev/null; then
+(
+    priv_env; windows_stubs; export PATH="$BIN:$PATH"
+    kwriteconfig6 --file kwinrc --group TabBox --key LayoutName compact
+    kwriteconfig6 --file kwinrc --group Desktops --key Rows 2
+    kwriteconfig6 --file kwinrc --group Effect-overview --key BorderActivate 7
+    bash ./windows.sh enable >"$TMP/out" 2>&1 || { cat "$TMP/out"; exit 1; }
+    for t in "KWin/Effect --upgrade kwin/rebreeze-snap" "KWin/WindowSwitcher --upgrade kwin/tabbox/rebreeze" "KWin/Script --upgrade kwin/rebreeze-desktops"; do
+        grep -q "kpackagetool6 --type $t" "$LOG" || exit 2
+    done
+    [ "$(kwinrc Plugins rebreeze-snapEnabled)" = true ] && [ "$(kwinrc Plugins rebreeze-desktopsEnabled)" = true ] || exit 3
+    [ "$(kwinrc TabBox LayoutName)" = rebreeze ] && [ "$(kwinrc Desktops Rows)" = 1 ] && [ "$(kwinrc Windows RollOverDesktops)" = false ] \
+        && [ "$(kwinrc Effect-overview BorderActivate)" = 9 ] || exit 4
+    grep -q "loadEffect string:rebreeze-snap" "$LOG" || exit 5
+    # Meta+Tab goes from "walk through windows" to the overview, Alt+Tab stays
+    grep -q "setForeignShortcut array:string:kwin,Walk Through Windows,KWin,Walk Through Windows array:int32:150994945\$" "$LOG" || exit 6
+    grep -q "setForeignShortcut array:string:kwin,Overview,KWin,Toggle Overview array:int32:268435543,285212673\$" "$LOG" || exit 7
+    grep -q "setForeignShortcut array:string:kwin,Walk Through Windows (Reverse),.* array:int32:184549377\$" "$LOG" || exit 8
+    # a second "enable" does not forget what was there before the first
+    bash ./windows.sh enable >/dev/null 2>&1 || exit 9
+    bash ./windows.sh status | grep -qx "snap: on" || exit 10
+    # one part alone can be switched off
+    : >"$LOG"; bash ./windows.sh disable switcher >"$TMP/out" 2>&1 || { cat "$TMP/out"; exit 11; }
+    [ "$(kwinrc TabBox LayoutName)" = compact ] && [ -z "$(kwinrc TabBox HighlightWindows)" ] && [ "$(kwinrc Plugins rebreeze-snapEnabled)" = true ] || exit 12
+    ! grep -q "unloadEffect" "$LOG" || exit 13
+    : >"$LOG"; bash ./windows.sh disable >"$TMP/out" 2>&1 || { cat "$TMP/out"; exit 14; }
+    grep -q "switcher was not switched on" "$TMP/out" || exit 15
+    [ -z "$(kwinrc Plugins rebreeze-snapEnabled)" ] && [ -z "$(kwinrc Plugins rebreeze-desktopsEnabled)" ] && [ "$(kwinrc Desktops Rows)" = 2 ] \
+        && [ -z "$(kwinrc Windows RollOverDesktops)" ] && [ "$(kwinrc Effect-overview BorderActivate)" = 7 ] || exit 16
+    grep -q "unloadEffect string:rebreeze-snap" "$LOG" && grep -q "rows variant:uint32:2" "$LOG" || exit 17
+    grep -q "setForeignShortcut array:string:kwin,Walk Through Windows,KWin,Walk Through Windows array:int32:150994945,285212673\$" "$LOG" || exit 18
+    grep -q "setForeignShortcut array:string:kwin,Overview,KWin,Toggle Overview array:int32:268435543\$" "$LOG" || exit 19
+    # uninstall: the packages and the state of the script go, nothing else
+    bash ./windows.sh enable >/dev/null 2>&1; : >"$LOG"
+    bash ./windows.sh uninstall >/dev/null 2>&1 || exit 20
+    [ "$(kwinrc TabBox LayoutName)" = compact ] && [ ! -e "$XDG_DATA_HOME/rebreeze-windows" ] || exit 21
+    grep -q "kpackagetool6 --type KWin/Effect --remove rebreeze-snap" "$LOG" && grep -q "KWin/WindowSwitcher --remove rebreeze\$" "$LOG" \
+        && grep -q "KWin/Script --remove rebreeze-desktops" "$LOG" || exit 22
+) && ok "windows.sh: enable (settings and Meta+Tab), one part off, disable gives everything back, uninstall" || bad "windows.sh (step $?)"
+(
+    priv_env; windows_stubs; export PATH="$BIN:$PATH"; echo down >"$TMP/windows.kwin"
+    # outside a Plasma session: the settings are written, the shortcuts are left alone and nothing is "given back" later
+    bash ./windows.sh enable overview >"$TMP/out" 2>&1 || { cat "$TMP/out"; exit 1; }
+    grep -q "could not be reached" "$TMP/out" && ! grep -q setForeignShortcut "$LOG" || exit 2
+    [ "$(kwinrc Desktops Rows)" = 1 ] && ! grep -q "LayoutName\|rebreeze-snapEnabled" "$XDG_CONFIG_HOME/kwinrc" || exit 3
+    echo up >"$TMP/windows.kwin"; : >"$LOG"
+    bash ./windows.sh disable >/dev/null 2>&1 || exit 4
+    ! grep -q setForeignShortcut "$LOG" && [ -z "$(kwinrc Desktops Rows)" ] || exit 5
+) && ok "windows.sh: without KWin's shortcut service Meta+Tab is not touched" || bad "windows.sh without KWin (step $?)"
+else
+    echo "skip windows.sh (kreadconfig6/kwriteconfig6 not installed)"
+fi
+rm -f "$BIN/dbus-send"
+
 # --- 5. translations of the newer apps are complete -----------------------------------
 for a in clock imageviewer mediaplayer modelviewer; do
     python3 -I tools/check-translations.py $a >"$TMP/miss" 2>/dev/null
@@ -439,6 +511,9 @@ for a in quicksettings startmenu tasks datetime; do
     check "German catalog of the plasmoid $a has every i18n string" '[ ! -s "$TMP/miss" ]'
     check "msgfmt -c accepts plasma_applet_org.kde.rebreeze.$a.po" 'msgfmt -c -o /dev/null translations/de/LC_MESSAGES/plasma_applet_org.kde.rebreeze.$a.po 2>/dev/null'
 done
+python3 -I tools/check-translations.py windows >"$TMP/miss" 2>/dev/null
+check "German catalog of the window management has every i18n string" '[ ! -s "$TMP/miss" ]'
+check "msgfmt -c accepts rebreeze-windows.po" 'msgfmt -c -o /dev/null translations/de/LC_MESSAGES/rebreeze-windows.po 2>/dev/null'
 python3 -I tools/check-translations.py notifications >"$TMP/miss" 2>/dev/null
 check "German catalog of notifications has every i18n string" '[ ! -s "$TMP/miss" ]'
 (

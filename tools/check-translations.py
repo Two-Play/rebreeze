@@ -4,7 +4,9 @@
 
 Usage: tools/check-translations.py <app> [<app> ...]   (e.g. clock, or a plasmoid: quicksettings)
 Reads apps/<app>/{qml,src}, compares with translations/de/LC_MESSAGES/rebreeze-<app>.po.
-A name without apps/<app> is a plasmoid: plasmoid/org.kde.rebreeze.<name>/contents against
+"windows" is the window management: kwin/rebreeze-snap, kwin/tabbox/rebreeze and
+kwin/rebreeze-desktops against rebreeze-windows.po.
+Another name without apps/<app> is a plasmoid: plasmoid/org.kde.rebreeze.<name>/contents against
 plasma_applet_org.kde.rebreeze.<name>.po; "lockscreen" is the shell package
 shell/org.kde.rebreeze.lockscreen/contents against rebreeze-lockscreen.po.
 Prints missing entries as ready-to-paste .po stubs; exit 1 if any are missing.
@@ -12,7 +14,7 @@ Prints missing entries as ready-to-paste .po stubs; exit 1 if any are missing.
 import os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CALL = re.compile(r'\bi18n(d?)(c?p?)\s*\(')
+CALL = re.compile(r'\bi18n(d?)(c?p?)\s*\(')   # i18nd…: the first argument is the catalog
 STR = re.compile(r'"((?:[^"\\]|\\.)*)"|\'((?:[^\'\\]|\\.)*)\'')
 
 def skip_ws(s, i):
@@ -53,6 +55,9 @@ def extract(path):
         kind = m.group(2)
         i = m.end()
         if m.group(1):          # i18nd…: the catalog's name comes first
+            r = read_str(s, i)
+            if r and not r[0].startswith('rebreeze'):
+                continue                      # another catalog (KWin's own texts)
             i = s.find(',', i) + 1
             if i == 0:
                 continue
@@ -108,6 +113,8 @@ def main():
         if not os.path.isdir(os.path.join(ROOT, 'apps', app)) and os.path.isdir(plasmoid):
             po = os.path.join(ROOT, 'translations/de/LC_MESSAGES/plasma_applet_org.kde.rebreeze.%s.po' % app)
             bases = [os.path.join(plasmoid, 'contents')]
+        if app == 'windows':
+            bases = [os.path.join(ROOT, 'kwin', d) for d in ('rebreeze-snap', 'tabbox/rebreeze', 'rebreeze-desktops')]
         shell = os.path.join(ROOT, 'shell', 'org.kde.rebreeze.%s' % app)
         if not os.path.isdir(os.path.join(ROOT, 'apps', app)) and os.path.isdir(shell):
             bases = [os.path.join(shell, 'contents')]

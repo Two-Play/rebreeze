@@ -737,6 +737,28 @@ msgstr ""
 "Fenster an den linken oder rechten Rand ziehen, um eine Bildschirmhälfte zu "
 "füllen"
 
+msgid "Snap layouts"
+msgstr "Andocklayouts"
+
+msgid ""
+"Press Meta+Z or drag a window to the top edge to choose an area for it"
+msgstr ""
+"Meta+Z drücken oder ein Fenster an den oberen Rand ziehen, um einen Bereich "
+"dafür auszuwählen"
+
+msgid "Suggest windows for the other areas"
+msgstr "Fenster für die anderen Bereiche vorschlagen"
+
+msgid "After a window is placed, choose what fills the rest of the layout"
+msgstr ""
+"Nach dem Andocken eines Fensters auswählen, was den Rest des Layouts füllt"
+
+msgid "Show layouts at the top edge"
+msgstr "Layouts am oberen Rand anzeigen"
+
+msgid "While a window is dragged to the top of the screen"
+msgstr "Während ein Fenster an den oberen Bildschirmrand gezogen wird"
+
 msgid "Maximize by dragging to the top"
 msgstr "Durch Ziehen nach oben maximieren"
 
