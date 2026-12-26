@@ -146,7 +146,7 @@ pam_stacks() {      # normal | attempts | finger | nopassword
 
 # ---- The package under test ---------------------------------------------------
 # a copy in the private data folder, found by its name like an installed one
-package() {         # test | pristine | broken | brokenpart | mismatch
+package() {         # test | pristine | broken | brokenpart | mismatch | logout | brokenlogout
     local dir="$TMP/data/plasma/shells/$ID" ui
     rm -rf --one-file-system "$dir"
     mkdir -p "$dir"
@@ -155,6 +155,12 @@ package() {         # test | pristine | broken | brokenpart | mismatch
     case "$1" in
         pristine) ;;
         broken) echo 'this is not QML {' >>"$ui" ;;
+        logout)
+            cp "$HERE/LogoutDriver.qml" "$dir/contents/logout/"
+            sed -i '$ s/^}$/    Loader { source: "LogoutDriver.qml" }\n}/' "$dir/contents/logout/Logout.qml"
+            grep -q LogoutDriver.qml "$dir/contents/logout/Logout.qml" || { echo "could not add the test driver" >&2; exit 2; }
+            ;;
+        brokenlogout) echo 'this is not QML {' >>"$dir/contents/logout/Logout.qml" ;;
         mismatch) sed -i 's/typeof authenticator.respond === "function"/typeof authenticator.notThere === "function"/' "$dir/contents/lockscreen/LockScreen.qml" ;;
         *)  # the test driver: one Loader line before the last closing brace
             cp "$HERE/TestDriver.qml" "$dir/contents/lockscreen/"
@@ -266,12 +272,89 @@ EOF
     esac
     [ -n "${REBREEZE_TEST_KEEP:-}" ] && cp "$log" "$TMP/$name.log"
 }
+# ---- The log-out dialog ----------------------------------------------------------
+# ksmserver-logout-greeter --windowed: an ordinary window, whatever the
+# session. The session bus is the private one (no session manager on it), the
+# system bus is out of reach, and the driver keeps the dialog's requests to
+# itself: nothing can log out, suspend or shut down anything.
+# name  colour scheme  size  scale  package  language  seconds
+LOGOUT=${REBREEZE_LOGOUT_GREETER:-/usr/libexec/ksmserver-logout-greeter}
+LOGOUT_RUNS="
+logout-dark     ReBreezeEisblau        1280x720   1 logout       en 40
+logout-light    ReBreezeEisblauLight   1920x1080  2 logout       de 40
+logout-pristine ReBreezeEisblau        1280x720   1 pristine     en 7
+logout-broken   ReBreezeEisblau        1280x720   1 brokenlogout en 7
+"
+run_logout() {
+    local name=$1 scheme=$2 size=$3 scale=$4 pkg=$5 lang=$6 seconds=$7
+    echo "== $name (log-out dialog, $scheme, $size at ${scale}00 %, package $pkg, $lang)"
+    [ -x "$LOGOUT" ] || { echo "SKIP $LOGOUT is not there"; return; }
+    { cat "$REPO/colors/$scheme.colors"; printf '\n[General]\nColorScheme=%s\n' "$scheme"; } >"$TMP/config/kdeglobals"
+    package "$pkg"
+    [ "$pkg" = logout ] && cat >"$TMP/data/plasma/shells/$ID/contents/logout/TestConfig.qml" <<EOF
+import QtQuick
+QtObject {
+    readonly property string variant: "${name#logout-}"
+    readonly property string shots: "$TMP/shots"
+}
+EOF
+    : >"$TMP/greeter.log"; rm -f "$TMP/status"
+    dbus-run-session -- bash -c '
+        kwin_wayland --virtual --width "$2" --height "$3" --socket rbtest-lock --no-lockscreen >"$1/kwin.log" 2>&1 &
+        K=$!
+        sleep 3
+        HOME="$1/home/tester" USER=tester LOGNAME=tester LANGUAGE="$6" LC_ALL="$8" QT_SCALE_FACTOR="$5" QT_FORCE_STDERR_LOGGING=1 \
+            PLASMA_DEFAULT_SHELL='"$ID"' QT_LOGGING_RULES="${REBREEZE_TEST_RULES:-}qml.debug=true" \
+            timeout "$7" "$4" --windowed >"$1/greeter.log" 2>&1
+        echo $? >"$1/status"
+        for p in $(pgrep -u "$(id -u)"); do
+            [ "$p" = $$ ] || [ "$p" = "$K" ] && continue
+            tr "\0" "\n" <"/proc/$p/environ" 2>/dev/null | grep -qxF "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS" && kill "$p" 2>/dev/null
+        done
+        sleep 1
+        kill $K; sleep 1; kill -9 $K 2>/dev/null
+    ' _ "$TMP" "${size%x*}" "${size#*x}" "$LOGOUT" "$scale" "$lang" "$seconds" "$([ "$lang" = de ] && echo de_DE.UTF-8 || echo en_US.UTF-8)" </dev/null >/dev/null 2>&1
+    wait
+    local status log="$TMP/greeter.log"
+    status=$(cat "$TMP/status" 2>/dev/null || echo none)
+    [ -n "$SHOTS" ] && cp "$log" "$SHOTS/$name.log"
+    grep -E "(PASS|FAIL|RESULT|INFO) " "$log" | sed -E 's/^.*(PASS|FAIL|RESULT|INFO) /\1 /'
+    grep -q "FAIL " "$log" && STATUS=1
+    case "$pkg" in
+        pristine)
+            [ "$status" = 124 ] || fail "$name: the dialog ended on its own (status $status)"
+            grep -q "Trying default theme" "$log" && fail "$name: the program took Plasma's dialog instead"
+            grep -E "$ID/contents/[^ ]*\.qml" "$log" | sed 's/^/WARN /' | sort -u | head -20
+            grep -E "$ID/contents/[^ ]*\.qml" "$log" | grep -q . && fail "$name: the dialog's own files gave warnings"
+            grep -q "Trying default theme" "$log" || echo "PASS the dialog loads as it is"
+            ;;
+        brokenlogout)
+            grep -q "Trying default theme" "$log" && echo "PASS broken QML: the program takes the dialog of Plasma's own shell" \
+                || fail "$name: no fall-back reported"
+            [ "$status" = 124 ] && echo "PASS broken QML: the fall-back dialog stays up" || fail "$name: the program ended (status $status)"
+            ;;
+        *)
+            grep -E "$ID/contents/[^ ]*\.qml:[0-9]+" "$log" | grep -v -E "(PASS|FAIL|RESULT|INFO|SHOT) " | sed 's/^/WARN /' | sort -u | head -20
+            grep -E "$ID/contents/[^ ]*\.qml:[0-9]+" "$log" | grep -q -v -E "(PASS|FAIL|RESULT|INFO|SHOT) " && fail "$name: warnings from the dialog's own files"
+            grep -q "RESULT .* 0 failed" "$log" || fail "$name: no clean result (see the log)"
+            [ "$status" = 0 ] && echo "PASS Escape cancels, the program ends (status 0)" || fail "$name: the dialog did not close (status $status)"
+            ;;
+    esac
+    [ -n "${REBREEZE_TEST_KEEP:-}" ] && cp "$log" "$TMP/$name.log"
+}
 while read -r name rest; do
     [ -z "$name" ] && continue
-    if [ -n "${REBREEZE_TEST_ONLY:-}" ] && ! grep -qw -- "$name" <<<"$REBREEZE_TEST_ONLY"; then continue; fi
+    case " ${REBREEZE_TEST_ONLY:-$name} " in *" $name "*) ;; *) continue ;; esac
     # shellcheck disable=SC2086
     run "$name" $rest
 done <<<"$RUNS"
+
+while read -r name rest; do
+    [ -z "$name" ] && continue
+    case " ${REBREEZE_TEST_ONLY:-$name} " in *" $name "*) ;; *) continue ;; esac
+    # shellcheck disable=SC2086
+    run_logout "$name" $rest
+done <<<"$LOGOUT_RUNS"
 
 if [ -n "$SHOTS" ]; then
     cp "$TMP"/shots/*.png "$SHOTS/" 2>/dev/null && echo "screenshots: $SHOTS"
