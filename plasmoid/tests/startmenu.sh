@@ -4,6 +4,12 @@
 # runs tests/startmenu-test.qml in a private copy of it. Nothing is
 # installed.
 #
+# The search is tried with the real KRunner plugins of the system, on test
+# data only: test apps in the private data folder (their Exec is "true"),
+# test documents in the private home folder and a file index (Baloo) of its
+# own, kept in the private data folder. What starts something outside the
+# menu (a command line, a folder in the file manager) is only recorded.
+#
 #   plasmoid/tests/startmenu.sh [folder for screenshots]
 set -u
 SHOTS=${1:-}
@@ -27,9 +33,37 @@ mkdir -p "$TMP/data/plasma/desktoptheme"
 cp -r "$HERE/../../desktoptheme/rebreeze" "$TMP/data/plasma/desktoptheme/"
 printf '[Theme]\nname=rebreeze\n' >"$TMP/config/plasmarc"
 MENU="$TMP/data/plasma/plasmoids/$ID/contents/ui/StartMenu.qml"
-# the driver goes before the last closing brace
+# the driver goes before the last closing brace; QtTest for key events
 { sed '$d' "$MENU"; sed "s|TEST_SHOTS|\"$SHOTS\"|g" "$HERE/startmenu-test.qml"; echo '}'; } >"$TMP/menu.qml"
+sed -i '0,/^import QtQuick$/s//import QtQuick\nimport QtTest/' "$TMP/menu.qml"
 cp "$TMP/menu.qml" "$MENU"
+# command lines and folders the menu would open are recorded, not started
+MAIN="$(dirname "$MENU")/main.qml"
+sed -i 's|^PlasmoidItem {$|PlasmoidItem {\n    property var testRan: []\n    property var testOpened: []|
+        s|^\( *\)launcher\.connectSource(command);$|\1testRan = testRan.concat([command]);|
+        s|^\( *\)Qt\.openUrlExternally(url);$|\1testOpened = testOpened.concat([String(url)]);|' "$MAIN"
+grep -q 'testRan = testRan.concat' "$MAIN" && grep -q 'testOpened = testOpened.concat' "$MAIN" \
+    || { echo "FAIL the test could not replace the launchers in main.qml"; exit 1; }
+# the German texts (REBREEZE_TEST_LANGUAGE=de)
+PO="$HERE/../../translations/de/LC_MESSAGES/plasma_applet_$ID.po"
+if command -v msgfmt >/dev/null 2>&1; then
+    mkdir -p "$TMP/data/locale/de/LC_MESSAGES"
+    msgfmt -o "$TMP/data/locale/de/LC_MESSAGES/plasma_applet_$ID.mo" "$PO" 2>/dev/null
+fi
+
+# ── test data for the search ──────────────────────────────────────────────
+# apps: one with a ReBreeze id, one without, and a stand-in for the ReBreeze
+# settings app (the menu then offers its pages); none of them starts anything
+# (each with a command line of its own: KRunner lists a command only once)
+mkdir -p "$TMP/data/applications" "$TMP/home/Documents"
+app() { printf '[Desktop Entry]\nType=Application\nName=%s\nExec=true %s\nIcon=%s\nCategories=Utility;\n' "$2" "$1" "$3" >"$TMP/data/applications/$1.desktop"; }
+app org.kde.rebreeze.quillfeather "Quillfeather Notes" accessories-text-editor
+app quillfeather-viewer "Quillfeather Viewer" document-viewer
+app org.kde.rebreeze.settings "ReBreeze Settings" preferences-system
+# documents, one with a name that would be markup or shell syntax
+echo "quillfeather report"  >"$TMP/home/Documents/quillfeather-report.txt"
+echo "quillfeather budget"  >"$TMP/home/Documents/quillfeather budget.txt"
+echo "quillfeather markup"  >"$TMP/home/Documents/quillfeather <b>bold<b> & 'q' \$(x).txt"
 # in a window of its own show the menu, not the panel button
 sed -i "s/preferredRepresentation: compactRepresentation/preferredRepresentation: fullRepresentation/" "$(dirname "$MENU")/main.qml"
 
@@ -45,14 +79,21 @@ unset DBUS_SESSION_BUS_ADDRESS DISPLAY
 # runtime folder they abort, and every crash is reported to the real session
 export WAYLAND_DISPLAY=rbtest-start QT_QPA_PLATFORM=wayland
 ulimit -c 0
-timeout 90 dbus-run-session -- bash -c '
+timeout 240 dbus-run-session -- bash -c '
     kwin_wayland --virtual --width 1280 --height 900 --socket rbtest-start --no-lockscreen >"$1/kwin.log" 2>&1 &
     K=$!
     for _ in $(seq 100); do [ -S "$XDG_RUNTIME_DIR/rbtest-start" ] && break; sleep 0.2; done
     kbuildsycoca6 >/dev/null 2>&1
+    # a file index of the test documents only: HOME and the data folder are private
+    BALOO=/usr/libexec/kf6/baloo_file
+    [ -x "$BALOO" ] || BALOO=$(command -v baloo_file6 baloo_file 2>/dev/null | head -n 1)
+    if [ -n "$BALOO" ] && command -v baloosearch6 >/dev/null 2>&1; then
+        "$BALOO" >"$1/baloo.log" 2>&1 &
+        for _ in $(seq 60); do [ "$(baloosearch6 quillfeather 2>/dev/null | grep -c Documents/)" -ge 3 ] && break; sleep 0.25; done
+    fi
     WAYLAND_DISPLAY=rbtest-start QT_QPA_PLATFORM=wayland plasmawindowed org.kde.rebreeze.startmenu >"$1/app.log" 2>&1 &
     A=$!
-    for _ in $(seq 100); do grep -q "RESULT\|error when loading" "$1/app.log" && break; sleep 0.5; done
+    for _ in $(seq 400); do grep -q "RESULT\|error when loading" "$1/app.log" && break; sleep 0.5; done
     sleep 1
     kill $A
     # the services first, then KWin: else they abort, and every crash is
@@ -65,6 +106,8 @@ timeout 90 dbus-run-session -- bash -c '
     kill $K
 ' _ "$TMP" </dev/null >/dev/null 2>&1
 
+# the generated list of settings pages follows the settings app
+"$HERE/../../tools/sync-settings-pages.py" --check || echo "FAIL the list of settings pages is out of date" >>"$TMP/app.log"
 grep -E "PASS|FAIL|RESULT" "$TMP/app.log" | sed -E 's/^.*(PASS|FAIL|RESULT)/\1/'
 grep -E "error when loading|TypeError|ReferenceError|startmenu/contents" "$TMP/app.log" | sed "s|$TMP|<tmp>|g" | sort -u | head -20
 # services the private bus started stay behind: end those with this runtime folder only
@@ -78,4 +121,4 @@ if [ -d "$REAL_DOC" ] && ! findmnt -t fuse.portal "$REAL_DOC" >/dev/null 2>&1; t
     echo "FAIL the real document portal ($REAL_DOC) is no longer mounted: systemctl --user restart xdg-document-portal.service"
     exit 1
 fi
-grep -q "RESULT .* 0 failed" "$TMP/app.log"
+grep -q "RESULT .* 0 failed" "$TMP/app.log" && ! grep -q "FAIL" "$TMP/app.log"
