@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """List i18n/i18nc/i18np/i18ncp strings of an app that the German .po lacks.
 
-Usage: tools/check-translations.py <app> [<app> ...]   (e.g. clock)
+Usage: tools/check-translations.py <app> [<app> ...]   (e.g. clock, or a plasmoid: quicksettings)
 Reads apps/<app>/{qml,src}, compares with translations/de/LC_MESSAGES/rebreeze-<app>.po.
+A name without apps/<app> is a plasmoid: plasmoid/org.kde.rebreeze.<name>/contents against
+plasma_applet_org.kde.rebreeze.<name>.po.
 Prints missing entries as ready-to-paste .po stubs; exit 1 if any are missing.
 """
 import os, re, sys
@@ -95,10 +97,14 @@ def main():
     missing_total = 0
     for app in sys.argv[1:]:
         po = os.path.join(ROOT, 'translations/de/LC_MESSAGES/rebreeze-%s.po' % app)
+        bases = [os.path.join(ROOT, 'apps', app, d) for d in ('qml', 'src')]
+        plasmoid = os.path.join(ROOT, 'plasmoid', 'org.kde.rebreeze.%s' % app)
+        if not os.path.isdir(os.path.join(ROOT, 'apps', app)) and os.path.isdir(plasmoid):
+            po = os.path.join(ROOT, 'translations/de/LC_MESSAGES/plasma_applet_org.kde.rebreeze.%s.po' % app)
+            bases = [os.path.join(plasmoid, 'contents')]
         have = po_keys(po)
         seen = set()
-        for d in ('qml', 'src'):
-            base = os.path.join(ROOT, 'apps', app, d)
+        for base in bases:
             for dp, _, fs in os.walk(base):
                 for f in sorted(fs):
                     if f.endswith(('.qml', '.cpp', '.h')):

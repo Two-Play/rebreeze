@@ -17,6 +17,9 @@ ColumnLayout {
     property string settingsText: i18n("More settings")
     property alias model: list.model
     property alias delegate: list.delegate
+    // below the rows, scrolling with them
+    property alias listFooter: list.footer
+    readonly property alias listItem: list
     signal back()
     signal switchToggled(bool on)
     signal settingsRequested()

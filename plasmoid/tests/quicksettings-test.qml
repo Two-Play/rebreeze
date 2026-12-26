@@ -27,6 +27,18 @@
             made.push(o);
             return o;
         }
+        property var powerPage: null
+        // the first item below `item` with this objectName
+        function find(item, name) {
+            if (!item) return null;
+            if (item.objectName === name) return item;
+            const kids = [].concat(Array.from(item.children || []), item.contentItem && item.contentItem !== item ? [item.contentItem] : []);
+            for (const k of kids) {
+                const f = find(k, name);
+                if (f) return f;
+            }
+            return null;
+        }
         function press(item, key) {
             item.forceActiveFocus();
             keys.keyClick(key);
@@ -147,7 +159,45 @@
                 check("without paired devices the list is empty", pm.count === 0, pm.count);
                 break;
             }
-            case 6:
+            case 6: {
+                // ---- blocking sleep: the real backend against the stand-in
+                // PolicyAgent of panel.sh on the private bus (never PowerDevil)
+                const p = root.power;
+                check("power: blocking sleep is offered", p !== null && p.canBlockSleep === true);
+                check("power: not blocked at the start", p !== null && p.sleepBlocked === false);
+                check("power: the app that blocks sleep is listed", p !== null && p.blockers.some(b => b.appName === "org.example.player" && b.reason === "Playing a video"), p ? p.blockers : null);
+                powerPage = make("PowerPage.qml", { width: 420, height: 480, x: 20, y: 10 });
+                break;
+            }
+            case 7: {
+                const row = find(powerPage, "blockSleep");
+                check("power page: the switch row is there", row !== null);
+                check("power page: the blocking app has a row", find(powerPage, "blocker-org.example.player") !== null);
+                check("power page: the row says it is off", row !== null && row.current === false && row.Accessible.role === Accessible.CheckBox && row.Accessible.checked === false);
+                check("no hint in the footer while not blocked", find(footer, "sleepBlockedHint").visible === false);
+                if (row) press(row, Qt.Key_Space);
+                break;
+            }
+            case 8: {
+                const row = find(powerPage, "blockSleep");
+                check("Space on the row blocks sleep", root.power.sleepBlocked === true);
+                check("power page: row and switch show it", row.current === true && row.Accessible.checked === true && find(powerPage, "blockSleepSwitch").checked === true);
+                check("our own block is not listed as an app", root.power.blockers.length === 1 && root.power.blockers[0].appName === "org.example.player" && root.power.blockers[0].allowed === true, root.power.blockers);
+                check("the footer shows the hint while blocked", find(footer, "sleepBlockedHint").visible === true);
+                check("the tooltip of the panel button says it", root.toolTipSubText.indexOf("blocked") >= 0, root.toolTipSubText);
+                press(row, Qt.Key_Return);
+                break;
+            }
+            case 9:
+                check("Return on the row releases it", root.power.sleepBlocked === false && find(powerPage, "blockSleepSwitch").checked === false);
+                check("the hint is gone", find(footer, "sleepBlockedHint").visible === false);
+                // left on: panel.sh checks that it ends with the plasmoid
+                root.power.setSleepBlocked(true);
+                break;
+            case 10:
+                check("blocked again through the backend", root.power.sleepBlocked === true);
+                break;
+            case 11:
                 for (const o of made) if (o) o.destroy();
                 running = false;
                 console.warn("RESULT", passed, "passed,", failed, "failed");

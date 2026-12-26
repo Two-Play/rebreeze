@@ -231,20 +231,37 @@ PlasmaExtras.Representation {
             anchors.rightMargin: panel.pad
             spacing: Kirigami.Units.smallSpacing
 
+            // power: the battery where there is one; opens the power page
+            // (modes, blocking sleep), which links on to the settings
             PlasmaComponents3.ToolButton {
-                visible: root.power !== null && root.power.hasBattery
-                icon.name: root.power ? root.power.batteryIcon : ""
-                text: root.power ? i18n("%1%", root.power.percent) : ""
+                id: powerButton
+                objectName: "powerButton"
+                readonly property bool battery: root.power !== null && root.power.hasBattery
+                visible: root.power !== null
+                icon.name: battery ? root.power.batteryIcon : "preferences-system-power-management"
+                text: battery ? i18n("%1%", root.power.percent) : i18n("Power")
+                Accessible.name: battery ? i18n("Battery: %1%", root.power.percent) : i18n("Power")
                 PlasmaComponents3.ToolTip.text: {
-                    if (!root.power)
-                        return "";
+                    if (!battery)
+                        return i18n("Power modes, block sleep");
                     if (root.power.pluggedIn)
                         return root.power.charging ? i18n("Charging") : i18n("Plugged in");
                     const min = Math.round(root.power.remainingMsec / 60000);
                     return min > 0 ? i18n("%1 h %2 min remaining", Math.floor(min / 60), min % 60) : i18n("On battery");
                 }
                 PlasmaComponents3.ToolTip.visible: hovered
-                onClicked: root.openSettings("kcm_powerdevilprofilesconfig")
+                onClicked: panel.page = panel.page === "power" ? "" : "power"
+            }
+            // shown while this panel keeps the computer awake
+            PlasmaComponents3.ToolButton {
+                objectName: "sleepBlockedHint"
+                visible: root.power !== null && root.power.sleepBlocked === true
+                icon.name: "system-suspend-inhibited"
+                text: i18n("Sleep blocked")
+                Accessible.name: i18n("Sleep and screen locking are blocked")
+                PlasmaComponents3.ToolTip.text: Accessible.name
+                PlasmaComponents3.ToolTip.visible: hovered
+                onClicked: panel.page = "power"
             }
             Item { Layout.fillWidth: true }
             PlasmaComponents3.ToolButton {

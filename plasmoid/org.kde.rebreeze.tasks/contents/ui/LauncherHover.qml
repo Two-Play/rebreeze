@@ -14,8 +14,9 @@ Item {
 
     property Item from: null       // own widget, starting point of the search
     property int animDuration: 200
+    // (the ReBreeze start menu draws the same plate itself: PanelHighlight.qml)
     readonly property var launcherPlugins: ["org.kde.plasma.kickoff", "org.kde.plasma.kicker",
-                                            "org.kde.plasma.kickerdash", "org.kde.rebreeze.startmenu"]
+                                            "org.kde.plasma.kickerdash"]
 
     property var attached: []
 

@@ -183,3 +183,59 @@ msgstr "Lautstärkeschritt pro Rasterschritt"
 
 msgid "Show %1"
 msgstr "%1 anzeigen"
+
+msgid "Sleep and screen locking were blocked in the quick settings"
+msgstr "Standby und Bildschirmsperre wurden in den Schnelleinstellungen blockiert"
+
+msgid "Power"
+msgstr "Energie"
+
+msgid "Sleep and screen locking"
+msgstr "Standby und Bildschirmsperre"
+
+msgid "Block sleep and screen locking"
+msgstr "Standby und Bildschirmsperre blockieren"
+
+msgid "Could not be changed"
+msgstr "Ließ sich nicht ändern"
+
+msgid "On: the computer stays awake until you turn this off"
+msgstr "An: Der Rechner bleibt wach, bis Sie dies ausschalten"
+
+msgid "Off: the computer sleeps and locks as set up"
+msgstr "Aus: Der Rechner geht wie eingestellt in den Standby und sperrt"
+
+msgid "An app is blocking sleep or screen locking"
+msgid_plural "%1 apps are blocking sleep or screen locking"
+msgstr[0] "Eine App blockiert Standby oder Bildschirmsperre"
+msgstr[1] "%1 Apps blockieren Standby oder Bildschirmsperre"
+
+msgid "Ignored: %1"
+msgstr "Ignoriert: %1"
+
+msgid "no reason given"
+msgstr "kein Grund angegeben"
+
+msgid "No reason given"
+msgstr "Kein Grund angegeben"
+
+msgid "Allow"
+msgstr "Zulassen"
+
+msgid "Ignore"
+msgstr "Ignorieren"
+
+msgid "Let %1 block sleep again"
+msgstr "%1 darf den Standby wieder blockieren"
+
+msgid "Ignore that %1 blocks sleep"
+msgstr "Ignorieren, dass %1 den Standby blockiert"
+
+msgid "Power modes, block sleep"
+msgstr "Energiemodi, Standby blockieren"
+
+msgid "Sleep blocked"
+msgstr "Standby blockiert"
+
+msgid "Sleep and screen locking are blocked"
+msgstr "Standby und Bildschirmsperre sind blockiert"

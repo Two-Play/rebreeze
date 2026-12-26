@@ -60,14 +60,13 @@ MouseArea {
         }
     }
 
-    // hover area, rounded like the taskbar buttons
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: Math.round(button.thickness * 0.1)
-        radius: Kirigami.Units.cornerRadius + 1
-        color: Kirigami.Theme.textColor
-        opacity: button.pressed ? 0.12 : root.expanded ? 0.10 : button.containsMouse || button.activeFocus ? 0.08 : 0
-        Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
+    // hover, pressed, open and keyboard focus: the same plate as the task bar.
+    // The plate is the answer to the pointer; the icons keep their colour.
+    PanelHighlight {
+        hovered: button.containsMouse
+        pressed: button.pressed
+        open: root.expanded
+        focused: button.activeFocus
     }
 
     GridLayout {
@@ -82,21 +81,18 @@ MouseArea {
             Layout.preferredWidth: button.iconSize
             Layout.preferredHeight: button.iconSize
             source: root.net ? root.net.icon : ""
-            active: button.containsMouse
         }
         Kirigami.Icon {
             visible: root.audio !== null
             Layout.preferredWidth: button.iconSize
             Layout.preferredHeight: button.iconSize
             source: root.audio ? root.audio.icon : ""
-            active: button.containsMouse
         }
         Kirigami.Icon {
             visible: root.power !== null && root.power.hasBattery
             Layout.preferredWidth: button.iconSize
             Layout.preferredHeight: button.iconSize
             source: root.power ? root.power.batteryIcon : ""
-            active: button.containsMouse
         }
     }
 }

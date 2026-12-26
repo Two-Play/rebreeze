@@ -31,6 +31,15 @@ ColumnLayout {
     readonly property color onAccent: root.onAccent
     readonly property color neutral: Qt.alpha(Kirigami.Theme.textColor, 0.07)
     readonly property color border: Qt.alpha(Kirigami.Theme.textColor, checked ? 0 : 0.10)
+    // One answer to the pointer for the whole tile: it gets a little lighter
+    // wherever the pointer is on it (not one half lighter than the other),
+    // and only the half that is pressed gets darker. All of it fades (as in
+    // the panel: PanelHighlight.qml); nothing changes its size or place.
+    readonly property bool hovered: mainArea.containsMouse || chevronArea.containsMouse
+    readonly property int fade: 156
+    function partColor(pressed) {
+        return Qt.alpha(tile.checked ? "black" : Kirigami.Theme.textColor, pressed ? (tile.checked ? 0.16 : 0.10) : 0);
+    }
 
     Item {
         Layout.fillWidth: true
@@ -39,11 +48,18 @@ ColumnLayout {
         Rectangle {
             id: body
             anchors.fill: parent
-            radius: Kirigami.Units.cornerRadius + 2
+            radius: 6
             color: tile.checked ? tile.accent : tile.neutral
             border.color: tile.border
             border.width: 1
-            Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
+            Behavior on color { ColorAnimation { duration: tile.fade } }
+            Rectangle {
+                anchors.fill: parent
+                radius: parent.radius
+                color: tile.checked ? "white" : Kirigami.Theme.textColor
+                opacity: tile.hovered ? (tile.checked ? 0.14 : 0.06) : 0
+                Behavior on opacity { NumberAnimation { duration: tile.fade; easing.type: Easing.OutCubic } }
+            }
         }
 
         // left part (or all): switch on/off
@@ -73,9 +89,8 @@ ColumnLayout {
                 }
             }
             FocusRing { visible: main.activeFocus }
-            color: mainArea.pressed ? Qt.alpha(tile.checked ? "black" : Kirigami.Theme.textColor, 0.10)
-                 : mainArea.containsMouse ? Qt.alpha(tile.checked ? "white" : Kirigami.Theme.textColor, tile.checked ? 0.14 : 0.06)
-                 : "transparent"
+            color: tile.partColor(mainArea.pressed)
+            Behavior on color { ColorAnimation { duration: tile.fade } }
             Kirigami.Icon {
                 anchors.centerIn: parent
                 width: Kirigami.Units.iconSizes.smallMedium
@@ -101,9 +116,8 @@ ColumnLayout {
             radius: body.radius
             topLeftRadius: 0
             bottomLeftRadius: 0
-            color: chevronArea.pressed ? Qt.alpha(tile.checked ? "black" : Kirigami.Theme.textColor, 0.10)
-                 : chevronArea.containsMouse ? Qt.alpha(tile.checked ? "white" : Kirigami.Theme.textColor, tile.checked ? 0.14 : 0.06)
-                 : "transparent"
+            color: tile.partColor(chevronArea.pressed)
+            Behavior on color { ColorAnimation { duration: tile.fade } }
             // divider
             Rectangle {
                 anchors { left: parent.left; verticalCenter: parent.verticalCenter }

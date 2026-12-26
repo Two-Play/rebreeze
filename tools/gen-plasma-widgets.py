@@ -37,7 +37,7 @@ STYLE = """<style type="text/css" id="current-color-scheme">
 STATES = {
     "normal":    (None, 0, "ColorScheme-Text", 0.45, 8),
     "minimized": (None, 0, "ColorScheme-Text", 0.25, 8),
-    "hover":     ("ColorScheme-Text", 0.09, None, 0, 0),
+    "hover":     ("ColorScheme-Text", 0.10, None, 0, 0),
     "focus":     ("ColorScheme-Text", 0.07, "ColorScheme-Highlight", 1.0, 5),
     "attention": ("ColorScheme-NeutralText", 0.16, "ColorScheme-NeutralText", 1.0, 5),
     "progress":  ("ColorScheme-Highlight", 0.22, None, 0, 0),
@@ -216,12 +216,15 @@ def tabbar_svg():
 
 
 def viewitem_svg():
-    """Hover/selection in lists, tray and popups: rounded like the taskbar."""
+    """Hover/selection in lists, tray and popups: rounded like the taskbar,
+    with its strengths (hover 0.10, pressed 0.14: PanelHighlight.qml of the
+    plasmoids). Plasma draws "selected" for a row or tray icon while it is
+    pressed: a soft plate like everywhere else, not a block of the accent."""
     states = {
         "normal": None,
-        "hover": [("ColorScheme-Text", 0.09)],
-        "selected": [("ColorScheme-Highlight", 1.0)],
-        "selected+hover": [("ColorScheme-Highlight", 1.0), ("ColorScheme-Text", 0.06)],
+        "hover": [("ColorScheme-Text", 0.10)],
+        "selected": [("ColorScheme-Text", 0.14)],
+        "selected+hover": [("ColorScheme-Text", 0.14)],
     }
     body = []
     size = 2 * C + EDGE
@@ -251,7 +254,7 @@ def button_svg():
         "hover": ([soft(0.07)], 0.001),
         "pressed": ([soft(0.13)], 6),
         "focus": ([], 2),
-        "toolbutton-hover": ([soft(0.09)], 4),
+        "toolbutton-hover": ([soft(0.10)], 4),
         "toolbutton-pressed": ([soft(0.14)], 4),
         "toolbutton-focus": ([], 2),
     }
