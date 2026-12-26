@@ -345,6 +345,57 @@ for a in quicksettings startmenu tasks datetime; do
 done
 python3 -I tools/check-translations.py notifications >"$TMP/miss" 2>/dev/null
 check "German catalog of notifications has every i18n string" '[ ! -s "$TMP/miss" ]'
+python3 -I tools/check-translations.py clipboard >"$TMP/miss" 2>/dev/null
+check "German catalog of clipboard has every i18n string" '[ ! -s "$TMP/miss" ]'
+check "msgfmt -c accepts rebreeze-clipboard.po" 'msgfmt -c -o /dev/null translations/de/LC_MESSAGES/rebreeze-clipboard.po 2>/dev/null'
+
+# --- 6. clipboard.sh: shortcuts only on enable, pasting only on request -------------------
+# Stand-ins for the program and for dbus-send (Plasma's scripting): nothing
+# reaches a real KGlobalAccel, plasmashell or clipboard.
+printf '#!/bin/sh\necho "dbus-send $*" >>"%s"\n' "$LOG" >"$BIN/dbus-send"; chmod +x "$BIN/dbus-send"
+clip_env() {
+    priv_env; export PATH="$BIN:$PATH"; unset DBUS_SESSION_BUS_ADDRESS
+    CLIP_DESKTOP="$XDG_DATA_HOME/applications/org.kde.rebreeze.clipboard.desktop"
+}
+clip_installed() {  # what "install" leaves behind, without building
+    mkdir -p "$HOME/.local/bin" "$XDG_DATA_HOME/applications"
+    printf '#!/bin/sh\necho "rebreeze-clipboard $*" >>"%s"\n[ "$1 $2" = "--paste status" ] && echo "pasting: off"\nexit 0\n' "$LOG" >"$HOME/.local/bin/rebreeze-clipboard"
+    chmod +x "$HOME/.local/bin/rebreeze-clipboard"
+    sed -e "s|@EXEC@|$HOME/.local/bin/rebreeze-clipboard|g" -e "s|@PASTE@|X-ReBreeze-Paste=off|" -e '/^@KEY_/d' \
+        apps/clipboard/org.kde.rebreeze.clipboard.desktop.in >"$CLIP_DESKTOP"
+}
+(
+    clip_env
+    bash ./clipboard.sh enable >"$TMP/out" 2>&1; rc=$?
+    [ $rc = 1 ] && grep -q "not installed" "$TMP/out" && ! grep -q "dbus-send\|kpackagetool6" "$LOG"
+) && ok "clipboard.sh enable refuses when nothing is installed" || bad "clipboard.sh enable refuses when nothing is installed"
+(
+    clip_env; clip_installed
+    ! grep -q "X-KDE-Shortcuts\|@" "$CLIP_DESKTOP" || exit 1
+    bash ./clipboard.sh enable >"$TMP/out" 2>&1 || exit 1
+    [ "$(grep -c "^X-KDE-Shortcuts=Meta+" "$CLIP_DESKTOP")" = 2 ] && grep -qx "rebreeze-clipboard --shortcuts enable" "$LOG" \
+        && grep -q "kpackagetool6 .*plasmoid/org.kde.rebreeze.clipboard" "$LOG" && grep -q "^dbus-send .*org.kde.plasmashell" "$LOG" \
+        && ! grep -q "org_kde_kwin_fake_input" "$CLIP_DESKTOP" && ! grep -q -- "--paste on" "$LOG" && grep -q "copies it" "$TMP/out"
+) && ok "clipboard.sh enable writes the shortcuts, adds the widget, leaves pasting off" || bad "clipboard.sh enable writes the shortcuts, adds the widget, leaves pasting off"
+(
+    clip_env; clip_installed
+    bash ./clipboard.sh enable >/dev/null 2>&1; : >"$LOG"
+    bash ./clipboard.sh paste on >"$TMP/out" 2>&1 || exit 1
+    grep -qx "X-KDE-Wayland-Interfaces=org_kde_kwin_fake_input" "$CLIP_DESKTOP" && grep -qx "rebreeze-clipboard --paste on" "$LOG" \
+        && [ "$(grep -c "^X-KDE-Shortcuts=Meta+" "$CLIP_DESKTOP")" = 2 ] || exit 1
+    bash ./clipboard.sh paste off >"$TMP/out" 2>&1 || exit 1
+    ! grep -q "org_kde_kwin_fake_input" "$CLIP_DESKTOP" && grep -qx "rebreeze-clipboard --paste off" "$LOG"
+) && ok "clipboard.sh paste on/off switches the program and the desktop file, keeps the shortcuts" || bad "clipboard.sh paste on/off switches the program and the desktop file, keeps the shortcuts"
+(
+    clip_env; clip_installed
+    bash ./clipboard.sh enable >/dev/null 2>&1; : >"$LOG"
+    bash ./clipboard.sh disable >"$TMP/out" 2>&1 || exit 1
+    ! grep -q "X-KDE-Shortcuts" "$CLIP_DESKTOP" && grep -qx "rebreeze-clipboard --shortcuts disable" "$LOG" \
+        && grep -q "kpackagetool6 .*--remove org.kde.rebreeze.clipboard" "$LOG" && [ -x "$HOME/.local/bin/rebreeze-clipboard" ]
+) && ok "clipboard.sh disable gives the shortcuts back and keeps the program" || bad "clipboard.sh disable gives the shortcuts back and keeps the program"
+check "uninstall.sh turns the clipboard popups off" 'grep -q "clipboard.sh\" disable" uninstall.sh'
+rm -f "$BIN/dbus-send"
+
 (
     priv_env; export PATH="$BIN:$PATH"
     printf '[Containments][2][Applets][5]\nplugin=org.kde.plasma.kickoff\n' >"$XDG_CONFIG_HOME/plasma-org.kde.plasma.desktop-appletsrc"
