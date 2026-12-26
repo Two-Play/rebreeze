@@ -4,7 +4,8 @@
     Shift+click, a selection rectangle on the free space, arrow keys and
     typing the first letters of a name. Dragging takes the selection along
     (also to other apps), files dropped on a folder go into it. F2 or a
-    second slow click renames in place.
+    second slow click renames in place. Space shows the selection in the
+    quick preview (apps/quicklook).
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -341,6 +342,8 @@ Item {
                 return;
             }
             if (typed === "") {
+                // the quick preview of the selection; again: closes it
+                if (!e.isAutoRepeat) togglePreview();
                 e.accepted = true;
                 return;
             }
@@ -370,6 +373,62 @@ Item {
             const found = model.find(typed, Math.max(-1, typed.length === 1 ? cur : cur - 1));
             if (found >= 0) moveTo(found, 0);
             e.accepted = true;
+        }
+    }
+
+    // ---- quick preview (Space) ------------------------------------------------------
+    // what its arrow keys go through: the selection when several files are
+    // selected, else the whole folder, from the selected (or current) file
+    function previewList() {
+        const rows = model.selectedRows();
+        if (rows.length > 1) {
+            return { urls: rows.map(r => model.get(r).targetUrl), index: Math.max(0, rows.indexOf(currentIndex)) };
+        }
+        const row = rows.length === 1 ? rows[0] : currentIndex;
+        if (row < 0 || row >= model.count) return null;
+        const urls = [];
+        for (let i = 0; i < model.count; ++i) urls.push(model.get(i).targetUrl);
+        return { urls: urls, index: row };
+    }
+    function togglePreview() {
+        if (QuickPreview.open) {
+            QuickPreview.toggle([], 0, null);
+            return;
+        }
+        const p = previewList();
+        if (!p || !QuickPreview.available) return;
+        QuickPreview.owner = fv;
+        QuickPreview.toggle(p.urls, p.index, fv.Window.window);
+    }
+    function updatePreview() {
+        if (!QuickPreview.open || QuickPreview.owner !== fv || model.selectionCount === 0) return;
+        const p = previewList();
+        if (p) QuickPreview.update(p.urls, p.index);
+    }
+    // the selection moved: the open preview follows
+    Connections {
+        target: fv.model
+        function onSelectionChanged() {
+            if (QuickPreview.open && QuickPreview.owner === fv) Qt.callLater(fv.updatePreview);
+        }
+    }
+    // the preview's arrow keys: the file is selected here too (within a
+    // selection of several, only the current one moves)
+    Connections {
+        target: QuickPreview
+        function onFileChanged(url) {
+            if (QuickPreview.owner !== fv) return;
+            let row = fv.model.indexOfUrl(url);
+            for (let i = 0; row < 0 && i < fv.model.count; ++i) {
+                if (fv.model.get(i).targetUrl.toString() === url.toString()) row = i;
+            }
+            if (row < 0) return;
+            fv.currentIndex = row;
+            if (!(fv.model.selectionCount > 1 && fv.model.isSelected(row))) {
+                fv.model.select(row);
+                fv.anchorIndex = row;
+            }
+            if (fv.flick) fv.flick.positionViewAtIndex(row, ItemView.Contain);
         }
     }
 

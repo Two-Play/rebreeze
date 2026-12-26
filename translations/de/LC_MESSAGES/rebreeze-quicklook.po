@@ -1,0 +1,191 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rebreeze-quicklook\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-22 12:00+0100\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "Quick Preview"
+msgstr "Schnellvorschau"
+
+msgid "A look at a file without opening its app"
+msgstr "Ein Blick in eine Datei, ohne ihre App zu öffnen"
+
+msgid "The files after the first are the ones the arrow keys go through"
+msgstr "Die Dateien nach der ersten sind die, durch die die Pfeiltasten blättern"
+
+msgid "The file to show"
+msgstr "Die Datei, die gezeigt wird"
+
+msgctxt "date, time"
+msgid "%1, %2"
+msgstr "%1, %2"
+
+msgid "1 file"
+msgid_plural "%1 files"
+msgstr[0] "1 Datei"
+msgstr[1] "%1 Dateien"
+
+msgid "1 folder"
+msgid_plural "%1 folders"
+msgstr[0] "1 Ordner"
+msgstr[1] "%1 Ordner"
+
+msgctxt "3 files, 1 folder · 12 MB unpacked"
+msgid "%1 · %2 unpacked"
+msgstr "%1 · %2 entpackt"
+
+msgid "and %1 more"
+msgstr "und %1 weitere"
+
+msgid "The archive cannot be read: %1"
+msgstr "Das Archiv lässt sich nicht lesen: %1"
+
+msgid "The archive is empty."
+msgstr "Das Archiv ist leer."
+
+msgctxt "a sentence with (nearly) every letter of the language"
+msgid "The quick brown fox jumps over the lazy dog."
+msgstr "Zwölf Boxkämpfer jagen Viktor quer über den großen Sylter Deich."
+
+msgctxt "tool tip: action (key)"
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
+
+msgctxt "file 3 of 12"
+msgid "%1 of %2"
+msgstr "%1 von %2"
+
+msgid "Previous file"
+msgstr "Vorherige Datei"
+
+msgid "Next file"
+msgstr "Nächste Datei"
+
+msgctxt "@action:button"
+msgid "Open with %1"
+msgstr "Öffnen mit %1"
+
+msgctxt "@action:button"
+msgid "Open with…"
+msgstr "Öffnen mit …"
+
+msgctxt "the key"
+msgid "Enter"
+msgstr "Eingabe"
+
+msgid "Copied"
+msgstr "Kopiert"
+
+msgid "Copy the file"
+msgstr "Datei kopieren"
+
+msgid "Show in its folder"
+msgstr "Im Ordner zeigen"
+
+msgid "Leave full screen"
+msgstr "Vollbild verlassen"
+
+msgid "Full screen"
+msgstr "Vollbild"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgctxt "the key"
+msgid "Space"
+msgstr "Leertaste"
+
+msgctxt "picture size"
+msgid "%1 × %2"
+msgstr "%1 × %2"
+
+msgid "Zoom out"
+msgstr "Verkleinern"
+
+msgctxt "zoom"
+msgid "%1 %"
+msgstr "%1 %"
+
+msgid "Zoom in"
+msgstr "Vergrößern"
+
+msgid "Real size"
+msgstr "Originalgröße"
+
+msgid "Fit to window"
+msgstr "An Fenster anpassen"
+
+msgid "1 item"
+msgid_plural "%1 items"
+msgstr[0] "1 Element"
+msgstr[1] "%1 Elemente"
+
+msgid "This file is not there any more."
+msgstr "Diese Datei gibt es nicht mehr."
+
+msgid "Size"
+msgstr "Größe"
+
+msgid "Counting…"
+msgstr "Wird gezählt …"
+
+msgid "Contains"
+msgstr "Enthält"
+
+msgid "Nothing"
+msgstr "Nichts"
+
+msgctxt "12 files, 3 folders"
+msgid "%1, %2"
+msgstr "%1, %2"
+
+msgid "Modified"
+msgstr "Geändert"
+
+msgid "Created"
+msgstr "Erstellt"
+
+msgid "Where"
+msgstr "Ort"
+
+msgctxt "@title:window file name"
+msgid "%1 – Preview"
+msgstr "%1 – Vorschau"
+
+msgid "only the beginning"
+msgstr "nur der Anfang"
+
+msgctxt "video size"
+msgid "%1 × %2"
+msgstr "%1 × %2"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Play"
+msgstr "Abspielen"
+
+msgid "Sound on"
+msgstr "Ton an"
+
+msgid "Sound off"
+msgstr "Ton aus"
+
+msgid "1 page"
+msgid_plural "%1 pages"
+msgstr[0] "1 Seite"
+msgstr[1] "%1 Seiten"
+
+msgctxt "page 2 of 5"
+msgid "Page %1 of %2"
+msgstr "Seite %1 von %2"
+
+msgid "1 line"
+msgid_plural "%1 lines"
+msgstr[0] "1 Zeile"
+msgstr[1] "%1 Zeilen"

@@ -36,6 +36,7 @@ qt_add_executable(rebreeze-files
     src/filemenuentries.cpp src/filemenuentries.h
     src/archives.cpp src/archives.h
     src/picker.cpp src/picker.h
+    src/quickpreview.cpp src/quickpreview.h
 )
 if(KF6FileMetaData_FOUND)
     target_compile_definitions(rebreeze-files PRIVATE HAVE_FILEMETADATA=1)

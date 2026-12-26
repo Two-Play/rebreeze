@@ -92,6 +92,7 @@ behind the window).
 | [Voice recorder](docs/recorder.md) | voice recordings from a chosen microphone with a live waveform, pause and markers, also with the window closed (tray); Opus, FLAC, WAV or MP3; a list with search, playback at 0.5–2× with ±10 s, trimming and cutting, offline transcripts when whisper.cpp is installed |
 | [Notes](docs/notes.md) | sticky notes on the desktop: each its own window in a soft colour, with check lists, links and pictures; an overview with search, colour filter, archive and recently deleted; one Markdown file per note (`./notes.sh install` brings them back at sign-in) |
 | [Storage](docs/storage.md) | what takes space on each disk (apps, system, Btrfs snapshots, documents, caches, …) and the largest files and folders; a safe clean-up of 15 categories that asks first (snapshots of the timeline, caches, Trash, old kernels, logs, Flatpak and container leftovers, duplicates, …), administrator steps through polkit; an hourly automatic clean-up and a low-space warning (`./storage.sh install`) |
+| [Quick preview](docs/quicklook.md) | Space in Files shows the selected file without starting its app: pictures (also animated), video and music, PDFs, code in colour, Markdown, archives, fonts, 3D models, folders, and the facts of anything else; the arrow keys go to the next file; "Preview" in Dolphin with `./quicklook.sh install` |
 
 The terminal (`./terminal.sh install`) has tabs that
 grow out of the terminal below, a menu for the other shells, copy and paste
