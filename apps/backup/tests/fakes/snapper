@@ -1,0 +1,23 @@
+#!/bin/bash
+# A stand-in for snapper in the tests: answers the read-only commands from
+# JSON files in $FAKE_SNAPPER (list-configs.json, list-<config>.json,
+# get-config-<config>.json). Anything that would change something fails
+# and is written to $FAKE_SNAPPER/refused – the app must never run it.
+set -u
+dir=${FAKE_SNAPPER:?}
+config=""
+args=()
+while [ $# -gt 0 ]; do
+    case $1 in
+        --jsonout) ;;
+        -c) config=$2; shift ;;
+        *) args+=("$1") ;;
+    esac
+    shift
+done
+case ${args[0]:-} in
+    list-configs) cat "$dir/list-configs.json" ;;
+    list) cat "$dir/list-$config.json" ;;
+    get-config) cat "$dir/get-config-$config.json" ;;
+    *) echo "$config ${args[*]}" >>"$dir/refused"; echo "not in the tests" >&2; exit 1 ;;
+esac

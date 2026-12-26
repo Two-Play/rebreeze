@@ -1,0 +1,28 @@
+[Desktop Entry]
+Type=Application
+Name=Backup
+Name[de]=Datensicherung
+GenericName=Back up and restore files
+GenericName[de]=Dateien sichern und wiederherstellen
+Comment=Back up your files to a drive or a share, and restore them
+Comment[de]=Dateien auf ein Laufwerk oder eine Freigabe sichern und wiederherstellen
+Exec=rebreeze-backup
+Icon=preferences-system-backup
+Terminal=false
+Categories=Qt;KDE;System;Utility;Archiving;
+Keywords=backup;restore;snapshot;restic;rsync;btrfs;snapper;history;versions;
+Keywords[de]=Sicherung;Backup;Wiederherstellen;Schnappschuss;Snapshot;restic;rsync;btrfs;snapper;Versionen;
+StartupNotify=true
+StartupWMClass=org.kde.rebreeze.backup
+X-KDE-StartupNotify=true
+Actions=Restore;Snapshots;
+
+[Desktop Action Restore]
+Name=Restore files
+Name[de]=Dateien wiederherstellen
+Exec=rebreeze-backup --page restore
+
+[Desktop Action Snapshots]
+Name=System snapshots
+Name[de]=System-Schnappschüsse
+Exec=rebreeze-backup --page snapshots
