@@ -1,0 +1,340 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rebreeze-notes\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-22 12:00+0100\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "Notes"
+msgstr "Notizen"
+
+msgid "Sticky notes on the desktop"
+msgstr "Haftnotizen auf der Arbeitsfläche"
+
+msgid "Show only the notes, without the overview, and keep running"
+msgstr "Nur die Notizen zeigen, ohne die Übersicht, und weiterlaufen"
+
+msgid "Start a new note"
+msgstr "Eine neue Notiz beginnen"
+
+msgid "Note"
+msgstr "Notiz"
+
+msgid "Note deleted"
+msgstr "Notiz gelöscht"
+
+msgid "Today, %1"
+msgstr "Heute, %1"
+
+msgid "Yesterday, %1"
+msgstr "Gestern, %1"
+
+msgid "Search notes"
+msgstr "Notizen durchsuchen"
+
+msgid "New note"
+msgstr "Neue Notiz"
+
+msgid "More"
+msgstr "Mehr"
+
+msgid "Archive"
+msgstr "Archiv"
+
+msgid "Recently deleted (%1)"
+msgstr "Zuletzt gelöscht (%1)"
+
+msgid "Recently deleted"
+msgstr "Zuletzt gelöscht"
+
+msgid "All colours"
+msgstr "Alle Farben"
+
+msgid "Only %1 notes"
+msgstr "Nur Notizen in %1"
+
+msgid "Show all"
+msgstr "Alle zeigen"
+
+msgid "Show all notes on the desktop"
+msgstr "Alle Notizen auf der Arbeitsfläche zeigen"
+
+msgid "Hide all"
+msgstr "Alle ausblenden"
+
+msgid "Take all notes off the desktop"
+msgstr "Alle Notizen von der Arbeitsfläche nehmen"
+
+msgid "Deleted notes are kept for 30 days"
+msgstr "Gelöschte Notizen werden 30 Tage aufbewahrt"
+
+msgid "Then they are removed for good, with their pictures."
+msgstr "Danach werden sie endgültig entfernt, mit ihren Bildern."
+
+msgid "Delete all now"
+msgstr "Alle jetzt löschen"
+
+msgid "No notes found"
+msgstr "Keine Notizen gefunden"
+
+msgid "Nothing deleted lately"
+msgstr "Zuletzt nichts gelöscht"
+
+msgid "The archive is empty"
+msgstr "Das Archiv ist leer"
+
+msgid "No notes yet"
+msgstr "Noch keine Notizen"
+
+msgid "Try other words or another colour."
+msgstr "Versuchen Sie andere Wörter oder eine andere Farbe."
+
+msgid "Deleted notes stay here for 30 days."
+msgstr "Gelöschte Notizen bleiben 30 Tage hier."
+
+msgid "Archived notes leave the desktop and wait here."
+msgstr "Archivierte Notizen verlassen die Arbeitsfläche und warten hier."
+
+msgid "A note is a small window on the desktop. Start one here or with Ctrl+N."
+msgstr "Eine Notiz ist ein kleines Fenster auf der Arbeitsfläche. Beginnen Sie eine hier oder mit Strg+N."
+
+msgid "Undo"
+msgstr "Rückgängig"
+
+msgid "Yellow"
+msgstr "Gelb"
+
+msgid "Orange"
+msgstr "Orange"
+
+msgid "Pink"
+msgstr "Rosa"
+
+msgid "Purple"
+msgstr "Lila"
+
+msgid "Blue"
+msgstr "Blau"
+
+msgid "Teal"
+msgstr "Türkis"
+
+msgid "Green"
+msgstr "Grün"
+
+msgid "Grey"
+msgstr "Grau"
+
+msgid "Show all notes"
+msgstr "Alle Notizen zeigen"
+
+msgid "Hide all notes"
+msgstr "Alle Notizen ausblenden"
+
+msgid "Import a note…"
+msgstr "Notiz importieren …"
+
+msgid "Import from the earlier notes app"
+msgstr "Aus dem früheren Notizprogramm importieren"
+
+msgid "Open the notes folder"
+msgstr "Notizordner öffnen"
+
+msgid "Settings…"
+msgstr "Einstellungen …"
+
+msgid "One note was imported. It is in the overview."
+msgid_plural "%1 notes were imported. They are in the overview."
+msgstr[0] "Eine Notiz wurde importiert. Sie ist in der Übersicht."
+msgstr[1] "%1 Notizen wurden importiert. Sie sind in der Übersicht."
+
+msgid "There were no notes left to import."
+msgstr "Es gab keine Notizen mehr zu importieren."
+
+msgid "Delete all deleted notes now?"
+msgstr "Alle gelöschten Notizen jetzt löschen?"
+
+msgid "One note is removed for good. This cannot be undone."
+msgid_plural "%1 notes are removed for good. This cannot be undone."
+msgstr[0] "Eine Notiz wird endgültig entfernt. Das lässt sich nicht rückgängig machen."
+msgstr[1] "%1 Notizen werden endgültig entfernt. Das lässt sich nicht rückgängig machen."
+
+msgid "Delete for good"
+msgstr "Endgültig löschen"
+
+msgid "Import"
+msgstr "Importieren"
+
+msgid "Delete this note for good?"
+msgstr "Diese Notiz endgültig löschen?"
+
+msgid "It cannot be brought back."
+msgstr "Sie kann nicht zurückgeholt werden."
+
+msgid "Export note"
+msgstr "Notiz exportieren"
+
+msgid "Markdown (*.md)"
+msgstr "Markdown (*.md)"
+
+msgid "Import notes"
+msgstr "Notizen importieren"
+
+msgid "Notes (*.md *.markdown *.txt)"
+msgstr "Notizen (*.md *.markdown *.txt)"
+
+msgid "Web address"
+msgstr "Webadresse"
+
+msgid "Remove link"
+msgstr "Link entfernen"
+
+msgid "Apply"
+msgstr "Übernehmen"
+
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+msgid "Show on the desktop"
+msgstr "Auf der Arbeitsfläche zeigen"
+
+msgid "Unpin"
+msgstr "Lösen"
+
+msgid "Pin to the top"
+msgstr "Oben anheften"
+
+msgid "Take out of the archive"
+msgstr "Aus dem Archiv holen"
+
+msgid "Export…"
+msgstr "Exportieren …"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Empty note"
+msgstr "Leere Notiz"
+
+msgid "Removed for good in 1 day"
+msgid_plural "Removed for good in %1 days"
+msgstr[0] "Endgültig entfernt in 1 Tag"
+msgstr[1] "Endgültig entfernt in %1 Tagen"
+
+msgid "On the desktop"
+msgstr "Auf der Arbeitsfläche"
+
+msgid "Stop keeping on top"
+msgstr "Nicht mehr im Vordergrund halten"
+
+msgid "Keep on top"
+msgstr "Im Vordergrund halten"
+
+msgid "Close note (it stays in the overview)"
+msgstr "Notiz schließen (sie bleibt in der Übersicht)"
+
+msgid "Write something…"
+msgstr "Etwas schreiben …"
+
+msgid "Bold (Ctrl+B)"
+msgstr "Fett (Strg+B)"
+
+msgid "Italic (Ctrl+I)"
+msgstr "Kursiv (Strg+I)"
+
+msgid "Underline (Ctrl+U)"
+msgstr "Unterstrichen (Strg+U)"
+
+msgid "Strike out (Ctrl+Shift+X)"
+msgstr "Durchgestrichen (Strg+Umschalt+X)"
+
+msgid "List (Ctrl+Shift+L)"
+msgstr "Liste (Strg+Umschalt+L)"
+
+msgid "Check list (Ctrl+Shift+T)"
+msgstr "Checkliste (Strg+Umschalt+T)"
+
+msgid "Numbered list (Ctrl+Shift+O)"
+msgstr "Nummerierte Liste (Strg+Umschalt+O)"
+
+msgid "Link (Ctrl+K)"
+msgstr "Link (Strg+K)"
+
+msgid "Picture"
+msgstr "Bild"
+
+msgid "Redo"
+msgstr "Wiederholen"
+
+msgid "Always on top"
+msgstr "Immer im Vordergrund"
+
+msgid "Unroll"
+msgstr "Aufklappen"
+
+msgid "Roll up to the title"
+msgstr "Auf den Titel einklappen"
+
+msgid "Unpin in the overview"
+msgstr "In der Übersicht lösen"
+
+msgid "Pin in the overview"
+msgstr "In der Übersicht anheften"
+
+msgid "All notes"
+msgstr "Alle Notizen"
+
+msgid "Delete note"
+msgstr "Notiz löschen"
+
+msgid "Add a picture"
+msgstr "Bild hinzufügen"
+
+msgid "Pictures (*.png *.jpg *.jpeg *.gif *.webp *.bmp *.svg)"
+msgstr "Bilder (*.png *.jpg *.jpeg *.gif *.webp *.bmp *.svg)"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Colour of new notes"
+msgstr "Farbe neuer Notizen"
+
+msgid "Text size"
+msgstr "Textgröße"
+
+msgid "%1 %"
+msgstr "%1 %"
+
+msgid "Shortcut"
+msgstr "Tastenkürzel"
+
+msgid "%1 starts a new note anywhere"
+msgstr "%1 beginnt überall eine neue Notiz"
+
+msgid "Takes effect after the next sign-in. The keys can be changed in the system settings under Shortcuts."
+msgstr "Wirkt ab der nächsten Anmeldung. Die Tasten lassen sich in den Systemeinstellungen unter Kurzbefehle ändern."
+
+msgid "Start"
+msgstr "Start"
+
+msgid "The notes come back on the desktop with every sign-in."
+msgstr "Die Notizen kommen mit jeder Anmeldung auf die Arbeitsfläche zurück."
+
+msgid "The notes show only when this program is started. Installed with “notes.sh install”, they come back with every sign-in."
+msgstr "Die Notizen erscheinen nur, wenn dieses Programm gestartet ist. Mit „notes.sh install“ eingerichtet, kommen sie mit jeder Anmeldung zurück."
+
+msgid "Where the notes are kept"
+msgstr "Wo die Notizen liegen"
+
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "One Markdown file per note: other programs and sync folders can read and change them."
+msgstr "Eine Markdown-Datei pro Notiz: andere Programme und Sync-Ordner können sie lesen und ändern."

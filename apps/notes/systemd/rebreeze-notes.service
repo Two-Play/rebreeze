@@ -1,0 +1,17 @@
+# ReBreeze Notes, the background part: puts the notes back on the desktop
+# with every session and keeps them there; a start of the notes program
+# opens its overview in this process. Installed and enabled by
+# ./notes.sh install, removed by ./notes.sh uninstall.
+[Unit]
+Description=ReBreeze notes: sticky notes on the desktop
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=@BINDIR@/rebreeze-notes --background
+Type=simple
+Restart=on-failure
+Slice=app.slice
+
+[Install]
+WantedBy=graphical-session.target
