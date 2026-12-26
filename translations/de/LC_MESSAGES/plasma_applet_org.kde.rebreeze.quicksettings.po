@@ -239,3 +239,6 @@ msgstr "Standby blockiert"
 
 msgid "Sleep and screen locking are blocked"
 msgstr "Standby und Bildschirmsperre sind blockiert"
+
+msgid "Could not connect. Check the password."
+msgstr "Verbindung fehlgeschlagen. Bitte das Passwort prüfen."

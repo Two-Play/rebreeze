@@ -46,6 +46,28 @@ PlasmaExtras.Representation {
             event.accepted = false;
         }
     }
+    // The keyboard follows the pages: a page that opens takes the focus (its
+    // back button), and going back returns it to what opened the page.
+    // Without a focus ring unless the keyboard was used (no Tab reason).
+    property Item opener: null
+    onPageChanged: {
+        if (page !== "") {
+            const w = panel.Window.window;
+            const f = w ? w.activeFocusItem : null;
+            if (!opener && f && f !== panel)
+                opener = f;
+            if (detail.item && detail.shown === page)
+                detail.item.focusFirst();
+        } else if (mainPage.visible) {
+            returnFocus();
+        }
+        // (else: once the main page is visible again, see mainPage)
+    }
+    function returnFocus() {
+        if (opener)
+            opener.forceActiveFocus(Qt.OtherFocusReason);
+        opener = null;
+    }
 
     // media playback: its own box above the popup
     MediaFlyout {
@@ -117,6 +139,7 @@ PlasmaExtras.Representation {
             x: panel.page === "" ? 0 : -pages.width * 0.25
             opacity: panel.page === "" ? 1 : 0
             visible: opacity > 0
+            onVisibleChanged: if (visible && panel.page === "") panel.returnFocus()
             spacing: Kirigami.Units.largeSpacing
             Behavior on x { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
             Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
@@ -161,6 +184,7 @@ PlasmaExtras.Representation {
                     SliderRow {
                         Layout.fillWidth: true
                         iconName: "brightness-high"
+                        iconClickable: false
                         iconToolTip: model.label || model.displayName
                         accessibleName: i18n("Brightness of %1", model.label || model.displayName)
                         value: model.brightness
@@ -209,6 +233,8 @@ PlasmaExtras.Representation {
                 item.anchors.fill = detail;
                 item.anchors.margins = panel.pad;
                 item.back.connect(() => panel.page = "");
+                if (panel.page !== "")
+                    item.focusFirst();
             }
         }
     }

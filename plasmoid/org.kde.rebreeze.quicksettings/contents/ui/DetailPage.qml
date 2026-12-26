@@ -23,6 +23,9 @@ ColumnLayout {
     signal back()
     signal switchToggled(bool on)
     signal settingsRequested()
+    // the keyboard starts at the back button
+    function focusFirst() { backButton.forceActiveFocus(Qt.OtherFocusReason); }
+    readonly property alias backItem: backButton
 
     spacing: Kirigami.Units.smallSpacing
 
@@ -30,6 +33,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing
         PlasmaComponents3.ToolButton {
+            id: backButton
             icon.name: "go-previous-symbolic"
             display: PlasmaComponents3.AbstractButton.IconOnly
             text: i18n("Back")

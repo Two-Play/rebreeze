@@ -17,6 +17,9 @@ Item {
     property bool current
     property bool busy
     default property alias extra: extraArea.data
+    // shows what is in `extra` (set by the page: the area cannot tell from its
+    // children, they count as invisible as long as the area itself is)
+    property bool showExtra: false
     // at the right end of the row, e.g. a switch or a button
     property alias trailing: trailingArea.data
     // false: only shows something (no hover, no click, no focus stop)
@@ -119,7 +122,7 @@ Item {
         ColumnLayout {
             id: extraArea
             Layout.fillWidth: true
-            visible: children.length > 0 && visibleChildren.length > 0
+            visible: row.showExtra
         }
     }
 }

@@ -114,13 +114,52 @@
                 break;
             case 9:
                 strip.visible = false;
+                // ---- pages: the keyboard goes along
+                tile.chevronItem.forceActiveFocus(Qt.TabFocusReason);
                 panel.page = "network";
                 break;
-            case 10: shot(panel, "page-network"); panel.page = "bluetooth"; break;
-            case 11: shot(panel, "page-bluetooth"); panel.page = "audio"; break;
-            case 12: shot(panel, "page-audio"); panel.page = "power"; break;
-            case 13: shot(panel, "page-power"); break;
+            case 10:
+                check("an opened page takes the keyboard (back button)", detail.item !== null && detail.item.backItem.activeFocus === true);
+                shot(panel, "page-network");
+                // a wrong password: the network we tried goes connecting, then back
+                detail.item.tryingFor = "Workshop";
+                root.net.model.setProperty(2, "ConnectionState", 1);
+                break;
+            case 11:
+                root.net.model.setProperty(2, "ConnectionState", 0);
+                break;
+            case 12:
+                check("a failed Wi-Fi attempt is said and asks again", detail.item.failedFor === "Workshop" && detail.item.askingFor === "Workshop" && detail.item.tryingFor === "", [detail.item.failedFor, detail.item.askingFor]);
+                check("the password field of that network shows", (() => {
+                    const list = detail.item.listItem;
+                    for (let i = 0; i < list.count; ++i) {
+                        const row = list.itemAtIndex(i);
+                        if (row && row.title === "Workshop") return row.showExtra === true && row.height > list.itemAtIndex(0).height;
+                    }
+                    return false;
+                })());
+                shot(panel, "page-network-failed");
+                break;
+            case 13:
+                detail.item.backItem.forceActiveFocus();
+                keys.keyClick(Qt.Key_Escape);
+                break;
             case 14:
+                check("Escape goes back to the main page", panel.page === "");
+                check("and the keyboard returns to where it came from", tile.chevronItem.activeFocus === true);
+                panel.page = "bluetooth";
+                break;
+            case 15: shot(panel, "page-bluetooth"); panel.page = "audio"; break;
+            case 16: shot(panel, "page-audio"); panel.page = "power"; break;
+            case 17:
+                shot(panel, "page-power");
+                root.power.setSleepBlocked(true);
+                break;
+            case 18:
+                shot(panel, "page-power-blocked");
+                break;
+            case 19:
+                root.power.setSleepBlocked(false);
                 panel.page = "";
                 for (const o of made) if (o) o.destroy();
                 running = false;
