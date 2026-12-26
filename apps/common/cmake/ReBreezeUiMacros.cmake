@@ -17,10 +17,12 @@ endif()
 # ReBreeze::Ui and lets the installed program find the library in the lib
 # folder next to its bin folder (~/.local/lib64 is not a place the system
 # looks in by itself). In the build folder CMake's own run path points at
-# the library that was found.
+# the library that was found; the installed program must not keep that
+# path (KDE's settings would add every link folder, here the build folder).
 function(rebreeze_ui_app target)
     target_link_libraries(${target} PRIVATE ReBreeze::Ui)
     include(GNUInstallDirs)
     file(RELATIVE_PATH _to_lib ${CMAKE_INSTALL_FULL_BINDIR} ${CMAKE_INSTALL_FULL_LIBDIR})
     set_property(TARGET ${target} APPEND PROPERTY INSTALL_RPATH "$ORIGIN/${_to_lib}")
+    set_target_properties(${target} PROPERTIES INSTALL_RPATH_USE_LINK_PATH FALSE)
 endfunction()
