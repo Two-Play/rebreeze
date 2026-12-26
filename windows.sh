@@ -296,6 +296,9 @@ case "${1:-}" in
         for p in "${PARTS[@]}"; do
             if is_on "$p"; then "disable_$p"; fi
         done
+        # the settings app can switch the snap layouts on by itself: nothing may point at a removed effect
+        kwin_call /Effects org.kde.kwin.Effects.unloadEffect string:rebreeze-snap >/dev/null || true
+        kwriteconfig6 --file kwinrc --group Plugins --key rebreeze-snapEnabled --delete
         kpackagetool6 --type KWin/Effect --remove rebreeze-snap >/dev/null 2>&1 || true
         kpackagetool6 --type KWin/WindowSwitcher --remove rebreeze >/dev/null 2>&1 || true
         kpackagetool6 --type KWin/Script --remove rebreeze-desktops >/dev/null 2>&1 || true

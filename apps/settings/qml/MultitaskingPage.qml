@@ -36,6 +36,19 @@ OwnPage {
         Sys.write("kwinrc", group, key, value);
         Sys.emitSignal("/KWin", "org.kde.KWin", "reloadConfig");
     }
+    // ReBreeze's snap layouts (docs/windows.md): a KWin effect that ./windows.sh installs
+    readonly property bool snapInstalled: { Sys.revision; return Sys.hasData("kwin/effects/rebreeze-snap/metadata.json"); }
+    readonly property bool snapOn: snapInstalled && get("Plugins", "rebreeze-snapEnabled", false)
+    function setSnap(on) {
+        Sys.write("kwinrc", "Plugins", "rebreeze-snapEnabled", on);
+        Sys.call("session", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects", on ? "loadEffect" : "unloadEffect", ["rebreeze-snap"]);
+        Sys.touch();
+    }
+    function setSnapOption(key, value) {
+        Sys.write("kwinrc", "Effect-rebreeze-snap", key, value);
+        Sys.call("session", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "reconfigureEffect", ["rebreeze-snap"]);
+        Sys.touch();
+    }
     // [[position, id, name]]
     readonly property var desktops: {
         Sys.revision;
@@ -124,6 +137,30 @@ OwnPage {
             subtitle: i18n("Drag a window to the top edge to fill the screen")
             isOn: page.get("Windows", "ElectricBorderMaximize", true)
             onSwitched: on => page.set("Windows", "ElectricBorderMaximize", on)
+        }
+        SwitchCard {
+            visible: page.snapInstalled
+            iconName: "view-grid"
+            title: i18n("Snap layouts")
+            subtitle: i18n("Press Meta+Z or drag a window to the top edge to choose an area for it")
+            isOn: page.snapOn
+            onSwitched: on => page.setSnap(on)
+        }
+        SwitchCard {
+            visible: page.snapOn
+            iconName: "view-list-icons"
+            title: i18n("Suggest windows for the other areas")
+            subtitle: i18n("After a window is placed, choose what fills the rest of the layout")
+            isOn: page.get("Effect-rebreeze-snap", "Assist", true)
+            onSwitched: on => page.setSnapOption("Assist", on)
+        }
+        SwitchCard {
+            visible: page.snapOn
+            iconName: "view-split-top-bottom"
+            title: i18n("Show layouts at the top edge")
+            subtitle: i18n("While a window is dragged to the top of the screen")
+            isOn: page.get("Effect-rebreeze-snap", "TopBar", true)
+            onSwitched: on => page.setSnapOption("TopBar", on)
         }
 
         SectionLabel { text: i18n("Task switcher") }
