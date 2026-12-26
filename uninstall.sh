@@ -104,6 +104,9 @@ HERE="$(dirname "$(readlink -f "$0")")"
 [[ -f "$CONF/environment.d/rebreeze-widgetstyle.conf" ]] && { "$HERE/widgetstyle.sh" uninstall || true; }
 # Password prompt (./polkitagent.sh install): remove the drop-in, KDE's agent comes back
 [[ -f "$CONF/systemd/user/plasma-polkit-agent.service.d/rebreeze.conf" ]] && { "$HERE/polkitagent.sh" uninstall || true; }
+# Clipboard popups (./clipboard.sh enable): Meta+V and Meta+. go back to their former
+# owners, the widget leaves the system tray
+[[ -f "$DATA/applications/org.kde.rebreeze.clipboard.desktop" ]] && { "$HERE/clipboard.sh" disable || true; }
 # Lock screen and log-out dialog (./lockscreen.sh enable): package, drop-in, D-Bus file, its one setting
 [[ -d "$DATA/rebreeze/lockscreen" || -d "$DATA/plasma/shells/org.kde.rebreeze.lockscreen" ]] && { "$HERE/lockscreen.sh" disable || true; }
 # The apps' shared library (ReBreezeUi) goes with the last app that uses it
