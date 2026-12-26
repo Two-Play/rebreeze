@@ -3,7 +3,9 @@
     what the specification asks: the service's name and capabilities, the
     popups shown, an action reaching the app, replacing, closing by the
     app, expiring, the queue when too many come at once, and markup kept
-    safe. With REBREEZE_NOTIFICATIONS_SHOTS=folder it saves pictures of the
+    safe; then what the popups and the notification centre add: the time
+    pausing under the pointer, a reply typed into a popup, the popups of
+    one app held together, long groups folded, muted apps, quiet hours. With REBREEZE_NOTIFICATIONS_SHOTS=folder it saves pictures of the
     popups. Run it with tests/run.sh (a throw-away session).
 
     SPDX-License-Identifier: GPL-2.0-or-later
@@ -38,6 +40,22 @@ QtObject {
         return null;
     }
     function stack() { return Tools.window("notificationStack"); }
+    function centre() { return Tools.window("notificationCentre"); }
+    function toast(id) { return test.find(test.stack().contentItem, "toast-" + id); }
+    // the popup in a row of the list (0: the oldest)
+    function toastAt(row) { return test.toast(Server.data(Server.index(row, 0), 257)); }
+    // the entries of an app the centre shows (not folded away)
+    function shownEntries(app) {
+        const h = Server.history;
+        let n = 0;
+        for (let i = 0; i < h.count; ++i) {
+            if (h.data(h.index(i, 0), 258) !== app) continue;
+            const e = test.find(test.centre().contentItem, "entry-" + h.data(h.index(i, 0), 257));
+            if (e && e.visible && e.height > 0) ++n;
+        }
+        return n;
+    }
+    function minutesNow() { const t = new Date(); return t.getHours() * 60 + t.getMinutes(); }
     function body(id) {
         for (let i = 0; i < Server.count; ++i) {
             const idx = Server.index(i, 0);
@@ -65,7 +83,7 @@ QtObject {
             case 0:
                 check("service registered", Server.registered);
                 check("server information", Tools.serverName() === "ReBreeze Notifications", Tools.serverName());
-                check("capabilities", ["body", "body-markup", "actions", "icon-static"].every(c => Tools.capabilities().indexOf(c) >= 0), Tools.capabilities());
+                check("capabilities", ["body", "body-markup", "actions", "icon-static", "inline-reply"].every(c => Tools.capabilities().indexOf(c) >= 0), Tools.capabilities());
                 check("no popup without notifications", s !== null && !s.visible);
                 test.ids.files = Tools.notify("Files", "system-file-manager", "Copied 12 files", "to <b>Test folder</b>",
                                               ["default", "Open", "open", "Open folder"], {}, 0);
@@ -133,12 +151,15 @@ QtObject {
                 for (let i = 1; i <= 6; ++i) Tools.notify("Mail", "mail-unread", "New mail " + i, "From Test User", [], {}, 0);
                 break;
             case 11:
-                check("at most four at once", Server.count === 4 && Server.queued === 2, [Server.count, Server.queued]);
+                check("two popups of one app at once, the rest waits", Server.count === 2 && Server.queued === 4, [Server.count, Server.queued]);
+                check("the newest says how many wait", test.toastAt(1).more === 4 && test.toastAt(0).more === 0
+                      && test.find(test.toastAt(1), "more").visible, [test.toastAt(0).more, test.toastAt(1).more]);
                 test.shot("queue");
                 for (let i = 0; i < 2; ++i) Tools.close(Server.data(Server.index(0, 0), 257));
                 break;
             case 12:
-                check("queued ones follow", Server.count === 4 && Server.queued === 0, [Server.count, Server.queued]);
+                check("queued ones follow", Server.count === 2 && Server.queued === 2 && test.toastAt(1).more === 2, [Server.count, Server.queued]);
+                for (let i = 0; i < 2; ++i) Tools.close(Server.data(Server.index(0, 0), 257));
                 while (Server.count > 0) Tools.close(Server.data(Server.index(0, 0), 257));
                 break;
             case 13:
@@ -330,7 +351,9 @@ QtObject {
                 for (let i = 1; i <= 16; ++i) Tools.notify("Flood", "mail-unread", "Mail " + i, "x", [], {}, 0);
                 break;
             case 41:
-                check("the queue is limited, the rest is in the history", Server.count === 4 && Server.queued === 8 && Server.history.count === 4, [Server.count, Server.queued, Server.history.count]);
+                check("the queue is limited, the rest is in the history", Server.count === 2 && Server.queued === 8 && Server.history.count === 6, [Server.count, Server.queued, Server.history.count]);
+                Server.hidePopups();
+                check("all popups closed at once stay in the history", Server.count === 0 && Server.queued === 0 && Server.history.count === 16, [Server.count, Server.queued, Server.history.count]);
                 while (Server.count > 0) Tools.close(Server.data(Server.index(0, 0), 257));
                 Server.clearAll();
                 break;
@@ -357,6 +380,208 @@ QtObject {
                 break;
             case 47:
                 check("bell closes the centre", !Tray.open && !Tools.window("notificationCentre").visible);
+                // ---- the time pauses while the pointer is on the popup ----
+                test.ids.timed = Tools.notify("Clock", "chronometer", "Tea is ready", "3 seconds", [], {}, 3000);
+                break;
+            case 48: {
+                const t = test.toast(test.ids.timed);
+                check("the time left is shown", t !== null && test.find(t, "countdown").visible && test.find(t, "countdown").width > 0);
+                const p = t.mapToItem(s.contentItem, t.width / 2, t.height / 2);
+                Tools.hover(s, p.x, p.y);
+                break;
+            }
+            case 49:
+                test.ids.left = test.toast(test.ids.timed).remaining;
+                check("the pointer is on the popup", test.toast(test.ids.timed).hovered);
+                break;
+            case 50: case 51: case 52: case 53:
+                break;
+            case 54: {
+                const t = test.toast(test.ids.timed);
+                check("the time pauses under the pointer", t !== null && t.remaining === test.ids.left && t.remaining > 0, t ? [t.remaining, test.ids.left] : null);
+                Tools.hover(s, 1, 1);
+                break;
+            }
+            case 55: case 56: case 57: case 58:
+                break;
+            case 59:
+                check("and runs on when the pointer leaves", Tools.lastClosed === test.ids.timed && Tools.lastReason === 1 && Server.count === 0, [Tools.lastClosed, Tools.lastReason]);
+                // ---- a reply typed into the popup (KDE's inline reply) ----
+                test.ids.talk = Tools.notify("Chat", "im-user", "Test User", "Lunch at 12?", ["default", "Open", "inline-reply", "Answer"],
+                                             { "x-kde-reply-placeholder-text": "Reply to <b>Test User</b>" }, 0);
+                break;
+            case 60: {
+                const t = test.toast(test.ids.talk);
+                const button = test.find(t, "replyButton");
+                check("a popup that takes a reply has a button for it", t.canReply && button.visible && button.text === "Answer", button.text);
+                check("no keyboard for the popups before", s.replyingId === 0);
+                button.clicked();
+                break;
+            }
+            case 61: {
+                const t = test.toast(test.ids.talk);
+                const field = test.find(t, "replyField");
+                check("the reply field opens in place of the buttons", t.replying && test.find(t, "replyRow").visible && !test.find(t, "replyButton").visible);
+                check("the popups take the keyboard while replying", s.replyingId === test.ids.talk, s.replyingId);
+                check("the app's hint is shown as plain text", field.placeholderText === "Reply to <b>Test User</b>", field.placeholderText);
+                t.sendReply();
+                check("an empty reply is not sent", Tools.lastReplyId === 0 && Server.count === 1, Tools.lastReplyId);
+                field.text = "On my way";
+                test.shot("reply");
+                test.find(t, "replySend").clicked();
+                break;
+            }
+            case 62:
+                check("the reply reaches the app", Tools.lastReplyId === test.ids.talk && Tools.lastReply === "On my way", [Tools.lastReplyId, Tools.lastReply]);
+                check("and the popup closes", Tools.lastClosed === test.ids.talk && Tools.lastReason === 2 && Server.count === 0 && s.replyingId === 0, [Tools.lastClosed, s.replyingId]);
+                // ---- the popups of one app keep together ----
+                for (let i = 1; i <= 5; ++i) Tools.notify("Mail", "mail-unread", "New mail " + i, "From Test User", ["default", "Open"], {}, 0);
+                test.ids.urgent = Tools.notify("Mail", "mail-unread", "Mailbox full", "No more mail can be received", [], { urgency: 2 }, 0);
+                test.ids.file = Tools.notify("Files", "system-file-manager", "Copied 3 files", "to Test folder", [], {}, 0);
+                break;
+            case 63: {
+                check("other apps and critical ones are not held back", Server.count === 4 && Server.queued === 3
+                      && test.toast(test.ids.urgent) !== null && test.toast(test.ids.file) !== null, [Server.count, Server.queued]);
+                let withMore = 0, more = 0;
+                for (let i = 0; i < Server.count; ++i) {
+                    if (test.toastAt(i).more > 0) { ++withMore; more += test.toastAt(i).more; }
+                }
+                check("one popup of the app counts the waiting ones", withMore === 1 && more === 3 && test.toast(test.ids.urgent).more === 3, [withMore, more]);
+                const all = test.find(s.contentItem, "closeAll");
+                check("a bar closes all at once", all.visible && all.text.indexOf("7") >= 0, all.text);
+                test.shot("grouped");
+                test.find(test.toast(test.ids.urgent), "more").clicked();
+                break;
+            }
+            case 64: {
+                const c = test.centre();
+                check("the count opens the centre with all of the app", Tray.open && c.visible && Server.count === 1 && Server.queued === 0
+                      && Server.history.groupSize("Mail") === 6, [Tray.open, Server.count, Server.queued, Server.history.groupSize("Mail")]);
+                check("the bar hides with a single popup", !test.find(s.contentItem, "closeAll").visible);
+                break;
+            }
+            case 65: {
+                const c = test.centre();
+                check("a long group shows its three newest", test.shownEntries("Mail") === 3, test.shownEntries("Mail"));
+                const fold = test.find(c.contentItem, "fold-Mail");
+                const hl = test.find(c.contentItem, "history");
+                check("the centre is as high as its content", hl.contentHeight <= hl.height + 1 && hl.contentHeight > hl.height - 40, [hl.contentHeight, hl.height]);
+                check("and says how many more there are", fold !== null && fold.visible && fold.text.indexOf("3") >= 0, fold ? fold.text : null);
+                check("the group's size is shown", test.find(test.find(c.contentItem, "group-Mail"), "count").text === "6");
+                test.shot("folded");
+                fold.clicked();
+                break;
+            }
+            case 66: {
+                const c = test.centre();
+                check("opened, the group shows all", test.shownEntries("Mail") === 6, test.shownEntries("Mail"));
+                // ---- muting an app ----
+                test.find(c.contentItem, "mute-Mail").clicked();
+                break;
+            }
+            case 67:
+                check("the app is muted", Server.isMuted("Mail") && Server.mutedApps.length === 1, Server.mutedApps);
+                Tools.notify("Mail", "mail-unread", "Muted mail", "No popup for this one", [], {}, -1);
+                Tools.notify("Mail", "mail-unread", "Muted and urgent", "No popup either", [], { urgency: 2 }, -1);
+                break;
+            case 68: {
+                const c = test.centre();
+                check("a muted app does not pop up", Server.count === 1 && Server.queued === 0 && Server.history.groupSize("Mail") === 8,
+                      [Server.count, Server.history.groupSize("Mail")]);
+                check("and leaves nothing unread", Server.unread === 0 && Tray.iconName === "notifications", [Server.unread, Tray.iconName]);
+                check("its group says so", test.find(c.contentItem, "mute-Mail").on === true);
+                test.find(c.contentItem, "settingsButton").clicked();
+                break;
+            }
+            case 69: {
+                const c = test.centre();
+                const app = test.find(c.contentItem, "app-Mail");
+                check("the settings open in the centre", c.page === "settings" && test.find(c.contentItem, "settings").visible && !test.find(c.contentItem, "history").visible
+                      && test.find(c.contentItem, "back").visible, c.page);
+                check("they list the apps, the muted one switched off", app !== null && app.isOn === false && test.find(c.contentItem, "app-Files") === null
+                      && test.find(c.contentItem, "noApps").visible === false, app ? app.isOn : null);
+                const sp = test.find(c.contentItem, "settings");
+                check("the settings fit without scrolling", sp.contentHeight <= sp.height + 1, [sp.contentHeight, sp.height, c.height]);
+                test.shot("settings");
+                app.switched(true);
+                break;
+            }
+            case 70: {
+                const c = test.centre();
+                check("switched on again there", !Server.isMuted("Mail") && Server.mutedApps.length === 0 && test.find(c.contentItem, "app-Mail").isOn, Server.mutedApps);
+                // ---- quiet hours: around now ----
+                check("no quiet hours by default", !Server.scheduleEnabled && !Server.scheduledQuiet && !test.find(c.contentItem, "quietFrom").visible);
+                Server.scheduleFrom = (test.minutesNow() + 1440 - 5) % 1440;
+                Server.scheduleTo = (test.minutesNow() + 5) % 1440;
+                test.find(c.contentItem, "quietHours").switched(true);
+                break;
+            }
+            case 71: {
+                const c = test.centre();
+                check("quiet hours that include now make it quiet", Server.scheduleEnabled && Server.scheduledQuiet && Server.quiet && !Server.doNotDisturb
+                      && Tray.iconName === "notifications-disabled", [Server.scheduleEnabled, Server.scheduledQuiet, Tray.iconName]);
+                check("the centre and the bell say until when", c.quietText.indexOf(c.clockOf(Server.scheduleTo)) >= 0 && test.find(c.contentItem, "quietNote").visible
+                      && Tray.toolTip.indexOf(c.clockOf(Server.scheduleTo)) >= 0, [c.quietText, Tray.toolTip]);
+                check("the times can be picked", test.find(c.contentItem, "quietFrom").visible && test.find(c.contentItem, "quietTo").visible
+                      && test.find(c.contentItem, "quietFrom").value === Server.scheduleFrom);
+                test.ids.hushed = Tools.notify("Files", "system-file-manager", "Quiet file", "Arrived in the quiet hours", [], {}, -1);
+                test.shot("quiet-hours");
+                break;
+            }
+            case 72: {
+                const c = test.centre();
+                check("nothing pops up in the quiet hours", test.toast(test.ids.hushed) === null
+                      && Server.history.groupSize("Files") === 1, Server.history.groupSize("Files"));
+                // hours that do not include now
+                Server.scheduleFrom = (test.minutesNow() + 120) % 1440;
+                Server.scheduleTo = (test.minutesNow() + 180) % 1440;
+                break;
+            }
+            case 73: {
+                const c = test.centre();
+                check("outside the quiet hours it is not quiet", Server.scheduleEnabled && !Server.scheduledQuiet && !Server.quiet, [Server.scheduledQuiet, Server.quiet]);
+                test.find(c.contentItem, "quietHours").switched(false);
+                // ---- do not disturb for a while ----
+                test.find(c.contentItem, "dndHour").clicked();
+                break;
+            }
+            case 74: {
+                const c = test.centre();
+                const minutes = (Server.doNotDisturbUntil - new Date()) / 60000;
+                check("do not disturb for an hour ends by itself", Server.doNotDisturb && minutes > 58 && minutes < 61, minutes);
+                check("the centre says until when", c.quietText.indexOf(c.clock(Server.doNotDisturbUntil)) >= 0
+                      && test.find(c.contentItem, "dndSwitch").isOn, c.quietText);
+                test.find(c.contentItem, "dndSwitch").switched(false);
+                break;
+            }
+            case 75: {
+                const c = test.centre();
+                check("switched off in the settings", !Server.doNotDisturb && !Server.quiet && c.quietText === "", c.quietText);
+                test.find(c.contentItem, "back").clicked();
+                break;
+            }
+            case 76: {
+                const c = test.centre();
+                check("back to the notifications", c.page === "" && test.find(c.contentItem, "history").visible && !test.find(c.contentItem, "settings").visible);
+                while (Server.count > 0) Tools.close(Server.data(Server.index(0, 0), 257));
+                Server.clearAll();
+                break;
+            }
+            case 77: {
+                const c = test.centre();
+                check("the empty centre says what it is for", test.find(c.contentItem, "empty").visible && test.find(c.contentItem, "emptyHint").text !== "");
+                Tray.open = false;
+                // ---- a job that is done ----
+                test.ids.job = Tools.notify("Backup", "drive-removable-media", "Backing up", "Test folder", [], { value: 100 }, 0);
+                break;
+            }
+            case 78:
+                check("a finished job says so", test.find(test.toast(test.ids.job), "percent").text !== "" && test.find(test.toast(test.ids.job), "percent").text.indexOf("100") < 0, test.find(test.toast(test.ids.job), "percent").text);
+                Tools.close(test.ids.job);
+                break;
+            case 79:
+                check("nothing left at the end", Server.count === 0 && Server.queued === 0 && Server.history.count === 0 && !Tray.open,
+                      [Server.count, Server.queued, Server.history.count]);
                 console.warn("RESULT", test.passed, "passed,", test.failed, "failed");
                 Qt.exit(test.failed > 0 ? 1 : 0);
                 break;

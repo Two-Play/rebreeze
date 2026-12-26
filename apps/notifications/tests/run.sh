@@ -73,7 +73,7 @@ dbus-run-session -- bash -c '
     K=$!
     for _ in $(seq 100); do [ -S "$XDG_RUNTIME_DIR/rbtest-ntf" ] && break; sleep 0.2; done
     LANGUAGE=${REBREEZE_TEST_LANGUAGE:-en} QT_FORCE_STDERR_LOGGING=1 WAYLAND_DISPLAY=rbtest-ntf QT_QPA_PLATFORM=wayland \
-        REBREEZE_NOTIFICATIONS_TEST="$2" REBREEZE_NOTIFICATIONS_SHOTS="$4" timeout ${REBREEZE_TEST_TIMEOUT:-60} "$3" >"$1/app.log" 2>&1
+        REBREEZE_NOTIFICATIONS_TEST="$2" REBREEZE_NOTIFICATIONS_SHOTS="$4" timeout ${REBREEZE_TEST_TIMEOUT:-150} "$3" >"$1/app.log" 2>&1
     echo $? >"$1/status"
     # the services first, then KWin: else they abort, and every crash is
     # reported to the real session

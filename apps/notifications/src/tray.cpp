@@ -8,6 +8,8 @@
 #include <KStatusNotifierItem>
 
 #include <QAction>
+#include <QLocale>
+#include <QTime>
 #include <QMenu>
 
 using namespace Qt::StringLiterals;
@@ -26,6 +28,8 @@ Tray::Tray(Server *server, QObject *parent)
     m_dnd = menu->addAction(QIcon::fromTheme(u"notifications-disabled"_s), i18n("Do not disturb"));
     m_dnd->setCheckable(true);
     connect(m_dnd, &QAction::triggered, this, [this](bool on) { m_server->setDoNotDisturb(on); });
+    QAction *hour = menu->addAction(QIcon::fromTheme(u"chronometer"_s), i18n("Do not disturb for 1 hour"));
+    connect(hour, &QAction::triggered, this, [this] { m_server->setDoNotDisturbFor(60); });
     QAction *clear = menu->addAction(QIcon::fromTheme(u"edit-clear-all"_s), i18n("Clear all notifications"));
     connect(clear, &QAction::triggered, this, [this] { m_server->clearAll(); });
     m_item->setContextMenu(menu);
@@ -58,7 +62,12 @@ void Tray::update()
     const int all = m_server->history()->rowCount();
     m_iconName = m_server->quiet() ? u"notifications-disabled"_s : unread > 0 ? u"notifications-new"_s : u"notifications"_s;
     QString sub;
-    if (m_server->doNotDisturb()) sub = i18n("Do not disturb is on");
+    if (m_server->doNotDisturb() && m_server->doNotDisturbUntil().isValid()) {
+        sub = i18n("Do not disturb until %1", QLocale().toString(m_server->doNotDisturbUntil().time(), QLocale::ShortFormat));
+    } else if (m_server->doNotDisturb()) sub = i18n("Do not disturb is on");
+    else if (m_server->scheduledQuiet()) {
+        sub = i18n("Quiet hours until %1", QLocale().toString(QTime(m_server->scheduleTo() / 60, m_server->scheduleTo() % 60), QLocale::ShortFormat));
+    }
     else if (m_server->inhibitedByApps()) sub = i18n("Paused by an app");
     else if (unread > 0) sub = i18np("1 new notification", "%1 new notifications", unread);
     else if (all > 0) sub = i18np("1 notification", "%1 notifications", all);

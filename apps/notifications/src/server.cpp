@@ -34,10 +34,19 @@ constexpr int kLowTimeout = 4500;
 // the history keeps this many; older ones are closed
 constexpr int kHistoryMax = 50;
 constexpr int kQueueMax = 8; // popups waiting for a place; more go to the history
+// popups of one app at once: the rest waits, counted on its newest popup
+// ("+3 more"); critical ones are not held back
+constexpr int kPerApp = 2;
 
 KSharedConfig::Ptr notifyConfig()
 {
     static KSharedConfig::Ptr config = KSharedConfig::openConfig(u"plasmanotifyrc"_s, KConfig::SimpleConfig);
+    return config;
+}
+// what Plasma has no setting for: the quiet hours and the muted apps
+KSharedConfig::Ptr ownConfig()
+{
+    static KSharedConfig::Ptr config = KSharedConfig::openConfig(u"rebreezenotificationsrc"_s, KConfig::SimpleConfig);
     return config;
 }
 }
@@ -53,18 +62,98 @@ Server::Server(QObject *parent)
     auto *tick = new QTimer(this);
     tick->setInterval(30000);
     connect(tick, &QTimer::timeout, this, &Server::readDoNotDisturb);
+    connect(tick, &QTimer::timeout, this, &Server::updateSchedule);
     tick->start();
     readDoNotDisturb();
+    readOwnSettings();
+}
+
+void Server::readOwnSettings()
+{
+    const KConfigGroup hours = ownConfig()->group(u"QuietHours"_s);
+    m_scheduleEnabled = hours.readEntry("Enabled", false);
+    m_scheduleFrom = qBound(0, hours.readEntry("From", 22 * 60), 24 * 60 - 1);
+    m_scheduleTo = qBound(0, hours.readEntry("To", 7 * 60), 24 * 60 - 1);
+    m_muted = ownConfig()->group(u"Apps"_s).readEntry("Muted", QStringList());
+    updateSchedule();
+}
+
+void Server::updateSchedule()
+{
+    const QTime t = QTime::currentTime();
+    const int now = t.hour() * 60 + t.minute();
+    bool on = false;
+    if (m_scheduleEnabled && m_scheduleFrom != m_scheduleTo) {
+        on = m_scheduleFrom < m_scheduleTo ? now >= m_scheduleFrom && now < m_scheduleTo // within one day
+                                           : now >= m_scheduleFrom || now < m_scheduleTo; // over midnight
+    }
+    if (on == m_scheduled) return;
+    m_scheduled = on;
+    Q_EMIT quietChanged();
+}
+
+void Server::setScheduleEnabled(bool on)
+{
+    if (on == m_scheduleEnabled) return;
+    m_scheduleEnabled = on;
+    ownConfig()->group(u"QuietHours"_s).writeEntry("Enabled", on);
+    ownConfig()->sync();
+    Q_EMIT scheduleChanged();
+    updateSchedule();
+}
+
+void Server::setScheduleFrom(int minutes)
+{
+    minutes = qBound(0, minutes, 24 * 60 - 1);
+    if (minutes == m_scheduleFrom) return;
+    m_scheduleFrom = minutes;
+    ownConfig()->group(u"QuietHours"_s).writeEntry("From", minutes);
+    ownConfig()->sync();
+    Q_EMIT scheduleChanged();
+    updateSchedule();
+}
+
+void Server::setScheduleTo(int minutes)
+{
+    minutes = qBound(0, minutes, 24 * 60 - 1);
+    if (minutes == m_scheduleTo) return;
+    m_scheduleTo = minutes;
+    ownConfig()->group(u"QuietHours"_s).writeEntry("To", minutes);
+    ownConfig()->sync();
+    Q_EMIT scheduleChanged();
+    updateSchedule();
+}
+
+void Server::setMuted(const QString &appName, bool muted)
+{
+    if (muted == m_muted.contains(appName)) return;
+    if (muted) m_muted.append(appName);
+    else m_muted.removeAll(appName);
+    ownConfig()->group(u"Apps"_s).writeEntry("Muted", m_muted);
+    ownConfig()->sync();
+    Q_EMIT mutedAppsChanged();
 }
 
 void Server::readDoNotDisturb()
 {
     notifyConfig()->reparseConfiguration();
     const QDateTime until = notifyConfig()->group(u"DoNotDisturb"_s).readEntry("Until", QDateTime());
-    const bool on = until.isValid() && until > QDateTime::currentDateTime();
-    if (on == m_dnd) return;
+    const QDateTime now = QDateTime::currentDateTime();
+    const bool on = until.isValid() && until > now;
+    // "until turned off" is written as a year ahead: no end to show
+    const QDateTime end = on && until < now.addMonths(6) ? until : QDateTime();
+    if (on == m_dnd && end == m_dndUntil) return;
     m_dnd = on;
+    m_dndUntil = end;
     Q_EMIT quietChanged();
+}
+
+void Server::setDoNotDisturbFor(int minutes)
+{
+    const QDateTime now = QDateTime::currentDateTime();
+    notifyConfig()->group(u"DoNotDisturb"_s).writeEntry("Until", minutes > 0 ? now.addSecs(qint64(minutes) * 60) : now.addYears(1), KConfig::Notify);
+    notifyConfig()->sync();
+    readDoNotDisturb();
 }
 
 void Server::setDoNotDisturb(bool on)
@@ -109,7 +198,32 @@ void Server::UnInhibit(uint cookie)
 QVariant NotificationList::data(const QModelIndex &index, int role) const
 {
     if (!index.isValid() || index.row() >= m_items.size()) return {};
-    return notificationData(m_items.at(index.row()), role);
+    const Notification &n = m_items.at(index.row());
+    if (role == Server::GroupIndexRole) {
+        int before = 0;
+        for (int i = index.row() - 1; i >= 0 && m_items.at(i).appName == n.appName; --i) ++before;
+        return before;
+    }
+    if (role == Server::GroupSizeRole) return groupSize(n.appName);
+    return notificationData(n, role);
+}
+
+int NotificationList::groupSize(const QString &appName) const
+{
+    return std::count_if(m_items.cbegin(), m_items.cend(), [&appName](const Notification &n) { return n.appName == appName; });
+}
+
+QStringList NotificationList::apps() const
+{
+    QStringList out;
+    for (const Notification &n : m_items)
+        if (!out.contains(n.appName)) out << n.appName;
+    return out;
+}
+
+void NotificationList::groupsChanged()
+{
+    if (!m_items.isEmpty()) Q_EMIT dataChanged(index(0), index(m_items.size() - 1), {Server::GroupIndexRole, Server::GroupSizeRole});
 }
 
 int NotificationList::rowOf(uint id) const
@@ -135,6 +249,7 @@ void NotificationList::add(const Notification &n)
         endMoveRows();
         ++sameEnd;
     }
+    groupsChanged();
     Q_EMIT countChanged();
 }
 
@@ -149,6 +264,7 @@ Notification NotificationList::take(int row)
     beginRemoveRows({}, row, row);
     const Notification n = m_items.takeAt(row);
     endRemoveRows();
+    groupsChanged();
     Q_EMIT countChanged();
     return n;
 }
@@ -247,7 +363,24 @@ int Server::rowCount(const QModelIndex &parent) const
 QVariant Server::data(const QModelIndex &index, int role) const
 {
     if (!index.isValid() || index.row() >= m_shown.size()) return {};
-    return notificationData(m_shown.at(index.row()), role);
+    const Notification &n = m_shown.at(index.row());
+    if (role == MoreRole) {
+        // on the app's newest popup only
+        for (int i = index.row() + 1; i < m_shown.size(); ++i)
+            if (m_shown.at(i).appName == n.appName) return 0;
+        return waitingOf(n.appName);
+    }
+    return notificationData(n, role);
+}
+
+int Server::waitingOf(const QString &appName) const
+{
+    return std::count_if(m_queue.cbegin(), m_queue.cend(), [&appName](const Notification &q) { return q.appName == appName; });
+}
+
+void Server::moreChanged()
+{
+    if (!m_shown.isEmpty()) Q_EMIT dataChanged(index(0), index(m_shown.size() - 1), {MoreRole});
 }
 
 QVariant notificationData(const Notification &n, int role)
@@ -268,6 +401,12 @@ QVariant notificationData(const Notification &n, int role)
     case Server::SerialRole: return n.serial;
     case Server::ResidentRole: return n.resident;
     case Server::ReadRole: return n.read;
+    case Server::CanReplyRole: return n.canReply;
+    case Server::ReplyLabelRole: return n.replyLabel;
+    case Server::ReplyPlaceholderRole: return n.replyPlaceholder;
+    case Server::MoreRole: return 0;
+    case Server::GroupIndexRole: return 0;
+    case Server::GroupSizeRole: return 1;
     }
     return {};
 }
@@ -283,7 +422,10 @@ QHash<int, QByteArray> notificationRoles()
             {Server::SummaryRole, "summary"}, {Server::BodyRole, "body"}, {Server::ActionsRole, "actions"},
             {Server::HasDefaultRole, "hasDefault"}, {Server::ImageRole, "image"}, {Server::UrgencyRole, "urgency"},
             {Server::TimeoutRole, "timeout"}, {Server::ProgressRole, "progress"}, {Server::TimeRole, "time"},
-            {Server::SerialRole, "serial"}, {Server::ResidentRole, "resident"}, {Server::ReadRole, "read"}};
+            {Server::SerialRole, "serial"}, {Server::ResidentRole, "resident"}, {Server::ReadRole, "read"},
+            {Server::CanReplyRole, "canReply"}, {Server::ReplyLabelRole, "replyLabel"},
+            {Server::ReplyPlaceholderRole, "replyPlaceholder"}, {Server::MoreRole, "more"},
+            {Server::GroupIndexRole, "groupIndex"}, {Server::GroupSizeRole, "groupSize"}};
 }
 
 int Server::rowOf(uint id) const
@@ -297,7 +439,7 @@ int Server::rowOf(uint id) const
 
 QStringList Server::GetCapabilities() const
 {
-    return {u"body"_s, u"body-markup"_s, u"body-hyperlinks"_s, u"icon-static"_s, u"actions"_s, u"persistence"_s};
+    return {u"body"_s, u"body-markup"_s, u"body-hyperlinks"_s, u"icon-static"_s, u"actions"_s, u"persistence"_s, u"inline-reply"_s};
 }
 
 QString Server::GetServerInformation(QString &vendor, QString &version, QString &specVersion) const
@@ -434,6 +576,13 @@ uint Server::Notify(const QString &appName, uint replacesId, const QString &appI
             n.hasDefault = true;
             continue;
         }
+        // KDE's inline reply: a text field in the popup instead of a button
+        if (actions.at(i) == u"inline-reply"_s) {
+            n.canReply = true;
+            n.replyLabel = actions.at(i + 1);
+            n.replyPlaceholder = hints.value(u"x-kde-reply-placeholder-text"_s).toString();
+            continue;
+        }
         n.actions << QVariantMap{{u"id"_s, actions.at(i)}, {u"text"_s, actions.at(i + 1)}};
     }
     n.image = imageFrom(n.id, hints);
@@ -473,6 +622,13 @@ uint Server::Notify(const QString &appName, uint replacesId, const QString &appI
         }
         if (!replaced) return n.id;
     }
+    // a muted app never pops up: into the history, as seen
+    if (isMuted(n.appName)) {
+        n.read = true;
+        if (!n.transient) toHistory(n);
+        else Q_EMIT NotificationClosed(n.id, Expired);
+        return n.id;
+    }
     // quiet: straight into the history, only critical ones pop up
     if (quiet() && n.urgency != 2) {
         if (!n.transient) toHistory(n);
@@ -500,11 +656,18 @@ void Server::fillQueue()
     std::stable_sort(m_queue.begin(), m_queue.end(), [](const Notification &a, const Notification &b) {
         return a.urgency == 2 && b.urgency != 2;
     });
-    while (!m_queue.isEmpty() && m_shown.size() < m_maxShown) {
+    for (int i = 0; i < m_queue.size() && m_shown.size() < m_maxShown;) {
+        const QString app = m_queue.at(i).appName;
+        const int ofApp = std::count_if(m_shown.cbegin(), m_shown.cend(), [&app](const Notification &s) { return s.appName == app; });
+        if (m_queue.at(i).urgency != 2 && ofApp >= kPerApp) {
+            ++i; // its app has its popups: it waits, others pass
+            continue;
+        }
         beginInsertRows({}, m_shown.size(), m_shown.size());
-        m_shown.append(m_queue.takeFirst());
+        m_shown.append(m_queue.takeAt(i));
         endInsertRows();
     }
+    moreChanged();
     Q_EMIT countChanged();
 }
 
@@ -565,6 +728,35 @@ void Server::expire(uint id)
 void Server::dismiss(uint id)
 {
     close(id, Dismissed);
+}
+
+void Server::hidePopups(const QString &appName, bool all)
+{
+    // the waiting ones first, so none of them takes a freed place
+    QList<Notification> waiting;
+    for (int i = m_queue.size() - 1; i >= 0; --i)
+        if (all || m_queue.at(i).appName == appName) waiting.prepend(m_queue.takeAt(i));
+    QList<uint> shown;
+    for (const Notification &n : std::as_const(m_shown))
+        if (all || n.appName == appName) shown << n.id;
+    for (uint id : std::as_const(shown)) expire(id);
+    for (const Notification &n : std::as_const(waiting)) {
+        if (n.transient || n.explicitTimeout) Q_EMIT NotificationClosed(n.id, Expired);
+        else toHistory(n);
+    }
+    fillQueue();
+}
+
+void Server::reply(uint id, const QString &text)
+{
+    const int row = rowOf(id);
+    const int past = m_history.rowOf(id);
+    if (row < 0 && past < 0) return;
+    const Notification &n = row >= 0 ? m_shown.at(row) : m_history.items().at(past);
+    if (!n.canReply || text.trimmed().isEmpty()) return;
+    const bool resident = n.resident;
+    Q_EMIT NotificationReplied(id, text);
+    if (!resident) close(id, Dismissed);
 }
 
 void Server::invoke(uint id, const QString &action, QWindow *window)

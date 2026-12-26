@@ -88,3 +88,108 @@ msgstr "Ändern …"
 
 msgid "Copy"
 msgstr "Kopieren"
+
+msgid "Do not disturb until %1"
+msgstr "„Nicht stören“ bis %1"
+
+msgid "Quiet hours until %1"
+msgstr "Ruhezeit bis %1"
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Notification settings"
+msgstr "Einstellungen für Benachrichtigungen"
+
+msgid "Popups are paused. What comes in is collected here."
+msgstr "Einblendungen sind pausiert. Was eingeht, wird hier gesammelt."
+
+msgid "What you have not seen yet is collected here."
+msgstr "Was Sie noch nicht gesehen haben, wird hier gesammelt."
+
+msgid "Show less"
+msgstr "Weniger anzeigen"
+
+msgid "Show 1 more"
+msgid_plural "Show %1 more"
+msgstr[0] "1 weitere anzeigen"
+msgstr[1] "%1 weitere anzeigen"
+
+msgid "%1 is muted: no popups. Click to allow them again."
+msgstr "%1 ist stumm: keine Einblendungen. Klicken, um sie wieder zu erlauben."
+
+msgid "Mute %1: no popups, only this list"
+msgstr "%1 stummschalten: keine Einblendungen, nur diese Liste"
+
+msgid "On until %1"
+msgstr "An bis %1"
+
+msgid "Only critical notifications pop up; the others wait in this list"
+msgstr "Nur kritische Benachrichtigungen werden eingeblendet; die anderen warten in dieser Liste"
+
+msgid "For 1 hour"
+msgstr "Für 1 Stunde"
+
+msgid "Until %1 tomorrow"
+msgstr "Bis morgen %1"
+
+msgid "Quiet hours"
+msgstr "Ruhezeit"
+
+msgid "Every day from %1 to %2"
+msgstr "Täglich von %1 bis %2"
+
+msgid "Do not disturb at the same time every day"
+msgstr "„Nicht stören“ jeden Tag zur selben Zeit"
+
+msgid "From"
+msgstr "Von"
+
+msgid "To"
+msgstr "Bis"
+
+msgid "Popups by app"
+msgstr "Einblendungen je App"
+
+msgid "Apps appear here once they have sent a notification."
+msgstr "Apps erscheinen hier, sobald sie eine Benachrichtigung gesendet haben."
+
+msgid "Muted: no popups, only this list"
+msgstr "Stumm: keine Einblendungen, nur diese Liste"
+
+msgid "Shows popups"
+msgstr "Blendet Benachrichtigungen ein"
+
+msgid "Write a reply"
+msgstr "Antwort schreiben"
+
+msgid "Reply"
+msgstr "Antworten"
+
+msgid "Send"
+msgstr "Senden"
+
+msgid "Close %1 notification"
+msgid_plural "Close all %1 notifications"
+msgstr[0] "%1 Benachrichtigung schließen"
+msgstr[1] "Alle %1 Benachrichtigungen schließen"
+
+msgid "They stay in the notification centre"
+msgstr "Sie bleiben in der Mitteilungszentrale"
+
+msgid "+1 more"
+msgid_plural "+%1 more"
+msgstr[0] "+1 weitere"
+msgstr[1] "+%1 weitere"
+
+msgid "Show all in the notification centre"
+msgstr "Alle in der Mitteilungszentrale anzeigen"
+
+msgid "Done"
+msgstr "Fertig"
+
+msgid "%1 %"
+msgstr "%1 %"
+
+msgid "Do not disturb for 1 hour"
+msgstr "1 Stunde nicht stören"
