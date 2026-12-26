@@ -180,7 +180,22 @@ QQC2.ApplicationWindow {
             card("Task switcher (Alt+Tab)").activated("big_icons");
             card("Snap windows").switched(true);
         },
-        () => check("task switcher", Sys.read("kwinrc", "TabBox", "LayoutName", "") === "big_icons"),
+        () => {
+            check("task switcher", Sys.read("kwinrc", "TabBox", "LayoutName", "") === "big_icons");
+            // ReBreeze's snap layouts (docs/windows.md): the effect is not installed in this
+            // session, so the cards are hidden; what they write is checked all the same
+            check("snap layouts hidden without the effect", card("Snap layouts").visible === false && page.snapOn === false);
+            card("Snap layouts").switched(true);
+            card("Suggest windows for the other areas").switched(false);
+            card("Show layouts at the top edge").switched(false);
+        },
+        () => {
+            check("snap layouts switched on", Sys.read("kwinrc", "Plugins", "rebreeze-snapEnabled", false) === true);
+            check("snap assist off", Sys.read("kwinrc", "Effect-rebreeze-snap", "Assist", true) === false);
+            check("snap bar off", Sys.read("kwinrc", "Effect-rebreeze-snap", "TopBar", true) === false);
+            card("Snap layouts").switched(false);
+        },
+        () => check("snap layouts switched off", Sys.read("kwinrc", "Plugins", "rebreeze-snapEnabled", true) === false),
 
         // ---- Display (the nested KWin's virtual screen) -------------------
         () => {
