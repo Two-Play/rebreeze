@@ -1,0 +1,23 @@
+#!/bin/bash
+# A stand-in for whisper.cpp's whisper-cli in the test session: checks the
+# arguments the recorder passes and writes a fixed transcript where
+# -otxt -of <base> asks for it (<base>.txt). Never a real model.
+#
+# SPDX-License-Identifier: GPL-2.0-or-later
+model= input= base= txt=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -m) model=$2; shift ;;
+        -f) input=$2; shift ;;
+        -of) base=$2; shift ;;
+        -otxt) txt=1 ;;
+    esac
+    shift
+done
+[ -s "$model" ] || { echo "error: no model" >&2; exit 2; }
+[ -s "$input" ] || { echo "error: no input" >&2; exit 3; }
+# whisper.cpp wants 16 kHz mono WAV
+head -c 4 "$input" | grep -q RIFF || { echo "error: not a WAV file" >&2; exit 4; }
+text=" Hello from the test microphone.
+ This is the second sentence."
+if [ "$txt" = 1 ] && [ -n "$base" ]; then printf '%s\n' "$text" >"$base.txt"; else printf '%s\n' "$text"; fi

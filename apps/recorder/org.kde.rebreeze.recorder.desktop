@@ -1,0 +1,23 @@
+[Desktop Entry]
+Type=Application
+Name=Voice Recorder
+Name[de]=Sprachrekorder
+GenericName=Voice Recorder
+GenericName[de]=Sprachrekorder
+Comment=Record, play and trim voice recordings
+Comment[de]=Sprachaufnahmen aufnehmen, abspielen und kürzen
+Exec=rebreeze-recorder
+Icon=audio-input-microphone
+Terminal=false
+Categories=AudioVideo;Audio;Recorder;Qt;KDE;
+Keywords=record;microphone;voice;memo;dictaphone;audio;
+Keywords[de]=Aufnahme;Mikrofon;Sprache;Memo;Diktiergerät;Audio;
+StartupNotify=true
+SingleMainWindow=true
+Actions=Toggle;
+
+[Desktop Action Toggle]
+Name=Start or stop recording
+Name[de]=Aufnahme starten oder beenden
+Icon=media-record
+Exec=rebreeze-recorder --toggle

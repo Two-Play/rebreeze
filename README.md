@@ -89,6 +89,7 @@ behind the window).
 | [Editor](docs/editor.md) | text and code editor with tabs: highlighting for hundreds of languages, find and replace with regular expressions, find in files, encodings and line endings, column selection, folding, the tabs of last time |
 | [Clock](docs/clock.md) | alarms with repeat days, snooze and their own window when they ring (also with the window closed, `./clock.sh install`), several named timers with a mini window, a stopwatch with laps in hundredths, a world clock with day and night, focus sessions with a daily goal |
 | [Backup](docs/backup.md) | backs up the home folder to a USB drive, a folder or a network share with restic (encrypted on request, the password in KWallet) or rsync, every hour, day or week or when the drive is plugged in (`./backup.sh install`), keeps hourly, daily, weekly and monthly backups, restores files and older versions from a timeline, and shows the system's Btrfs snapshots with a warning before they fill the disk |
+| [Voice recorder](docs/recorder.md) | voice recordings from a chosen microphone with a live waveform, pause and markers, also with the window closed (tray); Opus, FLAC, WAV or MP3; a list with search, playback at 0.5–2× with ±10 s, trimming and cutting, offline transcripts when whisper.cpp is installed |
 
 The terminal (`./terminal.sh install`) has tabs that
 grow out of the terminal below, a menu for the other shells, copy and paste
