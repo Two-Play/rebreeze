@@ -82,6 +82,7 @@ behind the window).
 | [Store](docs/store.md) | Fedora packages and Flatpaks: categories, search, app pages, updates with a tray notifier |
 | UI Gallery (`./gallery.sh run`) | every building block of `ReBreeze.Ui` and `ReBreeze.Style`, live, with its code and a search; shown in any colour scheme |
 | Notifications (`./notifications.sh install`) | the notification popups in the ReBreeze look, stacked bottom right as toasts, with actions, a reply field, pictures and progress; its own bell in the tray opens a notification centre with the missed ones grouped by app, do not disturb, quiet hours and muted apps; replaces Plasma's popups and bell ([docs](docs/notifications.md)) |
+| [ReBreeze Glass](docs/glass-effect.md) (`./glass.sh install`, optional) | the blur as a KWin effect of our own: windows stay glass in the overview and the window switcher instead of turning see-through, and the glass keeps its dark or light colour over anything (text contrast measured, at least 4.5:1); has to be built again after a KWin update |
 | Dialog style (`./widgetstyle.sh install`) | a Qt widget style over Breeze (or your current one): KDE input and password dialogs get 24 px margins, a footer band and an accent-filled default button |
 | Password prompt (`./polkitagent.sh install`) | the administrator password prompt (polkit) as a ReBreeze dialog, in place of KDE's |
 | [Terminal](docs/terminal.md) | tabs, several shells, find, colour schemes, own emulation without extra packages |

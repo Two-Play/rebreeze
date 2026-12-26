@@ -44,6 +44,48 @@ CategoryPage {
             Sys.start("plasma-apply-desktoptheme", [wanted]);
     }
 
+    // ReBreeze Glass, the own blur effect for KWin (kwin/effects/rebreeze-glass,
+    // installed by glass.sh): it blurs in place of KWin's blur, never next
+    // to it. With "Transparency effects" off it is only remembered (Paused).
+    readonly property bool glassInstalled: { Sys.revision; return Sys.hasData("rebreeze-glass/plugin"); }
+    readonly property bool glassOn: {
+        Sys.revision;
+        return Sys.read("kwinrc", "Plugins", "rebreezeglassEnabled", false) === true
+            || Sys.read("kwinrc", "Effect-rebreezeglass", "Paused", false) === true;
+    }
+    function glassOption(key, fallback) {
+        Sys.revision;
+        return Number(Sys.read("kwinrc", "Effect-rebreezeglass", key, fallback));
+    }
+    function kwinEffect(method, effect) {
+        Sys.callAsync("session", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects", method, [effect]);
+    }
+    function setGlass(on) {
+        const transparency = Desktop.blur;
+        if (on) {
+            Sys.write("kwinrc", "Plugins", "blurEnabled", false);
+            Sys.write("kwinrc", "Plugins", "rebreezeglassEnabled", transparency);
+            if (transparency) Sys.reset("kwinrc", "Effect-rebreezeglass", "Paused");
+            else Sys.write("kwinrc", "Effect-rebreezeglass", "Paused", true);
+            // the effect unloads KWin's blur itself once it is loaded; if this
+            // KWin does not know it yet (installed in this session), KWin's
+            // blur stays until the next sign-in
+            if (transparency) kwinEffect("loadEffect", "rebreezeglass");
+        } else {
+            Sys.write("kwinrc", "Plugins", "rebreezeglassEnabled", false);
+            Sys.reset("kwinrc", "Effect-rebreezeglass", "Paused");
+            Sys.write("kwinrc", "Plugins", "blurEnabled", transparency);
+            kwinEffect("unloadEffect", "rebreezeglass");
+            if (transparency) kwinEffect("loadEffect", "blur");
+        }
+        Desktop.refresh();
+    }
+    // one value for several keys (the tint: the dark and the light scheme)
+    function setGlassOption(keys, value) {
+        for (const key of keys) Sys.write("kwinrc", "Effect-rebreezeglass", key, Math.round(value));
+        kwinEffect("reconfigureEffect", "rebreezeglass");
+    }
+
     header: Component { ColumnLayout {
         spacing: 4
 
@@ -262,6 +304,45 @@ CategoryPage {
                 onToggled: Desktop.blur = checked
                 Accessible.name: i18n("Transparency effects")
             }
+        }
+
+        SwitchCard {
+            objectName: "glassEffect"
+            iconName: "blurfx"
+            title: i18n("ReBreeze Glass")
+            subtitle: page.glassInstalled ? i18n("ReBreeze's own blur for panel, menus and windows: stays readable over bright windows and does not turn see-through in the overview")
+                                          : i18n("Not installed: ./glass.sh install builds it for this version of KWin")
+            enabled: page.glassInstalled || page.glassOn
+            isOn: page.glassOn
+            onSwitched: on => page.setGlass(on)
+        }
+        SliderCard {
+            objectName: "glassStrength"
+            visible: page.glassOn
+            iconName: "blurfx"
+            title: i18n("Glass: blur strength")
+            from: 1
+            to: 15
+            stepSize: 1
+            value: page.glassOption("BlurStrength", 12)
+            valueText: String(Math.round(value))
+            fromText: i18n("Weak")
+            toText: i18n("Strong")
+            onMoved: v => page.setGlassOption(["BlurStrength"], v)
+        }
+        SliderCard {
+            objectName: "glassTint"
+            visible: page.glassOn
+            iconName: "color-management"
+            title: i18n("Glass: tint")
+            from: 0
+            to: 100
+            stepSize: 1
+            value: page.glassOption(Desktop.lightMode ? "TintStrengthLight" : "TintStrengthDark", 55)
+            valueText: i18n("%1 %", Math.round(value))
+            fromText: i18n("Untinted")
+            toText: i18n("Tinted")
+            onMoved: v => page.setGlassOption(["TintStrengthDark", "TintStrengthLight"], v)
         }
 
         // the one switch for the glass look of all ReBreeze apps; they

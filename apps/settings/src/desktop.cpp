@@ -164,19 +164,35 @@ void Desktop::setColorScheme(const QString &id)
     p->start(u"plasma-apply-colorscheme"_s, {id});
 }
 
+// "Transparency effects": the blur effect that is in use, KWin's own or
+// ReBreeze Glass (kwin/effects/rebreeze-glass, glass.sh), which blurs in its
+// place. Switched off, the glass is only remembered (Paused) so that
+// switching on again brings it back and not KWin's blur.
 bool Desktop::blur() const
 {
-    return readGroup(u"kwinrc"_s, u"Plugins"_s).readEntry("blurEnabled", true);
+    const KConfigGroup plugins = readGroup(u"kwinrc"_s, u"Plugins"_s);
+    return plugins.readEntry("blurEnabled", true) || plugins.readEntry("rebreezeglassEnabled", false);
 }
 
 void Desktop::setBlur(bool on)
 {
     KSharedConfig::Ptr cfg = KSharedConfig::openConfig(u"kwinrc"_s, KConfig::NoGlobals);
-    cfg->group(u"Plugins"_s).writeEntry("blurEnabled", on, KConfig::Notify);
+    cfg->reparseConfiguration();
+    KConfigGroup plugins = cfg->group(u"Plugins"_s);
+    KConfigGroup glass = cfg->group(u"Effect-rebreezeglass"_s);
+    const bool useGlass = plugins.readEntry("rebreezeglassEnabled", false) || glass.readEntry("Paused", false);
+    if (useGlass) {
+        plugins.writeEntry("rebreezeglassEnabled", on, KConfig::Notify);
+        plugins.writeEntry("blurEnabled", false, KConfig::Notify);
+        if (on) glass.deleteEntry("Paused");
+        else glass.writeEntry("Paused", true);
+    } else {
+        plugins.writeEntry("blurEnabled", on, KConfig::Notify);
+    }
     cfg->sync();
     // apply right away, like the KWin effects module does
     QDBusMessage msg = QDBusMessage::createMethodCall(u"org.kde.KWin"_s, u"/Effects"_s, u"org.kde.kwin.Effects"_s, on ? u"loadEffect"_s : u"unloadEffect"_s);
-    msg << u"blur"_s;
+    msg << (useGlass ? u"rebreezeglass"_s : u"blur"_s);
     QDBusConnection::sessionBus().asyncCall(msg);
     Q_EMIT changed();
 }

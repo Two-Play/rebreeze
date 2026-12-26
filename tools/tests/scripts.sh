@@ -22,7 +22,7 @@ check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 
 # --- 1. syntax of every script -------------------------------------------------
 syntax=1
-for f in *.sh tools/*.sh tools/tests/*.sh apps/*/tests/*.sh plasmoid/tests/*.sh; do
+for f in *.sh tools/*.sh tools/tests/*.sh apps/*/tests/*.sh plasmoid/tests/*.sh kwin/effects/*/tests/*.sh kwin/effects/rebreeze-glass/rebreeze-glass-check; do
     [ -f "$f" ] || continue
     bash -n "$f" 2>"$TMP/err" || { syntax=0; echo "  syntax error in $f: $(head -1 "$TMP/err")"; }
 done
@@ -217,6 +217,119 @@ done
     # no icontasks in the panel: nothing to do, plasmashell never touched
     [ $rc = 0 ] && grep -q "nothing to do" "$TMP/out" && ! grep -q kquitapp6 "$LOG"
 ) && ok "taskbar.sh leaves a panel without a taskbar alone" || bad "taskbar.sh leaves a panel without a taskbar alone"
+
+# --- 4b. glass.sh: the KWin effect is only installed for the KWin it was built for ------
+# stand-ins: KWin's version, its effects interface (which effect "is loaded"
+# and whether the glass "loads" come from files), the load check, notifications
+glass_stubs() {
+    printf '#!/bin/sh\necho "kwin $(cat "%s/kwin.version")"\n' "$TMP" >"$BIN/kwin_wayland"
+    cat >"$BIN/dbus-send" <<STUB
+#!/bin/sh
+echo "dbus-send \$*" >>"$LOG"
+case "\$*" in
+    *isEffectLoaded*rebreezeglass*) echo "   boolean \$(cat "$TMP/glass.loaded")" ;;
+    *unloadEffect*) echo "method return" ;;
+    *loadEffect*rebreezeglass*) echo "   boolean \$(cat "$TMP/glass.loads")" ;;
+    *) echo "   boolean true" ;;
+esac
+STUB
+    printf '#!/bin/sh\necho "python3 $*" >>"%s"\nexit $(cat "%s/python.rc")\n' "$LOG" "$TMP" >"$BIN/python3"
+    printf '#!/bin/sh\necho "notify-send $*" >>"%s"\n' "$LOG" >"$BIN/notify-send"
+    printf '#!/bin/sh\nexit 0\n' >"$BIN/podman"
+    chmod +x "$BIN"/*
+    echo 6.8.4 >"$TMP/kwin.version"; echo 0 >"$TMP/python.rc"; echo true >"$TMP/glass.loads"; echo false >"$TMP/glass.loaded"
+}
+# a build folder as the toolbox would leave it (the stand-in cmake "installs" files.txt)
+glass_build() {  # glass_build <KWin version it was built for>
+    . tools/build.sh
+    GB=$(rebreeze_build_dir glass); P="$HOME/.local"
+    mkdir -p "$GB/plugins/kwin/effects/plugins"
+    : >"$GB/CMakeCache.txt"; echo "$1" >"$GB/kwin-version"; echo so >"$GB/plugins/kwin/effects/plugins/rebreezeglass.so"
+    printf '%s\n' "$P/lib64/plugins/kwin/effects/plugins/rebreezeglass.so" "$P/share/rebreeze-glass/kwin-version" "$P/bin/rebreeze-glass-check" >"$GB/files.txt"
+}
+kwinrc() { kreadconfig6 --file kwinrc --group "$1" --key "$2" --default "${3:-}"; }
+if command -v kreadconfig6 >/dev/null && command -v kwriteconfig6 >/dev/null; then
+(
+    priv_env; glass_stubs; export PATH="$BIN:$PATH" TOOLBOX=tb
+    glass_build 6.8.3
+    ! bash ./glass.sh install >"$TMP/out" 2>&1 || exit 1
+    grep -q "built for KWin 6.8.3" "$TMP/out" && grep -q "runs KWin 6.8.4" "$TMP/out" || exit 2
+    ! grep -q -- "--install" "$LOG" && [ ! -e "$HOME/.local/lib64" ] || exit 3
+) && ok "glass.sh install refuses a plugin built for another KWin version" || bad "glass.sh install, other KWin version (step $?)"
+(
+    priv_env; glass_stubs; export PATH="$BIN:$PATH" TOOLBOX=tb
+    glass_build 6.8.4; echo 1 >"$TMP/python.rc"
+    ! bash ./glass.sh install >"$TMP/out" 2>&1 || exit 1
+    grep -q "does not load" "$TMP/out" && ! grep -q -- "--install" "$LOG" || exit 2
+) && ok "glass.sh install refuses a plugin that does not load against the system's libraries" || bad "glass.sh install, plugin does not load (step $?)"
+(
+    priv_env; glass_stubs; export PATH="$BIN:$PATH" TOOLBOX=tb
+    glass_build 6.8.4
+    P="$HOME/.local"; SO="$P/lib64/plugins/kwin/effects/plugins/rebreezeglass.so"
+    bash ./glass.sh install >"$TMP/out" 2>&1 || { cat "$TMP/out"; exit 1; }
+    [ -f "$SO" ] && [ "$(cat "$P/share/rebreeze-glass/plugin")" = "$SO" ] || exit 2
+    # the stand-in cmake writes an x into every file: put the real ones there
+    cp "$GB/kwin-version" "$P/share/rebreeze-glass/kwin-version"
+    cp kwin/effects/rebreeze-glass/rebreeze-glass-check "$P/bin/rebreeze-glass-check"
+    grep -qx "QT_PLUGIN_PATH=$P/lib64/plugins\${QT_PLUGIN_PATH:+:\$QT_PLUGIN_PATH}" "$XDG_CONFIG_HOME/environment.d/rebreeze-glass.conf" || exit 3
+    # installing switches nothing on and talks to no KWin
+    [ "$(kwinrc Plugins rebreezeglassEnabled false)" = false ] && ! grep -q dbus-send "$LOG" || exit 4
+
+    # enable: the glass on and KWin's blur off in one step, the old value kept
+    kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled --type bool true
+    : >"$LOG"; bash ./glass.sh enable >"$TMP/out" 2>&1 || { cat "$TMP/out"; exit 5; }
+    [ "$(kwinrc Plugins rebreezeglassEnabled)" = true ] && [ "$(kwinrc Plugins blurEnabled)" = false ] || exit 6
+    [ "$(kwinrc Effect-rebreezeglass PreviousBlurEnabled)" = true ] || exit 7
+    grep -n . "$LOG" | awk -F: '/loadEffect string:rebreezeglass/{l=$1} /unloadEffect string:blur/{u=$1} END{exit !(l&&u&&l<u)}' || exit 8
+    grep -q "Exec=$P/bin/rebreeze-glass-check" "$XDG_CONFIG_HOME/autostart/rebreeze-glass-check.desktop" || exit 9
+    # a second enable does not forget what was there before the first
+    bash ./glass.sh enable >/dev/null 2>&1; [ "$(kwinrc Effect-rebreezeglass PreviousBlurEnabled)" = true ] || exit 10
+    bash ./glass.sh status >"$TMP/out" 2>&1; grep -q "for KWin 6.8.4" "$TMP/out" && grep -q "switched on (kwinrc): true" "$TMP/out" || exit 11
+
+    # the check at sign-in: loaded, nothing happens; not loaded, KWin's blur and a notice
+    echo true >"$TMP/glass.loaded"; : >"$LOG"
+    sh "$P/bin/rebreeze-glass-check" 2>/dev/null || exit 12
+    ! grep -q "loadEffect" "$LOG" || exit 13
+    echo false >"$TMP/glass.loaded"; echo 6.8.5 >"$TMP/kwin.version"; : >"$LOG"
+    ! sh "$P/bin/rebreeze-glass-check" 2>"$TMP/out" || exit 14
+    grep -q "loadEffect string:blur" "$LOG" && grep -q "notify-send" "$LOG" && grep -q "built for KWin 6.8.4, this is KWin 6.8.5" "$TMP/out" || exit 15
+    # after a KWin update: status says so, enable refuses
+    bash ./glass.sh status 2>&1 | grep -q "does not fit this KWin" || exit 16
+    ! bash ./glass.sh enable >/dev/null 2>&1 || exit 17
+    echo 6.8.4 >"$TMP/kwin.version"
+
+    # disable: the glass off, KWin's blur back, in that order
+    : >"$LOG"; bash ./glass.sh disable >"$TMP/out" 2>&1 || { cat "$TMP/out"; exit 18; }
+    [ "$(kwinrc Plugins rebreezeglassEnabled)" = false ] && [ "$(kwinrc Plugins blurEnabled)" = true ] || exit 19
+    grep -n . "$LOG" | awk -F: '/unloadEffect string:rebreezeglass/{u=$1} /loadEffect string:blur/{l=$1} END{exit !(l&&u&&u<l)}' || exit 20
+    [ ! -e "$XDG_CONFIG_HOME/autostart/rebreeze-glass-check.desktop" ] || exit 21
+    [ -z "$(kwinrc Effect-rebreezeglass PreviousBlurSaved)" ] || exit 22
+
+    # KWin's blur was off before: it stays off after disable
+    kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled --type bool false
+    bash ./glass.sh enable >/dev/null 2>&1; : >"$LOG"; bash ./glass.sh disable >/dev/null 2>&1
+    [ "$(kwinrc Plugins blurEnabled)" = false ] && ! grep -q "loadEffect string:blur" "$LOG" || exit 23
+
+    # uninstall: its own files go, nothing else
+    echo keep >"$P/lib64/plugins/other.so"
+    bash ./glass.sh uninstall >/dev/null 2>&1 || exit 24
+    [ ! -e "$SO" ] && [ ! -e "$P/share/rebreeze-glass" ] && [ ! -e "$P/bin/rebreeze-glass-check" ] \
+        && [ ! -e "$XDG_CONFIG_HOME/environment.d/rebreeze-glass.conf" ] && [ "$(cat "$P/lib64/plugins/other.so")" = keep ] || exit 25
+) && ok "glass.sh: install, enable (blur off in the same step), sign-in check, disable (blur back), uninstall" || bad "glass.sh (step $?)"
+(
+    priv_env; glass_stubs; export PATH="$BIN:$PATH" TOOLBOX=tb
+    ! bash ./glass.sh enable >"$TMP/out" 2>&1 && grep -q "not installed" "$TMP/out" && ! grep -q dbus-send "$LOG" \
+        && [ "$(kwinrc Plugins rebreezeglassEnabled false)" = false ]
+) && ok "glass.sh enable refuses when the effect is not installed" || bad "glass.sh enable refuses when the effect is not installed"
+(
+    priv_env; glass_stubs; export PATH="$BIN:$PATH"
+    # switched off: the sign-in check asks nobody
+    sh kwin/effects/rebreeze-glass/rebreeze-glass-check && ! grep -q dbus-send "$LOG"
+) && ok "the sign-in check does nothing while the effect is switched off" || bad "the sign-in check does nothing while the effect is switched off"
+else
+    echo "skip glass.sh (kreadconfig6/kwriteconfig6 not installed)"
+fi
+rm -f "$BIN/podman" "$BIN/python3" "$BIN/kwin_wayland" "$BIN/dbus-send" "$BIN/notify-send"
 
 # --- 5. translations of the newer apps are complete -----------------------------------
 for a in clock imageviewer mediaplayer modelviewer; do
