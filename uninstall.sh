@@ -89,6 +89,9 @@ rm -f "$DATA/locale/de/LC_MESSAGES/plasma_applet_org.kde.rebreeze.quicksettings.
 kpackagetool6 --type Plasma/Applet --remove org.kde.rebreeze.startmenu >/dev/null 2>&1 || true
 rm -f "$DATA/locale/de/LC_MESSAGES/plasma_applet_org.kde.rebreeze.startmenu.mo" \
       "$DATA/locale/de/LC_MESSAGES/plasma_applet_org.kde.rebreeze.tasks.mo"
+# Window management (./windows.sh enable): its settings in kwinrc and KWin's shortcuts
+# back as they were, snap layouts, window switcher and desktop shortcuts removed
+"$(dirname "$(readlink -f "$0")")/windows.sh" uninstall >/dev/null 2>&1 || true
 # ReBreeze date and time (./datetime.sh enable): the panel configuration above is restored from the backup
 kpackagetool6 --type Plasma/Applet --remove org.kde.rebreeze.datetime >/dev/null 2>&1 || true
 rm -f "$DATA/locale/de/LC_MESSAGES/plasma_applet_org.kde.rebreeze.datetime.mo"

@@ -3,14 +3,16 @@
 
 Usage: tools/check-translations.py <app> [<app> ...]   (e.g. clock, or a plasmoid: quicksettings)
 Reads apps/<app>/{qml,src}, compares with translations/de/LC_MESSAGES/rebreeze-<app>.po.
-A name without apps/<app> is a plasmoid: plasmoid/org.kde.rebreeze.<name>/contents against
+"windows" is the window management: kwin/rebreeze-snap, kwin/tabbox/rebreeze and
+kwin/rebreeze-desktops against rebreeze-windows.po.
+Another name without apps/<app> is a plasmoid: plasmoid/org.kde.rebreeze.<name>/contents against
 plasma_applet_org.kde.rebreeze.<name>.po.
 Prints missing entries as ready-to-paste .po stubs; exit 1 if any are missing.
 """
 import os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CALL = re.compile(r'\bi18n(c?p?)\s*\(')
+CALL = re.compile(r'\bi18n(d?)(c?p?)\s*\(')   # i18nd…: the first argument is the catalog
 STR = re.compile(r'"((?:[^"\\]|\\.)*)"|\'((?:[^\'\\]|\\.)*)\'')
 
 def skip_ws(s, i):
@@ -48,8 +50,14 @@ def extract(path):
     s = open(path, encoding='utf-8').read()
     out = []
     for m in CALL.finditer(s):
-        kind = m.group(1)
+        kind = m.group(2)
         i = m.end()
+        if m.group(1):
+            r = read_str(s, i)
+            i = skip_ws(s, r[1]) if r else i
+            if not r or i >= len(s) or s[i] != ',' or not r[0].startswith('rebreeze'):
+                continue                      # another catalog (KWin's own texts)
+            i += 1
         args = []
         need = {'': 1, 'c': 2, 'p': 2, 'cp': 3}[kind]
         for n in range(need):
@@ -102,6 +110,8 @@ def main():
         if not os.path.isdir(os.path.join(ROOT, 'apps', app)) and os.path.isdir(plasmoid):
             po = os.path.join(ROOT, 'translations/de/LC_MESSAGES/plasma_applet_org.kde.rebreeze.%s.po' % app)
             bases = [os.path.join(plasmoid, 'contents')]
+        if app == 'windows':
+            bases = [os.path.join(ROOT, 'kwin', d) for d in ('rebreeze-snap', 'tabbox/rebreeze', 'rebreeze-desktops')]
         have = po_keys(po)
         seen = set()
         for base in bases:
