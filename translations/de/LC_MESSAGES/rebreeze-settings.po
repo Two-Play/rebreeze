@@ -15082,3 +15082,12 @@ msgstr "Ungetönt"
 
 msgid "Tinted"
 msgstr "Getönt"
+
+msgid "ReBreeze lock screen"
+msgstr "ReBreeze-Sperrbildschirm"
+
+msgid "Lock screen and log-out dialog in the look of the sign-in screen. A change shows after the next sign-in"
+msgstr "Sperrbildschirm und Abmeldedialog im Aussehen des Anmeldebildschirms. Eine Änderung zeigt sich nach der nächsten Anmeldung"
+
+msgid "Not installed: ./lockscreen.sh enable sets it up"
+msgstr "Nicht installiert: ./lockscreen.sh enable richtet ihn ein"

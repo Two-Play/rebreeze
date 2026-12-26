@@ -107,6 +107,8 @@ HERE="$(dirname "$(readlink -f "$0")")"
 # Clipboard popups (./clipboard.sh enable): Meta+V and Meta+. go back to their former
 # owners, the widget leaves the system tray
 [[ -f "$DATA/applications/org.kde.rebreeze.clipboard.desktop" ]] && { "$HERE/clipboard.sh" disable || true; }
+# Lock screen and log-out dialog (./lockscreen.sh enable): package, drop-in, D-Bus file, its one setting
+[[ -d "$DATA/rebreeze/lockscreen" || -d "$DATA/plasma/shells/org.kde.rebreeze.lockscreen" ]] && { "$HERE/lockscreen.sh" disable || true; }
 # The apps' shared library (ReBreezeUi) goes with the last app that uses it
 # (./<app>.sh uninstall); here only if none is left. The apps themselves stay.
 ( cd "$HERE" && PREFIX="$HOME/.local" && TOOLBOX="${TOOLBOX:-rebreeze-dev}" && . tools/build.sh && rebreeze_uninstalled ) || true

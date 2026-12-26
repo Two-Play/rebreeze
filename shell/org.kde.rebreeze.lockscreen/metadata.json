@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Shell",
+    "KPlugin": {
+        "Authors": [{ "Name": "ReBreeze contributors" }],
+        "Description": "ReBreeze lock screen and log-out dialog; everything else comes from Plasma's own desktop shell",
+        "Id": "org.kde.rebreeze.lockscreen",
+        "License": "GPL-2.0-or-later",
+        "Name": "ReBreeze Lock Screen",
+        "Version": "1.0"
+    },
+    "X-Plasma-APIVersion": "2",
+    "X-Plasma-FallbackPackage": "org.kde.plasma.desktop",
+    "X-ReBreeze-TestedPlasma": "6.8"
+}

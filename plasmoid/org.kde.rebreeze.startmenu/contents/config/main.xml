@@ -15,5 +15,14 @@
     <entry name="allAppsByCategory" type="Bool"><default>false</default></entry>
     <!-- Show recently used files in "Recommended" -->
     <entry name="showRecommended" type="Bool"><default>true</default></entry>
+    <!-- What the search looks through. Each is a set of KRunner plugins
+         (ui/SearchEngine.qml); a plugin switched off in KRunner's own
+         settings stays off. -->
+    <entry name="searchApps" type="Bool"><default>true</default></entry>
+    <entry name="searchSettings" type="Bool"><default>true</default></entry>
+    <entry name="searchFiles" type="Bool"><default>true</default></entry>
+    <entry name="searchCalculator" type="Bool"><default>true</default></entry>
+    <entry name="searchWeb" type="Bool"><default>true</default></entry>
+    <entry name="searchCommands" type="Bool"><default>true</default></entry>
   </group>
 </kcfg>

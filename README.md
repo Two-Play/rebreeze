@@ -62,6 +62,7 @@ The first run backs up the touched configuration to `~/.local/share/rebreeze/bac
 | [Clipboard and emoji](docs/clipboard.md) | `./clipboard.sh enable` | clipboard history on Meta+V (Klipper's own history: text, pictures, files, pinning, search) and an emoji picker on Meta+., two popups at the pointer |
 | [Icon theme](docs/icons.md) | `./icons.sh install` | **ReBreeze Fluent**: outline symbols, accent folders, file types, app tiles |
 | [Sign-in screen](docs/sign-in.md) | `./sddm.sh` | lock view with clock and weather, then sign-in; `--test` to preview first |
+| [Lock screen](docs/lock-screen.md) | `./lockscreen.sh enable` | Plasma's lock screen and log-out dialog in the look of the sign-in screen; `test` to try it without locking |
 
 Each script can undo itself (`disable`, `reset`, `uninstall`, `--remove`).
 
