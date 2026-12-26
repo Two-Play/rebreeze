@@ -39,8 +39,8 @@ Item {
         id: dialog
         title: "rebreeze-snap-bar"
         location: PlasmaCore.Types.Floating
-        type: PlasmaCore.Dialog.OnScreenDisplay
-        flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
+        // as KWin's own window switcher: KWin does not place or manage it
+        flags: Qt.ToolTip | Qt.X11BypassWindowManagerHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
         outputOnly: true
         visible: bar.shown && bar.layouts.length > 0
         x: Math.round(bar.area.x + (bar.area.width - width) / 2)
@@ -65,8 +65,8 @@ Item {
     PlasmaCore.Dialog {
         title: "rebreeze-snap-target"
         location: PlasmaCore.Types.Floating
-        type: PlasmaCore.Dialog.OnScreenDisplay
-        flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
+        // as KWin's own window switcher: KWin does not place or manage it
+        flags: Qt.ToolTip | Qt.X11BypassWindowManagerHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
         outputOnly: true
         backgroundHints: PlasmaCore.Dialog.NoBackground
         visible: bar.shown && bar.target.width > 0
