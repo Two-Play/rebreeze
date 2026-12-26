@@ -981,6 +981,77 @@ QQC2.ApplicationWindow {
             check("corners on again: the radius from before", Number(Sys.read("klassy/klassyrc", "Windeco", "WindowCornerRadius", -1)) === 10);
         },
 
+        // ---- ReBreeze Glass: in place of KWin's blur, never next to it -------
+        () => {
+            win.glassNamed = (root, name) => {
+                if (!root) return null;
+                if (root.objectName === name) return root;
+                const kids = [];
+                if (root.contentItem && root.contentItem !== root) kids.push(root.contentItem);
+                for (let i = 0; i < (root.children ? root.children.length : 0); ++i) kids.push(root.children[i]);
+                for (const k of kids) { const r = win.glassNamed(k, name); if (r) return r; }
+                return null;
+            };
+            // the marker glass.sh install leaves, in the test's own data folder only
+            win.glassData = Sys.run("printenv", ["XDG_DATA_HOME"]).trim();
+            win.glassPrivate = win.glassData.startsWith("/tmp/");
+            Sys.write("kwinrc", "Plugins", "blurEnabled", true);
+            Sys.write("kwinrc", "Plugins", "rebreezeglassEnabled", false);
+            Sys.removeGroup("kwinrc", "Effect-rebreezeglass");
+            open("PersonalizationPage.qml");
+            const c = card("ReBreeze Glass");
+            if (!Sys.hasData("rebreeze-glass/plugin")) {
+                check("glass: not installed, the switch cannot be used", c && !c.enabled && !c.isOn && c.subtitle.includes("glass.sh"), c ? c.subtitle : null);
+                check("glass: not installed, no sliders", !win.glassNamed(page, "glassStrength").visible);
+            }
+            if (win.glassPrivate) Sys.run("sh", ["-c", "mkdir -p \"$XDG_DATA_HOME/rebreeze-glass\" && echo test >\"$XDG_DATA_HOME/rebreeze-glass/plugin\""]);
+            Sys.touch();
+        },
+        () => {
+            if (!win.glassPrivate) return;
+            const c = card("ReBreeze Glass");
+            check("glass: installed, the switch can be used", c && c.enabled && !c.isOn);
+            c.switched(true);
+        },
+        () => {
+            if (!win.glassPrivate) return;
+            check("glass on: the effect is switched on", Sys.read("kwinrc", "Plugins", "rebreezeglassEnabled", false) === true);
+            check("glass on: KWin's blur is switched off in the same step", Sys.read("kwinrc", "Plugins", "blurEnabled", true) === false);
+            check("glass on: transparency effects still count as on", Desktop.blur === true);
+            check("glass on: the switch and the sliders show it", card("ReBreeze Glass").isOn && win.glassNamed(page, "glassStrength").visible && win.glassNamed(page, "glassTint").visible);
+            win.glassNamed(page, "glassStrength").moved(9);
+            win.glassNamed(page, "glassTint").moved(70);
+        },
+        () => {
+            if (!win.glassPrivate) return;
+            check("glass: blur strength saved for the effect", Number(Sys.read("kwinrc", "Effect-rebreezeglass", "BlurStrength", 0)) === 9);
+            check("glass: tint saved for the dark and the light scheme",
+                  Number(Sys.read("kwinrc", "Effect-rebreezeglass", "TintStrengthDark", 0)) === 70 && Number(Sys.read("kwinrc", "Effect-rebreezeglass", "TintStrengthLight", 0)) === 70);
+            check("glass: the sliders show the saved values", win.glassNamed(page, "glassStrength").value === 9 && win.glassNamed(page, "glassTint").value === 70);
+            // transparency off and on again: the glass comes back, not KWin's blur
+            Desktop.blur = false;
+        },
+        () => {
+            if (!win.glassPrivate) return;
+            check("transparency off: neither blur is on, the glass is remembered",
+                  Sys.read("kwinrc", "Plugins", "rebreezeglassEnabled", true) === false && Sys.read("kwinrc", "Plugins", "blurEnabled", true) === false
+                  && Desktop.blur === false && card("ReBreeze Glass").isOn);
+            Desktop.blur = true;
+        },
+        () => {
+            if (!win.glassPrivate) return;
+            check("transparency on again: the glass, not KWin's blur",
+                  Sys.read("kwinrc", "Plugins", "rebreezeglassEnabled", false) === true && Sys.read("kwinrc", "Plugins", "blurEnabled", true) === false);
+            card("ReBreeze Glass").switched(false);
+        },
+        () => {
+            if (!win.glassPrivate) return;
+            check("glass off: KWin's blur is back", Sys.read("kwinrc", "Plugins", "rebreezeglassEnabled", true) === false && Sys.read("kwinrc", "Plugins", "blurEnabled", false) === true);
+            check("glass off: nothing remembered, no sliders", Sys.read("kwinrc", "Effect-rebreezeglass", "Paused", false) === false && !win.glassNamed(page, "glassStrength").visible);
+            Sys.run("sh", ["-c", "rm -f \"$XDG_DATA_HOME/rebreeze-glass/plugin\"; rmdir \"$XDG_DATA_HOME/rebreeze-glass\""]);
+            Sys.touch();
+        },
+
         // ---- Controls from the application style ---------------------------
         () => {
             open("PersonalizationPage.qml");
@@ -1164,6 +1235,10 @@ QQC2.ApplicationWindow {
     property var main: null
     property bool isolated: false
     property var propAnswers: []
+    // ReBreeze Glass: finds an item by its object name; the test's data folder
+    property var glassNamed: null
+    property string glassData: ""
+    property bool glassPrivate: false
     property var propListener: null
     property int propRev: 0
     property var deleteAnswer: null

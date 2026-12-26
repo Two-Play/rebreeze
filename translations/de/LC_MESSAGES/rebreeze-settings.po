@@ -15061,3 +15061,24 @@ msgstr "Das Programm curl konnte nicht gestartet werden."
 
 msgid "The server answered with an address of another server."
 msgstr "Der Server hat mit der Adresse eines anderen Servers geantwortet."
+
+msgid "ReBreeze Glass"
+msgstr "ReBreeze-Glas"
+
+msgid "ReBreeze's own blur for panel, menus and windows: stays readable over bright windows and does not turn see-through in the overview"
+msgstr "ReBreezes eigene Unschärfe für Leiste, Menüs und Fenster: bleibt über hellen Fenstern lesbar und wird in der Übersicht nicht durchsichtig"
+
+msgid "Not installed: ./glass.sh install builds it for this version of KWin"
+msgstr "Nicht installiert: ./glass.sh install baut es für diese KWin-Version"
+
+msgid "Glass: blur strength"
+msgstr "Glas: Stärke der Unschärfe"
+
+msgid "Glass: tint"
+msgstr "Glas: Tönung"
+
+msgid "Untinted"
+msgstr "Ungetönt"
+
+msgid "Tinted"
+msgstr "Getönt"

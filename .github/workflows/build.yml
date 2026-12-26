@@ -19,6 +19,7 @@ on:
     paths: &paths
       - 'apps/**'
       - '!apps/**/*.md'
+      - 'kwin/effects/**'
       - 'translations/**/rebreeze-*.po'
       - '.github/workflows/build.yml'
   pull_request:
@@ -249,6 +250,44 @@ jobs:
           cmake -S apps/common/tests -B build/common -G Ninja
           cmake --build build/common
           build/common/glasstest
+
+  # ReBreeze Glass, the KWin effect (docs/glass-effect.md). It is built
+  # against the KWin of the container; where kwin-devel cannot be installed
+  # the job says so and builds nothing. Its test in a nested KWin needs
+  # OpenGL and stays local (kwin/effects/rebreeze-glass/tests/run.sh).
+  glass:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    runs-on: ubuntu-latest
+    container: registry.fedoraproject.org/fedora:45
+    timeout-minutes: 20
+    steps:
+      - name: Install build packages
+        id: packages
+        run: |
+          dnf -y install --setopt=install_weak_deps=False \
+            cmake ninja-build gcc-c++ extra-cmake-modules \
+            qt6-qtbase-devel kf6-kconfig-devel kf6-kcoreaddons-devel \
+            kf6-kwindowsystem-devel
+          if dnf -y install --setopt=install_weak_deps=False \
+               kwin-devel libepoxy-devel libdrm-devel kdecoration-devel; then
+            echo "kwin=yes" >>"$GITHUB_OUTPUT"
+          else
+            echo "::notice::kwin-devel cannot be installed here: ReBreeze Glass is not built"
+          fi
+
+      - uses: actions/checkout@v7
+
+      # with the test programs: the colour test needs no compositor
+      - name: Build the effect
+        if: steps.packages.outputs.kwin == 'yes'
+        run: |
+          cmake -S kwin/effects/rebreeze-glass -B build/glass -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DREBREEZE_TEST_HOOKS=ON
+          cmake --build build/glass
+          echo "built for KWin $(cat build/glass/kwin-version)"
+
+      - name: Test the glass colour
+        if: steps.packages.outputs.kwin == 'yes'
+        run: build/glass/bin/glass-colortest
 
   # The only test with a nested "kwin_wayland --virtual" that passes on a
   # runner (32 of 32). The page tests (tests/run.sh) start there too, but

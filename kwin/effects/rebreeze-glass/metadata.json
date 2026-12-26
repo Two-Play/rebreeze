@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Category": "Appearance",
+        "Description": "Blurs and tints what is behind see-through windows and panels: frosted glass that stays readable on any background and never turns see-through in the overview",
+        "Description[de]": "Zeichnet das, was hinter durchscheinenden Fenstern und Leisten liegt, weich und getönt: Milchglas, das auf jedem Hintergrund lesbar bleibt und in der Übersicht nie durchsichtig wird",
+        "EnabledByDefault": false,
+        "Id": "rebreezeglass",
+        "License": "GPL",
+        "Name": "ReBreeze Glass",
+        "Name[de]": "ReBreeze-Glas"
+    }
+}
