@@ -65,7 +65,9 @@ Each script can undo itself (`disable`, `reset`, `uninstall`, `--remove`).
 
 ## Apps
 
-Own apps in C++/QML, sharing one UI library (`apps/common`, `ReBreeze.Ui`).
+Own apps in C++/QML, sharing one UI library (`apps/common`, `ReBreezeUi`:
+built once, installed with the first app and removed with the last, see
+[apps/common/README.md](apps/common/README.md)).
 They are built in a Fedora toolbox (setup at the top of each script) and
 installed per user to `~/.local`, e.g. `./files.sh install`. All of them share
 one text field style and one glass switch (Mica: the blurred wallpaper
@@ -128,4 +130,6 @@ normal build, which `run` and `install` use, they are compiled out
 (`apps/common/src/testhooks.h`). `./<app>.sh test` builds and uses the test
 build, `tests/run.sh` takes it by default and refuses a program without the
 switches (`<program> --has-test-hooks` exits 0 only in a test build), and
-installing refuses a test build.
+installing refuses a test build. The shared library has no test switches: both
+builds of an app use the same build of it (`~/.cache/rebreeze/ui-build`,
+built by `tools/build.sh` before the app; nothing is installed for that).

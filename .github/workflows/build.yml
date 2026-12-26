@@ -1,11 +1,15 @@
 # Builds the apps in a Fedora container and runs the tests that need no
 # desktop. KDE Frameworks 6.16 or newer is required.
 #
+# The shared library (apps/common, ReBreezeUi) is built once, from its build
+# folder (CMAKE_PREFIX_PATH, nothing is installed), and every app against it.
+#
 # The apps are built as they are installed, without the test switches
 # (REBREEZE_TEST_HOOKS=OFF, apps/common/src/testhooks.h), and a step checks
-# that none of them even contains a switch's name. Only what runs tests is
-# built with -DREBREEZE_TEST_HOOKS=ON: the task manager (its unit tests
-# replace the elevation helper) and the files app of the picker job.
+# that none of them, nor the library, even contains a switch's name. Only
+# what runs tests is built with -DREBREEZE_TEST_HOOKS=ON: the task manager
+# (its unit tests replace the elevation helper) and the files app of the
+# picker job. The library has no switches: there is only one build of it.
 name: Build
 
 # only for what goes into the build or the tests: documentation, the theme,
@@ -51,8 +55,17 @@ jobs:
 
       - uses: actions/checkout@v7
 
+      # the shared library first: every app below finds it through
+      # CMAKE_PREFIX_PATH (its build folder holds the CMake package)
+      - name: Build the shared library (ReBreezeUi)
+        run: |
+          cmake -S apps/common -B build/ui -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/ui
+          echo "CMAKE_PREFIX_PATH=$PWD/build/ui" >>"$GITHUB_ENV"
+
       # every app is built even if one before it fails
       - name: Build files
+        if: ${{ !cancelled() }}
         run: |
           cmake -S apps/files -B build/files -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
           cmake --build build/files
@@ -177,7 +190,8 @@ jobs:
           cmake -S apps/taskmanager -B build/taskmanager -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
           cmake --build build/taskmanager --target rebreeze-taskmanager
 
-      # the programs above as they are installed: no test switch may be
+      # the programs above as they are installed, and the library they share:
+      # no test switch may be
       # honoured, so none may be in the binary (allowed: the recorder's
       # model file and the notes folder, which are documented options, the setup
       # assistant's repository and dry run, which setup.sh uses, and the
@@ -187,7 +201,8 @@ jobs:
         run: |
           status=0
           checked=0
-          for f in build/*/rebreeze-* build/widgetstyle/plugins/styles/*.so; do
+          for f in build/*/rebreeze-* build/widgetstyle/plugins/styles/*.so \
+                   build/ui/lib/libReBreeze*.so build/ui/qml/ReBreeze/*/*.so; do
             # programs and the style plugin; not the .mo files, folders, …
             [ -f "$f" ] && { [ -x "$f" ] || [ "${f%.so}" != "$f" ]; } || continue
             # the style's own test program is never installed
@@ -205,7 +220,15 @@ jobs:
             esac
           done
           echo "$checked files checked"
-          [ "$checked" -ge 20 ] || { echo "::error::too few programs found"; status=1; }
+          [ "$checked" -ge 25 ] || { echo "::error::too few programs found"; status=1; }
+          # one library for all: no program carries a copy of its own
+          for f in build/*/rebreeze-*; do
+            [ -f "$f" ] && [ -x "$f" ] || continue
+            case "$f" in *widgetstyle-test) continue ;; esac
+            if ! readelf -d "$f" | grep -q 'NEEDED.*libReBreezeUi\.so\.1'; then
+              echo "::error::$f does not use the shared library"; status=1
+            fi
+          done
           exit $status
 
       # with the test switches: its unit tests use them
@@ -263,8 +286,12 @@ jobs:
       - uses: actions/checkout@v7
 
       # the test build: the picker test drives it through REBREEZE_FILES_TEST
+      # (the library is the same for both builds)
       - name: Build files
         run: |
+          cmake -S apps/common -B build/ui -G Ninja
+          cmake --build build/ui
+          export CMAKE_PREFIX_PATH="$PWD/build/ui"
           cmake -S apps/files -B build/files -G Ninja -DREBREEZE_TEST_HOOKS=ON
           cmake --build build/files
 
