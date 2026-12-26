@@ -47,6 +47,7 @@ QQC2.Dialog {
         border.color: Style.cardBorder
     }
     header: QQC2.Label {
+        textFormat: Text.PlainText
         text: dialog.title
         font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.25
         font.weight: Font.DemiBold
@@ -66,6 +67,7 @@ QQC2.Dialog {
         topPadding: 0
         background: null
         QQC2.Button {
+            id: acceptButton
             text: dialog.acceptText
             icon.name: dialog.acceptIcon
             enabled: dialog.acceptEnabled
@@ -89,6 +91,24 @@ QQC2.Dialog {
             icon.name: "dialog-cancel"
             QQC2.DialogButtonBox.buttonRole: QQC2.DialogButtonBox.RejectRole
         }
+    }
+    // Enter confirms (when it may), Escape cancels (Dialog does that)
+    Keys.onReturnPressed: event => confirm(event)
+    Keys.onEnterPressed: event => confirm(event)
+    function confirm(event) {
+        if (!acceptEnabled || destructive) return;   // a destructive step needs a deliberate click
+        event.accepted = true;
+        acceptButton.clicked();   // the button box then accepts the dialog
+    }
+    // first focus: Cancel for a destructive dialog, else the main button,
+    // unless the content already took the focus (a text field)
+    onOpened: {
+        const win = column.Window.window;
+        const item = win ? win.activeFocusItem : null;
+        for (let p = item; p; p = p.parent)
+            if (p === column) return;
+        if (destructive && cancelVisible) cancelButton.forceActiveFocus();
+        else acceptButton.forceActiveFocus();
     }
     // the button box shows every child, also invisible ones: take out the
     // buttons this dialog does not use

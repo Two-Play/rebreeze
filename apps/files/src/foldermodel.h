@@ -30,8 +30,8 @@ class FolderModel : public QAbstractListModel
     // name, modified, type, size
     Q_PROPERTY(QString sortKey READ sortKey WRITE setSortKey NOTIFY sortChanged)
     Q_PROPERTY(bool descending READ descending WRITE setDescending NOTIFY sortChanged)
-    // "" none, or name, modified, type, size: items in groups like the
-    // Explorer's "Group by" (Today, Yesterday, …), the group in the group role
+    // "" none, or name, modified, type, size: items in groups
+    // ("Group by": Today, Yesterday, …), the group in the group role
     Q_PROPERTY(QString groupKey READ groupKey WRITE setGroupKey NOTIFY sortChanged)
     Q_PROPERTY(bool showHidden READ showHidden WRITE setShowHidden NOTIFY showHiddenChanged)
     Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY filterChanged)

@@ -2,7 +2,7 @@
     Right-click menu of a button. Recreated every time it opens (the jump
     lists and recently used files change) and removed again when it closes.
 
-    Layout as in KDE / Windows 11:
+    Layout as in KDE:
       App actions (jump list, e.g. "New private window")
       Places (file manager) and recently used files
       ───

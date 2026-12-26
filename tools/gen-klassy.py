@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generates klassy/ReBreeze.klpw and klassy/rebreeze.klassyrc.
 
-The base is Klassy's Windows 11 preset 'Defenestrated 11' from exactly the
+The base is Klassy's preset 'Defenestrated 11' from exactly the
 installed Klassy version, because key names change between
 versions (e.g. ActiveTitleBarOpacity → TitleBarOpacityActive).
 

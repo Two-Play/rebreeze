@@ -36,6 +36,7 @@ QQC2.AbstractButton {
             Layout.bottomMargin: 0
         }
         QQC2.Label {
+            textFormat: Text.PlainText
             text: tile.name
             elide: Text.ElideRight
             horizontalAlignment: Text.AlignHCenter

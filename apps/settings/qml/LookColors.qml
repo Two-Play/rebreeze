@@ -269,7 +269,7 @@ ColumnLayout {
     FileDialog {
         id: installDialog
         title: i18n("Install a colour scheme")
-        currentFolder: "file://" + Sys.homePath()
+        currentFolder: Nav.fileUrl(Sys.homePath())
         nameFilters: [i18n("Colour schemes (*.colors)")]
         onAccepted: {
             const id = LookThemes.installScheme(String(selectedFile));
@@ -286,6 +286,7 @@ ColumnLayout {
         destructive: true
         onAccepted: LookThemes.removeScheme(scheme.id)
         QQC2.Label {
+            textFormat: Text.PlainText
             text: removeDialog.scheme ? i18n("“%1” is moved to the trash.", removeDialog.scheme.name) : ""
             wrapMode: Text.Wrap
             Layout.fillWidth: true

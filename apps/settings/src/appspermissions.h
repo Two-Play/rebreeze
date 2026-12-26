@@ -73,6 +73,8 @@ public:
 
 Q_SIGNALS:
     void changed();
+    // snap (dis)connect did not work: the interface (plug) and what snap said
+    void snapFailed(const QString &plug, const QString &error);
 
 private:
     void bump();

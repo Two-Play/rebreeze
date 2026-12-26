@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=3D Viewer
+Name[de]=3D-Viewer
+GenericName=3D Model Viewer
+GenericName[de]=3D-Modell-Betrachter
+Comment=Look at 3D models, turn them around and play their animations
+Comment[de]=3D-Modelle ansehen, von allen Seiten drehen und ihre Animationen abspielen
+Exec=rebreeze-modelviewer %f
+Icon=shape-cuboid
+Categories=Qt;KDE;Graphics;Viewer;3DGraphics;
+Keywords=3d;model;viewer;gltf;glb;obj;stl;ply;fbx;mesh;
+Keywords[de]=3D;Modell;Betrachter;gltf;glb;obj;stl;ply;fbx;Netz;
+MimeType=model/gltf+json;model/gltf-binary;model/obj;application/x-tgif;model/stl;model/x.stl-binary;model/x.stl-ascii;model/x-ply;model/x-fbx;model/vnd.collada+xml;model/3mf;image/x-3ds;
+StartupNotify=true

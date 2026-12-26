@@ -19,11 +19,13 @@
 #       kf6-kconfig-devel kf6-kcoreaddons-devel kf6-ki18n-devel kf6-kio-devel \
 #       kf6-solid-devel kf6-kservice-devel kf6-kfilemetadata-devel
 set -euo pipefail
-cd "$(dirname "$(readlink -f "$0")")"
+SELF="$(readlink -f "$0")"
+cd "$(dirname "$SELF")"
 
 TOOLBOX="${TOOLBOX:-rebreeze-dev}"
 PREFIX="$HOME/.local"
-BUILD="${XDG_CACHE_HOME:-$HOME/.cache}/rebreeze/files-build"
+. tools/build.sh
+BUILD=$(rebreeze_build_dir files)
 
 # ---- the file picker ------------------------------------------------------------
 # xdg-desktop-portal picks the backend of each portal from
@@ -53,6 +55,15 @@ portal_restart() {
     # the portal reads its settings once; apps already running reconnect
     systemctl --user try-restart xdg-desktop-portal.service 2>/dev/null || true
 }
+# the system's portal settings for this desktop (empty: none)
+portal_system_conf() {
+    local IFS=: dir f
+    for dir in ${XDG_CONFIG_DIRS:-/etc/xdg} /usr/share; do
+        for f in "$dir/xdg-desktop-portal/$(portal_desktop)-portals.conf" "$dir/xdg-desktop-portal/portals.conf"; do
+            if [ -f "$f" ]; then echo "$f"; return 0; fi
+        done
+    done
+}
 picker_on() {
     local conf data
     conf="$(portal_conf)"
@@ -69,12 +80,8 @@ picker_on() {
     mkdir -p "$(dirname "$conf")"
     if [ ! -f "$conf" ]; then
         # start from the system's settings for this desktop
-        local system=""
-        for dir in ${XDG_CONFIG_DIRS:-/etc/xdg} /usr/share; do
-            for f in "$dir/xdg-desktop-portal/$(portal_desktop)-portals.conf" "$dir/xdg-desktop-portal/portals.conf"; do
-                if [ -z "$system" ] && [ -f "$f" ]; then system="$f"; fi
-            done
-        done
+        local system
+        system="$(portal_system_conf)"
         { echo "$PORTAL_MADE"
           if [ -n "$system" ]; then cat "$system"; else printf '[preferred]\ndefault=%s\n' "$(portal_desktop)"; fi
         } >"$conf"
@@ -93,12 +100,20 @@ picker_off() {
         echo "• The picker of ReBreeze Files is not on"
         return 0
     fi
-    if head -n1 "$conf" | grep -qxF "$PORTAL_MADE"; then
+    # only our own lines go; the file itself goes only when it is still just
+    # what "on" made (the system's settings), not when it was edited since
+    local rest system pristine=""
+    rest="$(grep -vxF -e "$PORTAL_MARK" -e "$PORTAL_LINE" -e "$PORTAL_MADE" "$conf" | sed "s|^$PORTAL_OFF||")"
+    system="$(portal_system_conf)"
+    if [ -n "$system" ]; then
+        [ "$rest" = "$(cat "$system")" ] && pristine=1
+    else
+        [ "$rest" = "$(printf '[preferred]\ndefault=%s' "$(portal_desktop)")" ] && pristine=1
+    fi
+    if [ -n "$pristine" ] && head -n1 "$conf" | grep -qxF "$PORTAL_MADE"; then
         rm -f "$conf"
         rmdir "$(dirname "$conf")" 2>/dev/null || true
     else
-        local rest
-        rest="$(grep -vxF -e "$PORTAL_MARK" -e "$PORTAL_LINE" "$conf" | sed "s|^$PORTAL_OFF||")"
         printf '%s\n' "$rest" >"$conf"
     fi
     portal_restart
@@ -110,25 +125,10 @@ picker_status() {
     if grep -qxF "$PORTAL_LINE" "$conf" 2>/dev/null; then echo "on ($conf)"; else echo "off"; fi
 }
 
-build() {
-    if ! podman container exists "$TOOLBOX" 2>/dev/null; then
-        echo "Toolbox \"$TOOLBOX\" does not exist – see the comment at the top of $0." >&2
-        exit 1
-    fi
-    toolbox run -c "$TOOLBOX" bash -c "
-        cmake -S '$PWD/apps/files' -B '$BUILD' -G Ninja \
-              -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX='$PREFIX' >'$BUILD.log' 2>&1 &&
-        cmake --build '$BUILD'"
-}
+build() { rebreeze_build apps/files "$BUILD"; }
 # installing only copies files into ~/.local: with the host's cmake, or (the
 # toolbox shares the home folder) with the toolbox's when the host has none
-install_build() {
-    if command -v cmake >/dev/null; then
-        cmake --install "$BUILD" >/dev/null
-    else
-        toolbox run -c "$TOOLBOX" cmake --install "$BUILD" >/dev/null
-    fi
-}
+install_build() { rebreeze_install "$BUILD"; }
 
 case "${1:-}" in
     install)
@@ -164,5 +164,5 @@ case "${1:-}" in
               "$PREFIX/share/locale/de/LC_MESSAGES/rebreeze-files.mo"
         echo "• ReBreeze Files removed"
         ;;
-    *) sed -n '2,10p' "$0"; exit 1 ;;
+    *) sed -n '2,10p' "$SELF"; exit 1 ;;
 esac

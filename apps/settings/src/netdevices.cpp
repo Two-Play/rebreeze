@@ -199,6 +199,7 @@ QVariantList NetDevices::actions() const
 
 QString NetDevices::saveAction(const QString &id, const QString &action, const QVariantMap &values)
 {
+    if (id.isEmpty() || id.contains(u'/') || id.startsWith(u'.')) return u"Not a valid action name"_s;
     const QString target = localDir() + u'/' + id;
     QDir().mkpath(localDir());
     if (!QFile::exists(target)) {
@@ -260,6 +261,7 @@ QString NetDevices::addAction(const QVariantMap &values)
 
 void NetDevices::removeAction(const QString &id)
 {
+    if (id.isEmpty() || id.contains(u'/') || id.startsWith(u'.')) return;
     QFile::remove(localDir() + u'/' + id);
     ++m_revision;
     Q_EMIT changed();

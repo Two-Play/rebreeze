@@ -20,7 +20,10 @@ ExpanderCard {
     function v(key, fallback) { return editor.v(g, key, fallback); }
     function put(key, value) { editor.put(g, key, value); }
 
-    readonly property string method: v("method", family === 4 ? "auto" : "auto")
+    // "Manual" is chosen before the first address exists: NetworkManager
+    // refuses it without one, so it is only held here until then
+    property bool wantManual: false
+    readonly property string method: wantManual ? "manual" : v("method", "auto")
     readonly property var methods: family === 4 ? [
         { value: "auto", text: i18n("Automatic (DHCP)") },
         { value: "manual", text: i18n("Manual") },
@@ -67,6 +70,8 @@ ExpanderCard {
         model: ip.methods
         value: ip.method
         onActivated: val => {
+            if (val === "manual" && ip.addresses.length === 0) { ip.wantManual = true; return; }
+            ip.wantManual = false;
             const c = { method: val };
             // a fixed address is needed for "manual"; keep what there is
             if (val !== "manual" && val !== "auto" && val !== "dhcp") { c["address-data"] = []; c.gateway = null; }
@@ -147,9 +152,10 @@ ExpanderCard {
                     if (!a) return;
                     const c = {};
                     c["address-data"] = ip.addresses.concat([a]);
-                    if (ip.method !== "manual" && !ip.automatic) c.method = "manual";
+                    if (ip.wantManual || (ip.method !== "manual" && !ip.automatic)) c.method = "manual";
                     const ch = {};
                     ch[ip.g] = c;
+                    ip.wantManual = false;
                     ip.editor.apply(ch);
                     newAddress.text = "";
                 }

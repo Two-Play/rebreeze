@@ -20,7 +20,7 @@ DetailPage {
     onSwitchToggled: on => net.setWifi(on)
     emptyText: net && net.wifiAvailable && !net.wifiEnabled ? i18n("Wi-Fi is off") : i18n("No networks found")
     settingsText: i18n("More network settings")
-    onSettingsRequested: root.openSettings("network")
+    onSettingsRequested: root.openSettings("kcm_networkmanagement")
     model: net ? net.model : null
 
     delegate: ListRow {

@@ -61,6 +61,8 @@ public:
     // a theme archive (tar.gz/bz2/xz) unpacked into the user's folder of
     // a kind: "icons", "cursors", "gtk", "aurorae", "union"; "" or an error
     Q_INVOKABLE QString installArchive(const QString &url, const QString &kind);
+    // in a thread; archiveInstalled(kind, error) follows ("" = installed)
+    Q_INVOKABLE void installArchiveAsync(const QString &url, const QString &kind);
     // moves a theme folder of the user to the trash
     Q_INVOKABLE bool removeFolderTheme(const QString &kind, const QString &id);
 
@@ -108,6 +110,7 @@ public:
 Q_SIGNALS:
     void changed();
     void getNewFinished(const QString &knsrc);
+    void archiveInstalled(const QString &kind, const QString &error);
 
 private:
     bool record(const QString &call);

@@ -2,6 +2,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "properties.h"
+#include "files.h"
 
 #include <KApplicationTrader>
 #include <KFormat>
@@ -72,10 +73,13 @@ void FileProperties::load()
     m_items.clear();
     m_ready = false;
     m_pending = m_urls.size();
+    // answers of an earlier list of URLs are dropped
+    const int generation = ++m_generation;
     Q_EMIT changed();
     for (const QUrl &url : std::as_const(m_urls)) {
         KIO::StatJob *job = KIO::stat(url, KIO::StatJob::SourceSide, KIO::StatDefaultDetails | KIO::StatMimeType, KIO::HideProgressInfo);
-        connect(job, &KJob::result, this, [this, job, url] {
+        connect(job, &KJob::result, this, [this, job, url, generation] {
+            if (generation != m_generation) return;
             if (!job->error()) m_items.append(KFileItem(job->statResult(), url));
             if (--m_pending == 0) loaded();
         });
@@ -337,9 +341,8 @@ double FileProperties::driveUsed() const
 
 // ---- changes --------------------------------------------------------------------
 
-QString FileProperties::apply(const QString &newName, int owner, int group, int others, bool exec, bool recursive, const QString &appId)
+QString FileProperties::apply(const QString &newName, int owner, int group, int others, bool exec, const QString &appId)
 {
-    Q_UNUSED(recursive)
     if (m_items.isEmpty()) return {};
     bool reload = false;
 
@@ -347,7 +350,14 @@ QString FileProperties::apply(const QString &newName, int owner, int group, int 
     if (canChmod() && (owner >= 0 || group >= 0 || others >= 0 || exec != executable())) {
         KFileItemList files, dirs;
         for (const KFileItem &i : std::as_const(m_items)) (i.isDir() ? dirs : files).append(i);
-        auto bitsFor = [&](bool forDirs, int &perms, int &mask) {
+        // a chmod that fails says so (the job's own error box)
+        auto chmodJob = [](const KFileItemList &items, int perms, int mask) {
+            KIO::ChmodJob *job = KIO::chmod(items, perms, mask, QString(), QString(), false, KIO::HideProgressInfo);
+            job->setUiDelegate(KIO::createDefaultJobUiDelegate(KJobUiDelegate::AutoHandlingEnabled, nullptr));
+        };
+        // x is only touched when the switch was really used, and worked out per file
+        const bool execChanged = exec != executable();
+        auto bitsFor = [&](bool forDirs, int &perms, int &mask, int current) {
             perms = mask = 0;
             const int levels[3] = {owner, group, others};
             const int shifts[3] = {6, 3, 0};
@@ -362,10 +372,9 @@ QString FileProperties::apply(const QString &newName, int owner, int group, int 
                     if (levels[k] >= 1) perms |= 01 << shifts[k];
                 }
             }
-            if (!forDirs) {
+            if (!forDirs && execChanged) {
                 // "may run as a program": x for everyone who may read
                 mask |= 0111;
-                const int current = m_items.first().permissions();
                 for (int k = 0; k < 3; ++k) {
                     const bool canRead = levels[k] >= 0 ? levels[k] >= 1 : bool((current >> shifts[k]) & 04);
                     if (exec && canRead) perms |= 01 << shifts[k];
@@ -373,13 +382,13 @@ QString FileProperties::apply(const QString &newName, int owner, int group, int 
             }
         };
         int perms, mask;
-        if (!files.isEmpty()) {
-            bitsFor(false, perms, mask);
-            if (mask) KIO::chmod(files, perms, mask, QString(), QString(), false, KIO::HideProgressInfo);
+        for (const KFileItem &f : std::as_const(files)) {
+            bitsFor(false, perms, mask, f.permissions());
+            if (mask) chmodJob(KFileItemList{f}, perms, mask);
         }
         if (!dirs.isEmpty()) {
-            bitsFor(true, perms, mask);
-            if (mask) KIO::chmod(dirs, perms, mask, QString(), QString(), false, KIO::HideProgressInfo);
+            bitsFor(true, perms, mask, 0);
+            if (mask) chmodJob(dirs, perms, mask);
         }
         reload = true;
     }
@@ -400,7 +409,7 @@ QString FileProperties::apply(const QString &newName, int owner, int group, int 
         if (name == u"."_s || name == u".."_s) return i18n("“%1” cannot be used as a name.", name);
         const QUrl from = m_items.first().url();
         QUrl to = from.adjusted(QUrl::RemoveFilename);
-        to.setPath(to.path() + name);
+        to.setPath(joinPath(to.path(), name));
         if (to.isLocalFile() && QFileInfo::exists(to.toLocalFile()) && from.fileName().compare(name, Qt::CaseInsensitive) != 0) {
             return i18n("There is already an item called “%1” here.", name);
         }

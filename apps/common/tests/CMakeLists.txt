@@ -10,9 +10,10 @@ set(CMAKE_AUTOMOC ON)
 
 find_package(ECM REQUIRED NO_MODULE)
 set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick Test DBus Concurrent)
 
-qt_add_executable(glasstest glasstest.cpp)
+# one program for both (run.sh starts glasstest): Glass and Async
+qt_add_executable(glasstest glasstest.cpp asynctest.cpp)
 include(${CMAKE_CURRENT_SOURCE_DIR}/../rebreeze-ui.cmake)
 rebreeze_add_ui(glasstest)
-target_link_libraries(glasstest PRIVATE Qt6::Qml Qt6::Test)
+target_link_libraries(glasstest PRIVATE Qt6::Qml Qt6::Test Qt6::DBus Qt6::Concurrent)

@@ -1,7 +1,7 @@
 /*
     ReBreeze Start Menu
 
-    A launcher like the Windows 11 start menu: search on top (apps, settings,
+    A start menu: search on top (apps, settings,
     files and more through KRunner), a grid of pinned apps, recently used files
     ("Recommended"), an alphabetical list of all apps, and a footer with the
     user and the power options.

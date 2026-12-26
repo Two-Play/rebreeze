@@ -40,10 +40,25 @@ OwnPage {
     property int tick: 0
     // ask again a moment after creating a wallet (kwalletd shows its dialog)
     Timer { id: later; interval: 3000; repeat: true; property int left: 0; onTriggered: { page.tick++; if (--left <= 0) stop(); } }
+    // kwalletd's wallets and which are open, asked without waiting (kwalletd
+    // may have to start first): when the page opens and at each tick
+    property var walletList: []
+    property var openWallets: []
+    function readWallets() {
+        Sys.callThen(page, "session", kw, kwPath, "org.kde.KWallet", "wallets", [], list => {
+            page.walletList = Array.isArray(list) ? list : [];
+            for (const w of page.walletList) {
+                Sys.callThen(page, "session", kw, kwPath, "org.kde.KWallet", "isOpen", [w], open => {
+                    const others = page.openWallets.filter(o => o !== w);
+                    page.openWallets = open === true ? others.concat([w]) : others;
+                });
+            }
+        });
+    }
+    onTickChanged: readWallets()
+    Component.onCompleted: readWallets()
     readonly property var wallets: {
-        tick;
-        const list = Sys.call("session", kw, kwPath, "org.kde.KWallet", "wallets") || [];
-        const out = Array.isArray(list) ? list.slice() : [];
+        const out = walletList.slice();
         for (const w of [String(get("Default Wallet", "kdewallet")), String(get("Local Wallet", "localwallet"))])
             if (out.indexOf(w) < 0) out.push(w);
         return out;
@@ -74,8 +89,19 @@ OwnPage {
         }
         reload();
     }
+    // a new wallet becomes the default only when it exists (kwalletd creates
+    // it when its password is set); a cancelled password leaves the old default
+    property string wantWallet: ""
+    property bool wantLocal: false
+    onWalletsChanged: {
+        if (wantWallet !== "" && wallets.indexOf(wantWallet) >= 0) {
+            set(wantLocal ? "Local Wallet" : "Default Wallet", wantWallet);
+            wantWallet = "";
+        }
+    }
     function newWallet(name, local) {
-        set(local ? "Local Wallet" : "Default Wallet", name);
+        wantWallet = name;
+        wantLocal = local;
         // opening a wallet that does not exist makes kwalletd create it and
         // ask for its password
         Sys.callAsync("session", kw, kwPath, "org.kde.KWallet", "openAsync", [name, 0, "rebreeze-settings", false]);
@@ -209,7 +235,7 @@ OwnPage {
             enabled: page.enabled_
             iconName: "wallet-closed"
             title: modelData
-            subtitle: { page.tick; return Sys.call("session", page.kw, page.kwPath, "org.kde.KWallet", "isOpen", [modelData]) === true ? i18n("Open") : i18n("Closed"); }
+            subtitle: page.openWallets.indexOf(modelData) >= 0 ? i18n("Open") : i18n("Closed")
             chevron: false
             QQC2.Button {
                 text: i18n("Change password…")
@@ -289,7 +315,7 @@ OwnPage {
         property bool local: false
         title: i18n("New wallet")
         acceptText: i18n("Create")
-        acceptEnabled: walletName.text.trim() !== "" && page.wallets.indexOf(walletName.text.trim()) < 0
+        acceptEnabled: walletName.text.trim() !== "" && walletName.text.indexOf("/") < 0 && page.wallets.indexOf(walletName.text.trim()) < 0
         onAboutToShow: { walletName.text = ""; walletName.forceActiveFocus(); }
         onAccepted: page.newWallet(walletName.text.trim(), local)
         QQC2.Label {

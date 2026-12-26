@@ -1,5 +1,11 @@
-# Builds the four apps in a Fedora container and runs the tests that need no
+# Builds the apps in a Fedora container and runs the tests that need no
 # desktop. KDE Frameworks 6.16 or newer is required.
+#
+# The apps are built as they are installed, without the test switches
+# (REBREEZE_TEST_HOOKS=OFF, apps/common/src/testhooks.h), and a step checks
+# that none of them even contains a switch's name. Only what runs tests is
+# built with -DREBREEZE_TEST_HOOKS=ON: the task manager (its unit tests
+# replace the elevation helper) and the files app of the picker job.
 name: Build
 
 # only for what goes into the build or the tests: documentation, the theme,
@@ -41,6 +47,7 @@ jobs:
           kf6-kfilemetadata-devel kf6-ki18n-devel kf6-kio-devel
           kf6-kservice-devel kf6-kstatusnotifieritem-devel
           kf6-kwindowsystem-devel kf6-solid-devel zlib-devel
+          kf6-kguiaddons-devel kf6-kcolorscheme-devel
 
       - uses: actions/checkout@v7
 
@@ -62,15 +69,124 @@ jobs:
           cmake -S apps/store -B build/store -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
           cmake --build build/store
 
+      - name: Build polkit agent
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/polkitagent -B build/polkitagent -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/polkitagent
+
+      - name: Build setup assistant
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/installer -B build/installer -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/installer
+
+      - name: Build calculator
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/calculator -B build/calculator -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/calculator
+
+      - name: Build editor
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/editor -B build/editor -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/editor
+
+      - name: Build terminal
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/terminal -B build/terminal -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/terminal
+
+      - name: Build notifications
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/notifications -B build/notifications -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/notifications
+
+      - name: Build clock
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/clock -B build/clock -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/clock
+
+      - name: Build media player
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/mediaplayer -B build/mediaplayer -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/mediaplayer
+
+      - name: Build image viewer
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/imageviewer -B build/imageviewer -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/imageviewer
+
+      - name: Build 3D viewer
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/modelviewer -B build/modelviewer -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/modelviewer
+
+      - name: Build UI gallery
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/gallery -B build/gallery -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/gallery
+
+      - name: Build widget style
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/widgetstyle -B build/widgetstyle -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/widgetstyle
+
       - name: Build task manager
         if: ${{ !cancelled() }}
         run: |
           cmake -S apps/taskmanager -B build/taskmanager -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
-          cmake --build build/taskmanager
+          cmake --build build/taskmanager --target rebreeze-taskmanager
+
+      # the programs above as they are installed: no test switch may be
+      # honoured, so none may be in the binary (allowed: the setup
+      # assistant's repository and dry run, which setup.sh uses, and the
+      # widget style's base style)
+      - name: Check that the normal builds have no test switches
+        if: ${{ !cancelled() }}
+        run: |
+          status=0
+          checked=0
+          for f in build/*/rebreeze-* build/widgetstyle/plugins/styles/*.so; do
+            # programs and the style plugin; not the .mo files, folders, …
+            [ -f "$f" ] && { [ -x "$f" ] || [ "${f%.so}" != "$f" ]; } || continue
+            # the style's own test program is never installed
+            case "$f" in *widgetstyle-test) continue ;; esac
+            checked=$((checked + 1))
+            found=$(grep -aoE 'REBREEZE_[A-Z0-9_]+' "$f" | sort -u |
+                    grep -vxE 'REBREEZE_(REPO|INSTALLER_DRYRUN|BASE_STYLE)' || true)
+            if [ -n "$found" ]; then
+              echo "::error::$f contains test switches: $(echo $found)"; status=1
+            fi
+            case "$f" in *.so|*widgetstyle-test) ;; *)
+              if "$f" --has-test-hooks >/dev/null 2>&1; then
+                echo "::error::$f says it has test hooks"; status=1
+              fi ;;
+            esac
+          done
+          echo "$checked files checked"
+          [ "$checked" -ge 15 ] || { echo "::error::too few programs found"; status=1; }
+          exit $status
+
+      # with the test switches: its unit tests use them
+      - name: Build task manager (test build)
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/taskmanager -B build/taskmanager-test -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DREBREEZE_TEST_HOOKS=ON
+          cmake --build build/taskmanager-test
 
       - name: Test task manager
         if: ${{ !cancelled() }}
-        run: ctest --test-dir build/taskmanager --output-on-failure --no-tests=error
+        run: ctest --test-dir build/taskmanager-test --output-on-failure --no-tests=error
 
       # runs offscreen, with its own configuration and no D-Bus
       - name: Test ReBreeze.Ui
@@ -115,9 +231,10 @@ jobs:
 
       - uses: actions/checkout@v7
 
+      # the test build: the picker test drives it through REBREEZE_FILES_TEST
       - name: Build files
         run: |
-          cmake -S apps/files -B build/files -G Ninja
+          cmake -S apps/files -B build/files -G Ninja -DREBREEZE_TEST_HOOKS=ON
           cmake --build build/files
 
       - name: Test the file picker

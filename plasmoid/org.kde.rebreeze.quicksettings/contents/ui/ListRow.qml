@@ -1,6 +1,6 @@
 /*
     Row of a detail list: icon, title, status; an accent pill marks the
-    current entry (like the navigation in Windows 11).
+    current entry (like the navigation of the ReBreeze apps).
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
 import QtQuick
@@ -24,6 +24,19 @@ Item {
     width: ListView.view ? ListView.view.width : implicitWidth
     Accessible.role: Accessible.ListItem
     Accessible.name: title + (subtitle ? ", " + subtitle : "")
+    Accessible.focusable: true
+    Accessible.onPressAction: row.clicked()
+
+    // keyboard: Tab reaches the row, Space/Enter/Return activate it. A field
+    // inside the row (a password) keeps its own keys: those events never reach here.
+    activeFocusOnTab: true
+    Keys.onPressed: event => {
+        // only when the row itself has the focus, not a field inside it
+        if (row.activeFocus && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
+            row.clicked();
+            event.accepted = true;
+        }
+    }
 
     Rectangle {
         anchors.fill: parent
@@ -41,6 +54,7 @@ Item {
         radius: 1.5
         color: root.accent
     }
+    FocusRing { visible: row.activeFocus }
     MouseArea {
         id: area
         anchors.fill: parent
@@ -70,12 +84,14 @@ Item {
                 PlasmaComponents3.Label {
                     Layout.fillWidth: true
                     text: row.title
+                    textFormat: Text.PlainText
                     elide: Text.ElideRight
                 }
                 PlasmaComponents3.Label {
                     Layout.fillWidth: true
                     visible: text !== ""
                     text: row.subtitle
+                    textFormat: Text.PlainText
                     elide: Text.ElideRight
                     font: Kirigami.Theme.smallFont
                     opacity: 0.7

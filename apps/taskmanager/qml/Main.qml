@@ -2,8 +2,7 @@
     Main window: a top bar (menu button that collapses the navigation,
     app name, search in the middle, "always on top" pin), below it the
     navigation on the left and the page on a slightly darker, rounded
-    surface – the frame of the settings app, laid out like the Windows 11
-    task manager.
+    surface – the frame of the settings app.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -19,15 +18,20 @@ QQC2.ApplicationWindow {
 
     width: Kirigami.Units.gridUnit * 54
     height: Kirigami.Units.gridUnit * 38
-    minimumWidth: Kirigami.Units.gridUnit * 44
-    minimumHeight: Kirigami.Units.gridUnit * 24
+    minimumWidth: Kirigami.Units.gridUnit * 34
+    minimumHeight: Kirigami.Units.gridUnit * 20
     visible: true
     title: i18n("Task Manager")
     // see-through with the desktop blurred behind, when the shared glass
     // setting is on (ReBreeze.Ui)
     color: Style.windowBackground
     WindowGlass { window: win }
+    // minimized or hidden: the readings stop until the window is back
+    Binding { target: System; property: "hidden"; value: !win.visible || win.visibility === Window.Minimized }
 
+    // a narrow window: the navigation folds to its strip of symbols by itself, so
+    // the list keeps room for names (the setting stays as the user chose it)
+    readonly property bool narrow: width < Kirigami.Units.gridUnit * 44
     // "processes", "performance", "settings"
     property string page: "processes"
     // the loaded page (tests)
@@ -114,6 +118,7 @@ QQC2.ApplicationWindow {
                 QQC2.ToolButton {
                     objectName: "sidebarToggle"
                     icon.name: "application-menu"
+                    enabled: !win.narrow
                     onClicked: System.sidebarCollapsed = !System.sidebarCollapsed
                     QQC2.ToolTip.text: System.sidebarCollapsed ? i18n("Show navigation") : i18n("Collapse navigation")
                     QQC2.ToolTip.visible: hovered
@@ -170,7 +175,7 @@ QQC2.ApplicationWindow {
             Sidebar {
                 id: sidebar
                 current: win.page
-                collapsed: System.sidebarCollapsed
+                collapsed: System.sidebarCollapsed || win.narrow
                 readonly property int targetWidth: collapsed ? collapsedWidth : Style.sidebarWidth
                 Layout.preferredWidth: targetWidth
                 Layout.maximumWidth: targetWidth
@@ -181,7 +186,7 @@ QQC2.ApplicationWindow {
                 onPageClicked: name => win.show(name)
             }
 
-            // content surface, rounded towards the window like Windows 11
+            // content surface, rounded towards the window
             ContentSurface {
 
                 Loader {

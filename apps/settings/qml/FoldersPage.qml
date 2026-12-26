@@ -79,7 +79,7 @@ OwnPage {
             chevron: false
             QQC2.Button {
                 text: i18n("Change…")
-                onClicked: { picker.folderName = row.modelData[0]; picker.folderTitle = row.modelData[1]; picker.currentFolder = "file://" + row.current; picker.open(); }
+                onClicked: { picker.folderName = row.modelData[0]; picker.folderTitle = row.modelData[1]; picker.currentFolder = Nav.fileUrl(row.current); picker.open(); }
                 Accessible.name: i18n("Change %1", row.title)
             }
         }
@@ -91,6 +91,19 @@ OwnPage {
         text: ""
     }
 
+    Connections {
+        target: AppsSystem
+        function onMoveFinished(from, to, collisions, errors) {
+            page.setPath(moveDialog.pendingName, to);
+            moveResult.type = "warning";
+            const parts = [];
+            if (collisions > 0)
+                parts.push(i18np("1 item could not be moved because it exists in the new folder.", "%1 items could not be moved because they exist in the new folder.", collisions));
+            if (errors.length > 0)
+                parts.push(i18np("1 item could not be moved: %2", "%1 items could not be moved: %2", errors.length, errors.slice(0, 3).join("; ")));
+            moveResult.text = parts.join(" ");
+        }
+    }
     FolderDialog {
         id: picker
         property string folderName: ""
@@ -107,10 +120,14 @@ OwnPage {
         acceptText: i18n("Move files")
         acceptIcon: "edit-move"
         onAccepted: {
-            const failed = AppsSystem.moveContents(from, to);
-            page.setPath(name, to);
-            moveResult.text = failed > 0 ? i18np("1 item could not be moved because it exists in the new folder.", "%1 items could not be moved because they exist in the new folder.", failed) : "";
+            // in a thread of its own: the window stays usable; the folder
+            // changes when the files are moved (moveFinished)
+            moveResult.type = "info";
+            moveResult.text = i18n("Moving the files …");
+            pendingName = name;
+            AppsSystem.moveContentsAsync(from, to);
         }
+        property string pendingName: ""
         QQC2.Label {
             text: i18n("%1 now is %2. Move the files of %3 there?", moveDialog.folderTitle, page.shown(moveDialog.to), page.shown(moveDialog.from))
             wrapMode: Text.Wrap

@@ -1,0 +1,33 @@
+[Desktop Entry]
+Type=Application
+Name=Clock
+Name[de]=Uhr
+GenericName=Alarms, timers and world clock
+GenericName[de]=Wecker, Timer und Weltuhr
+Comment=Alarms, timers, a stopwatch, a world clock and focus sessions
+Comment[de]=Wecker, Timer, Stoppuhr, Weltuhr und Fokuszeiten
+Exec=rebreeze-clock
+Icon=preferences-system-time
+Terminal=false
+Categories=Qt;KDE;Utility;Clock;
+Keywords=alarm;timer;stopwatch;world clock;time zone;pomodoro;focus;
+Keywords[de]=Wecker;Alarm;Timer;Stoppuhr;Weltuhr;Zeitzone;Pomodoro;Fokus;
+StartupNotify=true
+StartupWMClass=org.kde.rebreeze.clock
+X-KDE-StartupNotify=true
+Actions=NewAlarm;Timer;Stopwatch;
+
+[Desktop Action NewAlarm]
+Name=Alarms
+Name[de]=Wecker
+Exec=rebreeze-clock --page alarms
+
+[Desktop Action Timer]
+Name=Timer
+Name[de]=Timer
+Exec=rebreeze-clock --page timer
+
+[Desktop Action Stopwatch]
+Name=Stopwatch
+Name[de]=Stoppuhr
+Exec=rebreeze-clock --page stopwatch

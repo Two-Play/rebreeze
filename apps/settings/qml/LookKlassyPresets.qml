@@ -43,6 +43,15 @@ ColumnLayout {
         Layout.leftMargin: Kirigami.Units.smallSpacing
         Layout.bottomMargin: Kirigami.Units.smallSpacing
     }
+    ConfirmDialog {
+        id: useDialog
+        property string preset: ""
+        title: i18n("Use the preset “%1”?", preset)
+        text: i18n("All the frame options are replaced by those of the preset. Export your current options first if you want to keep them.")
+        acceptText: i18n("Use")
+        acceptIcon: "dialog-ok"
+        onAccepted: root.apply(preset)
+    }
     Notice { id: message; visible: text !== ""; text: "" }
     Repeater {
         model: root.presets
@@ -52,13 +61,13 @@ ColumnLayout {
             iconName: "bookmarks"
             title: modelData.name
             subtitle: modelData.bundled ? i18n("Comes with Klassy") : i18n("Your own preset")
-            onClicked: root.apply(modelData.name)
+            onClicked: { useDialog.preset = modelData.name; useDialog.open(); }
             RowLayout {
                 spacing: 0
                 QQC2.ToolButton {
                     visible: modelData.saved
                     icon.name: "document-export"
-                    onClicked: { exportDialog.preset = modelData.name; exportDialog.selectedFile = "file://" + Sys.homePath() + "/" + modelData.name.replace(/[^A-Za-z0-9_-]+/g, "_") + ".klpw"; exportDialog.open(); }
+                    onClicked: { exportDialog.preset = modelData.name; exportDialog.selectedFile = Nav.fileUrl(Sys.homePath()) + "/" + modelData.name.replace(/[^A-Za-z0-9_-]+/g, "_") + ".klpw"; exportDialog.open(); }
                     QQC2.ToolTip.text: i18n("Export to a file")
                     QQC2.ToolTip.visible: hovered
                     Accessible.name: QQC2.ToolTip.text
@@ -129,7 +138,7 @@ ColumnLayout {
     FileDialog {
         id: importDialog
         title: i18n("Import a preset")
-        currentFolder: "file://" + Sys.homePath()
+        currentFolder: Nav.fileUrl(Sys.homePath())
         nameFilters: [i18n("Klassy presets (*.klpw)")]
         onAccepted: {
             const r = LookKlassy.importPreset(String(selectedFile));

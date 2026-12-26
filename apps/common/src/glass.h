@@ -1,5 +1,5 @@
 /*
-    See-through ReBreeze windows (like the Mica look of Windows 11),
+    See-through ReBreeze windows (the Mica look),
     shared by all apps:
 
       Glass         the setting, the same for every ReBreeze app
@@ -126,6 +126,8 @@ private:
     QFileSystemWatcher *m_fileWatcher = nullptr;
     QList<QPointer<WindowGlass>> m_windows;
     QString m_scriptName;
+    // loadScript has been sent and has not answered yet
+    bool m_starting = false;
     QString m_lastPlace;
 };
 

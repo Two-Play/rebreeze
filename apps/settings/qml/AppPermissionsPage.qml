@@ -30,6 +30,12 @@ OwnPage {
     readonly property var others: { AppsPermissions.revision; return AppsPermissions.otherApps(); }
     readonly property var snaps: AppsPermissions.hasSnap() ? AppsPermissions.snaps() : []
     property string query: ""
+    // what snap said when (dis)connecting an interface failed
+    property string snapError: ""
+    Connections {
+        target: AppsPermissions
+        function onSnapFailed(plug, error) { page.snapError = error; }
+    }
     function match(a) {
         const q = query.trim().toLowerCase();
         return q === "" || a.name.toLowerCase().indexOf(q) >= 0 || a.id.toLowerCase().indexOf(q) >= 0;
@@ -139,6 +145,13 @@ OwnPage {
         }
 
         // snaps: their interfaces (plugs), connected or not
+        Notice {
+            objectName: "snapError"
+            visible: page.snapError !== ""
+            Layout.fillWidth: true
+            type: "warning"
+            text: i18n("That did not work: %1", page.snapError)
+        }
         SectionLabel { visible: !!page.app && page.app.kind === "snap"; text: i18n("Interfaces") }
         Repeater {
             model: { AppsPermissions.revision; return page.app && page.app.kind === "snap" ? AppsPermissions.snapConnections(page.app.id) : []; }
@@ -147,7 +160,7 @@ OwnPage {
                 title: modelData.interface
                 subtitle: modelData.plug + (modelData.connected ? "  →  " + modelData.slot : "")
                 isOn: modelData.connected
-                onSwitched: on => AppsPermissions.setSnapConnection(modelData.plug, on)
+                onSwitched: on => { page.snapError = ""; AppsPermissions.setSnapConnection(modelData.plug, on); }
             }
         }
     }

@@ -10,6 +10,9 @@
 #include <QCoreApplication>
 #include <QDBusConnection>
 #include <QDBusInterface>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QDBusReply>
 #include <QDir>
 #include <QFile>
@@ -100,7 +103,7 @@ void registerTypes()
         QQmlEngine::setObjectOwnership(Glass::self(), QQmlEngine::CppOwnership);
         return Glass::self();
     });
-    qmlRegisterType<WindowGlass>("ReBreeze.Ui.Native", 1, 0, "WindowGlass");
+    qmlRegisterType<WindowGlass>("ReBreeze.Ui.Native", 1, 0, "GlassRequest");
 }
 }
 // every app that has ReBreeze.Ui gets the types, no call needed
@@ -175,28 +178,89 @@ void Glass::removeWindow(WindowGlass *window)
     m_windows.removeAll(window);
 }
 
+namespace
+{
+// the process ids whose KWin script may be loaded: a script of a process
+// that crashed stays loaded in KWin, so the next start unloads those
+QString scriptRegistry()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + u"/rebreeze-glass-scripts"_s;
+}
+
+QStringList registeredPids()
+{
+    QFile f(scriptRegistry());
+    if (!f.open(QIODevice::ReadOnly)) return {};
+    return QString::fromUtf8(f.readAll()).split(u'\n', Qt::SkipEmptyParts);
+}
+
+void writeRegisteredPids(const QStringList &pids)
+{
+    QFile f(scriptRegistry());
+    if (pids.isEmpty()) {
+        f.remove();
+        return;
+    }
+    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) f.write(pids.join(u'\n').toUtf8());
+}
+
+QDBusMessage scriptingCall(const QString &method)
+{
+    return QDBusMessage::createMethodCall(u"org.kde.KWin"_s, u"/Scripting"_s, u"org.kde.kwin.Scripting"_s, method);
+}
+}
+
 void Glass::startScript()
 {
-    if (!m_scriptName.isEmpty() || QGuiApplication::platformName() != u"wayland"_s) return;
+    if (m_starting || !m_scriptName.isEmpty() || QGuiApplication::platformName() != u"wayland"_s) return;
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) return;
     bus.registerObject(kObjectPath, this, QDBusConnection::ExportScriptableSlots);
-    m_scriptName = u"rebreeze-glass-%1"_s.arg(QCoreApplication::applicationPid());
-    const QString path = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + u'/' + m_scriptName + u".js"_s;
+    const qint64 ownPid = QCoreApplication::applicationPid();
+    const QString name = u"rebreeze-glass-%1"_s.arg(ownPid);
+    // scripts of processes that no longer exist (a crash never unloaded them)
+    QStringList alive;
+    for (const QString &pid : registeredPids()) {
+        if (pid.toLongLong() == ownPid) continue;
+        if (QFileInfo::exists(u"/proc/"_s + pid)) alive << pid;
+        else bus.asyncCall(scriptingCall(u"unloadScript"_s) << u"rebreeze-glass-%1"_s.arg(pid));
+    }
+    const QString path = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + u'/' + name + u".js"_s;
     QFile f(path);
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) return;
-    f.write(QString::fromUtf16(kScript).arg(QCoreApplication::applicationPid()).arg(bus.baseService(), kObjectPath).toUtf8());
+    f.write(QString::fromUtf16(kScript).arg(ownPid).arg(bus.baseService(), kObjectPath).toUtf8());
     f.close();
-    QDBusInterface scripting(u"org.kde.KWin"_s, u"/Scripting"_s, u"org.kde.kwin.Scripting"_s, bus);
-    // left over from an earlier run with the same process id
-    scripting.call(u"unloadScript"_s, m_scriptName);
-    const QDBusReply<int> id = scripting.call(u"loadScript"_s, path, m_scriptName);
-    if (id.isValid() && id.value() >= 0) {
-        QDBusInterface script(u"org.kde.KWin"_s, u"/Scripting/Script%1"_s.arg(id.value()), u"org.kde.kwin.Script"_s, bus);
-        script.call(u"run"_s);
-    }
-    // KWin has read it
-    QFile::remove(path);
+    // asynchronous: the window is not held up by KWin; the name counts as
+    // ours only once KWin has loaded the script. A script left over from an
+    // earlier run with the same process id is unloaded first, and only when
+    // KWin has answered that is ours loaded (else the unload could come
+    // after the load and remove the new script)
+    m_starting = true;
+    auto *unloading = new QDBusPendingCallWatcher(bus.asyncCall(scriptingCall(u"unloadScript"_s) << name), this);
+    connect(unloading, &QDBusPendingCallWatcher::finished, this, [this, unloading, path, name, alive, ownPid] {
+        unloading->deleteLater();
+        QDBusConnection bus = QDBusConnection::sessionBus();
+        auto *watcher = new QDBusPendingCallWatcher(bus.asyncCall(scriptingCall(u"loadScript"_s) << path << name), this);
+        connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher, path, name, alive, ownPid] {
+            watcher->deleteLater();
+            m_starting = false;
+            const QDBusPendingReply<int> id = *watcher;
+            if (id.isError() || id.value() < 0) {
+                QFile::remove(path);
+                writeRegisteredPids(alive);
+                return;
+            }
+            m_scriptName = name;
+            writeRegisteredPids(alive + QStringList{QString::number(ownPid)});
+            auto *running = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(
+                u"org.kde.KWin"_s, u"/Scripting/Script%1"_s.arg(id.value()), u"org.kde.kwin.Script"_s, u"run"_s)), this);
+            // KWin reads the file only when the script runs
+            connect(running, &QDBusPendingCallWatcher::finished, this, [running, path] {
+                QFile::remove(path);
+                running->deleteLater();
+            });
+        });
+    });
 }
 
 void Glass::stopScript()
@@ -205,6 +269,9 @@ void Glass::stopScript()
     QDBusInterface scripting(u"org.kde.KWin"_s, u"/Scripting"_s, u"org.kde.kwin.Scripting"_s);
     scripting.call(u"unloadScript"_s, m_scriptName);
     m_scriptName.clear();
+    QStringList pids = registeredPids();
+    pids.removeAll(QString::number(QCoreApplication::applicationPid()));
+    writeRegisteredPids(pids);
 }
 
 void Glass::place(const QString &windows)
@@ -214,7 +281,8 @@ void Glass::place(const QString &windows)
     for (const auto &w : std::as_const(m_windows)) {
         if (w && w->window() && w->window()->isVisible()) open.append(w);
     }
-    for (const QString &line : windows.split(u'\n', Qt::SkipEmptyParts)) {
+    const QStringList lines = windows.split(u'\n', Qt::SkipEmptyParts);
+    for (const QString &line : lines) {
         const QStringList p = line.split(u' ');
         if (p.size() < 9) continue;
         const QRect client(p[0].toInt(), p[1].toInt(), p[2].toInt(), p[3].toInt());
@@ -234,7 +302,8 @@ void Glass::place(const QString &windows)
             }
         }
         // while a window is being resized its size may lag behind
-        if (!match && open.size() == 1) match = open.first();
+        // (only when KWin reports exactly one window: else it may be another one)
+        if (!match && open.size() == 1 && lines.size() == 1) match = open.first();
         if (!match) continue;
         open.removeAll(match);
         match->setPlace(client, screen, url);

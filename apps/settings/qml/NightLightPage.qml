@@ -128,8 +128,11 @@ OwnPage {
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 11
                 from: 1000; to: 6500; stepSize: 100
                 value: page.nightTemperature
-                // show the colour while dragging
-                onMoved: Sys.call("session", "org.kde.KWin", page.nlPath, page.nl, "preview", [Math.round(value)])
+                // show the colour while dragging; the keyboard has no drag: save at once
+                onMoved: {
+                    if (pressed) Sys.call("session", "org.kde.KWin", page.nlPath, page.nl, "preview", [Math.round(value)]);
+                    else page.set("NightTemperature", Math.round(value / 100) * 100);
+                }
                 onPressedChanged: {
                     if (pressed) return;
                     Sys.call("session", "org.kde.KWin", page.nlPath, page.nl, "stopPreview");
@@ -155,7 +158,10 @@ OwnPage {
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 11
                 from: 1000; to: 6500; stepSize: 100
                 value: page.dayTemperature
-                onMoved: Sys.call("session", "org.kde.KWin", page.nlPath, page.nl, "preview", [Math.round(value)])
+                onMoved: {
+                    if (pressed) Sys.call("session", "org.kde.KWin", page.nlPath, page.nl, "preview", [Math.round(value)]);
+                    else page.set("DayTemperature", Math.round(value / 100) * 100);
+                }
                 onPressedChanged: {
                     if (pressed) return;
                     Sys.call("session", "org.kde.KWin", page.nlPath, page.nl, "stopPreview");

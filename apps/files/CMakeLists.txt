@@ -1,5 +1,5 @@
 # ReBreeze Files: a file manager in the look of the ReBreeze settings app,
-# laid out like the Windows 11 Explorer. Built on KIO, so every place
+# with tabs, a command bar and a details pane. Built on KIO, so every place
 # Dolphin can open (trash, network, devices, search, recent files) works.
 #
 # Build (in a toolbox with the same Fedora release as the host):
@@ -49,13 +49,11 @@ qt_add_resources(rebreeze-files "qml"
     PREFIX "/"
     FILES
         qml/Main.qml
-        qml/TabStrip.qml
         qml/BrowserTab.qml
         qml/TabPage.qml
         qml/BatchRenameWindow.qml
         qml/AddressBar.qml
         qml/CommandBar.qml
-        qml/BarButton.qml
         qml/Sidebar.qml
         qml/FolderView.qml
         qml/FileContextMenu.qml

@@ -262,9 +262,19 @@ OwnPage {
     }
     property string forgotten: ""
     function forget(count, what) {
-        Sys.call("session", service, "/ActivityManager/Resources/Scoring", "org.kde.ActivityManager.ResourcesScoring",
-                 "DeleteRecentStats", [activity, count, what]);
-        forgotten = i18n("Done");
+        forgotten = "";
+        forgetting = true;
+        Sys.callAsync("session", service, "/ActivityManager/Resources/Scoring", "org.kde.ActivityManager.ResourcesScoring",
+                      "DeleteRecentStats", [activity, count, what]);
+    }
+    property bool forgetting: false
+    Connections {
+        target: Sys
+        function onCallFinished(method, ok, message) {
+            if (method !== "DeleteRecentStats" || !page.forgetting) return;
+            page.forgetting = false;
+            page.forgotten = ok ? i18n("Done") : i18n("It did not work: %1", message);
+        }
     }
     onChosenChanged: forgotten = ""
 

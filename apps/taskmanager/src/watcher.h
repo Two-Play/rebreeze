@@ -36,6 +36,7 @@ private:
     ProcScanner m_scanner;
     AppInfo m_apps;
     uint m_notification = 0;
+    bool m_notifyPending = false; // Notify sent, id not yet back
     bool m_warned = false;
     QString m_token;
 };

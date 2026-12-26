@@ -23,6 +23,7 @@ RowLayout {
     PlasmaComponents3.Label {
         Layout.fillWidth: true
         text: header.title
+        textFormat: Text.PlainText
         font.weight: Font.DemiBold
         elide: Text.ElideRight
         Accessible.role: Accessible.Heading

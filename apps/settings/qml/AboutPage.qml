@@ -148,6 +148,12 @@ OwnPage {
         spacing: 4
         Layout.fillWidth: true
 
+        Notice {
+            visible: page.renameError !== ""
+            Layout.fillWidth: true
+            type: "error"
+            text: i18n("The name was not changed: %1", page.renameError)
+        }
         Card {
             RowLayout {
                 spacing: Kirigami.Units.gridUnit
@@ -268,5 +274,15 @@ OwnPage {
             onAccepted: renameDialog.accept()
         }
         Timer { id: refresh; interval: 3000; onTriggered: Sys.touch() }
+    }
+    // the answer of hostnamed: read again at once, say it when it failed
+    property string renameError: ""
+    Connections {
+        target: Sys
+        function onCallFinished(method, ok, message) {
+            if (method !== "SetPrettyHostname" && method !== "SetStaticHostname") return;
+            page.renameError = ok ? "" : message;
+            Sys.touch();
+        }
     }
 }

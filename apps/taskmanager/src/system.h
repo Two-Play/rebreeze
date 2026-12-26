@@ -18,6 +18,7 @@
 
 class GpuProcesses;
 class Hardware;
+class Sensors;
 class ProcessModel;
 class QWindow;
 
@@ -26,6 +27,10 @@ class System : public QObject
     Q_OBJECT
     Q_PROPERTY(ProcessModel *processes READ processes CONSTANT)
     Q_PROPERTY(Hardware *hardware READ hardware CONSTANT)
+    Q_PROPERTY(Sensors *sensors READ sensors CONSTANT)
+    // all threads, and the open files of the processes that may be read (-1: not counted yet)
+    Q_PROPERTY(int threadCount READ threadCount NOTIFY updated)
+    Q_PROPERTY(int handleCount READ handleCount NOTIFY updated)
     Q_PROPERTY(double cpu READ cpu NOTIFY updated)
     Q_PROPERTY(QVariantList cpuHistory READ cpuHistory NOTIFY updated)
     Q_PROPERTY(QVariantList cores READ cores NOTIFY updated)
@@ -42,6 +47,8 @@ class System : public QObject
     Q_PROPERTY(int coreCount READ coreCount CONSTANT)
     Q_PROPERTY(int historyLength READ historyLength CONSTANT)
     Q_PROPERTY(bool paused READ paused WRITE setPaused NOTIFY pausedChanged)
+    // the window is minimized or hidden: nothing is read until it is back
+    Q_PROPERTY(bool hidden READ hidden WRITE setHidden NOTIFY hiddenChanged)
     // settings (rebreeze-taskmanagerrc)
     Q_PROPERTY(int interval READ interval WRITE setInterval NOTIFY settingsChanged)
     Q_PROPERTY(bool alwaysOnTop READ alwaysOnTop WRITE setAlwaysOnTop NOTIFY settingsChanged)
@@ -49,8 +56,10 @@ class System : public QObject
     Q_PROPERTY(int warnThreshold READ warnThreshold WRITE setWarnThreshold NOTIFY settingsChanged)
     Q_PROPERTY(bool launchWatchEnabled READ launchWatchEnabled WRITE setLaunchWatchEnabled NOTIFY settingsChanged)
     Q_PROPERTY(bool sidebarCollapsed READ sidebarCollapsed WRITE setSidebarCollapsed NOTIFY settingsChanged)
+    // optional columns of the process list: "nice", "priority"
+    Q_PROPERTY(QStringList processColumns READ processColumns WRITE setProcessColumns NOTIFY settingsChanged)
     // performance page: order of the categories ("cpu", "memory", "disk",
-    // "net", "gpu") and own graph colours (category → "#rrggbb"; a missing
+    // "net", "gpu", "npu", "battery", "temp", "fan") and own graph colours (category → "#rrggbb"; a missing
     // category uses its default)
     Q_PROPERTY(QStringList performanceOrder READ performanceOrder WRITE setPerformanceOrder NOTIFY performanceLayoutChanged)
     Q_PROPERTY(QVariantMap graphColors READ graphColors NOTIFY performanceLayoutChanged)
@@ -65,6 +74,9 @@ public:
 
     ProcessModel *processes() const { return m_model; }
     Hardware *hardware() const { return m_hardware; }
+    Sensors *sensors() const { return m_sensors; }
+    int threadCount() const { return m_threads; }
+    int handleCount() const { return m_handles; }
     double cpu() const { return m_cpu; }
     QVariantList cpuHistory() const { return m_cpuHistory; }
     QVariantList cores() const { return m_cores; }
@@ -82,6 +94,8 @@ public:
     int historyLength() const { return 60; }
     bool paused() const { return m_paused; }
     void setPaused(bool p);
+    bool hidden() const { return m_hidden; }
+    void setHidden(bool h);
 
     int interval() const;
     void setInterval(int ms);
@@ -95,6 +109,8 @@ public:
     void setLaunchWatchEnabled(bool on);
     bool sidebarCollapsed() const;
     void setSidebarCollapsed(bool on);
+    QStringList processColumns() const;
+    void setProcessColumns(const QStringList &columns);
     bool watcherRunning() const { return m_watcherRunning; }
     QStringList performanceOrder() const;
     void setPerformanceOrder(const QStringList &order);
@@ -115,16 +131,21 @@ public:
     // warning and apps that could not be started
     Q_INVOKABLE void startWatcher();
     // registers Ctrl+Shift+Esc for the task manager (again)
-    Q_INVOKABLE bool registerShortcut();
+    Q_INVOKABLE void registerShortcut();
     // keep the window above all others; on Wayland through a KWin script
     Q_INVOKABLE void keepAbove(QWindow *window, bool above);
     // bring the window to the front (also when another app has the focus)
     Q_INVOKABLE void activate(QWindow *window);
     Q_INVOKABLE void openSettings(const QString &module);
+    // puts text on the clipboard
+    Q_INVOKABLE void copyText(const QString &text);
+    // the file manager with the file selected (its folder if that fails)
+    Q_INVOKABLE void showInFolder(const QString &path);
 
 Q_SIGNALS:
     void updated();
     void pausedChanged();
+    void hiddenChanged();
     void settingsChanged();
     void watcherChanged();
     void shortcutChanged();
@@ -138,6 +159,10 @@ private:
     ProcScanner m_scanner;
     ProcessModel *m_model;
     Hardware *m_hardware;
+    Sensors *m_sensors;
+    int m_threads = 0;
+    int m_handles = -1;
+    int m_handleTick = 0;
     GpuProcesses *m_gpu;
     QTimer m_timer;
     MemInfo m_mem;
@@ -145,6 +170,7 @@ private:
     QVariantList m_cpuHistory, m_memHistory, m_cores;
     QString m_cpuName;
     bool m_paused = false;
+    bool m_hidden = false;
     bool m_watcherRunning = false;
     int m_scriptCount = 0;
 };
@@ -162,6 +188,7 @@ Q_SIGNALS:
     void activateRequested();
 };
 
+#ifdef REBREEZE_TEST_HOOKS
 // development only: a picture of a window for the tests
 class TestTools : public QObject
 {
@@ -171,6 +198,22 @@ public:
     Q_INVOKABLE bool grab(QWindow *window, const QString &path);
     // a mouse drag with the left button from one point of the window to another
     Q_INVOKABLE void drag(QWindow *window, const QPointF &from, const QPointF &to);
+    // a key press and release sent to the window (the focused item gets it)
+    Q_INVOKABLE void key(QWindow *window, int key, int modifiers = 0);
     // the text of a file in the configuration folder ("rebreeze-taskmanagerrc")
     Q_INVOKABLE QString configFile(const QString &name) const;
+    // an environment variable (run.sh hands over the pids of its own test processes)
+    Q_INVOKABLE QString env(const QString &name) const;
+    // the state letter of /proc/<pid>/stat ("T": stopped), "" when gone
+    Q_INVOKABLE QString procState(int pid) const;
+    // the text of a file (what the fake elevation helper wrote)
+    Q_INVOKABLE QString readFile(const QString &path) const;
+    // field n of /proc/<pid>/stat as in proc(5) (19: nice), "" when gone
+    Q_INVOKABLE QString procField(int pid, int n) const;
+    // sched_getscheduler, and the class of ioprio_get (-1: not readable)
+    Q_INVOKABLE int schedPolicy(int pid) const;
+    Q_INVOKABLE int ioClass(int pid) const;
+    // the task manager's own process id
+    Q_INVOKABLE int pid() const;
 };
+#endif

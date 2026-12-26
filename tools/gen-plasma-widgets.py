@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generates panel graphics of the Plasma theme 'ReBreeze':
 
-- widgets/tasks.svgz      task indicators in Windows 11 style: rounded
+- widgets/tasks.svgz      task indicators: rounded
                           background, with a centered pill below it
                           (accent = active, gray = running, dimmed = minimized)
 - widgets/button.svgz     buttons that fill softly on hover

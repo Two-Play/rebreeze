@@ -1,5 +1,5 @@
 /*
-    Address bar like the Explorer's: the path as clickable parts, starting
+    Address bar: the path as clickable parts, starting
     at the place it lies in (Home, Documents, a drive …). The arrow after a
     part lists its subfolders. A click on the free space (or Ctrl+L) turns
     it into a text field for typing a path; Esc goes back.

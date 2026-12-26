@@ -1,0 +1,22 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Name[de]=Terminal
+GenericName=Terminal
+GenericName[de]=Terminal
+Comment=Command line with tabs, search and colour schemes
+Comment[de]=Befehlszeile mit Tabs, Suche und Farbschemata
+Exec=rebreeze-terminal
+Icon=utilities-terminal
+Terminal=false
+Categories=Qt;KDE;System;TerminalEmulator;
+Keywords=terminal;console;shell;command line;bash;
+Keywords[de]=Terminal;Konsole;Shell;Befehlszeile;Kommandozeile;bash;
+StartupNotify=true
+X-KDE-AuthorizeAction=shell_access
+Actions=NewWindow;
+
+[Desktop Action NewWindow]
+Name=New window
+Name[de]=Neues Fenster
+Exec=rebreeze-terminal

@@ -22,6 +22,10 @@ Rectangle {
     property string actionText
     signal action()
 
+    Accessible.role: Accessible.AlertMessage
+    Accessible.name: title !== "" ? title : text
+    Accessible.description: title !== "" ? text : ""
+
     readonly property color tone: type === "error" ? Style.negative
                                 : type === "warning" ? Style.neutral
                                 : type === "positive" ? Style.positive : Style.accent
@@ -51,6 +55,7 @@ Rectangle {
             spacing: 1
             Layout.fillWidth: true
             QQC2.Label {
+                textFormat: Text.PlainText
                 visible: notice.title !== ""
                 text: notice.title
                 color: Style.text
@@ -59,6 +64,7 @@ Rectangle {
                 Layout.fillWidth: true
             }
             QQC2.Label {
+                textFormat: Text.PlainText
                 text: notice.text
                 color: notice.title !== "" ? Style.subText : Style.text
                 wrapMode: Text.Wrap

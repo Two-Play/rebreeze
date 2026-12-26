@@ -40,6 +40,16 @@ OwnPage {
     Timer { interval: 1000; running: true; repeat: true; onTriggered: page.now = new Date() }
     // re-read after a change that may have asked for a password
     Timer { id: later; interval: 2500; onTriggered: Sys.touch() }
+    // the answer of timedated: read again at once, say it when it failed
+    property string error: ""
+    Connections {
+        target: Sys
+        function onCallFinished(method, ok, message) {
+            if (["SetTimezone", "SetNTP", "SetTime"].indexOf(method) < 0) return;
+            page.error = ok ? "" : message;
+            Sys.touch();
+        }
+    }
     readonly property bool twelveHour: Qt.locale().timeFormat(Locale.ShortFormat).toLowerCase().indexOf("ap") >= 0
 
     function setZone(z) {
@@ -70,6 +80,13 @@ OwnPage {
                     color: Style.subText
                 }
             }
+        }
+
+        Notice {
+            visible: page.error !== ""
+            Layout.fillWidth: true
+            type: "error"
+            text: i18n("The change was not made: %1", page.error)
         }
 
         SectionLabel { text: i18n("Time") }
@@ -152,7 +169,7 @@ OwnPage {
         acceptText: i18n("Set")
         onAboutToShow: {
             const d = new Date();
-            day.value = d.getDate(); month.value = d.getMonth() + 1; year.value = d.getFullYear();
+            year.value = d.getFullYear(); month.value = d.getMonth() + 1; day.value = d.getDate();
             hour.value = d.getHours(); minute.value = d.getMinutes();
         }
         onAccepted: {
@@ -163,7 +180,7 @@ OwnPage {
         }
         QQC2.Label { text: i18n("Date (day, month, year)") }
         RowLayout {
-            QQC2.SpinBox { id: day; from: 1; to: 31; editable: true; Accessible.name: i18n("Day") }
+            QQC2.SpinBox { id: day; from: 1; to: new Date(year.value, month.value, 0).getDate(); editable: true; Accessible.name: i18n("Day") }
             QQC2.SpinBox { id: month; from: 1; to: 12; editable: true; Accessible.name: i18n("Month") }
             QQC2.SpinBox { id: year; from: 1970; to: 2200; editable: true; textFromValue: v => String(v); Accessible.name: i18n("Year") }
         }

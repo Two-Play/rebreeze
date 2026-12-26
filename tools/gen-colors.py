@@ -7,8 +7,8 @@ All values are defined centrally here. After a change, simply run
 from pathlib import Path
 
 # Each mode has its own surfaces and text colours; the accents below come in
-# a light shade for dark surfaces and a deep shade for light ones (like
-# Windows 11: #60CDFF on dark, #005FB8 on light), the selection is the same
+# a light shade for dark surfaces and a deep shade for light ones (e.g.
+# #60CDFF on dark, #005FB8 on light), the selection is the same
 # strong shade in both modes, always with white text.
 MODES = {
     "dark": {
@@ -34,7 +34,7 @@ MODES = {
     },
     "light": {
         "label": "light",
-        "WINDOW": "243,243,243",       # #F3F3F3  like the Windows 11 window ground
+        "WINDOW": "243,243,243",       # #F3F3F3  a soft light grey window ground
         "WINDOW_ALT": "235,235,235",   # #EBEBEB
         "VIEW": "255,255,255",         # #FFFFFF
         "VIEW_ALT": "249,249,249",     # #F9F9F9

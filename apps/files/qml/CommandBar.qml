@@ -1,5 +1,5 @@
 /*
-    Command bar like the Windows 11 Explorer: New, then cut, copy, paste,
+    Command bar: New, then cut, copy, paste,
     rename and delete as symbols, sorting and view as menus, the rest
     behind "…". On the right the trash actions and the details pane.
 
@@ -48,7 +48,8 @@ RowLayout {
     }
     function sortEntries() {
         const sort = (k, text) => ({ id: "sort:" + k, text: text, radio: "sort", checked: Files.sortKey === k });
-        const group = (k, text) => ({ id: "group:" + k, text: text, radio: "group", checked: Files.groupKey === k });
+        // headings only exist in the details view
+        const group = (k, text) => ({ id: "group:" + k, text: text, radio: "group", checked: Files.groupKey === k, enabled: Files.viewMode === "details" });
         return [
             sort("name", i18n("Name")), sort("modified", i18n("Date modified")), sort("type", i18n("Type")), sort("size", i18n("Size")),
             sep(),
@@ -73,10 +74,10 @@ RowLayout {
             toggle("detailsPane", i18n("Details pane"), "view-split-left-right", Files.showDetailsPane, { shortcut: "Alt+P" }),
             toggle("hidden", i18n("Hidden items"), "view-hidden", Files.showHidden, { shortcut: "Ctrl+H" }),
             toggle("extensions", i18n("File name extensions"), "", Files.showExtensions),
-            toggle("checkboxes", i18n("Item check boxes"), "", Files.checkboxes),
-            sep(),
-            toggle("titleBar", i18n("Tabs in the title bar"), "window", Files.ownTitleBar),
-            toggle("restoreTabs", i18n("Reopen tabs on start"), "", Files.restoreTabs)]
+            toggle("checkboxes", i18n("Item check boxes"), "", Files.checkboxes)]
+            // the app's own settings do not belong in a file dialog
+            .concat(picker ? [] : [sep(), toggle("titleBar", i18n("Tabs in the title bar"), "window", Files.ownTitleBar),
+                                   toggle("restoreTabs", i18n("Reopen tabs on start"), "", Files.restoreTabs)])
             // two folders side by side; a dialog has no room for that
             .concat(picker ? [] : [toggle("split", i18n("Split view"), "", tab.splitPane,
                                           { shortcut: "Ctrl+Shift+S" })]);
@@ -146,7 +147,7 @@ RowLayout {
         visible: bar.picker
         icon.name: "folder-new"
         text: i18n("New folder")
-        shortcutText: "Ctrl+Shift+N"
+        shortcut: "Ctrl+Shift+N"
         showText: true
         enabled: bar.inFolder && bar.folder.writable
         onClicked: bar.tab.newFolder()
@@ -158,7 +159,7 @@ RowLayout {
         visible: !bar.picker && !bar.narrow
         icon.name: "edit-cut"
         text: i18n("Cut")
-        shortcutText: "Ctrl+X"
+        shortcut: "Ctrl+X"
         enabled: bar.canChange
         onClicked: Files.cut(bar.folder.selectedUrls())
     }
@@ -166,7 +167,7 @@ RowLayout {
         visible: !bar.picker && !bar.narrow
         icon.name: "edit-copy"
         text: i18n("Copy")
-        shortcutText: "Ctrl+C"
+        shortcut: "Ctrl+C"
         enabled: bar.hasSelection
         onClicked: Files.copy(bar.folder.selectedUrls())
     }
@@ -174,7 +175,7 @@ RowLayout {
         visible: !bar.picker && !bar.narrow
         icon.name: "edit-paste"
         text: i18n("Paste")
-        shortcutText: "Ctrl+V"
+        shortcut: "Ctrl+V"
         enabled: bar.inFolder && bar.folder.writable && Files.canPaste
         onClicked: Files.paste(bar.folder.url)
     }
@@ -182,7 +183,7 @@ RowLayout {
         visible: !bar.picker
         icon.name: "edit-rename"
         text: i18n("Rename")
-        shortcutText: "F2"
+        shortcut: "F2"
         enabled: bar.canChange
         onClicked: if (bar.tab.view) bar.tab.view.startRename()
     }
@@ -190,7 +191,7 @@ RowLayout {
         visible: !bar.picker
         icon.name: bar.folder.isTrash ? "edit-delete-shred" : "edit-delete"
         text: bar.folder.isTrash ? i18n("Delete permanently") : i18n("Move to trash")
-        shortcutText: i18nc("keyboard key", "Del")
+        shortcut: i18nc("keyboard key", "Del")
         enabled: bar.hasSelection
         onClicked: bar.folder.isTrash ? Files.remove(bar.folder.selectedUrls()) : Files.trash(bar.folder.selectedUrls())
     }
@@ -221,7 +222,7 @@ RowLayout {
         visible: !bar.picker
         icon.name: "overflow-menu"
         text: i18n("See more")
-        shortcutText: "F10"
+        shortcut: "F10"
         onClicked: bar.openMore()
     }
 
@@ -233,7 +234,8 @@ RowLayout {
         icon.name: "archive-extract"
         text: i18n("Extract all")
         showText: true
-        onClicked: bar.insideArchive ? bar.tab.extractAll() : Archives.extract(bar.folder.selectedUrls(), bar.folder.url, true)
+        onClicked: bar.insideArchive ? bar.tab.extractAll()
+                                      : bar.folder.selectedUrls().forEach(u => Archives.extract([u], bar.folder.isSearch ? Files.parentUrl(u) : bar.folder.url, true))
     }
 
     // ---- trash ----------------------------------------------------------------
@@ -262,7 +264,7 @@ RowLayout {
         visible: bar.tab.detailsShown && !bar.narrow
         icon.name: "view-split-left-right"
         text: i18n("Details")
-        shortcutText: "Alt+P"
+        shortcut: "Alt+P"
         showText: bar.width > Kirigami.Units.gridUnit * 40
         checked: Files.showDetailsPane
         onClicked: Files.showDetailsPane = !Files.showDetailsPane

@@ -121,7 +121,7 @@ Item {
             browser.picked(urls);
             return;
         }
-        // a zip, 7z or tar opens as a folder, like in the Explorer
+        // a zip, 7z or tar opens as a folder
         if (urls.length === 1 && mimes && Archives.canBrowse(mimes[0])) {
             const inside = Archives.browseUrl(urls[0], mimes[0]);
             if (inside.toString() !== "") {
@@ -251,28 +251,28 @@ Item {
                         icon.name: "go-previous"
                         enabled: browser.canBack
                         text: i18n("Back")
-                        shortcutText: "Alt+Left"
+                        shortcut: "Alt+Left"
                         onClicked: browser.back()
                     }
                     BarButton {
                         icon.name: "go-next"
                         enabled: browser.canForward
                         text: i18n("Forward")
-                        shortcutText: "Alt+Right"
+                        shortcut: "Alt+Right"
                         onClicked: browser.forward()
                     }
                     BarButton {
                         icon.name: "go-up"
                         enabled: browser.canUp
                         text: i18n("Up")
-                        shortcutText: "Alt+Up"
+                        shortcut: "Alt+Up"
                         onClicked: browser.up()
                     }
                     BarButton {
                         icon.name: folder.loading ? "process-stop" : "view-refresh"
                         enabled: !browser.isHome
                         text: folder.loading ? i18n("Stop") : i18n("Refresh")
-                        shortcutText: folder.loading ? "Esc" : "F5"
+                        shortcut: folder.loading ? "Esc" : "F5"
                         onClicked: folder.loading ? folder.stop() : browser.reload()
                     }
 
@@ -381,7 +381,9 @@ Item {
                 Sidebar {
                     id: sidebar
                     Layout.fillHeight: true
-                    Layout.preferredWidth: Files.sidebarWidth > 0 ? Files.sidebarWidth : Style.sidebarWidth
+                    // while the edge is dragged: the new width, written to the settings on release
+                    property real dragWidth: -1
+                    Layout.preferredWidth: dragWidth > 0 ? dragWidth : Files.sidebarWidth > 0 ? Files.sidebarWidth : Style.sidebarWidth
                     visible: browser.sidebarShown
                     tab: browser.sideTarget
                     // above the content surface, so its edge can be grabbed
@@ -403,7 +405,11 @@ Item {
                         }
                         onPositionChanged: mouse => {
                             const dx = mapToItem(null, mouse.x, 0).x - startX;
-                            Files.sidebarWidth = Math.round(Math.max(Kirigami.Units.gridUnit * 8, Math.min(Kirigami.Units.gridUnit * 24, startW + dx)));
+                            sidebar.dragWidth = Math.round(Math.max(Kirigami.Units.gridUnit * 8, Math.min(Kirigami.Units.gridUnit * 24, startW + dx)));
+                        }
+                        onReleased: {
+                            if (sidebar.dragWidth > 0) Files.sidebarWidth = sidebar.dragWidth;
+                            sidebar.dragWidth = -1;
                         }
                         onDoubleClicked: Files.sidebarWidth = 0
                     }
@@ -500,7 +506,7 @@ Item {
             id: hint
             anchors.centerIn: parent
             text: Files.dragHint
-            color: Style.onAccent
+            color: Style.accentText
             font.weight: Font.DemiBold
         }
         // Ctrl or Shift pressed without moving the pointer

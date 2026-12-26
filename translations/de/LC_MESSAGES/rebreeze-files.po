@@ -909,3 +909,6 @@ msgstr "Tabs beim Start wieder öffnen"
 
 msgid "Delete"
 msgstr "Löschen"
+
+msgid "The file could not be read."
+msgstr "Die Datei konnte nicht gelesen werden."

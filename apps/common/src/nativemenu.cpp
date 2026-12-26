@@ -3,6 +3,7 @@
 */
 #include "nativemenu.h"
 #include "glass.h"
+#include "palette.h"
 
 #include <KWindowEffects>
 
@@ -26,9 +27,12 @@
 #include <QQmlEngine>
 #include <QQuickWindow>
 #include <QTimer>
+#include <QUrl>
 #include <QToolButton>
 #include <QWidgetAction>
 #include <QWindow>
+
+#include <cmath>
 
 using namespace Qt::StringLiterals;
 
@@ -115,7 +119,7 @@ static QString markImage(Mark mark, const QColor &fg, const QColor &accent, cons
 {
     static const char *names[] = {"check-off", "check-on", "radio-off", "radio-on"};
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
-    const QString name = dir + u"/menu-%1-%2-%3"_s.arg(QLatin1String(names[int(mark)]), fg.name().mid(1), accent.name().mid(1));
+    const QString name = dir + u"/menu-%1-%2-%3-%4"_s.arg(QLatin1String(names[int(mark)]), fg.name().mid(1), accent.name().mid(1), onAccent.name().mid(1));
     if (!QFile::exists(name + u".png"_s)) {
         QDir().mkpath(dir);
         for (int scale : {1, 2}) {
@@ -163,15 +167,19 @@ static QString markImage(Mark mark, const QColor &fg, const QColor &accent, cons
     return name + u".png"_s;
 }
 
-// light and roomy, like the Windows 11 menus: round corners, more air,
+// light and roomy menus: round corners, more air,
 // a soft hover instead of the strong highlight bar
 void NativeMenu::style(QMenu *menu)
 {
     const QPalette p = QApplication::palette();
     const QColor bg = p.color(QPalette::Window);
     const QColor fg = p.color(QPalette::WindowText);
-    const QColor accent = p.color(QPalette::Highlight);
-    const QColor onAccent = p.color(QPalette::HighlightedText);
+    // the scheme's accent (Palette), the selection colour only without one
+    const QColor accent = Palette::self()->valid() ? Palette::self()->accent() : p.color(QPalette::Highlight);
+    // white or near black, whichever reads better on it
+    auto lin = [](qreal v) { return v <= 0.03928 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+    const qreal lum = 0.2126 * lin(accent.redF()) + 0.7152 * lin(accent.greenF()) + 0.0722 * lin(accent.blueF());
+    const QColor onAccent = lum > 0.2 ? QColor(0x1a, 0x1a, 0x1a) : QColor(Qt::white);
     menu->setAttribute(Qt::WA_TranslucentBackground);
     menu->setWindowFlag(Qt::FramelessWindowHint);
     menu->setStyleSheet(uR"(
@@ -211,6 +219,26 @@ bool NativeMenu::eventFilter(QObject *watched, QEvent *event)
     return QObject::eventFilter(watched, event);
 }
 
+// an icon of the theme by name, or a picture file (an absolute path or a
+// file:// address, as some apps give in their .desktop file)
+// an entry's text as it is shown: "&" is a letter, not a mnemonic, and a tab
+// would start the shortcut column
+static QString menuText(QString text)
+{
+    text.replace(u'\t', u' ');
+    text.replace(u'&', u"&&"_s);
+    return text;
+}
+
+static QIcon iconOf(const QVariant &value)
+{
+    const QString s = value.typeId() == QMetaType::QUrl ? value.toUrl().toString() : value.toString();
+    if (s.isEmpty()) return {};
+    if (s.startsWith(u"file://"_s)) return QIcon(QUrl(s).toLocalFile());
+    if (s.startsWith(u'/')) return QIcon(s);
+    return QIcon::fromTheme(s);
+}
+
 void NativeMenu::fill(QMenu *menu, const QVariantList &entries)
 {
     style(menu);
@@ -230,7 +258,7 @@ void NativeMenu::fill(QMenu *menu, const QVariantList &entries)
         }
         if (handled) continue;
         if (e.contains(u"iconRow"_s)) {
-            // the frequent actions on top, as in the Explorer: large symbols
+            // the frequent actions on top: large symbols
             // with their name below, all equally wide
             auto *row = new QWidget(menu);
             auto *layout = new QHBoxLayout(row);
@@ -241,11 +269,11 @@ void NativeMenu::fill(QMenu *menu, const QVariantList &entries)
                 const QVariantMap m = b.toMap();
                 auto *button = new QToolButton(row);
                 button->setAutoRaise(true);
-                button->setIcon(QIcon::fromTheme(m.value(u"icon"_s).toString()));
+                button->setIcon(iconOf(m.value(u"icon"_s)));
                 button->setIconSize(QSize(22, 22));
                 button->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
                 // "label": a shorter name for under the symbol
-                button->setText(m.value(u"label"_s, m.value(u"text"_s)).toString());
+                button->setText(menuText(m.value(u"label"_s, m.value(u"text"_s)).toString()));
                 QFont caption = button->font();
                 caption.setPointSizeF(caption.pointSizeF() * 0.9);
                 button->setFont(caption);
@@ -275,17 +303,17 @@ void NativeMenu::fill(QMenu *menu, const QVariantList &entries)
             menu->addAction(action);
             continue;
         }
-        const QString text = e.value(u"text"_s).toString();
+        const QString text = menuText(e.value(u"text"_s).toString());
         // a check box or radio mark takes the place of the symbol
         const bool mark = e.value(u"checkable"_s).toBool() || !e.value(u"radio"_s).toString().isEmpty();
-        const QIcon icon = mark ? QIcon() : QIcon::fromTheme(e.value(u"icon"_s).toString());
+        const QIcon icon = mark ? QIcon() : iconOf(e.value(u"icon"_s));
         if (e.contains(u"items"_s)) {
             QMenu *sub = menu->addMenu(icon, text);
             sub->setEnabled(e.value(u"enabled"_s, true).toBool());
             fill(sub, e.value(u"items"_s).toList());
             continue;
         }
-        const QString shortcut = e.value(u"shortcut"_s).toString();
+        const QString shortcut = menuText(e.value(u"shortcut"_s).toString());
         // the key as a hint on the right, without taking it over
         QAction *action = menu->addAction(icon, shortcut.isEmpty() ? text : text + u'\t' + shortcut);
         action->setEnabled(e.value(u"enabled"_s, true).toBool());

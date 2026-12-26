@@ -8,6 +8,7 @@
 import QtQuick
 import QtQuick.Templates as T
 import org.kde.kirigami as Kirigami
+import ReBreeze.Ui
 
 T.Slider {
     id: control
@@ -41,7 +42,7 @@ T.Slider {
             width: control.horizontal ? control.position * parent.width : parent.width
             height: control.horizontal ? parent.height : control.position * parent.height
             radius: 2
-            color: Kirigami.Theme.highlightColor
+            color: Style.accent
         }
     }
 
@@ -54,13 +55,23 @@ T.Slider {
         color: Qt.lighter(Kirigami.Theme.backgroundColor, 1.35)
         border.width: 1
         border.color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
+        // keyboard focus: a 2 px accent ring (hover alone only grows the dot)
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -3
+            radius: width / 2
+            color: "transparent"
+            border.width: 2
+            border.color: Style.accent
+            visible: control.visualFocus
+        }
         Rectangle {
             anchors.fill: parent
             radius: width / 2
-            color: Kirigami.Theme.highlightColor
+            color: Style.accent
             antialiasing: true
             // not resized: that moved it by half pixels
-            scale: control.pressed ? 0.42 : control.hovered || control.visualFocus ? 0.66 : 0.52
+            scale: control.pressed ? 0.42 : control.hovered ? 0.66 : 0.52
             Behavior on scale { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
         }
     }

@@ -67,7 +67,7 @@ ColumnLayout {
         const m = String(v).match(/^(\d+),(\d+),(\d+)(?:,(\d+))?$/);
         return m ? Qt.rgba(m[1] / 255, m[2] / 255, m[3] / 255, m[4] === undefined ? 1 : m[4] / 255) : String(v);
     }
-    function local(url) { return String(url).replace(/^file:\/\//, ""); }
+    function local(url) { return Nav.localPath(url); }
 
     ComboCard {
         objectName: "wallpaperPlugin"
@@ -122,9 +122,9 @@ ColumnLayout {
     FileDialog {
         id: picker
         title: i18n("Choose a picture")
-        currentFolder: "file://" + Sys.homePath()
+        currentFolder: Nav.fileUrl(Sys.homePath())
         nameFilters: [i18n("Pictures (*.jpg *.jpeg *.png *.webp *.avif *.svg)")]
-        onAccepted: { root.edited("Image", "file://" + root.local(selectedFile)); root.edited("PreviewImage", "file://" + root.local(selectedFile)); }
+        onAccepted: { root.edited("Image", Nav.fileUrl(root.local(selectedFile))); root.edited("PreviewImage", Nav.fileUrl(root.local(selectedFile))); }
     }
     // the installed wallpapers as small pictures
     FormDialog {
@@ -150,13 +150,13 @@ ColumnLayout {
                         name: modelData.name
                         current: root.local(root.get("Image", "")).replace(/\/$/, "") === modelData.id
                         onClicked: {
-                            root.edited("Image", "file://" + modelData.id);
-                            root.edited("PreviewImage", "file://" + modelData.id);
+                            root.edited("Image", Nav.fileUrl(modelData.id));
+                            root.edited("PreviewImage", Nav.fileUrl(modelData.id));
                             pictures.close();
                         }
                         Image {
                             anchors.fill: parent
-                            source: "file://" + modelData.preview
+                            source: Nav.fileUrl(modelData.preview)
                             sourceSize.width: 240
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
@@ -202,7 +202,7 @@ ColumnLayout {
     FolderDialog {
         id: folderPicker
         title: i18n("Add a folder")
-        currentFolder: "file://" + Sys.homePath()
+        currentFolder: Nav.fileUrl(Sys.homePath())
         onAccepted: root.edited("SlidePaths", root.slidePaths.concat([root.local(selectedFolder) + "/"]))
     }
     // ---- Pictures to leave out (UncheckedSlides) -----------------------

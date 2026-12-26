@@ -1,6 +1,6 @@
 /*
     Tells the user when an app from the start menu could not be started,
-    like Windows shows an error box. Runs in the watcher process
+    with an error box. Runs in the watcher process
     (rebreeze-taskmanager --watch).
 
     Plasma starts apps as systemd user services; when the program is

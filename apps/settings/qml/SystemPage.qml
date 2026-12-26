@@ -25,6 +25,7 @@ CategoryPage {
         }
         readonly property string os: (Sys.readFile("/etc/os-release").match(/^PRETTY_NAME="?([^"\n]*)/m) || ["", ""])[1]
         hoverEnabled: true
+        Accessible.name: device.name
         implicitHeight: row.implicitHeight + Kirigami.Units.gridUnit * 1.6
         onClicked: page.moduleClicked("@about")
         background: Rectangle {

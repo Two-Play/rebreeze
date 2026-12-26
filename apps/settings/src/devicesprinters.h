@@ -22,6 +22,7 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+class QProcess;
 class QDBusPendingCallWatcher;
 
 class DevicesPrinters : public QObject
@@ -119,7 +120,7 @@ Q_SIGNALS:
 
 private:
     void admin(const QString &action, const QString &method, const QVariantList &args);
-    void own(const QString &action, const QString &program, const QStringList &args);
+    QProcess *own(const QString &action, const QString &program, const QStringList &args);
     QVariantList m_printers;
     QString m_default;
     bool m_available = false;

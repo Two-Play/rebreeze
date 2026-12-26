@@ -5,7 +5,8 @@
 #   ./sddm.sh                     install and activate (accent as the active color scheme)
 #   ./sddm.sh --accent Petrol     Accent: Platin | Petrol | Bernstein | Eisblau
 #   ./sddm.sh --wallpaper FILE    other background image (default: current Plasma wallpaper,
-#                                 heavily blurred like macOS/Windows)
+#                                 heavily blurred). The image is copied into the theme
+#                                 folder, where every user of the computer can read it.
 #   ./sddm.sh --no-wallpaper      no image: dark background with color shimmer
 #   ./sddm.sh --weather Hamburg   weather widget on the lock view (city; "" = off)
 #   ./sddm.sh --test              only preview in a window, install nothing
@@ -33,7 +34,7 @@ while [[ $# -gt 0 ]]; do
         --test) MODE=test; shift ;;
         --remove) MODE=remove; shift ;;
         --screens) MODE=screens; shift ;;
-        -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
         *) echo "Unknown option: $1" >&2; exit 1 ;;
     esac
 done
@@ -114,7 +115,7 @@ plasma_wallpaper() {
 }
 if [[ $USE_WALLPAPER -eq 1 && -z "$WALLPAPER" ]]; then
     WALLPAPER=$(plasma_wallpaper || true)
-    [[ -n "$WALLPAPER" ]] && echo "• Hintergrund: $WALLPAPER"
+    [[ -n "$WALLPAPER" ]] && echo "• Background: $WALLPAPER"
 fi
 [[ $USE_WALLPAPER -eq 1 ]] || WALLPAPER=""
 
@@ -143,6 +144,9 @@ if [[ $MODE == test ]]; then
 fi
 
 PREV=$(current_theme)
+# the theme that was active before the first installation: kept over a reinstall
+OLD_PREV=$(cat "$TARGET/.previous" 2>/dev/null || true)
+[[ -z "$PREV" || "$PREV" == rebreeze ]] && PREV="$OLD_PREV"
 echo "Installing to $TARGET (sudo) …"
 sudo rm -rf "$TARGET"
 sudo cp -r "$STAGE/rebreeze" "$TARGET"

@@ -1,5 +1,5 @@
 /*
-    Main window: tabs on top, every tab a full Explorer (navigation,
+    Main window: tabs on top, every tab a full file manager (navigation,
     commands, places, files, details). Shortcuts that work everywhere in
     the window are here; the ones for the file list are in FolderView.
 
@@ -62,7 +62,7 @@ QQC2.ApplicationWindow {
     // the properties window opened last (tests)
     property var lastProperties: null
     readonly property var tabPage: tabRepeater.count > currentIndex ? tabRepeater.itemAt(currentIndex) : null
-    // the explorer the shortcuts work on: the side in use of a split view
+    // the file view the shortcuts work on: the side in use of a split view
     readonly property var tab: tabPage ? tabPage.pane : null
     readonly property alias tabCount: tabRepeater.count
     function tabAt(i) { return tabRepeater.itemAt(i); }
@@ -299,12 +299,27 @@ QQC2.ApplicationWindow {
 
             TabStrip {
                 id: strip
+                objectName: "tabStrip"
                 Layout.fillWidth: true
                 model: tabModel
                 window: win
                 titleBar: Files.ownTitleBar
-                tabs: tabRepeater
+                pages: tabRepeater
                 currentIndex: win.currentIndex
+                // a tab: the folder's name and icon, from its page
+                tabInfo: (index, model, page) => ({ title: page ? page.title : "", icon: page ? page.iconName : "" })
+                implicitHeight: Math.round(Kirigami.Units.gridUnit * 2.3)
+                minTabWidth: Kirigami.Units.gridUnit * 3.5
+                maxTabWidth: Kirigami.Units.gridUnit * 14
+                leadingSpace: Kirigami.Units.smallSpacing * 2
+                idleChipOpacity: 0.65
+                outline: true
+                animateClose: true
+                detachable: true
+                newOnMiddleClick: Files.ownTitleBar
+                newText: i18n("New tab")
+                newShortcut: "Ctrl+T"
+                closeShortcut: "Ctrl+W"
                 onActivated: i => win.currentIndex = i
                 onCloseRequested: i => win.closeTab(i)
                 onNewRequested: win.newTab()

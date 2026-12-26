@@ -55,7 +55,11 @@ ColumnLayout {
         s = n;
         NetConnections.update(path, changes);
     }
+    // what was typed and refused (the field shows the stored value again)
+    property string inputError: ""
+    function reject(message) { inputError = message; }
     function put(setting, key, value) {
+        inputError = "";
         const c = {};
         c[setting] = {};
         c[setting][key] = value;
@@ -143,7 +147,7 @@ ColumnLayout {
     FileDialog {
         id: exportDialog
         fileMode: FileDialog.SaveFile
-        currentFile: "file://" + Sys.homePath() + "/" + ed.name.replace(/[^A-Za-z0-9_.-]+/g, "_") + (ed.type === "wireguard" ? ".conf" : ".ovpn")
+        currentFile: Nav.fileUrl(Sys.homePath()) + "/" + ed.name.replace(/[^A-Za-z0-9_.-]+/g, "_") + (ed.type === "wireguard" ? ".conf" : ".ovpn")
         onAccepted: {
             const err = NetConnections.exportTo(ed.path, String(selectedFile));
             ed.error = err;
@@ -157,6 +161,7 @@ ColumnLayout {
         destructive: true
         onAccepted: { NetConnections.remove(ed.path); ed.removed(); }
         QQC2.Label {
+            textFormat: Text.PlainText
             text: i18n("“%1” and its settings and passwords are removed.", ed.name)
             wrapMode: Text.Wrap
             Layout.fillWidth: true
@@ -164,12 +169,18 @@ ColumnLayout {
     }
 
     // ---- General ------------------------------------------------------
+    Notice {
+        visible: ed.inputError !== ""
+        Layout.fillWidth: true
+        type: "warning"
+        text: ed.inputError
+    }
     SectionLabel { text: i18n("General") }
     TextCard {
         iconName: "edit-rename"
         title: i18n("Name")
         text: ed.name
-        onAccepted: t => { if (t.trim() !== "") ed.put("connection", "id", t.trim()); }
+        onAccepted: t => { if (t.trim() !== "") ed.put("connection", "id", t.trim()); else ed.reject(i18n("The name cannot be empty.")); }
     }
     ExpanderCard {
         visible: !ed.isPort
@@ -244,7 +255,7 @@ ColumnLayout {
         title: i18n("Interface name")
         subtitle: i18n("The name of the network interface this connection creates")
         text: ed.v("connection", "interface-name", "")
-        onAccepted: t => { if (t.trim() !== "") ed.put("connection", "interface-name", t.trim()); }
+        onAccepted: t => { if (t.trim() !== "") ed.put("connection", "interface-name", t.trim()); else ed.reject(i18n("The interface name cannot be empty.")); }
     }
     TextCard {
         visible: !ed.isPort
@@ -318,7 +329,7 @@ ColumnLayout {
                 title: i18n("Only this access point (BSSID)")
                 placeholder: "AA:BB:CC:DD:EE:FF"
                 text: ed.v("802-11-wireless", "bssid", "")
-                onAccepted: t => { if (t === "" || ed.isMac(t)) ed.put("802-11-wireless", "bssid", t === "" ? null : t); }
+                onAccepted: t => { if (t === "" || ed.isMac(t)) ed.put("802-11-wireless", "bssid", t === "" ? null : t); else ed.reject(i18n("“%1” is not a hardware address like AA:BB:CC:DD:EE:FF.", t)); }
             }
             ComboCard {
                 title: i18n("Device")
@@ -339,7 +350,7 @@ ColumnLayout {
                 visible: ed.isMac(wifiCloned.current)
                 title: i18n("Custom address")
                 text: wifiCloned.current
-                onAccepted: t => { if (ed.isMac(t)) ed.put("802-11-wireless", "assigned-mac-address", t); }
+                onAccepted: t => { if (ed.isMac(t)) ed.put("802-11-wireless", "assigned-mac-address", t); else ed.reject(i18n("“%1” is not a hardware address like AA:BB:CC:DD:EE:FF.", t)); }
             }
             SpinCard {
                 title: i18n("MTU")
@@ -645,6 +656,7 @@ ColumnLayout {
                 onAccepted: t => {
                     const n = parseInt(t.trim(), t.trim().toLowerCase().startsWith("0x") ? 16 : 10);
                     if (n >= 0 && n <= 0xffff) ed.put("infiniband", "p-key", n);
+                    else ed.reject(i18n("The P_Key must be between 0x0 and 0xFFFF."));
                 }
             }
             ComboCard {

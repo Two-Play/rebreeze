@@ -84,9 +84,11 @@ Rectangle {
                 focusPolicy: Qt.NoFocus
                 onClicked: tabs.picked(modelData.value)
                 Accessible.role: Accessible.PageTab
+                Accessible.name: text
                 Accessible.selected: chosen
                 contentItem: QQC2.Label {
                     id: label
+                    textFormat: Text.PlainText
                     text: tab.text
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter

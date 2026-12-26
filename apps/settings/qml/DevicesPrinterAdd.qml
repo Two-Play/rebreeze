@@ -2,7 +2,7 @@
     Adding a printer (inner level of the Printers page, instead of KDE's
     add printer window): 1. the device, found on USB and the network or
     typed as an address (IPP, IPPS, HTTP, AppSocket/JetDirect, LPD,
-    Windows/SMB or any CUPS address), or one of the printers another
+    SMB or any CUPS address), or one of the printers another
     computer shares (looked up on its CUPS server); 2. the driver, a login
     if the printer wants one; 3. its name, description and place. CUPS adds it
     through cups-pk-helper, which asks for a password if needed.
@@ -133,7 +133,7 @@ ColumnLayout {
                 { text: i18n("IPP over HTTP"), value: "http" },
                 { text: i18n("AppSocket / JetDirect"), value: "socket" },
                 { text: i18n("LPD"), value: "lpd" },
-                { text: i18n("Windows printer (SMB)"), value: "smb" },
+                { text: i18n("Network share printer (SMB)"), value: "smb" },
                 { text: i18n("Other address (URI)"), value: "other" }
             ]
             value: current

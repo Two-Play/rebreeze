@@ -8,6 +8,7 @@
 */
 #pragma once
 
+#include <QJSValue>
 #include <QObject>
 #include <QVariant>
 
@@ -43,8 +44,21 @@ public:
                                const QString &method, const QVariantList &args = {});
     Q_INVOKABLE QVariant prop(const QString &bus, const QString &service, const QString &path, const QString &iface,
                                   const QString &name) const;
+    // waits up to 30 s (a password may be asked): for tests and scripts;
+    // pages use setPropAsync
     Q_INVOKABLE bool setProp(const QString &bus, const QString &service, const QString &path, const QString &iface,
                                  const QString &name, const QVariant &value, const QString &type = {});
+    // the same without waiting: when the answer is there the revision goes
+    // up (also after a failure, so the pages read the real value again) and
+    // callFinished("setProp", ok, error) follows
+    Q_INVOKABLE void setPropAsync(const QString &bus, const QString &service, const QString &path, const QString &iface,
+                                  const QString &name, const QVariant &value, const QString &type = {});
+    // a D-Bus call without waiting: then(value, error) gets the first value
+    // of the answer (undefined and the error text if it failed, at most
+    // after 5 s). Nothing is called once owner (the page) is gone. Unlike
+    // call(), arguments are sent as they come (whole numbers as int).
+    Q_INVOKABLE void callThen(QObject *owner, const QString &bus, const QString &service, const QString &path, const QString &iface,
+                              const QString &method, const QVariantList &args, const QJSValue &then);
     // emits a D-Bus signal (e.g. KWin's "reloadConfig")
     // a signal on the session bus; numbers in args are sent as int
     Q_INVOKABLE void emitSignal(const QString &path, const QString &iface, const QString &name, const QVariantList &args = {});
@@ -62,22 +76,17 @@ public:
     // apps that open a MIME type: [{id, name, icon}]; "TerminalEmulator"
     // as type lists the terminals
     Q_INVOKABLE QVariantList appsFor(const QString &mimeType) const;
-    // desktop id of the default app for a MIME type, or ""
-    Q_INVOKABLE QString defaultApp(const QString &mimeType) const;
     // make an app the default for MIME types (mimeapps.list, like KDE)
     Q_INVOKABLE void setDefaultApp(const QStringList &mimeTypes, const QString &desktopId);
-    // the terminal KDE uses (kdeglobals)
-    Q_INVOKABLE QString defaultTerminal() const;
-    Q_INVOKABLE void setDefaultTerminal(const QString &desktopId);
     // file names in a folder matching a pattern ("*.desktop")
     Q_INVOKABLE QStringList listDir(const QString &path, const QString &pattern) const;
     // {name, icon, hidden, exec} of a .desktop file by path
     Q_INVOKABLE QVariantMap desktopFile(const QString &path) const;
     Q_INVOKABLE QString homePath() const;
+    // a random password from the system's secure source (no look-alike characters)
+    Q_INVOKABLE QString randomPassword(int length = 12) const;
     // installed colour schemes: [{id, name, window, view, text, accent}]
     Q_INVOKABLE QVariantList colorSchemes() const;
-    // installed icon themes with icons of their own: [{id, name}]
-    Q_INVOKABLE QVariantList iconThemes() const;
     // installed wallpapers: [{id (folder or file), name, preview}]
     Q_INVOKABLE QVariantList wallpapers() const;
     // global themes: [{id, name, preview}]
@@ -138,6 +147,8 @@ public:
 
 Q_SIGNALS:
     void changed();
+    // an asynchronous callAsync() is answered: ok, or the error text of D-Bus
+    void callFinished(const QString &method, bool ok, const QString &error);
 
 private:
     int m_revision = 0;

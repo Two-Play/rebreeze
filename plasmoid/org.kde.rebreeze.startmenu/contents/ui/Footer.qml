@@ -1,5 +1,5 @@
 /*
-    Footer, a darker strip as in Windows 11: the user (avatar and name; click
+    Footer, a darker strip: the user (avatar and name; click
     for account settings, lock, switch user, log out) on the left and the
     power button (sleep, hibernate, restart, shut down) on the right.
     The session actions come from Plasma's SystemModel, so only what the

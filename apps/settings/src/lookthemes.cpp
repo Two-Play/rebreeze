@@ -17,6 +17,7 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QDBusReply>
+#include <QThread>
 #include <QTimer>
 #include <QDir>
 #include <QDirIterator>
@@ -315,8 +316,20 @@ QString LookThemes::installScheme(const QString &url)
     const QString dir = dataHome() + u"/color-schemes"_s;
     QDir().mkpath(dir);
     const QString target = dir + u'/' + id + u".colors"_s;
+    // the same file (a scheme picked from the own folder): nothing to copy
+    if (QFileInfo(target).exists() && QFileInfo(target).canonicalFilePath() == QFileInfo(file).canonicalFilePath()) {
+        bump();
+        return id;
+    }
+    // copy under a temporary name first, so a failed copy keeps the old scheme
+    const QString temp = target + u".new"_s;
+    QFile::remove(temp);
+    if (!QFile::copy(file, temp)) return {};
     QFile::remove(target);
-    if (!QFile::copy(file, target)) return {};
+    if (!QFile::rename(temp, target)) {
+        QFile::remove(temp);
+        return {};
+    }
     bump();
     return id;
 }
@@ -520,17 +533,41 @@ bool looksLike(const QString &dir, const QString &kind)
 }
 } // namespace
 
-QString LookThemes::installArchive(const QString &url, const QString &kind)
+namespace
 {
-    const QString file = localPath(url);
-    const QString target = targetDir(kind);
-    if (target.isEmpty()) return u"unknown kind"_s;
-    if (record(u"installArchive "_s + kind + u' ' + file)) return {};
+// unpacks a theme archive and puts its themes into target; the error, or "" when it worked
+// (only local work: it also runs in a thread)
+QString unpackTheme(const QString &file, const QString &target, const QString &kind)
+{
     QTemporaryDir tmp;
+    if (!tmp.isValid()) return u"no temporary folder"_s;
+    {
+        // names that leave the folder are refused before anything is unpacked
+        QProcess list;
+        list.start(u"tar"_s, {u"-tf"_s, file});
+        if (!list.waitForFinished(60000) || list.exitStatus() != QProcess::NormalExit || list.exitCode() != 0) {
+            return QString::fromLocal8Bit(list.readAllStandardError()).trimmed().isEmpty() ? u"cannot read the archive"_s
+                                                                                         : QString::fromLocal8Bit(list.readAllStandardError()).trimmed();
+        }
+        for (const QString &name : QString::fromUtf8(list.readAllStandardOutput()).split(u'\n', Qt::SkipEmptyParts)) {
+            if (name.startsWith(u'/') || name.split(u'/').contains(u".."_s)) return u"unsafe archive"_s;
+        }
+    }
     QProcess tar;
     tar.start(u"tar"_s, {u"-xf"_s, file, u"-C"_s, tmp.path()});
-    if (!tar.waitForFinished(120000) || tar.exitCode() != 0) {
-        return QString::fromLocal8Bit(tar.readAllStandardError()).trimmed();
+    if (!tar.waitForFinished(120000) || tar.exitStatus() != QProcess::NormalExit || tar.exitCode() != 0) {
+        const QString err = QString::fromLocal8Bit(tar.readAllStandardError()).trimmed();
+        return err.isEmpty() ? u"unpacking failed"_s : err;
+    }
+    // links that point out of the unpacked folder
+    {
+        QDirIterator links(tmp.path(), QDir::AllEntries | QDir::NoDotAndDotDot | QDir::System | QDir::Hidden, QDirIterator::Subdirectories);
+        while (links.hasNext()) {
+            const QFileInfo fi(links.next());
+            if (!fi.isSymLink()) continue;
+            const QString to = QDir::cleanPath(fi.isAbsolute() && QDir::isAbsolutePath(fi.symLinkTarget()) ? fi.symLinkTarget() : fi.absolutePath() + u'/' + fi.symLinkTarget());
+            if (!to.startsWith(tmp.path() + u'/')) return u"unsafe archive"_s;
+        }
     }
     // themes are the folders at the top (or the archive is one theme)
     QStringList found;
@@ -546,14 +583,53 @@ QString LookThemes::installArchive(const QString &url, const QString &kind)
     QDir().mkpath(target);
     for (const QString &dir : std::as_const(found)) {
         const QString dest = target + u'/' + QFileInfo(dir).fileName();
-        if (QFileInfo::exists(dest)) QFile::moveToTrash(dest);
+        // the old copy goes to the trash first; if that fails, nothing is replaced
+        if (QFileInfo::exists(dest) && !QFile::moveToTrash(dest)) {
+            return u"cannot replace "_s + QFileInfo(dir).fileName();
+        }
         if (!QDir().rename(dir, dest)) {
             // another file system: copy with cp
-            QProcess::execute(u"cp"_s, {u"-r"_s, dir, dest});
+            if (QProcess::execute(u"cp"_s, {u"-r"_s, u"--"_s, dir, dest}) != 0) {
+                return u"copying failed: "_s + QFileInfo(dir).fileName();
+            }
         }
     }
-    bump();
     return {};
+}
+} // namespace
+
+QString LookThemes::installArchive(const QString &url, const QString &kind)
+{
+    const QString file = localPath(url);
+    const QString target = targetDir(kind);
+    if (target.isEmpty()) return u"unknown kind"_s;
+    if (record(u"installArchive "_s + kind + u' ' + file)) return {};
+    const QString error = unpackTheme(file, target, kind);
+    bump();
+    return error;
+}
+
+// the same in a thread of its own: unpacking a big archive takes long;
+// archiveInstalled(kind, error) follows
+void LookThemes::installArchiveAsync(const QString &url, const QString &kind)
+{
+    const QString file = localPath(url);
+    const QString target = targetDir(kind);
+    if (target.isEmpty() || record(u"installArchive "_s + kind + u' ' + file)) {
+        const QString error = target.isEmpty() ? u"unknown kind"_s : QString();
+        QTimer::singleShot(0, this, [this, kind, error] { Q_EMIT archiveInstalled(kind, error); });
+        return;
+    }
+    auto *error = new QString;
+    QThread *thread = QThread::create([file, target, kind, error] { *error = unpackTheme(file, target, kind); });
+    connect(thread, &QThread::finished, this, [this, thread, kind, error] {
+        const QString e = *error;
+        delete error;
+        thread->deleteLater();
+        bump();
+        Q_EMIT archiveInstalled(kind, e);
+    });
+    thread->start();
 }
 
 bool LookThemes::removeFolderTheme(const QString &kind, const QString &id)
@@ -667,15 +743,20 @@ QString LookThemes::installPackage(const QString &url, const QString &type)
 {
     const QString file = localPath(url);
     if (record(u"kpackagetool6 -t "_s + type + u" -i "_s + file)) return {};
+    // "success" is a program that started, ended normally and answered 0
+    const auto ok = [](QProcess &proc, int ms) {
+        return proc.waitForFinished(ms) && proc.exitStatus() == QProcess::NormalExit && proc.exitCode() == 0;
+    };
     QProcess p;
     p.start(u"kpackagetool6"_s, {u"-t"_s, type, u"-i"_s, file});
-    p.waitForFinished(120000);
-    if (p.exitCode() != 0) {
+    if (!ok(p, 120000)) {
         // already installed: update it instead
         QProcess u;
         u.start(u"kpackagetool6"_s, {u"-t"_s, type, u"-u"_s, file});
-        u.waitForFinished(120000);
-        if (u.exitCode() != 0) return QString::fromLocal8Bit(p.readAllStandardError() + p.readAllStandardOutput()).trimmed();
+        if (!ok(u, 120000)) {
+            const QString msg = QString::fromLocal8Bit(p.readAllStandardError() + p.readAllStandardOutput()).trimmed();
+            return msg.isEmpty() ? u"kpackagetool6 failed"_s : msg;
+        }
     }
     bump();
     return {};
@@ -686,9 +767,11 @@ QString LookThemes::removePackage(const QString &id, const QString &type)
     if (record(u"kpackagetool6 -t "_s + type + u" -r "_s + id)) return {};
     QProcess p;
     p.start(u"kpackagetool6"_s, {u"-t"_s, type, u"-r"_s, id});
-    p.waitForFinished(60000);
+    const bool ok = p.waitForFinished(60000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0;
     bump();
-    return p.exitCode() == 0 ? QString() : QString::fromLocal8Bit(p.readAllStandardError() + p.readAllStandardOutput()).trimmed();
+    if (ok) return {};
+    const QString msg = QString::fromLocal8Bit(p.readAllStandardError() + p.readAllStandardOutput()).trimmed();
+    return msg.isEmpty() ? u"kpackagetool6 failed"_s : msg;
 }
 
 void LookThemes::applyGlobalTheme(const QString &id, const QStringList &parts)
@@ -718,7 +801,17 @@ void LookThemes::applyGlobalTheme(const QString &id, const QStringList &parts)
     }
     if (parts.contains(u"icons"_s)) {
         const QString icons = value(u"kdeglobals"_s, u"Icons"_s, "Theme");
-        if (!icons.isEmpty()) startDetached(u"/usr/libexec/plasma-changeicons"_s, {icons});
+        if (!icons.isEmpty()) {
+            // the libexec folders of the usual distributions
+            const auto libexec = [](const QString &name) {
+                const QStringList dirs{u"/usr/libexec"_s, u"/usr/lib/libexec"_s, u"/usr/lib64/libexec"_s, u"/usr/lib/x86_64-linux-gnu/libexec"_s,
+                                       u"/usr/lib/aarch64-linux-gnu/libexec"_s, u"/usr/local/libexec"_s};
+                return QStandardPaths::findExecutable(name, dirs);
+            };
+            const QString changeIcons = libexec(u"plasma-changeicons"_s);
+            if (changeIcons.isEmpty()) qWarning("plasma-changeicons not found: the icon theme is set, but running programs are not told");
+            else startDetached(changeIcons, {icons});
+        }
     }
     if (parts.contains(u"plasmaTheme"_s)) {
         const QString theme = value(u"plasmarc"_s, u"Theme"_s, "name");

@@ -191,6 +191,9 @@ DevicesCameras::DevicesCameras(QObject *parent)
 
 DevicesCameras::~DevicesCameras()
 {
+    // the workers use this object: they must be over first
+    if (m_thread) m_thread->wait();
+    if (m_detect) m_detect->wait();
     QMutexLocker lock(&m_mutex);
     delete m_lib;
 }
@@ -242,22 +245,30 @@ QStringList DevicesCameras::serialPorts()
     return out;
 }
 
-void DevicesCameras::refresh()
+// the cameras saved in kamerarc
+QVariantList DevicesCameras::savedCameras() const
 {
     QVariantList out;
-    QSet<QString> models;
-    {
-        const KConfig config = kamerarc();
-        for (const QString &g : config.groupList()) {
-            const KConfigGroup grp = config.group(g);
-            const QString model = grp.readEntry("Model", g);
-            models.insert(model);
-            out << QVariantMap{{u"name"_s, g}, {u"model"_s, model}, {u"path"_s, grp.readEntry("Path", u"usb:"_s)},
-                               {u"saved"_s, true}, {u"connected"_s, false}};
-        }
+    const KConfig config = kamerarc();
+    for (const QString &g : config.groupList()) {
+        const KConfigGroup grp = config.group(g);
+        const QString model = grp.readEntry("Model", g);
+        out << QVariantMap{{u"name"_s, g}, {u"model"_s, model}, {u"path"_s, grp.readEntry("Path", u"usb:"_s)},
+                           {u"saved"_s, true}, {u"connected"_s, false}};
     }
-    // cameras plugged in now (USB): marked connected, added if not saved
-    if (m_ok && m_mutex.tryLock()) {
+    return out;
+}
+
+// the saved cameras at once; the look for plugged-in ones (libgphoto2 can
+// take seconds) runs in a thread and adds them when it is done
+void DevicesCameras::refresh()
+{
+    m_cameras = savedCameras();
+    Q_EMIT camerasChanged();
+    if (!m_ok || (m_detect && m_detect->isRunning())) return;
+    auto *found = new QList<QPair<QString, QString>>;
+    QThread *thread = QThread::create([this, found] {
+        if (!m_mutex.tryLock()) return;   // an operation is running: the next refresh looks again
         Ptr ctx = m_lib->context_new();
         Ptr abilities = nullptr, ports = nullptr, list = nullptr;
         m_lib->abilities_list_new(&abilities);
@@ -270,20 +281,7 @@ void DevicesCameras::refresh()
                 const char *name = nullptr, *value = nullptr;
                 m_lib->list_get_name(list, i, &name);
                 m_lib->list_get_value(list, i, &value);
-                const QString model = QString::fromUtf8(name);
-                bool found = false;
-                for (QVariant &c : out) {
-                    QVariantMap m = c.toMap();
-                    if (m.value(u"model"_s).toString() == model) {
-                        m[u"connected"_s] = true;
-                        c = m;
-                        found = true;
-                    }
-                }
-                if (!found) {
-                    out << QVariantMap{{u"name"_s, model}, {u"model"_s, model}, {u"path"_s, QString::fromUtf8(value)},
-                                       {u"saved"_s, false}, {u"connected"_s, true}};
-                }
+                found->append({QString::fromUtf8(name), QString::fromUtf8(value)});
             }
         }
         m_lib->list_free(list);
@@ -291,9 +289,31 @@ void DevicesCameras::refresh()
         m_lib->abilities_list_free(abilities);
         m_lib->context_unref(ctx);
         m_mutex.unlock();
-    }
-    m_cameras = out;
-    Q_EMIT camerasChanged();
+    });
+    connect(thread, &QThread::finished, this, [this, thread, found] {
+        QVariantList out = savedCameras();
+        for (const auto &f : std::as_const(*found)) {
+            bool known = false;
+            for (QVariant &c : out) {
+                QVariantMap m = c.toMap();
+                if (m.value(u"model"_s).toString() == f.first) {
+                    m[u"connected"_s] = true;
+                    c = m;
+                    known = true;
+                }
+            }
+            if (!known)
+                out << QVariantMap{{u"name"_s, f.first}, {u"model"_s, f.first}, {u"path"_s, f.second}, {u"saved"_s, false}, {u"connected"_s, true}};
+        }
+        delete found;
+        thread->deleteLater();
+        if (out != m_cameras) {
+            m_cameras = out;
+            Q_EMIT camerasChanged();
+        }
+    });
+    m_detect = thread;
+    thread->start();
 }
 
 void DevicesCameras::add(const QString &model, const QString &path)
@@ -506,5 +526,6 @@ void DevicesCameras::run(const QString &op, const QString &model, const QString 
         }, Qt::QueuedConnection);
     });
     connect(thread, &QThread::finished, thread, &QObject::deleteLater);
+    m_thread = thread;
     thread->start();
 }

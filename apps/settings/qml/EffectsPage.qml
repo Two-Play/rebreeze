@@ -270,6 +270,7 @@ OwnPage {
                 Layout.fillWidth: true
                 QQC2.Label {
                     text: modelData.name
+                    textFormat: Text.PlainText
                     font.weight: Font.DemiBold
                     color: Style.subText
                     Layout.topMargin: Kirigami.Units.smallSpacing * 2
@@ -320,6 +321,7 @@ OwnPage {
         readonly property var rivals: fx && fx.exclusive !== "" ? page.effects.filter(e => e.exclusive === fx.exclusive && e.id !== fx.id) : []
 
         QQC2.Label {
+            textFormat: Text.PlainText
             text: detail.fx ? detail.fx.description : ""
             color: Style.subText
             wrapMode: Text.Wrap

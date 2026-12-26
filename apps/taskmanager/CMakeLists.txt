@@ -1,5 +1,6 @@
-# ReBreeze Task Manager: running apps, processor and memory in the look of
-# the ReBreeze settings app; warns when the memory is almost full.
+# ReBreeze Task Manager: running apps, processor, memory, drives, network,
+# graphics cards, NPUs, battery, temperatures and fans in the look of the
+# ReBreeze settings app; warns when the memory is almost full.
 #
 # Build (in a toolbox with the same Fedora release as the host):
 #   cmake -B build -G Ninja -DCMAKE_INSTALL_PREFIX=$HOME/.local && cmake --build build
@@ -26,12 +27,14 @@ qt_add_executable(rebreeze-taskmanager
     src/procscan.cpp src/procscan.h
     src/appinfo.cpp src/appinfo.h
     src/processmodel.cpp src/processmodel.h
+    src/procdetails.cpp src/procdetails.h
     src/system.cpp src/system.h
     src/watcher.cpp src/watcher.h
     src/launchfailure.cpp src/launchfailure.h
     src/launchwatcher.cpp src/launchwatcher.h
     src/hardware.cpp src/hardware.h
     src/gpuprocs.cpp src/gpuprocs.h
+    src/sensors.cpp src/sensors.h src/sysfs.h
 )
 
 qt_add_resources(rebreeze-taskmanager "qml"
@@ -41,6 +44,7 @@ qt_add_resources(rebreeze-taskmanager "qml"
         qml/Sidebar.qml
         qml/ProcessesPage.qml
         qml/ProcessRow.qml
+        qml/DetailsDialog.qml
         qml/PerformancePage.qml
         qml/SettingsPage.qml
         qml/Graph.qml
@@ -48,6 +52,11 @@ qt_add_resources(rebreeze-taskmanager "qml"
         qml/Fact.qml
         qml/MemoryBanner.qml
         qml/GraphColors.qml
+        qml/BigValue.qml
+        qml/DetailHead.qml
+        qml/Caption.qml
+        qml/Facts.qml
+        qml/DetailList.qml
 )
 
 # ReBreeze.Ui: the building blocks shared by all ReBreeze apps
@@ -75,14 +84,29 @@ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.kde.rebreeze.taskmanager.desktop D
 if(BUILD_TESTING)
     find_package(Qt6 COMPONENTS Test)
     if(Qt6Test_FOUND)
-        add_executable(launchfailuretest tests/launchfailuretest.cpp src/launchfailure.cpp)
-        target_include_directories(launchfailuretest PRIVATE src)
-        target_link_libraries(launchfailuretest PRIVATE Qt6::Core Qt6::Test KF6::I18n)
+        add_executable(launchfailuretest tests/launchfailuretest.cpp src/launchfailure.cpp ../common/src/async.cpp)
+        target_include_directories(launchfailuretest PRIVATE src ../common/src)
+        target_link_libraries(launchfailuretest PRIVATE Qt6::Core Qt6::DBus Qt6::Concurrent Qt6::Test KF6::I18n)
         add_test(NAME launchfailure COMMAND launchfailuretest)
         add_executable(gpuprocstest tests/gpuprocstest.cpp src/gpuprocs.cpp src/gpuprocs.h)
         target_include_directories(gpuprocstest PRIVATE src)
         target_link_libraries(gpuprocstest PRIVATE Qt6::Core Qt6::Test)
         add_test(NAME gpuprocs COMMAND gpuprocstest)
+        add_executable(sensorstest tests/sensorstest.cpp src/sensors.cpp src/sensors.h src/sysfs.h)
+        target_include_directories(sensorstest PRIVATE src)
+        target_link_libraries(sensorstest PRIVATE Qt6::Core Qt6::Test KF6::I18n)
+        add_test(NAME sensors COMMAND sensorstest)
+        target_compile_definitions(sensorstest PRIVATE FAKEROOT_SCRIPT="${CMAKE_CURRENT_SOURCE_DIR}/tests/fakeroot.sh")
+        foreach(t signals priority)
+            add_executable(${t}test tests/${t}test.cpp src/processmodel.cpp src/processmodel.h
+                                    src/procdetails.cpp src/procdetails.h
+                                    src/appinfo.cpp src/appinfo.h src/procscan.cpp src/procscan.h)
+            # ../common/src: testhooks.h (the elevation helper of the tests)
+            target_include_directories(${t}test PRIVATE src ../common/src)
+            target_link_libraries(${t}test PRIVATE Qt6::Core Qt6::Gui Qt6::Test KF6::I18n KF6::Service KF6::CoreAddons)
+            add_test(NAME ${t} COMMAND ${t}test)
+            set_tests_properties(${t} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        endforeach()
     endif()
 endif()
 

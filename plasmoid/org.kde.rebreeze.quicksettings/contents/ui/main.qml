@@ -1,7 +1,7 @@
 /*
     ReBreeze Quick Settings
 
-    Network, volume and battery as one button in the panel, like in Windows 11.
+    Network, volume and battery as one button in the panel.
     A click opens the quick settings: tiles (Wi-Fi, Bluetooth, airplane mode,
     power saving, night light, do not disturb), sliders for brightness and
     volume, and detail pages for networks, devices, outputs and power modes.
@@ -42,7 +42,8 @@ PlasmoidItem {
         onNewData: sourceName => disconnectSource(sourceName)
     }
     function openSettings(module) {
-        runner.connectSource(`rebreeze-settings ${module} || systemsettings ${module}`);
+        // the apps are in ~/.local/bin, often not in the PATH of Plasma
+        runner.connectSource(`PATH="$HOME/.local/bin:$PATH"; rebreeze-settings ${module} || systemsettings ${module}`);
         root.expanded = false;
     }
 
@@ -61,8 +62,49 @@ PlasmoidItem {
         ? Kirigami.Theme.highlightedTextColor
         : (0.2126 * accent.r + 0.7152 * accent.g + 0.0722 * accent.b > 0.62 ? "#1b1b1d" : "white")
 
-    readonly property bool airplaneMode: Plasmoid.configuration.airplaneMode
-    function setAirplaneMode(on) { Plasmoid.configuration.airplaneMode = on; }
+    // ── Airplane mode ───────────────────────────────────────────────────────
+    // No private flag: it is on when every radio this computer has (Wi-Fi,
+    // mobile broadband, Bluetooth) is off, read from NetworkManager and BlueZ.
+    // On switching on, the radios that were on are remembered (configuration
+    // "airplaneRestore"); switching off turns on only those. Without such a
+    // memory (e.g. everything was already off) all present radios come on.
+    function radiosPresent(net, bt) {
+        const r = [];
+        if (net && net.wifiAvailable) r.push("wifi");
+        if (net && net.wwanAvailable) r.push("wwan");
+        if (bt && bt.available) r.push("bluetooth");
+        return r;
+    }
+    function radiosOn(net, bt) {
+        return radiosPresent(net, bt).filter(r => r === "wifi" ? net.wifiEnabled
+                                                 : r === "wwan" ? net.wwanEnabled : bt.isOn);
+    }
+    function airplaneActive(net, bt) {
+        return radiosPresent(net, bt).length > 0 && radiosOn(net, bt).length === 0;
+    }
+    // which radios to turn on when airplane mode ends
+    function radiosToRestore(saved, net, bt) {
+        const present = radiosPresent(net, bt);
+        const wanted = String(saved || "").split(",").filter(r => present.includes(r));
+        return wanted.length > 0 ? wanted : present;
+    }
+    readonly property bool hasRadios: radiosPresent(net, bt).length > 0
+    readonly property bool airplaneMode: airplaneActive(net, bt)
+    function setAirplaneMode(on) {
+        const n = net, b = bt;
+        if (on) {
+            Plasmoid.configuration.airplaneRestore = radiosOn(n, b).join(",");
+            if (n && n.wifiAvailable) n.setWifi(false);
+            if (n && n.wwanAvailable) n.setWwan(false);
+            if (b && b.available) b.setEnabled(false);
+        } else {
+            const back = radiosToRestore(Plasmoid.configuration.airplaneRestore, n, b);
+            Plasmoid.configuration.airplaneRestore = "";
+            if (back.includes("wifi")) n.setWifi(true);
+            if (back.includes("wwan")) n.setWwan(true);
+            if (back.includes("bluetooth")) b.setEnabled(true);
+        }
+    }
 
     function volumeStep(steps) {
         if (audio)

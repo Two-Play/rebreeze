@@ -2,9 +2,14 @@
     Opens the store, waits for the catalogue and goes through its pages:
     home, a category with its pages and filters, all apps, a search, one app
     with its permissions, installed apps and updates, then made-up updates
-    (Store.showTestUpdates) with their details and single updates. It
-    never installs, updates or removes anything: in the test every job is
-    only simulated by the store. With REBREEZE_STORE_SHOTS=folder
+    (Store.showTestUpdates) with their details and single updates, what
+    each update needs afterwards (a restart of the computer, logging out,
+    restarting an open app or nothing), installing now, at the restart or
+    as asked, the offers after installing, pause, metered connections and
+    the tray. The system updates come from a made-up PackageKit on a
+    private system bus (tests/fake-packagekit.py). It never installs,
+    updates or removes anything: in the test every job is only simulated
+    by the store. With REBREEZE_STORE_SHOTS=folder
     it saves a picture of every page. Run it with tests/run.sh.
 
     SPDX-License-Identifier: GPL-2.0-or-later
@@ -22,6 +27,7 @@ Item {
     property string firstOnPage
     property int totalGraphics: 0
     property var kind: null
+    property var meteredAnswer: null
 
     function check(name, ok, detail) {
         if (ok) { passed++; console.warn("PASS", name); }
@@ -71,6 +77,9 @@ Item {
     property var krita: null
     property var gimp: null
     property var pkg: null
+    property var row: null
+    function entry(id) { return Store.updates.find(u => u.id === id) || {}; }
+    function wait() { return Store.jobs.length > 0 && test.waited++ < 25; }
     property int waited: 0
     function ids(model) {
         const out = [];
@@ -97,6 +106,7 @@ Item {
         }
     }
 
+    property int detailsWaits: 0
     Timer {
         interval: 2000
         repeat: true
@@ -186,7 +196,9 @@ Item {
                     // the "More" list: search, and choose a second one
                     const list = find(all, "moreList");
                     list.open();
-                    find(list.contentItem, "moreSearch").text = "board";
+                    // part of the (translated) name of the board games
+                    const board = Store.subcategories("all").find(c => c.id === "BoardGame");
+                    find(list.contentItem, "moreSearch").text = board ? board.name.slice(0, 5) : "board";
                     later.name = "more-search";
                     later.then = () => {
                         const choices = find(list.contentItem, "moreChoices");
@@ -327,20 +339,65 @@ Item {
                 const real = findAll(page(), "updateRow:");
                 if (real.length > 0) {
                     const r = real[real.length - 1];
+                    // the real list can be long (many Flatpaks): give the answer a few more ticks
+                    if (!r.detailsLoaded && detailsWaits++ < 5) { test.step = 120; break; }
                     check("real update details answered", r.detailsLoaded, r.entry.key);
                     test.scrollTo(r);
                     test.shot("updates-real");
                 }
+                // the system updates of the made-up PackageKit, with what
+                // its update information says about restarts
+                check("system updates from PackageKit", ["kernel-core", "plasma-workspace", "rebreeze-fake-viewer", "rebreeze-fake-docs",
+                      "rebreeze-fake-lib"].every(n => entry(n).kind === "package"), Store.updates.map(u => u.id));
+                check("restart from the update information", entry("kernel-core").restart === "system" && entry("rebreeze-fake-lib").restart === "system"
+                      && entry("rebreeze-fake-viewer").restart === "app" && entry("rebreeze-fake-docs").restart === "none",
+                      ["kernel-core", "rebreeze-fake-lib", "rebreeze-fake-viewer", "rebreeze-fake-docs"].map(n => entry(n).restart));
+                check("restart by the package name", entry("plasma-workspace").restart === "session" && entry("plasma-workspace").pkRestart === 0,
+                      [entry("plasma-workspace").restart, entry("plasma-workspace").pkRestart]);
+                check("summary of the real updates", Store.restartSummary.level === "system", Store.restartSummary);
                 // made-up updates from here on (nothing real is updated)
                 Store.showTestUpdates();
                 break;
             }
             case 121: {
+                // the rules on their own
+                const cases = [
+                    ["package", "kernel", 0, false, "system"], ["package", "kernel-modules-extra", 0, false, "system"],
+                    ["package", "linux-firmware", 0, false, "system"], ["package", "microcode_ctl", 0, false, "system"],
+                    ["package", "amd-gpu-firmware", 0, false, "system"], ["package", "glibc-common", 0, false, "system"],
+                    ["package", "systemd-udev", 0, false, "system"], ["package", "dbus-broker", 0, false, "system"],
+                    ["package", "mesa-dri-drivers", 0, false, "system"], ["package", "kmod-nvidia", 0, false, "system"],
+                    ["package", "kwin-wayland", 0, false, "session"], ["package", "qt6-qtbase", 0, false, "session"],
+                    ["package", "plasma-desktop", 0, false, "session"], ["package", "libfoo", 3, false, "session"],
+                    ["package", "libfoo", 5, false, "session"], ["package", "libfoo", 6, false, "system"],
+                    ["package", "libfoo", 4, false, "system"], ["package", "libfoo", 2, false, "app"],
+                    ["package", "nano", 1, false, "none"], ["package", "nano", 0, false, "none"],
+                    ["package", "firefox", 0, true, "app"], ["package", "kwin-wayland", 0, true, "session"],
+                    ["flatpak", "org.kde.krita", 0, true, "app"], ["flatpak", "org.kde.krita", 0, false, "none"],
+                    ["flatpak", "kernel", 4, false, "none"]
+                ];
+                const wrong = cases.filter(c => Store.classifyRestart(c[0], c[1], c[2], c[3]).level !== c[4]);
+                check("restart rules", wrong.length === 0, wrong.map(c => c[1] + " " + c[2] + " → " + Store.classifyRestart(c[0], c[1], c[2], c[3]).level));
+                check("a reason for each", cases.every(c => Store.classifyRestart(c[0], c[1], c[2], c[3]).reason !== ""));
                 const rows = findAll(page(), "updateRow:");
                 check("every update has a row", rows.length === Store.updates.length && rows.length >= 2, [rows.length, Store.updates.length]);
                 check("every update has its own button", rows.every(r => find(r, "updateOne") !== null && r.phase === "idle"), rows.map(r => r.phase));
                 check("update all is there", find(page(), "updateAll") !== null && find(page(), "updateAll").enabled);
+                check("runtimes have a group of their own", find(page(), "componentsHeading").visible && find(page(), "componentsHeading").text === "System components"
+                      && entry("org.freedesktop.Platform").component === true && find(page(), "updateRow:org.freedesktop.Platform") !== null,
+                      find(page(), "componentsHeading").text);
                 find(page(), "systemPackages").expanded = true;
+                const want = { "org.kde.krita": "app", "org.gimp.GIMP": "none", "rebreeze-test-package": "system", "kernel-core": "system",
+                               "plasma-workspace": "session", "rebreeze-test-viewer": "app", "rebreeze-test-docs": "none" };
+                const got = Object.keys(want).map(id => [id, entry(id).restart]);
+                check("each update knows its restart", got.every(g => g[1] === want[g[0]]), got);
+                check("restart tags", Object.keys(want).every(id => {
+                    const r = find(page(), "updateRow:" + id);
+                    return r && find(r, "restartTag").visible === (want[id] !== "none");
+                }));
+                check("restart summary", Store.restartSummary.level === "system" && find(page(), "restartSummary").visible
+                      && Store.restartSummary.apps.indexOf("Krita") >= 0 && Store.restartSummary.apps.indexOf("rebreeze-test-viewer") >= 0,
+                      Store.restartSummary);
                 test.krita = find(page(), "updateRow:org.kde.krita");
                 test.gimp = find(page(), "updateRow:org.gimp.GIMP");
                 test.pkg = find(page(), "updateRow:rebreeze-test-package");
@@ -352,7 +409,7 @@ Item {
                 check("update buttons are visible", rows.every(r => find(r, "updateOne").visible), rows.map(r => find(r, "updateOne").visible));
                 const k = test.krita;
                 check("update details open", k.expanded && find(k, "updateDetails").visible && find(k, "updateDetails").height > 100,
-                      find(k, "updateDetails").height);
+                      [k.expanded, find(k, "updateDetails").visible, find(k, "updateDetails").height]);
                 check("update details show the versions", find(k, "installedVersion").value === k.entry.installedVersion
                       && find(k, "newVersion").value === k.entry.version && k.entry.version !== "",
                       [find(k, "installedVersion").value, find(k, "newVersion").value]);
@@ -391,7 +448,7 @@ Item {
                 check("a single update ends done", test.krita.phase === "done", test.krita.phase);
                 if (test.gimp) check("a failed update shows why", test.gimp.phase === "failed" && test.gimp.result.error !== "", test.gimp.result);
                 check("a system package waits for the restart", test.pkg.phase === "restart" && Store.restartPending, [test.pkg.phase, Store.restartPending]);
-                check("done updates are not counted", Store.pendingUpdates === (test.gimp ? 1 : 0), Store.pendingUpdates);
+                check("done updates are not counted", Store.pendingUpdates === (test.gimp ? 6 : 5), Store.pendingUpdates);
                 if (test.gimp) {
                     find(test.gimp, "updateHead").clicked();
                     test.scrollTo(test.gimp);
@@ -400,7 +457,156 @@ Item {
                 later.restart();
                 break;
             }
-            case 126:
+            case 126: {
+                // after installing: the restart for the system packages, and
+                // Krita (open) to be started again
+                check("updated open app offered a restart", Store.restartApps.length === 1 && Store.restartApps[0].name === "Krita"
+                      && find(page(), "restartAppsCard").visible, Store.restartApps);
+                check("restart offered after the offline update", find(page(), "restartCard").visible && !find(page(), "logoutCard").visible);
+                const tray = Store.trayState(false);
+                check("tray shows the restart", tray.reboot && tray.active && tray.icon === "system-reboot", tray);
+                check("tray stays quiet while the store is open", !Store.trayState(true).active);
+                page().contentItem.contentY = 0;
+                later.name = "update-restart";
+                later.then = () => {
+                    find(page(), "restartApp:org.kde.krita").clicked();
+                    find(find(page(), "restartCard"), "restartAction").clicked();
+                    check("app restarted", Store.testRestartedApps().indexOf("Krita") >= 0 && Store.restartApps.length === 0, Store.testRestartedApps());
+                    check("restart asked for", Store.testRestartedApps().indexOf("reboot") >= 0);
+                    find(find(page(), "restartCard"), "later").clicked();
+                    check("later hides the offer", !find(page(), "restartCard").visible && Store.restartPending);
+                };
+                later.restart();
+                break;
+            }
+            case 127:
+                // right away: the desktop part only needs logging out
+                Store.testWriteConfig("PlasmaDiscoverUpdates", "ReBreeze", "Apply", "now");
+                check("install mode from the settings", Store.applyMode === "now", Store.applyMode);
+                Store.showTestUpdates();
+                find(page(), "systemPackages").expanded = true;
+                test.waited = 0;
+                test.row = find(page(), "updateRow:plasma-workspace");
+                find(test.row, "updateOne").clicked();
+                break;
+            case 128:
+                if (wait()) test.step = 128;
+                break;
+            case 129: {
+                check("installed right away", test.row.phase === "done" && !Store.restartPending, [test.row.phase, Store.restartPending]);
+                check("log out offered for the desktop", Store.restartNeeded === "session" && find(page(), "logoutCard").visible
+                      && !find(page(), "restartCard").visible, Store.restartNeeded);
+                const tray = Store.trayState(false);
+                check("tray shows logging out", !tray.reboot && tray.active && tray.icon === "system-log-out", tray);
+                test.scrollTo(find(page(), "logoutCard"));
+                later.name = "update-logout";
+                later.then = () => {
+                    find(find(page(), "logoutCard"), "restartAction").clicked();
+                    check("log out asked for", Store.testRestartedApps().indexOf("logout") >= 0);
+                    test.waited = 0;
+                    test.row = find(page(), "updateRow:kernel-core");
+                    find(test.row, "updateOne").clicked();
+                };
+                later.restart();
+                break;
+            }
+            case 130:
+                if (wait()) test.step = 130;
+                break;
+            case 131: {
+                check("a new kernel asks for a restart", test.row.phase === "done" && Store.restartNeeded === "system"
+                      && find(page(), "restartCard").visible && !find(page(), "logoutCard").visible, [test.row.phase, Store.restartNeeded]);
+                check("tray shows the restart after installing", Store.trayState(false).reboot);
+                page().contentItem.contentY = 0;
+                later.name = "update-now-restart";
+                later.then = () => {
+                    // ask each time: the button asks first, then installs as chosen
+                    Store.testWriteConfig("PlasmaDiscoverUpdates", "ReBreeze", "Apply", "ask");
+                    Store.showTestUpdates();
+                    find(page(), "systemPackages").expanded = true;
+                    test.waited = 0;
+                    test.row = find(page(), "updateRow:rebreeze-test-docs");
+                    const one = find(test.row, "updateOne");
+                    one.clicked();
+                    const menu = find(one, "rowWhen");
+                    check("ask each time asks first", menu && menu.visible && Store.jobs.length === 0, [menu ? menu.visible : null, Store.jobs.length]);
+                    later.name = "update-ask";
+                    later.then = () => { menu.close(); menu.chosen("now"); };
+                    later.interval = 300;
+                    later.restart();
+                };
+                later.restart();
+                break;
+            }
+            case 132:
+                if (wait()) test.step = 132;
+                break;
+            case 133: {
+                check("installed as chosen", test.row.phase === "done", test.row.phase);
+                check("no restart asked when none is needed", Store.restartNeeded === "" && !Store.restartPending && !find(page(), "restartCard").visible
+                      && !find(page(), "logoutCard").visible && !Store.trayState(false).reboot, [Store.restartNeeded, Store.restartPending]);
+                // pause, metered, notifications
+                const today = new Date();
+                const until = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 14);
+                Store.testWriteConfig("PlasmaDiscoverUpdates", "Global", "UseUnattendedUpdates", true);
+                Store.testWriteConfig("PlasmaDiscoverUpdates", "ReBreeze", "PausedUntil", Qt.formatDate(until, "yyyy-MM-dd"));
+                check("paused", Store.paused && find(page(), "pausedNotice").visible && Store.pausedUntil.getDate() === until.getDate(), Store.pausedUntil);
+                check("no automatic updates while paused", Store.automaticPlan(false).why === "paused", Store.automaticPlan(false));
+                check("no pop-ups while paused", !Store.trayState(false).notify && !Store.trayState(false).active);
+                page().contentItem.contentY = 0;
+                later.name = "update-paused";
+                later.then = () => {
+                    Store.testWriteConfig("PlasmaDiscoverUpdates", "ReBreeze", "PausedUntil", Qt.formatDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1), "yyyy-MM-dd"));
+                    check("a pause ends", !Store.paused && !find(page(), "pausedNotice").visible);
+                    check("automatic updates run", Store.automaticPlan(false).run === true && Store.automaticPlan(false).install === false,
+                          Store.automaticPlan(false));
+                    check("not on a metered connection", Store.automaticPlan(true).why === "metered");
+                    check("the connection is not metered", Store.metered() === false);
+                    // the tray asks without waiting (S-17): the answer comes later
+                    test.meteredAnswer = null;
+                    Store.meteredAnswered.connect(m => { test.meteredAnswer = m; });
+                    Store.askMetered();
+                    check("metered: asked without waiting", test.meteredAnswer === null);
+                    Store.testWriteConfig("PlasmaDiscoverUpdates", "ReBreeze", "MeteredDownloads", true);
+                    check("metered allowed", Store.automaticPlan(true).run === true);
+                    Store.testWriteConfig("PlasmaDiscoverUpdates", "ReBreeze", "Apply", "now");
+                    check("installs by itself", Store.automaticPlan(false).install === true && Store.automaticPlan(false).offline === false);
+                    Store.testWriteConfig("PlasmaDiscoverUpdates", "ReBreeze", "Automatic", "download");
+                    check("download only", Store.automaticPlan(false).install === false);
+                    Store.testWriteConfig("PlasmaDiscoverUpdates", "ReBreeze", "SystemPackages", false);
+                    check("only Flatpaks", Store.automaticPlan(false).packages === false && Store.automaticPlan(false).flatpaks === true);
+                    Store.testWriteConfig("PlasmaDiscoverUpdates", "Global", "RequiredNotificationInterval", -1);
+                    check("never checks", Store.automaticPlan(false).why === "never");
+                    Store.testWriteConfig("PlasmaDiscoverUpdates", "ReBreeze", "SecurityOnly", true);
+                    check("security updates are told", Store.trayState(false).notify && Store.trayState(false).security);
+                    Store.testWriteConfig("PlasmaDiscoverUpdates", "ReBreeze", "Notifications", false);
+                    check("notifications off", !Store.trayState(false).notify && !Store.trayState(false).active);
+                };
+                later.restart();
+                break;
+            }
+            case 134:
+                // "Update all" can be cancelled (S-08): the job ends as cancelled, its updates say so
+                Store.showTestUpdates();
+                Store.updateAll();
+                check("update all runs as a job", Store.jobs.some(j => j.appId === "" && j.action === "update"), Store.jobs);
+                Store.cancel("");
+                break;
+            case 135:
+                check("update all cancelled: job gone", !Store.jobs.some(j => j.appId === ""), Store.jobs);
+                check("metered: the later answer says not metered", test.meteredAnswer === false, test.meteredAnswer);
+                check("update all cancelled: updates say so", Object.keys(Store.updateResults).length > 0
+                      && Object.values(Store.updateResults).every(r => r.ok === false && r.error === "Cancelled."), Store.updateResults);
+                break;
+            case 136:
+                // a job that reports nothing is ended by the watchdog (1.5 s in the tests), the queue goes on
+                Store.testHang();
+                check("hanging job is queued", Store.jobs.some(j => j.appId === "test-hang" && j.running));
+                break;
+            case 137:
+                break;
+            case 138:
+                check("hanging job ended by the watchdog", !Store.jobs.some(j => j.appId === "test-hang"), Store.jobs);
                 console.warn("RESULT", passed, "passed,", failed, "failed");
                 Qt.exit(failed > 0 ? 1 : 0);
                 break;

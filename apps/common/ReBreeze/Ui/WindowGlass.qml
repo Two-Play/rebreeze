@@ -1,6 +1,6 @@
 /*
-    Makes a window take part in the see-through look (Mica, like Windows
-    11): while the shared setting is on, the window shows the desktop
+    Makes a window take part in the see-through look (Mica):
+    while the shared setting is on, the window shows the desktop
     wallpaper under itself, strongly blurred and tinted with the window
     colour; the windows behind never show through. Colour the window with
     Style.windowBackground and its surfaces with Style's glass tokens.
@@ -29,7 +29,10 @@ Item {
     readonly property url wallpaper: native.wallpaper
     readonly property point offset: native.offset
 
-    Native.WindowGlass { id: native; window: glass.window; radius: glass.radius }
+    // the request to KWin and the place KWin reports; its own name, so that
+    // an unqualified "import ReBreeze.Ui.Native" can never hide this item
+    // (that left the window see-through without the blurred wallpaper)
+    Native.GlassRequest { id: native; window: glass.window; radius: glass.radius }
     layer.enabled: radius > 0
     layer.effect: MultiEffect {
         maskEnabled: true

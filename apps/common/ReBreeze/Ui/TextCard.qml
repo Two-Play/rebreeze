@@ -18,6 +18,7 @@ SettingCard {
     property real fieldWidth: Kirigami.Units.gridUnit * 14
     signal accepted(string text)
     chevron: false
+    activeFocusOnTab: false   // the control inside is the tab stop
 
     QQC2.TextField {
         id: field
@@ -25,7 +26,12 @@ SettingCard {
         text: card.text
         placeholderText: card.placeholder
         echoMode: card.password ? TextInput.Password : TextInput.Normal
-        onEditingFinished: if (text !== card.text) card.accepted(text)
+        onEditingFinished: {
+            if (text !== card.text) card.accepted(text);
+            // a refused text must not stay in the field (and fire again
+            // at every focus loss): show what the owner holds
+            text = Qt.binding(() => card.text);
+        }
         Accessible.name: card.title
     }
 }

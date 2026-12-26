@@ -5,7 +5,7 @@
 `plasmoid/org.kde.rebreeze.tasks` is its own taskbar based on KDE's task model,
 written entirely in QML (no compiling, survives Plasma updates):
 
-- the active pill glides to the neighboring icon (stretching like Windows 11);
+- the active pill glides to the neighboring icon (it stretches on the way);
   for icons further away it shrinks and grows again under the new one
 - when an app starts, a small pill bounces back and forth under its icon
 - unpinned apps fly in from below and fly out again when closed; the bar
@@ -13,7 +13,7 @@ written entirely in QML (no compiling, survives Plasma updates):
 - hover and click animations, pulsing for "attention"
 - pin, group and reorder by dragging
 - progress (installing, downloading, copying) as a bar under the icon, plus a
-  tinted background, colored like Windows: green while running, orange paused or
+  tinted background: green while running, orange paused or
   waiting for you, red failed (paused/error come from KDE's job display, e.g. Dolphin,
   Discover). Counters (unread messages, mails) as a badge
 - the start menu button gets the same hover area as the app icons

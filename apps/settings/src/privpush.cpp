@@ -122,15 +122,46 @@ void PrivPush::startTest()
     // the endpoint arrives through NewEndpoint
 }
 
+// an address that is safe to hand to curl: http(s) only, with a host, and
+// not starting with "-" (which curl would take for an option)
+static bool webUrl(const QString &text, bool httpsOnly = false)
+{
+    const QUrl url(text, QUrl::StrictMode);
+    const QString scheme = url.scheme();
+    return !text.startsWith(u'-') && url.isValid() && !url.host().isEmpty()
+        && (scheme == u"https"_s || (!httpsOnly && scheme == u"http"_s));
+}
+
+// plain http only to the own machine
+static bool localHost(const QString &host)
+{
+    return host == u"localhost"_s || host == u"127.0.0.1"_s || host == u"::1"_s;
+}
+
 void PrivPush::onNewEndpoint(const QString &token, const QString &endpoint)
 {
     if (token != m_token || m_state != 1) {
+        return;
+    }
+    if (!webUrl(endpoint)) {
+        setState(5, i18n("The push service gave no usable web address."));
+        finishTest();
         return;
     }
     setState(2);
     m_timeout.start(30000);
     // send a message to ourselves through the push server
     auto *curl = new QProcess(this);
+    connect(curl, &QProcess::errorOccurred, this, [this, curl](QProcess::ProcessError e) {
+        if (e != QProcess::FailedToStart) {
+            return;
+        }
+        curl->deleteLater();
+        if (m_state == 2) {
+            setState(5, i18n("The push server cannot be reached."));
+            finishTest();
+        }
+    });
     connect(curl, &QProcess::finished, this, [this, curl](int code) {
         const int http = QString::fromUtf8(curl->readAllStandardOutput()).trimmed().toInt();
         curl->deleteLater();
@@ -145,7 +176,8 @@ void PrivPush::onNewEndpoint(const QString &token, const QString &endpoint)
         setState(3);
     });
     curl->start(u"curl"_s, {u"-s"_s, u"-o"_s, u"/dev/null"_s, u"-w"_s, u"%{http_code}"_s, u"-m"_s, u"20"_s,
-                            u"-X"_s, u"POST"_s, u"--data-binary"_s, u"@-"_s, endpoint});
+                            u"--proto"_s, u"=http,https"_s,
+                            u"-X"_s, u"POST"_s, u"--data-binary"_s, u"@-"_s, u"--"_s, endpoint});
     curl->write(m_payload.toUtf8());
     curl->closeWriteChannel();
 }
@@ -205,12 +237,29 @@ void PrivPush::nextcloudSignIn(const QString &serverUrl)
         Q_EMIT signInChanged();
         return;
     }
+    if (url.scheme() == u"http"_s && !localHost(url.host())) {
+        m_signInError = i18n("The sign-in needs a secure address (https).");
+        Q_EMIT signInChanged();
+        return;
+    }
     m_signingIn = true;
     m_signInError.clear();
     Q_EMIT signInChanged();
 
     auto *curl = new QProcess(this);
-    connect(curl, &QProcess::finished, this, [this, curl]() {
+    connect(curl, &QProcess::errorOccurred, this, [this, curl](QProcess::ProcessError e) {
+        if (e != QProcess::FailedToStart) {
+            return;
+        }
+        curl->deleteLater();
+        if (m_signingIn) {
+            m_signingIn = false;
+            m_signInError = i18n("The program curl could not be started.");
+            Q_EMIT signInChanged();
+        }
+    });
+    const QString host = url.host();
+    connect(curl, &QProcess::finished, this, [this, curl, host]() {
         const QJsonObject reply = QJsonDocument::fromJson(curl->readAllStandardOutput()).object();
         curl->deleteLater();
         const QJsonObject pollInfo = reply.value(u"poll"_s).toObject();
@@ -224,15 +273,23 @@ void PrivPush::nextcloudSignIn(const QString &serverUrl)
             Q_EMIT signInChanged();
             return;
         }
+        // the server may only send us to itself
+        const QString endpoint = pollInfo.value(u"endpoint"_s).toString();
+        if (!webUrl(login) || !webUrl(endpoint) || QUrl(login).host() != host || QUrl(endpoint).host() != host) {
+            m_signingIn = false;
+            m_signInError = i18n("The server answered with an address of another server.");
+            Q_EMIT signInChanged();
+            return;
+        }
         m_pollToken = pollInfo.value(u"token"_s).toString();
-        m_pollEndpoint = pollInfo.value(u"endpoint"_s).toString();
+        m_pollEndpoint = endpoint;
         m_polls = 0;
         // the user signs in and allows the access in the browser
         QDesktopServices::openUrl(QUrl(login));
         m_pollTimer.start();
     });
     curl->start(u"curl"_s, {u"-s"_s, u"-m"_s, u"20"_s, u"-X"_s, u"POST"_s, u"-A"_s, u"ReBreeze Settings (push notifications)"_s,
-                            base + u"/index.php/login/v2"_s});
+                            u"--proto"_s, u"=http,https"_s, u"--"_s, base + u"/index.php/login/v2"_s});
 }
 
 void PrivPush::poll()
@@ -246,6 +303,17 @@ void PrivPush::poll()
         return;
     }
     m_pollProcess = new QProcess(this);
+    connect(m_pollProcess, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
+        if (e != QProcess::FailedToStart) {
+            return;
+        }
+        m_pollProcess->deleteLater();
+        m_pollProcess = nullptr;
+        m_pollTimer.stop();
+        m_signingIn = false;
+        m_signInError = i18n("The program curl could not be started.");
+        Q_EMIT signInChanged();
+    });
     connect(m_pollProcess, &QProcess::finished, this, [this]() {
         const QJsonObject reply = QJsonDocument::fromJson(m_pollProcess->readAllStandardOutput()).object();
         m_pollProcess->deleteLater();
@@ -261,7 +329,11 @@ void PrivPush::poll()
         }
     });
     // the token goes through stdin, not the visible command line
-    m_pollProcess->start(u"curl"_s, {u"-s"_s, u"-m"_s, u"15"_s, u"-X"_s, u"POST"_s, u"--data-binary"_s, u"@-"_s, m_pollEndpoint});
+    m_pollProcess->start(u"curl"_s, {u"-s"_s, u"-m"_s, u"15"_s, u"--proto"_s, u"=http,https"_s,
+                           u"-X"_s, u"POST"_s, u"--data-binary"_s, u"@-"_s, u"--"_s, m_pollEndpoint});
+    if (!m_pollProcess) {   // it did not start (the error handler cleared it)
+        return;
+    }
     m_pollProcess->write("token=" + QUrl::toPercentEncoding(m_pollToken));
     m_pollProcess->closeWriteChannel();
 }

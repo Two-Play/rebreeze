@@ -67,6 +67,8 @@ QVariantList AppsWeb::providers() const
 
 QString AppsWeb::save(const QString &id, const QString &name, const QStringList &keys, const QString &query, const QString &charset)
 {
+    // an id becomes a file name: never a path
+    if (id.contains(u'/') || id.startsWith(u'.')) return {};
     QString newId = id;
     if (newId.isEmpty()) {
         // a file name from the first key, unique among the providers
@@ -100,6 +102,7 @@ QString AppsWeb::save(const QString &id, const QString &name, const QStringList 
 
 void AppsWeb::remove(const QString &id)
 {
+    if (id.isEmpty() || id.contains(u'/') || id.startsWith(u'.')) return;
     const QString path = userFolder() + u'/' + id + u".desktop"_s;
     QFile::remove(path);
     // one of the system stays hidden by a small copy of the user

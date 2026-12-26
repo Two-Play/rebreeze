@@ -70,7 +70,7 @@ QQC2.ScrollView {
         QQC2.Label {
             anchors.centerIn: parent
             text: key.text
-            color: key.on ? Style.onAccent : Style.text
+            color: key.on ? Style.accentText : Style.text
             font.weight: Font.DemiBold
         }
     }
@@ -89,7 +89,7 @@ QQC2.ScrollView {
         QQC2.Label {
             anchors.centerIn: parent
             text: pill.text
-            color: pill.on ? Style.onAccent : Style.subText
+            color: pill.on ? Style.accentText : Style.subText
             font: Kirigami.Theme.smallFont
         }
     }
@@ -114,7 +114,7 @@ QQC2.ScrollView {
         QQC2.Label {
             anchors.centerIn: parent
             text: page.label(trig.name) + (trig.amount > 0.01 ? "  " + Math.round(trig.amount * 100) + " %" : "")
-            color: trig.amount > 0.5 ? Style.onAccent : Style.subText
+            color: trig.amount > 0.5 ? Style.accentText : Style.subText
             font: Kirigami.Theme.smallFont
         }
     }

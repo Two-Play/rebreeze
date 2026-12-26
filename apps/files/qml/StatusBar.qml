@@ -1,7 +1,6 @@
 /*
     Status bar: how many items, how many selected and how big they are; on
-    the right the switch between details and large icons, like the
-    Explorer.
+    the right the switch between details and large icons.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */

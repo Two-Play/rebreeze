@@ -46,20 +46,35 @@ OwnPage {
         Sys.run("systemctl", ["--user"].concat(args));
         page.tick++;
     }
+    // a change is read when the server starts: say so, restart on request
+    property bool restartNeeded: false
     function restartIfRunning() {
-        if (running) systemctl(["restart", unit]);
+        if (running) restartNeeded = true;
     }
     property string walletError: ""
     Connections {
         target: NetWallet
-        function onDone(ok, message) { page.walletError = ok ? "" : (message || i18n("The wallet could not be opened.")); }
+        function onDone(ok, message) {
+            page.walletError = ok ? "" : (message || i18n("The wallet could not be opened."));
+            const u = page.savingUser;
+            page.savingUser = null;
+            if (!ok || !u) return;
+            if (u.oldName !== "" && u.oldName !== u.name) NetWallet.removePassword(page.keychain, u.oldName);
+            page.set("Users", u.list);
+        }
     }
+    // the user list changes only once the wallet has taken the password
+    property var savingUser: null
     function saveUser(oldName, name, password) {
-        let list = users.filter(u => u !== oldName && u !== name);
+        const list = users.filter(u => u !== oldName && u !== name);
         list.push(name);
-        if (oldName !== "" && oldName !== name) NetWallet.removePassword(keychain, oldName);
-        if (password !== "") NetWallet.setPassword(keychain, name, password);
-        set("Users", list);
+        if (password === "") {
+            // only possible for the same name (a new name needs a password)
+            set("Users", list);
+            return;
+        }
+        savingUser = { oldName: oldName, name: name, list: list };
+        NetWallet.setPassword(keychain, name, password);
     }
     function removeUser(name) {
         NetWallet.removePassword(keychain, name);
@@ -95,7 +110,26 @@ OwnPage {
                 : page.h264Missing ? i18n("Needs H.264 video encoding")
                 : page.canSignIn ? i18n("Off") : i18n("Allow signing in first")
         isOn: page.running
-        onSwitched: on => page.systemctl([on ? "start" : "stop", page.unit])
+        onSwitched: on => {
+            if (on) enableAsk.open();
+            else { page.systemctl(["stop", page.unit]); page.restartNeeded = false; }
+        }
+    }
+    Notice {
+        visible: page.running && page.restartNeeded
+        Layout.fillWidth: true
+        type: "info"
+        text: i18n("The changes apply when the server starts again. People who are connected are disconnected.")
+        actionText: i18n("Restart server")
+        onAction: { page.systemctl(["restart", page.unit]); page.restartNeeded = false; }
+    }
+    ConfirmDialog {
+        id: enableAsk
+        title: i18n("Allow remote control of this computer?")
+        text: i18n("Others who know a user name and password below can see and control your screen over the network (port %1). Addresses: %2.", Number(page.get("ListenPort", 3389)), page.addresses || i18n("none found"))
+        acceptText: i18n("Turn on")
+        acceptIcon: "dialog-ok"
+        onAccepted: page.systemctl(["start", page.unit])
     }
     SwitchCard {
         enabled: page.installed
@@ -121,7 +155,7 @@ OwnPage {
         QQC2.Button {
             text: i18n("Restart server")
             icon.name: "view-refresh"
-            onClicked: page.systemctl(["restart", page.unit])
+            onClicked: { page.systemctl(["restart", page.unit]); page.restartNeeded = false; }
         }
     }
 
@@ -150,7 +184,7 @@ OwnPage {
                 }
                 QQC2.ToolButton {
                     icon.name: "edit-delete"
-                    onClicked: page.removeUser(modelData)
+                    onClicked: page.ask(i18n("Remove this user?"), i18n("%1 can no longer sign in with remote control.", modelData), () => page.removeUser(modelData))
                     QQC2.ToolTip.text: i18n("Remove")
                     QQC2.ToolTip.visible: hovered
                     Accessible.name: QQC2.ToolTip.text
@@ -170,6 +204,7 @@ OwnPage {
         title: oldName === "" ? i18n("Add a user") : i18n("Change user")
         acceptText: i18n("Save")
         acceptEnabled: nameField.text.trim() !== "" && (oldName !== "" || passField.text !== "")
+                       && (oldName === nameField.text.trim() || passField.text !== "")
                        && passField.text === repeatField.text
                        && (nameField.text.trim() === oldName || page.users.indexOf(nameField.text.trim()) < 0)
         function edit(name) {
@@ -186,7 +221,7 @@ OwnPage {
             Layout.fillWidth: true
             Accessible.name: i18n("User name")
         }
-        QQC2.Label { text: userDialog.oldName === "" ? i18n("Password") : i18n("New password (empty: keep it)") }
+        QQC2.Label { text: userDialog.oldName === "" ? i18n("Password") : i18n("New password (empty: keep it; a new name needs one)") }
         Kirigami.PasswordField {
             id: passField
             Layout.fillWidth: true
@@ -263,5 +298,21 @@ OwnPage {
             path: String(page.get("CertificateKey", ""))
             onPicked: p => page.set("CertificateKey", p)
         }
+    }
+
+    // asks before something is removed
+    function ask(title, text, action) {
+        sure.title = title;
+        sure.text = text;
+        sure.action = action;
+        sure.open();
+    }
+    ConfirmDialog {
+        id: sure
+        property var action: null
+        acceptText: i18n("Remove")
+        acceptIcon: "edit-delete"
+        destructive: true
+        onAccepted: if (action) action()
     }
 }

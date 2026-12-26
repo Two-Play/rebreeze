@@ -33,3 +33,7 @@ PinnedHeader 1.0 PinnedHeader.qml
 PillTabs 1.0 PillTabs.qml
 Chevron 1.0 Chevron.qml
 ConfirmDialog 1.0 ConfirmDialog.qml
+WindowButtons 1.0 WindowButtons.qml
+TitleBar 1.0 TitleBar.qml
+TabStrip 1.0 TabStrip.qml
+BarButton 1.0 BarButton.qml

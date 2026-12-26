@@ -50,7 +50,6 @@ public:
     // user name is valid and free
     Q_INVOKABLE QString suggestName(const QString &realName) const;
     Q_INVOKABLE bool nameValid(const QString &name) const;
-    Q_INVOKABLE int adminCount() const;
 
     // pictures that come with Plasma
     Q_INVOKABLE QStringList avatars() const;
@@ -73,6 +72,8 @@ Q_SIGNALS:
     // the password of an account was changed (after polkit agreed)
     void passwordSet(const QString &path);
     void enrollChanged();
+    // the answer of deleteUser (after polkit and AccountsService): ok, or why not
+    void userDeleteFinished(qlonglong uid, bool ok, const QString &error);
 
 private Q_SLOTS:
     void onEnrollStatus(const QString &result, bool done);
@@ -81,6 +82,8 @@ private:
     void callUser(const QString &path, const QString &method, const QVariantList &args);
     void finish(const QString &error);
     int m_revision = 0;
+    mutable QStringList m_names;   // user names of the last users() call (for nameValid)
+    mutable bool m_namesKnown = false;
     QString m_error;
     QString m_device;
     bool m_enrolling = false;

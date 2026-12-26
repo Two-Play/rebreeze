@@ -43,6 +43,13 @@
             case 2:
                 searchField.input.forceActiveFocus();
                 searchField.insertText("dolphin");
+                // Enter while the runners still search must wait, not start the old best match
+                // (cleared again at once: nothing is launched)
+                if (root.runnerModel.querying) {
+                    searchPage.triggerCurrent();
+                    check("Enter waits while searching", searchPage.triggerWhenDone);
+                    searchPage.triggerWhenDone = false;
+                }
                 break;
             case 3: {
                 const results = root.runnerModel.count > 0 ? root.runnerModel.modelForRow(0).count : 0;
@@ -121,8 +128,67 @@
             case 16:
                 actionMenu.close();
                 break;
-            case 17:
+            case 17: {
                 check("dropdown closes", !actionMenu.menu.visible);
+                // entries of the launcher model (jump list actions)
+                let got = null;
+                actionMenu.menu.popupType = 0;
+                check("model actions open", actionMenu.show(menu, 40, 200, [], [{ text: "New Window", icon: "window-new", actionId: "newwin", actionArgument: 7 }],
+                      (id, arg) => { got = [id, arg]; }) && actionMenu.menu.count === 1, actionMenu.menu.count);
+                const item = actionMenu.menu.itemAt(0);
+                check("model action shows its text", item && item.text === "New Window", item ? item.text : null);
+                if (item) item.clicked();
+                check("model action reaches the handler", got !== null && got[0] === "newwin" && got[1] === 7, got);
+                actionMenu.close();
+                break;
+            }
+            case 18: {
+                // letter grid: keyboard (state and functions, no key events)
+                menu.reset();
+                menu.page = "all";
+                allAppsPage.setByCategory(false);
+                break;
+            }
+            case 19: {
+                const find = (item, name) => {
+                    if (item.objectName === name) return item;
+                    for (const c of item.children) { const f = find(c, name); if (f) return f; }
+                    return null;
+                };
+                const picker = find(allAppsPage, "letterPicker"), grid = find(allAppsPage, "letterGrid");
+                check("letter grid exists", picker !== null && grid !== null);
+                if (picker && grid) {
+                    picker.visible = true;
+                    check("grid has the focus", grid.activeFocus, grid.activeFocus);
+                    check("grid starts on the first letter with apps", grid.present(grid.current), [grid.current, Object.keys(allAppsPage.letterRows)]);
+                    const first = grid.current;
+                    grid.move(1, 0);
+                    check("Right goes on, skipping letters without apps", grid.current > first && grid.present(grid.current), [first, grid.current]);
+                    grid.move(-1, 0);
+                    check("Left goes back", grid.current === first);
+                    grid.move(0, 1);
+                    check("Down jumps a row", grid.current >= first + 4 || grid.current === first, [first, grid.current]);
+                    picker.choose(grid.letters[grid.current]);
+                    check("choosing a letter closes the grid", !picker.visible, picker.visible);
+                }
+                break;
+            }
+            case 20: {
+                // configuration page "General" loads
+                const comp = Qt.createComponent("ConfigGeneral.qml");
+                const cfg = comp.status === Component.Ready ? comp.createObject(menu, {}) : null;
+                check("config page loads", cfg !== null, comp.errorString());
+                if (cfg) {
+                    cfg.cfg_allAppsByCategory = true; cfg.cfg_showRecommended = false;
+                    check("config page: values reach the controls", cfg.cfg_allAppsByCategory === true && cfg.cfg_showRecommended === false
+                          && cfg.cfg_showRecommendedDefault === true && cfg.cfg_iconDefault === "start-here-kde-symbolic");
+                    cfg.destroy();
+                }
+                const cm = Qt.createComponent(Qt.resolvedUrl("../config/config.qml"));
+                check("config model loads", cm.status === Component.Ready, cm.errorString());
+                break;
+            }
+            case 21:
                 running = false;
                 console.warn("RESULT", passed, "passed,", failed, "failed");
                 break;

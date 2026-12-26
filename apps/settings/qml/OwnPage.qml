@@ -18,7 +18,10 @@ QQC2.ScrollView {
     property string area
     property string title
     // the page is the area itself (no breadcrumb back to it)
-    readonly property bool landing: Nav.landing[area] !== undefined
+    // (only the landing page itself: another page of the same area, such as
+    // the on-screen keyboard, has its breadcrumb)
+    readonly property bool landing: Nav.landing[area] !== undefined && Nav.entry(Nav.landing[area]) !== null
+                                    && Nav.entry(Nav.landing[area]).title === title
     default property alias content: column.data
     signal categoryClicked(string id)
     signal moduleClicked(string id)

@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Media Player
+Name[de]=Medienwiedergabe
+GenericName=Media Player
+GenericName[de]=Medienwiedergabe
+Comment=Play music and videos
+Comment[de]=Musik und Videos abspielen
+Exec=rebreeze-mediaplayer %U
+Icon=multimedia-player
+Categories=Qt;KDE;AudioVideo;Audio;Video;Player;
+Keywords=music;video;player;audio;movie;mp3;playlist;
+Keywords[de]=Musik;Video;Player;Audio;Film;MP3;Wiedergabeliste;
+MimeType=audio/mpeg;audio/mp3;audio/x-mp3;audio/flac;audio/x-flac;audio/ogg;audio/x-vorbis+ogg;audio/x-opus+ogg;audio/opus;audio/vorbis;audio/x-wav;audio/wav;audio/x-aiff;audio/aac;audio/x-aac;audio/mp4;audio/x-m4a;audio/x-ms-wma;audio/webm;audio/x-matroska;audio/x-ape;audio/x-wavpack;audio/x-musepack;audio/midi;video/mp4;video/x-m4v;video/webm;video/x-matroska;video/ogg;video/x-theora+ogg;video/quicktime;video/x-msvideo;video/avi;video/x-ms-wmv;video/x-flv;video/mpeg;video/mp2t;video/3gpp;video/3gpp2;video/x-ogm+ogg;application/ogg;application/x-ogg;inode/directory;
+StartupNotify=true
+X-KDE-StartupNotify=true
+DBusActivatable=false
+SingleMainWindow=true

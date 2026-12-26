@@ -67,9 +67,21 @@ OwnPage {
 
     // activity "" = all activities; what: "h" hours, "d" days, "everything"
     function forget(count, what) {
-        Sys.call("session", "org.kde.ActivityManager", "/ActivityManager/Resources/Scoring", "org.kde.ActivityManager.ResourcesScoring",
-                 "DeleteRecentStats", ["", count, what]);
-        forgotten.visible = true;
+        forgotten.visible = false;
+        page.forgetting = true;
+        Sys.callAsync("session", "org.kde.ActivityManager", "/ActivityManager/Resources/Scoring", "org.kde.ActivityManager.ResourcesScoring",
+                      "DeleteRecentStats", ["", count, what]);
+    }
+    property bool forgetting: false
+    property string forgetError: ""
+    Connections {
+        target: Sys
+        function onCallFinished(method, ok, message) {
+            if (method !== "DeleteRecentStats" || !page.forgetting) return;
+            page.forgetting = false;
+            page.forgetError = ok ? "" : message;
+            forgotten.visible = true;
+        }
     }
 
     // ---- The page itself ----------------------------------------------
@@ -148,8 +160,8 @@ OwnPage {
         Notice {
             id: forgotten
             visible: false
-            type: "positive"
-            text: i18n("The history was cleared.")
+            type: page.forgetError === "" ? "positive" : "error"
+            text: page.forgetError === "" ? i18n("The history was cleared.") : i18n("The history could not be cleared: %1", page.forgetError)
         }
     }
 

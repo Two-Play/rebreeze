@@ -62,9 +62,6 @@ public:
     Q_INVOKABLE QString newUuid() const;
     Q_INVOKABLE QString userName() const;
     Q_INVOKABLE void refresh();
-    // how a value would be sent to NetworkManager: "<D-Bus signature> <value>"
-    // (bytes in hex); nothing is sent. For checks of the editor.
-    Q_INVOKABLE QString wireForm(const QString &setting, const QString &key, const QVariant &value) const;
 
 Q_SIGNALS:
     void changed();

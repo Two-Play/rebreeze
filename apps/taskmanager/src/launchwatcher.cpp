@@ -230,11 +230,8 @@ void LaunchWatcher::notificationClosed(uint id, uint)
 
 int LaunchWatcher::showDetails(const QString &unit, const QString &title, const QString &message, const LaunchFailure::Exit &exit)
 {
-    QProcess journal;
-    journal.start(u"journalctl"_s, LaunchFailure::journalArgs(unit, exit));
-    journal.waitForFinished(5000);
-    QString lines = QString::fromLocal8Bit(journal.readAllStandardOutput()).trimmed();
-    if (lines.isEmpty()) lines = i18n("The journal has no entries for %1.", unit);
+    // the window opens at once; the journal text arrives later
+    QString lines;
 
     QDialog dialog;
     dialog.setWindowTitle(title);
@@ -254,7 +251,7 @@ int LaunchWatcher::showDetails(const QString &unit, const QString &title, const 
     layout->addLayout(head);
 
     layout->addWidget(new QLabel(i18n("Last entries in the system journal (%1):", unit)));
-    auto *log = new QPlainTextEdit(lines);
+    auto *log = new QPlainTextEdit(i18n("Loading the journal …"));
     log->setReadOnly(true);
     log->setLineWrapMode(QPlainTextEdit::NoWrap);
     log->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
@@ -264,8 +261,14 @@ int LaunchWatcher::showDetails(const QString &unit, const QString &title, const 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close);
     QPushButton *copy = buttons->addButton(i18n("Copy"), QDialogButtonBox::ActionRole);
     copy->setIcon(QIcon::fromTheme(u"edit-copy"_s));
+    copy->setEnabled(false); // until the journal text is there
     QObject::connect(copy, &QPushButton::clicked, &dialog, [&] {
         QGuiApplication::clipboard()->setText(title + u"\n"_s + message + u"\n\n"_s + lines);
+    });
+    LaunchFailure::loadJournal(&dialog, unit, exit, [&lines, log, copy, unit](const QString &text) {
+        lines = text.isEmpty() ? i18n("The journal has no entries for %1.", unit) : text;
+        log->setPlainText(lines);
+        copy->setEnabled(true);
     });
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     layout->addWidget(buttons);

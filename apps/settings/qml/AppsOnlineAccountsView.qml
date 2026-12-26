@@ -190,6 +190,7 @@ ColumnLayout {
             root.account = null;
         }
         QQC2.Label {
+            textFormat: Text.PlainText
             text: root.account ? i18n("Remove the account %1 from this computer?", root.account.title) : ""
             wrapMode: Text.Wrap
             Layout.fillWidth: true

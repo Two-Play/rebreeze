@@ -69,7 +69,7 @@ ColumnLayout {
                 id: badge
                 anchors.centerIn: parent
                 text: Store.pendingUpdates
-                color: Style.onAccent
+                color: Style.accentText
                 font: Kirigami.Theme.smallFont
             }
         }

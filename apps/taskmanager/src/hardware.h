@@ -2,7 +2,8 @@
     Readings for the performance tabs besides processor and memory:
     disks (/proc/diskstats), network (/proc/net/dev) and graphics cards
     (nvidia-smi for NVIDIA, sysfs for AMD), plus processor temperature and
-    clock. Each device keeps the last minute for the graphs.
+    clock. Each device keeps the last minute for the graphs. All paths go
+    through SysFs::path() (sysfs.h), so the tests can use a fake tree.
 
     The lists keep their order and length between updates, so QML can
     show them with a Repeater over the count without rebuilding items.
@@ -22,13 +23,17 @@ class Hardware : public QObject
 {
     Q_OBJECT
     // [{id, name, model, kind ("ssd", "hdd", "nvme", "usb"), size, mounts,
-    //   active, read, write, activeHistory, readHistory, writeHistory}]
+    //   active, read, write, activeHistory, readHistory, writeHistory,
+    //   system (holds "/"), used, free, mountedSize (bytes of the mounted
+    //   partitions, -1: none mounted),
+    //   partitions: [{name, size, mount, fs, used, free (-1: not mounted)}]}]
     Q_PROPERTY(QVariantList disks READ disks NOTIFY updated)
     // [{id, name, kind ("ethernet", "wifi", "vpn"), address, speed,
     //   send, receive, sendHistory, receiveHistory}]
     Q_PROPERTY(QVariantList networks READ networks NOTIFY updated)
     // [{id, name, vendor, usage (-1: unknown), memUsed, memTotal, temperature,
-    //   power, usageHistory, memHistory}]
+    //   power, sharedUsed, sharedTotal (-1: unknown), driver, driverVersion
+    //   ("" for drivers in the kernel), kernel, usageHistory, memHistory}]
     Q_PROPERTY(QVariantList gpus READ gpus NOTIFY updated)
     Q_PROPERTY(double cpuTemperature READ cpuTemperature NOTIFY updated)
     Q_PROPERTY(double cpuClock READ cpuClock NOTIFY updated)

@@ -141,5 +141,5 @@ case "$ACTION" in
         rmdir "$TOOL/tools" "$TOOL" 2>/dev/null || true
         echo "• Icon theme \"ReBreeze Fluent\" removed"
         ;;
-    *) sed -n '2,13p' "$0"; exit 1 ;;
+    *) sed -n '2,14p' "$0"; exit 1 ;;
 esac

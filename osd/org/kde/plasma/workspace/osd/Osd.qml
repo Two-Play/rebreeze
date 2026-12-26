@@ -24,7 +24,7 @@ OsdWindow {
     property alias icon: osd.icon
     property alias showingProgress: osd.showingProgress
 
-    // fixed, compact width as in Windows 11
+    // fixed, compact width
     width: Math.max(Math.min(Screen.desktopAvailableWidth / 2, mainItem.implicitWidth), Kirigami.Units.gridUnit * 16) + leftPadding + rightPadding
     height: mainItem.implicitHeight + topPadding + bottomPadding
 

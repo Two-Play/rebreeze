@@ -158,7 +158,7 @@ OwnPage {
         property string kind: "login"
         title: kind === "login" ? i18n("Choose a script for the login") : kind === "logout" ? i18n("Choose a script for the logout")
              : i18n("Choose a script to run before the session starts")
-        currentFolder: "file://" + Sys.homePath()
-        onAccepted: AppsAutostart.addScript(decodeURIComponent(String(selectedFile).replace(/^file:\/\//, "")), kind)
+        currentFolder: Nav.fileUrl(Sys.homePath())
+        onAccepted: AppsAutostart.addScript(Nav.localPath(selectedFile), kind)
     }
 }

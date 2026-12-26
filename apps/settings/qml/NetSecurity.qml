@@ -93,7 +93,7 @@ ColumnLayout {
         title: i18n("Password")
         subtitle: value.length > 0 && value.length < 8 ? i18n("At least 8 characters") : ""
         value: sec.v(sec.ws, "psk", "")
-        onAccepted: t => { if (t.length >= 8 && t.length <= 64) sec.editor.put(sec.ws, "psk", t); }
+        onAccepted: t => { if (t.length >= 8 && t.length <= 64) sec.editor.put(sec.ws, "psk", t); else sec.editor.reject(i18n("A Wi-Fi password has 8 to 64 characters.")); }
     }
     ComboCard {
         visible: sec.wifi && (sec.kind === "wpa-psk" || sec.kind === "sae")

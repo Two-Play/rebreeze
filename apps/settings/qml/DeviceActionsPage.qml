@@ -195,8 +195,9 @@ OwnPage {
                 icon.name: page.current && page.current.system ? "edit-undo" : "edit-delete"
                 onClicked: {
                     const wasSystem = page.current.system;
-                    NetDevices.removeAction(page.editId);
-                    if (!wasSystem) page.level = "";
+                    const id = page.editId;
+                    page.ask(wasSystem ? i18n("Reset this action?") : i18n("Remove this action?"), page.current.name,
+                             () => { NetDevices.removeAction(id); if (!wasSystem) page.level = ""; });
                 }
             }
         }
@@ -331,5 +332,21 @@ OwnPage {
                 }
             }
         }
+    }
+
+    // asks before something is removed
+    function ask(title, text, action) {
+        sure.title = title;
+        sure.text = text;
+        sure.action = action;
+        sure.open();
+    }
+    ConfirmDialog {
+        id: sure
+        property var action: null
+        acceptText: i18n("Remove")
+        acceptIcon: "edit-delete"
+        destructive: true
+        onAccepted: if (action) action()
     }
 }

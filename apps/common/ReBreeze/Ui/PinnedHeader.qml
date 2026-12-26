@@ -3,7 +3,7 @@
     large title has scrolled away (like the title bars of macOS and iOS):
     it fades in with the title in a smaller size, with a hairline below.
     While the glass effect is on (Style.blur) and the window is active,
-    the page scrolling under it is really blurred (like the bars of Windows 11 and macOS): the bar
+    the page scrolling under it is really blurred: the bar
     takes a picture of the content right below itself and blurs it;
     otherwise the bar is solid. ScrollPage shows one by itself for
     its PageTitle; other pages put it into their ScrollView:

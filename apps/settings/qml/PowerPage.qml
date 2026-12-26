@@ -91,6 +91,8 @@ OwnPage {
     readonly property bool hasStopThreshold: batteryDir !== "" && Sys.exists(batteryDir + "/charge_control_end_threshold")
     readonly property bool hasStartThreshold: batteryDir !== "" && Sys.exists(batteryDir + "/charge_control_start_threshold")
     readonly property bool hasConservation: InputDevices.folders("/sys/bus/platform/drivers/ideapad_acpi", "VPC*").length > 0
+    property int wantStop: -1
+    property int wantStart: -1
     property int stopThreshold: 100
     property int startThreshold: 0
     property bool conservation: false
@@ -132,7 +134,7 @@ OwnPage {
                     title: page.modeNames[modelData.id]
                     subtitle: modelData.text
                     current: page.activeProfile === modelData.id
-                    onClicked: { Sys.setProp("system", page.ppd, page.ppdPath, page.ppd, "ActiveProfile", modelData.id); Sys.touch(); }
+                    onClicked: Sys.setPropAsync("system", page.ppd, page.ppdPath, page.ppd, "ActiveProfile", modelData.id)
                 }
             }
         }
@@ -240,7 +242,7 @@ OwnPage {
                 title: i18n("Stop charging at")
                 from: 50; to: 100; suffix: " %"
                 value: page.stopThreshold
-                onChanged: v => { thresholdApply.restart(); }
+                onChanged: v => { page.wantStop = v; thresholdApply.restart(); }
                 id: stopSpin
             }
             SpinCard {
@@ -249,7 +251,7 @@ OwnPage {
                 title: i18n("Start charging below")
                 from: 0; to: 99; suffix: " %"
                 value: page.startThreshold
-                onChanged: v => { thresholdApply.restart(); }
+                onChanged: v => { page.wantStart = v; thresholdApply.restart(); }
                 id: startSpin
             }
             Notice {
@@ -270,7 +272,15 @@ OwnPage {
             id: thresholdApply
             interval: 1200
             // one request (and one password prompt) for both values
-            onTriggered: InputPower.setChargeThresholds(page.hasStartThreshold ? Math.min(startSpin.value, stopSpin.value - 1) : -1, stopSpin.value)
+            // the cards keep showing the stored values until the change is
+            // saved, so the typed ones are held here
+            onTriggered: {
+                const stop = page.wantStop >= 0 ? page.wantStop : page.stopThreshold;
+                const start = page.wantStart >= 0 ? page.wantStart : page.startThreshold;
+                InputPower.setChargeThresholds(page.hasStartThreshold ? Math.min(start, stop - 1) : -1, stop);
+                page.wantStop = -1;
+                page.wantStart = -1;
+            }
         }
 
         // ---- Other -----------------------------------------------------
@@ -326,6 +336,7 @@ OwnPage {
                     spacing: Kirigami.Units.largeSpacing
                     Kirigami.Icon { source: "battery-good"; implicitWidth: Kirigami.Units.iconSizes.medium; implicitHeight: implicitWidth }
                     QQC2.Label {
+                        textFormat: Text.PlainText
                         text: (bat.modelData.vendor ? bat.modelData.vendor + " " : "") + (bat.modelData.model || page.batteryKind(bat.modelData.type))
                         font.weight: Font.DemiBold
                         Layout.fillWidth: true

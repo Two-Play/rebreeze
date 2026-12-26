@@ -5,8 +5,12 @@
 # and the real settings are not touched. Needs the app built
 # (./settings.sh install).
 #
-#   apps/settings/tests/run.sh [path to rebreeze-settings]
-#   REBREEZE_TEST_QML=tests/system.qml apps/settings/tests/run.sh   (changes the real system for a moment)
+#   apps/settings/tests/run.sh [rebreeze-settings of the test build]
+#   REBREEZE_TEST_ISOLATED=0 REBREEZE_TEST_QML=tests/system.qml apps/settings/tests/run.sh
+#       (the old, not isolated mode: talks to the real system bus and CUPS and
+#       copies the real configuration files; changes the real system for a moment)
+#
+# The isolated mode below is the default now (REBREEZE_TEST_ISOLATED=0 turns it off).
 #   REBREEZE_TEST_ISOLATED=1 REBREEZE_TEST_OUT=folder REBREEZE_TEST_QML=tests/walk.qml apps/settings/tests/run.sh
 #       fully cut off: a private home folder, no sound server, an empty
 #       system bus of its own (every call to it is recorded), no CUPS, and
@@ -19,6 +23,13 @@
 #   REBREEZE_TEST_ISOLATED=1 REBREEZE_TEST_CUPS=1 …  a CUPS server of its
 #       own and a cups-pk-helper for it (tests/fake-cups-pk-helper.py):
 #       printers a page adds are really added there, never to the system
+#   REBREEZE_TEST_ISOLATED=1 REBREEZE_TEST_PACKAGEKIT=1 …  a made-up
+#       PackageKit (updates, an offline update, a transaction history) and
+#       NetworkManager's metered flag on the private system bus
+#       (../store/tests/fake-packagekit.py); what is called goes to
+#       packagekit.log. dnf is always tests/fake-dnf.sh (a made-up history)
+#   REBREEZE_TEST_SCHEME=dark|light   a ReBreeze colour scheme
+#   REBREEZE_TEST_LANGUAGE=de         German, with the translation of the build
 #   REBREEZE_TEST_ISOLATED=1 REBREEZE_TEST_BLUEZ=1 …  a made-up BlueZ with
 #       one adapter and one device on the private system bus
 #       (tests/fake-bluez.py); what is set goes to bluez.log. The app runs
@@ -32,7 +43,13 @@
 # place of the new text).
 {
 set -u
-APP=${1:-$HOME/.local/bin/rebreeze-settings}
+APP=${1:-${XDG_CACHE_HOME:-$HOME/.cache}/rebreeze/settings-test-build/rebreeze-settings}
+# only a test build (cmake -DREBREEZE_TEST_HOOKS=ON, tools/build.sh) obeys
+# the test switches; a normal or installed program ignores them
+if ! "$APP" --has-test-hooks >/dev/null 2>&1; then
+    echo "$APP is no test build (or missing): its test switches are compiled out. Use the test build, ~/.cache/rebreeze/settings-test-build (tools/build.sh: rebreeze_test_build)." >&2
+    exit 2
+fi
 HERE=$(cd "$(dirname "$0")" && pwd)
 QML=$(realpath "${REBREEZE_TEST_QML:-$HERE/pages.qml}")
 TMP=$(mktemp -d)
@@ -55,15 +72,26 @@ trap cleanup EXIT
 mkdir -p "$TMP/config" "$TMP/cache" "$TMP/state" "$TMP/data" "$TMP/runtime" "$TMP/bin"
 chmod 700 "$TMP/runtime"
 : >"$TMP/runtime/doc"   # see SAFETY above
-# a copy of the files the pages read, so they start from realistic values
-for f in plasma-welcomerc kwinrc plasmanotifyrc kcminputrc kxkbrc kscreenlockerrc powerdevilrc kdeglobals mimeapps.list kglobalshortcutsrc; do
+ISOLATED=${REBREEZE_TEST_ISOLATED:-1}
+[ "$ISOLATED" = 0 ] && ISOLATED=
+# a copy of the files the pages read, so they start from realistic values:
+# only in the old mode; isolated, the pages start from nothing but the
+# made-up files (no real file of the user is copied)
+[ -z "$ISOLATED" ] && for f in plasma-welcomerc kwinrc plasmanotifyrc kcminputrc kxkbrc kscreenlockerrc powerdevilrc kdeglobals mimeapps.list kglobalshortcutsrc; do
     [ -f "$HOME/.config/$f" ] && cp "$HOME/.config/$f" "$TMP/config/"
 done
+REPO=$(cd "$HERE/../../.." && pwd)
+case "${REBREEZE_TEST_SCHEME:-}" in
+    light) cp "$REPO/colors/ReBreezePetrolLight.colors" "$TMP/config/kdeglobals" ;;
+    dark)  cp "$REPO/colors/ReBreezePetrol.colors" "$TMP/config/kdeglobals" ;;
+esac
+# the translation of the build, in the private data folder (before an installed one)
+MO="$(dirname "$APP")/rebreeze-settings.mo"
+[ -f "$MO" ] && mkdir -p "$TMP/data/locale/de/LC_MESSAGES" && cp "$MO" "$TMP/data/locale/de/LC_MESSAGES/"
 REAL_RUNTIME=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 REAL_BUS=${DBUS_SESSION_BUS_ADDRESS:-unix:path=$REAL_RUNTIME/bus}
 # only the sound server is shared (the pages read it); not the real bus,
 # systemd, the real screen or anything else in the runtime folder
-ISOLATED=${REBREEZE_TEST_ISOLATED:-}
 INPUT=${REBREEZE_TEST_INPUT:+$HERE/fake-input.py}
 [ -n "$INPUT" ] && export REBREEZE_INPUT_SERVICE=org.rebreeze.FakeInput
 OUT=${REBREEZE_TEST_OUT:-}
@@ -77,6 +105,8 @@ for p in systemctl loginctl systemd-run; do
     printf '#!/bin/sh\necho "test session: %s is blocked" >&2\nexit 1\n' "$p" >"$TMP/bin/$p"
     chmod +x "$TMP/bin/$p"
 done
+# dnf: a made-up history, nothing else (never the real system's)
+cp "$HERE/fake-dnf.sh" "$TMP/bin/dnf"
 
 if [ -n "$ISOLATED" ]; then
     # programs that change the system or reach out: recorded, never run
@@ -116,6 +146,13 @@ if [ -n "$ISOLATED" ]; then
         CUPSHELPER=$!
         for i in 1 2 3 4 5 6 7 8 9 10; do grep -q READY "$TMP/cups.log" 2>/dev/null && break; sleep 0.5; done
     fi
+    # REBREEZE_TEST_PACKAGEKIT=1: a made-up PackageKit (and NetworkManager's
+    # metered flag) on that bus (../store/tests/fake-packagekit.py)
+    if [ -n "${REBREEZE_TEST_PACKAGEKIT:-}" ]; then
+        python3 "$HERE/../../store/tests/fake-packagekit.py" "$TMP/packagekit.log" --metered "${REBREEZE_TEST_METERED:-4}" 2>>"$TMP/packagekit.log" &
+        FAKEPK=$!
+        for i in 1 2 3 4 5 6 7 8 9 10; do grep -q READY "$TMP/packagekit.log" 2>/dev/null && break; sleep 0.5; done
+    fi
     # REBREEZE_TEST_BLUEZ=1: a made-up BlueZ on that bus (tests/fake-bluez.py)
     if [ -n "${REBREEZE_TEST_BLUEZ:-}" ]; then
         python3 "$HERE/fake-bluez.py" "$TMP/bluez.log" 2>>"$TMP/bluez.log" &
@@ -151,7 +188,7 @@ dbus-run-session -- bash -c '
         python3 "$6" "$1/helper.log" 2>>"$1/helper.log" &
         for i in 1 2 3 4 5 6 7 8 9 10; do grep -q READY "$1/helper.log" 2>/dev/null && break; sleep 0.5; done
     fi
-    export LANGUAGE=en QT_FORCE_STDERR_LOGGING=1
+    export LANGUAGE=${REBREEZE_TEST_LANGUAGE:-en} QT_FORCE_STDERR_LOGGING=1
         if [ -n "${RBTEST_RFKILL:-}" ]; then
             # never without the stand-in: if it cannot be mounted the app does not start
             REBREEZE_SETTINGS_TEST="$2" timeout ${REBREEZE_TEST_TIMEOUT:-180} \
@@ -176,7 +213,7 @@ dbus-run-session -- bash -c '
  ' _ "$TMP" "$QML" "$APP" "$REAL_BUS" "$ISOLATED" "$INPUT" </dev/null >/dev/null 2>&1
 
 if [ -n "$ISOLATED" ]; then
-    kill "$MON" ${BLUEZ:-} ${CUPSHELPER:-} ${CUPSD:-} 2>/dev/null
+    kill "$MON" ${BLUEZ:-} ${CUPSHELPER:-} ${CUPSD:-} ${FAKEPK:-} 2>/dev/null
     kill "$(cat "$TMP/sysbus.pid" 2>/dev/null)" 2>/dev/null
     if [ -n "$OUT" ]; then
         mkdir -p "$OUT"
@@ -184,7 +221,7 @@ if [ -n "$ISOLATED" ]; then
         cp -r "$TMP/config.before" "$OUT/config.before"
         cp -r "$TMP/config" "$OUT/config.after"
         cp "$TMP/sysbus.log" "$TMP/session.log" "$TMP/app.log" "$OUT/" 2>/dev/null
-        cp "$TMP/blocked.log" "$TMP/helper.log" "$TMP/bluez.log" "$TMP/rfkill" "$TMP/cups.log" "$OUT/" 2>/dev/null
+        cp "$TMP/blocked.log" "$TMP/helper.log" "$TMP/bluez.log" "$TMP/packagekit.log" "$TMP/rfkill" "$TMP/cups.log" "$OUT/" 2>/dev/null
         [ -d "$TMP/cups" ] && cp -r "$TMP/cups/etc" "$OUT/cups-etc" 2>/dev/null
         cp -r "$TMP/home" "$OUT/home" 2>/dev/null
     fi

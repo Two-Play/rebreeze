@@ -94,6 +94,9 @@ public:
             emitResult();
         });
         m_process.start(m_program, m_args);
+        // 7z asks for a password on stdin (rar with password …): nobody answers,
+        // so it fails with its message instead of waiting for ever
+        m_process.closeWriteChannel();
     }
 
 protected:
@@ -207,7 +210,7 @@ QUrl Archives::freeUrl(const QUrl &folder, const QString &name) const
     if (folder.isLocalFile() && QFileInfo::exists(QDir(folder.toLocalFile()).filePath(n))) {
         n = KFileUtils::suggestName(folder, n);
     }
-    u.setPath(u.path() + u'/' + n);
+    u.setPath(joinPath(u.path(), n));
     return u;
 }
 

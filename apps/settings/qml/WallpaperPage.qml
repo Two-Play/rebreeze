@@ -69,19 +69,22 @@ OwnPage {
     }
     function apply(path, mode) {
         page.chosen = path;
-        setValues("org.kde.image", { Image: "file://" + path, PreviewImage: "file://" + path, FillMode: mode });
+        setValues("org.kde.image", { Image: Nav.fileUrl(path), PreviewImage: Nav.fileUrl(path), FillMode: mode });
     }
     // light/dark variants of a wallpaper package
-    readonly property string imagePath: String(value("Image", "")).replace(/^file:\/\//, "").replace(/#.*$/, "").replace(/\/$/, "")
+    readonly property string imagePath: Nav.localPath(String(value("Image", "")).replace(/#.*$/, "")).replace(/\/$/, "")
     readonly property bool hasVariants: plugin === "org.kde.image" && imagePath !== "" && Sys.exists(imagePath + "/contents/images_dark")
     // the picture of the preview: the chosen screen's own picture file,
     // else the image Plasma shows (the largest of a wallpaper package)
     readonly property string previewSource: plugin === "org.kde.image" && /\.(jpe?g|png|webp|avif|svg)$/i.test(imagePath)
-                                            ? "file://" + imagePath : Desktop.wallpaper
+                                            ? Nav.fileUrl(imagePath) : Desktop.wallpaper
     function lockScreenUses(path) {
         Sys.revision;
+        // only when the lock screen uses the picture plugin at all (it may
+        // show a slideshow or a colour, whatever "Image" still holds)
+        if (Sys.read("kscreenlockerrc", "Greeter", "WallpaperPlugin", "org.kde.image") !== "org.kde.image") return false;
         const img = String(Sys.read("kscreenlockerrc", "Greeter/Wallpaper/org.kde.image/General", "Image", ""));
-        return img === path || img === "file://" + path;
+        return img === path || img === Nav.fileUrl(path) || img === "file://" + path;
     }
     Timer { id: later; interval: 1500; onTriggered: { Desktop.refresh(); Sys.touch(); } }
 
@@ -154,7 +157,7 @@ OwnPage {
             Image {
                 id: thumb
                 anchors.fill: parent
-                source: "file://" + tile.modelData.preview
+                source: Nav.fileUrl(tile.modelData.preview)
                 sourceSize.width: 320
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
@@ -269,7 +272,7 @@ OwnPage {
             ]
             value: Number(page.value("DynamicMode", 0))
             onActivated: v => {
-                const url = "file://" + page.imagePath + ["", "#day-night", "#light", "#dark"][v];
+                const url = Nav.fileUrl(page.imagePath) + ["", "#day-night", "#light", "#dark"][v];
                 page.setValues("org.kde.image", { DynamicMode: v, Image: url, PreviewImage: url });
             }
         }
@@ -283,7 +286,7 @@ OwnPage {
             isOn: page.lockScreenUses(wall)
             onSwitched: on => {
                 Sys.write("kscreenlockerrc", "Greeter", "WallpaperPlugin", "org.kde.image");
-                if (on) Sys.write("kscreenlockerrc", "Greeter/Wallpaper/org.kde.image/General", "Image", "file://" + wall);
+                if (on) Sys.write("kscreenlockerrc", "Greeter/Wallpaper/org.kde.image/General", "Image", Nav.fileUrl(wall));
                 else Sys.reset("kscreenlockerrc", "Greeter/Wallpaper/org.kde.image/General", "Image");
             }
         }

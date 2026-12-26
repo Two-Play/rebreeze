@@ -147,11 +147,24 @@ ColumnLayout {
         title: i18n("Set the desktop and lock screen background")
     }
     SwitchCard {
+        visible: root.shown("kde-authorized", "remote-desktop")
         iconName: "krfb"
         title: i18n("Remote control without asking")
         subtitle: i18n("Control pointer and keyboard and share the screen")
         isOn: root.perms("kde-authorized", "remote-desktop")[0] === "yes"
-        onSwitched: on => AppsPermissions.setPortal("kde-authorized", "remote-desktop", root.appId, [on ? "yes" : "no"])
+        onSwitched: on => {
+            if (on) remoteAsk.open();
+            else AppsPermissions.setPortal("kde-authorized", "remote-desktop", root.appId, ["no"]);
+        }
+    }
+    ConfirmDialog {
+        id: remoteAsk
+        title: i18n("Allow remote control without asking?")
+        text: i18n("The app can then control the pointer and keyboard and see the screen at any time, without asking you first.")
+        acceptText: i18n("Allow")
+        acceptIcon: "dialog-ok"
+        destructive: true
+        onAccepted: AppsPermissions.setPortal("kde-authorized", "remote-desktop", root.appId, ["yes"])
     }
     Sessions {
         host: root

@@ -94,10 +94,19 @@ QString homeOf(const char *user)
 // removed with it, not here)
 bool packaged(const QString &path)
 {
-    if (QStandardPaths::findExecutable(u"rpm"_s).isEmpty()) return false;
+    // without rpm nothing is known: such a theme counts as packaged (not removable)
+    if (QStandardPaths::findExecutable(u"rpm"_s).isEmpty()) return true;
+    // asked once per path (every page read would start rpm again)
+    static QHash<QString, bool> known;
+    const auto cached = known.constFind(path);
+    if (cached != known.constEnd()) return cached.value();
     QProcess p;
     p.start(u"rpm"_s, {u"-qf"_s, path});
-    return p.waitForFinished(3000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0;
+    const bool finished = p.waitForFinished(3000);
+    // "not owned" is exit code 1; a timeout or a crash tells nothing: packaged
+    const bool owned = !finished || p.exitStatus() != QProcess::NormalExit || p.exitCode() != 1;
+    if (finished) known.insert(path, owned);
+    return owned;
 }
 }
 

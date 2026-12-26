@@ -70,9 +70,9 @@ OwnPage {
         // a wallpaper package: one of its pictures
         if (Sys.exists(path + "/contents/images")) {
             const files = Sys.listDir(path + "/contents/images", "*");
-            return files.length > 0 ? "file://" + path + "/contents/images/" + files[files.length - 1] : "";
+            return files.length > 0 ? Nav.fileUrl(path + "/contents/images/" + files[files.length - 1]) : "";
         }
-        return "file://" + path;
+        return Nav.fileUrl(path);
     }
 
     // ---- Lock key (kglobalaccel) ----------------------------------------
@@ -279,8 +279,8 @@ OwnPage {
                 text: i18n("Use it")
                 onClicked: {
                     const w = Desktop.wallpaper.replace(/^file:\/\//, "").replace(/\/contents\/images.*$/, "");
-                    page.wallSet("Image", "file://" + w);
-                    page.wallSet("PreviewImage", "file://" + w);
+                    page.wallSet("Image", Nav.fileUrl(w));
+                    page.wallSet("PreviewImage", Nav.fileUrl(w));
                 }
             }
         }
@@ -315,7 +315,8 @@ OwnPage {
         title: i18n("Custom duration")
         acceptText: i18n("Set")
         onAboutToShow: {
-            if (target === "Timeout") { amount.value = Number(page.get("Timeout", 5)); unit.currentIndex = 1; }
+            // the time before locking is kept in whole minutes: no seconds there
+            if (target === "Timeout") { amount.value = Number(page.get("Timeout", 5)); unit.currentIndex = 0; }
             else {
                 const s = Number(page.get("LockGrace", 5));
                 if (s >= 60 && s % 60 === 0) { amount.value = s / 60; unit.currentIndex = 1; }
@@ -323,7 +324,7 @@ OwnPage {
             }
         }
         onAccepted: {
-            const seconds = amount.value * [1, 60, 3600][unit.currentIndex];
+            const seconds = amount.value * (target === "Timeout" ? [60, 3600] : [1, 60, 3600])[unit.currentIndex];
             if (target === "Timeout") {
                 page.set("Autolock", true);
                 page.set("Timeout", Math.max(1, Math.round(seconds / 60)));
@@ -337,7 +338,7 @@ OwnPage {
             QQC2.SpinBox { id: amount; from: 1; to: 999; editable: true; Accessible.name: i18n("Duration") }
             QQC2.ComboBox {
                 id: unit
-                model: [i18n("seconds"), i18n("minutes"), i18n("hours")]
+                model: custom.target === "Timeout" ? [i18n("minutes"), i18n("hours")] : [i18n("seconds"), i18n("minutes"), i18n("hours")]
                 Accessible.name: i18n("Unit")
             }
         }

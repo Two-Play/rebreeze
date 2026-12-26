@@ -47,6 +47,20 @@ CategoryPage {
     header: Component { ColumnLayout {
         spacing: 4
 
+        // plasma-apply-colorscheme failed: say what it said
+        property string schemeError: ""
+        Connections {
+            target: Desktop
+            function onColorSchemeFailed(error) { schemeError = error; }
+        }
+        Notice {
+            objectName: "schemeError"
+            visible: schemeError !== ""
+            Layout.fillWidth: true
+            type: "warning"
+            text: i18n("The colour scheme could not be applied: %1", schemeError)
+        }
+
         // ---- Preview and accent ----------------------------------------
         RowLayout {
             spacing: Kirigami.Units.gridUnit * 1.5
@@ -120,6 +134,11 @@ CategoryPage {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: i18n("Change the background")
+                    Keys.onReturnPressed: page.moduleClicked("@wallpaper")
+                    Keys.onSpacePressed: page.moduleClicked("@wallpaper")
                     onClicked: page.moduleClicked("@wallpaper")
                 }
             }
@@ -236,7 +255,7 @@ CategoryPage {
             title: i18n("Transparency effects")
             subtitle: i18n("Panel, menus and title bars translucent with blur")
             chevron: false
-            onClicked: blurSwitch.toggle()
+            onClicked: Desktop.blur = !Desktop.blur
             QQC2.Switch {
                 id: blurSwitch
                 checked: Desktop.blur

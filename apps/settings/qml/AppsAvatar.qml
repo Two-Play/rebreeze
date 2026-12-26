@@ -20,7 +20,7 @@ Item {
     Image {
         id: picture
         anchors.fill: parent
-        source: root.source !== "" ? "file://" + root.source : ""
+        source: root.source !== "" ? Nav.fileUrl(root.source) : ""
         sourceSize.width: 256
         fillMode: Image.PreserveAspectCrop
         cache: false

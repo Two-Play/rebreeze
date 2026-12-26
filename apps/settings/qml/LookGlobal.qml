@@ -65,13 +65,13 @@ ColumnLayout {
                 QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                 Image {
                     anchors.fill: parent
-                    source: tile.modelData.preview ? "file://" + tile.modelData.preview : ""
+                    source: tile.modelData.preview ? Nav.fileUrl(tile.modelData.preview) : ""
                     sourceSize.width: 360
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
                 }
                 QQC2.RoundButton {
-                    visible: root.full && tile.modelData.removable && !tile.current && (tile.hovered || hovered)
+                    visible: root.full && tile.modelData.removable && !tile.current && (tile.hovered || tile.visualFocus || tile.activeFocus || hovered || activeFocus)
                     anchors.top: parent.top
                     anchors.right: parent.right
                     icon.name: "edit-delete"
@@ -170,6 +170,7 @@ ColumnLayout {
         destructive: true
         onAccepted: LookThemes.removePackage(theme.id, "Plasma/LookAndFeel")
         QQC2.Label {
+            textFormat: Text.PlainText
             text: removeDialog.theme ? i18n("“%1” is deleted for good.", removeDialog.theme.name) : ""
             wrapMode: Text.Wrap
             Layout.fillWidth: true
@@ -202,14 +203,14 @@ ColumnLayout {
     FileDialog {
         id: previewPicker
         title: i18n("Choose a preview picture")
-        currentFolder: "file://" + Sys.homePath()
+        currentFolder: Nav.fileUrl(Sys.homePath())
         nameFilters: [i18n("Pictures (*.png *.jpg *.jpeg *.webp)")]
-        onAccepted: saveDialog.preview = String(selectedFile).replace(/^file:\/\//, "")
+        onAccepted: saveDialog.preview = Nav.localPath(selectedFile)
     }
     FileDialog {
         id: installDialog
         title: i18n("Install a global theme")
-        currentFolder: "file://" + Sys.homePath()
+        currentFolder: Nav.fileUrl(Sys.homePath())
         nameFilters: [i18n("Theme archives (*.tar.gz *.tgz *.tar.bz2 *.tar.xz *.zip)")]
         onAccepted: {
             const err = LookThemes.installPackage(String(selectedFile), "Plasma/LookAndFeel");

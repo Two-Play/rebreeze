@@ -1,5 +1,5 @@
 /*
-    Start page like the Explorer's "Home": quick access folders as tiles,
+    Start page "Home": quick access folders as tiles,
     the drives with how full they are, and the recently used files.
 
     SPDX-License-Identifier: GPL-2.0-or-later
@@ -16,8 +16,11 @@ QQC2.ScrollView {
     id: home
 
     required property Item tab
-    // the folder view's interface (the tab asks the view to focus)
-    function startRename() {}
+    // "~" for the user's own home folder (not any folder that starts like it)
+    function shortPath(path) {
+        const h = decodeURIComponent(Files.homeUrl.toString().substring(7)).replace(/\/$/, "");
+        return path === h || path.startsWith(h + "/") ? "~" + path.substring(h.length) : path;
+    }
     // the selected recent file, -1 none
     property int recentCurrent: -1
 
@@ -62,7 +65,7 @@ QQC2.ScrollView {
                     height: visible ? implicitHeight : 0
                     name: model.name
                     iconName: model.iconName
-                    detail: model.url.startsWith("file:") ? decodeURIComponent(model.url.substring(7)).replace(/^\/home\/[^\/]+/, "~") : model.url
+                    detail: model.url.startsWith("file:") ? home.shortPath(decodeURIComponent(model.url.substring(7))) : model.url
                     onClicked: { const i = index; Qt.callLater(() => home.tab.openPlace(i)); }
                     onMiddleClicked: home.tab.openInNewTab(model.url, true)
                 }
@@ -131,6 +134,9 @@ QQC2.ScrollView {
                         width: recentList.width
                         height: visible ? Style.rowHeight + 4 : 0
                         readonly property bool current: home.recentCurrent === index
+                        Accessible.role: Accessible.ListItem
+                        Accessible.name: model.name
+                        Accessible.selected: current
                         hoverEnabled: true
                         focusPolicy: Qt.StrongFocus
                         onPressed: {
@@ -176,6 +182,7 @@ QQC2.ScrollView {
                             }
                             QQC2.Label {
                                 text: entry.model.name
+                                textFormat: Text.PlainText
                                 elide: Text.ElideRight
                                 Layout.preferredWidth: parent.width * 0.4
                             }
@@ -187,6 +194,7 @@ QQC2.ScrollView {
                             }
                             QQC2.Label {
                                 text: entry.model.folder
+                                textFormat: Text.PlainText
                                 color: Style.subText
                                 elide: Text.ElideMiddle
                                 Layout.fillWidth: true

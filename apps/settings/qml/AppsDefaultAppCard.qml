@@ -72,14 +72,9 @@ ColumnLayout {
             valueRole: "id"
             currentIndex: root.apps.findIndex(a => a.id === root.current)
             displayText: currentIndex >= 0 ? currentText : i18n("Choose an app")
-            delegate: QQC2.ItemDelegate {
-                required property var modelData
-                required property int index
-                width: ListView.view ? ListView.view.width : implicitWidth
-                text: modelData.name
-                icon.name: modelData.icon || "application-x-executable"
-                highlighted: combo.highlightedIndex === index
-            }
+            // the apps' icons in the list and in the box (ReBreeze.Style
+            // shows the list as a native menu: a delegate is not used)
+            Component.onCompleted: if (combo.iconRole !== undefined) combo.iconRole = "icon"
             onActivated: index => {
                 const id = root.apps[index] ? root.apps[index].id : "";
                 if (id === "") {

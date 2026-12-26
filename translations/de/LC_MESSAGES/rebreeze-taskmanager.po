@@ -478,6 +478,9 @@ msgstr "Kopieren"
 msgid "The journal has no entries for %1."
 msgstr "Das Systemprotokoll hat keine Einträge zu %1."
 
+msgid "Loading the journal …"
+msgstr "Das Systemprotokoll wird geladen …"
+
 msgid "Last entries in the system journal (%1):"
 msgstr "Letzte Einträge im Systemprotokoll (%1):"
 
@@ -576,3 +579,888 @@ msgstr "Ziehe die Kategorien auf der Leistungsseite, um sie umzuordnen"
 
 msgid "Restore"
 msgstr "Wiederherstellen"
+
+# performance: battery, temperatures, fans, NPU and device facts
+msgid "NPUs"
+msgstr "NPUs"
+
+msgid "Battery"
+msgstr "Akku"
+
+msgid "Temperatures"
+msgstr "Temperaturen"
+
+msgid "Fans"
+msgstr "Lüfter"
+
+msgid "Sockets"
+msgstr "Sockel"
+
+msgid "Not available"
+msgstr "Nicht verfügbar"
+
+msgid "NPU %1"
+msgstr "NPU %1"
+
+msgid "Battery %1"
+msgstr "Akku %1"
+
+msgid "Charging"
+msgstr "Wird geladen"
+
+msgid "On battery"
+msgstr "Akkubetrieb"
+
+msgid "Fully charged"
+msgstr "Voll geladen"
+
+msgid "Plugged in, not charging"
+msgstr "Angeschlossen, wird nicht geladen"
+
+msgid "Unknown"
+msgstr "Unbekannt"
+
+msgid "%1 rpm"
+msgstr "%1 U/min"
+
+msgctxt "hours and minutes"
+msgid "%1 h %2 min"
+msgstr "%1 Std. %2 Min."
+
+msgctxt "minutes"
+msgid "%1 min"
+msgstr "%1 Min."
+
+msgid "Graphics card: %1"
+msgstr "Grafikkarte: %1"
+
+msgid "Graphics card"
+msgstr "Grafikkarte"
+
+msgid "Drive: %1"
+msgstr "Laufwerk: %1"
+
+msgid "Drive"
+msgstr "Laufwerk"
+
+msgid "Other sensors"
+msgstr "Weitere Sensoren"
+
+msgid "%1, hottest %2"
+msgstr "%1, am wärmsten %2"
+
+msgid "Threads"
+msgstr "Threads"
+
+msgid "Handles"
+msgstr "Handles"
+
+msgid "Base speed"
+msgstr "Basistakt"
+
+msgid "Maximum speed"
+msgstr "Höchster Takt"
+
+msgid "Logical processors"
+msgstr "Logische Prozessoren"
+
+msgid "Virtualisation"
+msgstr "Virtualisierung"
+
+msgid "Virtual machine"
+msgstr "Virtuelle Maschine"
+
+msgid "Supported (Intel VT-x)"
+msgstr "Unterstützt (Intel VT-x)"
+
+msgid "Supported (AMD-V)"
+msgstr "Unterstützt (AMD-V)"
+
+msgid "Not supported"
+msgstr "Nicht unterstützt"
+
+msgid "L1 cache"
+msgstr "L1-Cache"
+
+msgid "L2 cache"
+msgstr "L2-Cache"
+
+msgid "L3 cache"
+msgstr "L3-Cache"
+
+msgid "Installed"
+msgstr "Eingebaut"
+
+msgid "%1 MT/s"
+msgstr "%1 MT/s"
+
+msgid "Slots used"
+msgstr "Belegte Steckplätze"
+
+msgid "Form factor"
+msgstr "Formfaktor"
+
+msgid "Hardware reserved"
+msgstr "Für Hardware reserviert"
+
+msgid "Used"
+msgstr "Belegt"
+
+msgid "Free"
+msgstr "Frei"
+
+msgid "Space"
+msgstr "Speicherplatz"
+
+msgid "%1 free of %2"
+msgstr "%1 von %2 frei"
+
+msgid "Model"
+msgstr "Modell"
+
+msgid "System drive"
+msgstr "Systemlaufwerk"
+
+msgid "Yes"
+msgstr "Ja"
+
+msgid "No"
+msgstr "Nein"
+
+msgid "Device"
+msgstr "Gerät"
+
+msgid "Shared graphics memory"
+msgstr "Gemeinsamer Grafikspeicher"
+
+msgid "Driver"
+msgstr "Treiber"
+
+msgid "Driver version"
+msgstr "Treiberversion"
+
+msgid "Part of Linux %1"
+msgstr "Teil von Linux %1"
+
+msgid "Dedicated memory"
+msgstr "Eigener Grafikspeicher"
+
+msgid "Shared memory"
+msgstr "Gemeinsamer Speicher"
+
+msgid "The driver of this NPU does not report its usage"
+msgstr "Der Treiber dieser NPU meldet ihre Auslastung nicht"
+
+msgid "%1 MHz"
+msgstr "%1 MHz"
+
+msgid "Memory in use"
+msgstr "Belegter Speicher"
+
+msgid "Charge over the last %1 seconds"
+msgstr "Ladestand der letzten %1 Sekunden"
+
+msgid "Charge"
+msgstr "Ladestand"
+
+msgid "State"
+msgstr "Status"
+
+msgid "Full in"
+msgstr "Voll in"
+
+msgid "Time left"
+msgstr "Restlaufzeit"
+
+msgid "Health"
+msgstr "Akkuzustand"
+
+msgid "Charge cycles"
+msgstr "Ladezyklen"
+
+msgid "%1 Wh"
+msgstr "%1 Wh"
+
+msgid "Full charge capacity"
+msgstr "Kapazität bei voller Ladung"
+
+msgid "Design capacity"
+msgstr "Ursprüngliche Kapazität"
+
+msgid "Manufacturer"
+msgstr "Hersteller"
+
+msgid "Technology"
+msgstr "Technik"
+
+msgid "Voltage"
+msgstr "Spannung"
+
+msgid "%1 V"
+msgstr "%1 V"
+
+msgid "Hottest: %1"
+msgstr "Am wärmsten: %1"
+
+msgid "Package"
+msgstr "CPU-Package"
+
+msgid "Hottest core"
+msgstr "Wärmster Kern"
+
+msgid "Stopped"
+msgstr "Steht"
+
+msgid "Sensor %1"
+msgstr "Sensor %1"
+
+msgid "Fan %1"
+msgstr "Lüfter %1"
+
+msgid "Intel NPU"
+msgstr "Intel-NPU"
+
+msgid "AMD NPU"
+msgstr "AMD-NPU"
+
+msgid "%2  %1 fan"
+msgid_plural "%2  %1 fans"
+msgstr[0] "%2  %1 Lüfter"
+msgstr[1] "%2  %1 Lüfter"
+
+msgid "%1 fan"
+msgid_plural "%1 fans"
+msgstr[0] "%1 Lüfter"
+msgstr[1] "%1 Lüfter"
+
+# ---- signals: pause, resume, send signal ------------------------------------
+
+msgid "Paused"
+msgstr "Angehalten"
+
+msgid "%1 paused"
+msgid_plural "%1 paused"
+msgstr[0] "%1 angehalten"
+msgstr[1] "%1 angehalten"
+
+msgctxt "process name, paused state"
+msgid "%1, %2"
+msgstr "%1, %2"
+
+msgid "Stopped by a signal: it does nothing until it is resumed"
+msgstr "Durch ein Signal angehalten: Er tut nichts, bis er fortgesetzt wird"
+
+msgid "%1 of its processes is stopped by a signal"
+msgid_plural "%1 of its processes are stopped by a signal"
+msgstr[0] "%1 seiner Prozesse ist durch ein Signal angehalten"
+msgstr[1] "%1 seiner Prozesse sind durch ein Signal angehalten"
+
+msgid "Stop (pause)"
+msgstr "Stoppen (anhalten)"
+
+msgid "Continue (resume)"
+msgstr "Weiter (fortsetzen)"
+
+msgid "Terminate"
+msgstr "Beenden"
+
+msgid "Kill"
+msgstr "Abschießen"
+
+msgid "Hangup"
+msgstr "Auflegen"
+
+msgid "Interrupt"
+msgstr "Unterbrechen"
+
+msgid "Other…"
+msgstr "Weitere …"
+
+msgid "Resume"
+msgstr "Fortsetzen"
+
+msgid "Send signal"
+msgstr "Signal senden"
+
+msgid "The task manager does not send signals to itself."
+msgstr "Der Task-Manager sendet sich selbst keine Signale."
+
+msgid "Kill “%1”?"
+msgstr "„%1“ abschießen?"
+
+msgid "Send %1 to “%2”?"
+msgstr "%1 an „%2“ senden?"
+
+msgid "It ends immediately and loses everything it has not saved."
+msgstr "Es endet sofort und verliert alles, was nicht gespeichert ist."
+
+msgid ""
+"Programs that do not handle %1 end immediately and lose everything they have "
+"not saved."
+msgstr ""
+"Programme, die %1 nicht abfangen, enden sofort und verlieren alles, was sie "
+"nicht gespeichert haben."
+
+msgid ""
+"“%1” is part of the desktop: the screen may freeze or go black until you log "
+"in again."
+msgstr ""
+"„%1“ gehört zur Arbeitsfläche: Der Bildschirm kann einfrieren oder schwarz "
+"werden, bis du dich neu anmeldest."
+
+msgid "Send %1"
+msgstr "%1 senden"
+
+msgid "Pause a part of the desktop?"
+msgstr "Einen Teil der Arbeitsfläche anhalten?"
+
+msgid ""
+"“%1” draws the desktop or connects its programs. While it is paused, the "
+"screen and the input may freeze, and you may not be able to reach the task "
+"manager to resume it."
+msgstr ""
+"„%1“ zeichnet die Arbeitsfläche oder verbindet ihre Programme. Solange es "
+"angehalten ist, können Bildschirm und Eingabe einfrieren, und vielleicht "
+"erreichst du den Task-Manager nicht mehr, um es fortzusetzen."
+
+msgid ""
+"Only do this if you can resume it another way, for example from a terminal "
+"on another console."
+msgstr ""
+"Tu das nur, wenn du es auf anderem Weg fortsetzen kannst, zum Beispiel aus "
+"einem Terminal auf einer anderen Konsole."
+
+msgid "Pause anyway"
+msgstr "Trotzdem anhalten"
+
+msgid "Could not send the signal"
+msgstr "Das Signal konnte nicht gesendet werden"
+
+msgid "Send a signal to “%1”"
+msgstr "Ein Signal an „%1“ senden"
+
+msgid ""
+"Programs can react to most signals in their own way. Stop and Kill cannot be "
+"caught."
+msgstr ""
+"Auf die meisten Signale können Programme auf ihre eigene Art reagieren. "
+"Stoppen und Abschießen lassen sich nicht abfangen."
+
+msgid "May end the program immediately: asks first"
+msgstr "Kann das Programm sofort beenden: fragt vorher nach"
+
+msgid "%1 is not a signal."
+msgstr "%1 ist kein Signal."
+
+msgid "The process has already ended."
+msgstr "Der Prozess ist bereits beendet."
+
+msgid "Could not send %1: %2"
+msgstr "%1 konnte nicht gesendet werden: %2"
+
+msgid "Could not send %1: no administrator rights in the test."
+msgstr "%1 konnte nicht gesendet werden: Im Test gibt es keine Administratorrechte."
+
+msgid ""
+"Could not send %1: the processes belong to another user, and pkexec is not "
+"installed."
+msgstr ""
+"%1 konnte nicht gesendet werden: Die Prozesse gehören einem anderen Benutzer, "
+"und pkexec ist nicht installiert."
+
+msgid "The authorization was cancelled, so %1 was not sent."
+msgstr "Die Legitimierung wurde abgebrochen, daher wurde %1 nicht gesendet."
+
+msgid "Not authorized to send %1 to processes of other users."
+msgstr "Keine Berechtigung, %1 an Prozesse anderer Benutzer zu senden."
+
+msgid "Could not send %1."
+msgstr "%1 konnte nicht gesendet werden."
+
+msgid "Could not send %1: pkexec could not be started."
+msgstr "%1 konnte nicht gesendet werden: pkexec ließ sich nicht starten."
+
+msgid "Hangup: the terminal closed; many services reload their settings"
+msgstr "Auflegen: Das Terminal wurde geschlossen; viele Dienste laden ihre Einstellungen neu"
+
+msgid "Interrupt, like Ctrl+C in a terminal"
+msgstr "Unterbrechen, wie Strg+C im Terminal"
+
+msgid "Quit and write a core dump"
+msgstr "Beenden und einen Speicherabzug schreiben"
+
+msgid "Illegal instruction: ends at once with a core dump"
+msgstr "Ungültiger Befehl: endet sofort mit Speicherabzug"
+
+msgid "Trap for debuggers: ends with a core dump"
+msgstr "Haltepunkt für Debugger: endet mit Speicherabzug"
+
+msgid "Abort: ends at once with a core dump"
+msgstr "Abbrechen: endet sofort mit Speicherabzug"
+
+msgid "Bus error: ends at once with a core dump"
+msgstr "Busfehler: endet sofort mit Speicherabzug"
+
+msgid "Arithmetic error: ends at once with a core dump"
+msgstr "Rechenfehler: endet sofort mit Speicherabzug"
+
+msgid "Kill: ends at once, cannot be caught"
+msgstr "Abschießen: endet sofort, lässt sich nicht abfangen"
+
+msgid "User signal 1: meaning depends on the program"
+msgstr "Benutzersignal 1: Bedeutung hängt vom Programm ab"
+
+msgid "Memory access error: ends at once with a core dump"
+msgstr "Speicherzugriffsfehler: endet sofort mit Speicherabzug"
+
+msgid "User signal 2: meaning depends on the program"
+msgstr "Benutzersignal 2: Bedeutung hängt vom Programm ab"
+
+msgid "Broken pipe: nobody reads what it writes"
+msgstr "Unterbrochene Pipe: Niemand liest, was es schreibt"
+
+msgid "Alarm clock timer"
+msgstr "Wecker-Zeitgeber"
+
+msgid "Terminate: asks the program to close"
+msgstr "Beenden: bittet das Programm, sich zu schließen"
+
+msgid "Coprocessor stack fault (unused)"
+msgstr "Stapelfehler des Koprozessors (unbenutzt)"
+
+msgid "A child process stopped or ended"
+msgstr "Ein Kindprozess wurde angehalten oder beendet"
+
+msgid "Continue: resumes a paused process"
+msgstr "Weiter: setzt einen angehaltenen Prozess fort"
+
+msgid "Stop: pauses the process, cannot be caught"
+msgstr "Stoppen: hält den Prozess an, lässt sich nicht abfangen"
+
+msgid "Stop from the terminal, like Ctrl+Z"
+msgstr "Anhalten aus dem Terminal, wie Strg+Z"
+
+msgid "Background process wants to read from the terminal: pauses"
+msgstr "Hintergrundprozess will vom Terminal lesen: hält an"
+
+msgid "Background process wants to write to the terminal: pauses"
+msgstr "Hintergrundprozess will ins Terminal schreiben: hält an"
+
+msgid "Urgent data on a socket"
+msgstr "Dringende Daten an einem Socket"
+
+msgid "Processor time limit reached: ends with a core dump"
+msgstr "Grenze der Prozessorzeit erreicht: endet mit Speicherabzug"
+
+msgid "File size limit reached: ends with a core dump"
+msgstr "Grenze der Dateigröße erreicht: endet mit Speicherabzug"
+
+msgid "Virtual timer"
+msgstr "Virtueller Zeitgeber"
+
+msgid "Profiling timer"
+msgstr "Zeitgeber für Profiling"
+
+msgid "The terminal window changed its size"
+msgstr "Das Terminalfenster hat seine Größe geändert"
+
+msgid "Input or output is possible"
+msgstr "Ein- oder Ausgabe ist möglich"
+
+msgid "Power failure"
+msgstr "Stromausfall"
+
+msgid "Bad system call: ends with a core dump"
+msgstr "Ungültiger Systemaufruf: endet mit Speicherabzug"
+
+# ---- details and priority ---------------------------------------------------
+
+msgid "Set priority"
+msgstr "Priorität festlegen"
+
+msgctxt "process priority"
+msgid "Very high"
+msgstr "Sehr hoch"
+
+msgctxt "process priority"
+msgid "High"
+msgstr "Hoch"
+
+msgctxt "process priority"
+msgid "Above normal"
+msgstr "Höher als normal"
+
+msgctxt "process priority"
+msgid "Normal"
+msgstr "Normal"
+
+msgctxt "process priority"
+msgid "Below normal"
+msgstr "Niedriger als normal"
+
+msgctxt "process priority"
+msgid "Low"
+msgstr "Niedrig"
+
+msgctxt "process priority"
+msgid "Idle"
+msgstr "Leerlauf"
+
+msgctxt "process priority"
+msgid "Realtime"
+msgstr "Echtzeit"
+
+msgctxt "process priority"
+msgid "Lowest"
+msgstr "Am niedrigsten"
+
+msgctxt "priority that needs administrator rights"
+msgid "%1 (administrator)"
+msgstr "%1 (Administrator)"
+
+msgctxt "nice value in a menu"
+msgid "nice %1"
+msgstr "nice %1"
+
+msgid "Custom (nice %1)…"
+msgstr "Eigener Wert (nice %1) …"
+
+msgid "Custom…"
+msgstr "Eigener Wert …"
+
+msgid "CPU scheduling"
+msgstr "Prozessorzuteilung"
+
+msgctxt "CPU scheduling policy"
+msgid "Normal"
+msgstr "Normal"
+
+msgctxt "CPU scheduling policy"
+msgid "Batch"
+msgstr "Stapelbetrieb"
+
+msgctxt "CPU scheduling policy"
+msgid "Idle"
+msgstr "Leerlauf"
+
+msgctxt "CPU scheduling policy"
+msgid "Realtime (first in, first out)"
+msgstr "Echtzeit (der Reihe nach)"
+
+msgctxt "CPU scheduling policy"
+msgid "Realtime (round robin)"
+msgstr "Echtzeit (reihum)"
+
+msgctxt "I/O priority"
+msgid "Idle"
+msgstr "Leerlauf"
+
+msgctxt "I/O priority, best effort"
+msgid "Best effort %1 (highest)"
+msgstr "Bestmöglich %1 (am höchsten)"
+
+msgctxt "I/O priority, best effort"
+msgid "Best effort %1 (lowest)"
+msgstr "Bestmöglich %1 (am niedrigsten)"
+
+msgctxt "I/O priority, best effort"
+msgid "Best effort %1"
+msgstr "Bestmöglich %1"
+
+msgctxt "I/O priority"
+msgid "Realtime (administrator)"
+msgstr "Echtzeit (Administrator)"
+
+msgctxt "I/O priority"
+msgid "Best effort %1 (from the nice value)"
+msgstr "Bestmöglich %1 (aus dem nice-Wert)"
+
+msgctxt "I/O priority"
+msgid "Realtime %1"
+msgstr "Echtzeit %1"
+
+msgctxt "I/O priority"
+msgid "Best effort %1"
+msgstr "Bestmöglich %1"
+
+msgid "I/O priority"
+msgstr "E/A-Priorität"
+
+msgid "Nice value"
+msgstr "nice-Wert"
+
+msgid "Priority"
+msgstr "Priorität"
+
+msgid "Could not change the priority"
+msgstr "Die Priorität konnte nicht geändert werden"
+
+msgctxt "column title"
+msgid "Nice"
+msgstr "Nice"
+
+msgctxt "column title"
+msgid "Priority"
+msgstr "Priorität"
+
+msgid "Priority of “%1”"
+msgstr "Priorität von „%1“"
+
+msgid "Set"
+msgstr "Festlegen"
+
+msgid ""
+"The nice value: the lower, the more processor time the process gets. Raising "
+"the priority (below the current value) needs administrator rights."
+msgstr ""
+"Der nice-Wert: Je niedriger, desto mehr Prozessorzeit bekommt der Prozess. "
+"Die Priorität zu erhöhen (unter den aktuellen Wert) braucht "
+"Administratorrechte."
+
+msgctxt "highest priority end of the slider"
+msgid "High"
+msgstr "Hoch"
+
+msgctxt "lowest priority end of the slider"
+msgid "Low"
+msgstr "Niedrig"
+
+msgctxt "nice value and its priority name"
+msgid "nice %1 · %2"
+msgstr "nice %1 · %2"
+
+msgid "Details of “%1”"
+msgstr "Details von „%1“"
+
+msgctxt "process name and id"
+msgid "%1 (PID %2)"
+msgstr "%1 (PID %2)"
+
+msgctxt "label: value"
+msgid "%1: %2"
+msgstr "%1: %2"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "%1 process:"
+msgid_plural "%1 processes:"
+msgstr[0] "%1 Prozess:"
+msgstr[1] "%1 Prozesse:"
+
+msgid "Show the details of the parent process"
+msgstr "Die Details des Elternprozesses zeigen"
+
+msgid "Environment"
+msgstr "Umgebung"
+
+msgid "Show environment variables"
+msgstr "Umgebungsvariablen zeigen"
+
+msgid "Open file location"
+msgstr "Speicherort öffnen"
+
+msgid "The program file of another user's process cannot be read"
+msgstr "Die Programmdatei des Prozesses eines anderen Benutzers lässt sich nicht lesen"
+
+msgid "Copy details"
+msgstr "Details kopieren"
+
+msgctxt "process state"
+msgid "Running"
+msgstr "Läuft"
+
+msgctxt "process state"
+msgid "Sleeping"
+msgstr "Schläft"
+
+msgctxt "process state"
+msgid "Waiting for the disk"
+msgstr "Wartet auf den Datenträger"
+
+msgctxt "process state"
+msgid "Stopped (paused)"
+msgstr "Gestoppt (angehalten)"
+
+msgctxt "process state"
+msgid "Stopped by a debugger"
+msgstr "Von einem Debugger gestoppt"
+
+msgctxt "process state"
+msgid "Zombie (ended, not yet collected)"
+msgstr "Zombie (beendet, noch nicht abgeholt)"
+
+msgctxt "process state"
+msgid "Idle"
+msgstr "Untätig"
+
+msgctxt "process state"
+msgid "Dead"
+msgstr "Tot"
+
+msgctxt "priority and the batch policy"
+msgid "%1 (batch)"
+msgstr "%1 (Stapelbetrieb)"
+
+msgid "Process ID"
+msgstr "Prozess-ID"
+
+msgid "Parent process"
+msgstr "Elternprozess"
+
+msgctxt "parent process: name and id"
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
+
+msgctxt "no parent process"
+msgid "None (started by the kernel)"
+msgstr "Keiner (vom Kernel gestartet)"
+
+msgid "User"
+msgstr "Benutzer"
+
+msgid "Command line"
+msgstr "Befehlszeile"
+
+msgid "Program file"
+msgstr "Programmdatei"
+
+msgid "Working folder"
+msgstr "Arbeitsordner"
+
+msgid "Started"
+msgstr "Gestartet"
+
+msgid "Running for"
+msgstr "Läuft seit"
+
+msgctxt "priority name and kernel value"
+msgid "%1 (kernel %2)"
+msgstr "%1 (Kernel %2)"
+
+msgid "Processor time"
+msgstr "Prozessorzeit"
+
+msgid "Memory in use (RSS)"
+msgstr "Belegter Arbeitsspeicher (RSS)"
+
+msgid "Its share of shared memory (PSS)"
+msgstr "Anteil am gemeinsamen Speicher (PSS)"
+
+msgid "Read from disk"
+msgstr "Vom Datenträger gelesen"
+
+msgid "Written to disk"
+msgstr "Auf den Datenträger geschrieben"
+
+msgid "Open files"
+msgstr "Offene Dateien"
+
+msgid "Network connections"
+msgstr "Netzwerkverbindungen"
+
+msgctxt "container kind"
+msgid "Podman container"
+msgstr "Podman-Container"
+
+msgctxt "container kind"
+msgid "Docker container"
+msgstr "Docker-Container"
+
+msgctxt "container kind"
+msgid "Virtual machine or container"
+msgstr "Virtuelle Maschine oder Container"
+
+msgctxt "does not belong to one"
+msgid "None"
+msgstr "Keine"
+
+msgid "Control group"
+msgstr "Kontrollgruppe (cgroup)"
+
+msgid "Systemd unit"
+msgstr "Systemd-Unit"
+
+msgid "Flatpak app"
+msgstr "Flatpak-App"
+
+msgid "Container"
+msgstr "Container"
+
+msgctxt "details section"
+msgid "Process"
+msgstr "Prozess"
+
+msgctxt "details section"
+msgid "State and priority"
+msgstr "Zustand und Priorität"
+
+msgctxt "details section"
+msgid "Resources"
+msgstr "Ressourcen"
+
+msgctxt "details section"
+msgid "Belongs to"
+msgstr "Gehört zu"
+
+msgctxt "processes of a group have different priorities"
+msgid "Mixed"
+msgstr "Gemischt"
+
+msgid "Could not change %1: %2"
+msgstr "Konnte %1 nicht ändern: %2"
+
+msgid "The authorization was cancelled, so %1 was not changed."
+msgstr "Die Legitimierung wurde abgebrochen, daher wurde %1 nicht geändert."
+
+msgid "Not authorized to change %1 of these processes."
+msgstr "Keine Berechtigung, %1 dieser Prozesse zu ändern."
+
+msgid "Could not change %1: no administrator rights in the test."
+msgstr "Konnte %1 nicht ändern: Im Test gibt es keine Administratorrechte."
+
+msgid ""
+"Could not change %1: this needs administrator rights, and pkexec is not "
+"installed."
+msgstr ""
+"Konnte %1 nicht ändern: Dafür braucht es Administratorrechte, und pkexec ist "
+"nicht installiert."
+
+msgid "Could not change %1: pkexec could not be started."
+msgstr "Konnte %1 nicht ändern: pkexec ließ sich nicht starten."
+
+msgid "Could not change %1."
+msgstr "Konnte %1 nicht ändern."
+
+msgctxt "what is changed"
+msgid "the priority"
+msgstr "die Priorität"
+
+msgctxt "what is changed"
+msgid "the CPU scheduling"
+msgstr "die Prozessorzuteilung"
+
+msgctxt "what is changed"
+msgid "the I/O priority"
+msgstr "die E/A-Priorität"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Change…"
+msgstr "Ändern …"
+
+msgid "Stops the graphs and the list of processes until you continue"
+msgstr "Hält die Verläufe und die Liste der Prozesse an, bis du fortfährst"
+
+msgid "List paused – continue"
+msgstr "Liste angehalten – fortsetzen"
+
+msgid "End a part of the desktop?"
+msgstr "Einen Teil der Arbeitsfläche beenden?"
+
+msgid "“%1” draws the desktop or connects its programs. If it ends, the screen may freeze or go black and you may be logged out, losing what is not saved."
+msgstr "„%1“ zeichnet die Arbeitsfläche oder verbindet ihre Programme. Wenn es endet, kann der Bildschirm einfrieren oder schwarz werden, und du wirst eventuell abgemeldet. Was nicht gespeichert ist, geht verloren."
+
+msgid "End anyway"
+msgstr "Trotzdem beenden"

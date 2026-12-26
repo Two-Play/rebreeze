@@ -694,8 +694,11 @@ QVariantMap NetConnections::load(const QString &path)
 
 void NetConnections::update(const QString &path, const QVariantMap &changes)
 {
-    if (!m_typed.contains(path)) {
-        load(path);
+    // read again just before: another program (or an earlier change) may
+    // have changed the connection since the last load(); if it cannot be
+    // read, nothing is sent, a partial map would drop whole groups
+    if (load(path).isEmpty()) {
+        return;
     }
     NetSettingsMap map = toNet(m_typed.value(path));
     for (auto s = changes.begin(); s != changes.end(); ++s) {
@@ -914,19 +917,4 @@ QString NetConnections::newUuid() const
 QString NetConnections::userName() const
 {
     return qEnvironmentVariable("USER");
-}
-
-QString NetConnections::wireForm(const QString &setting, const QString &key, const QVariant &value) const
-{
-    const QVariant v = typed(setting, key, value, {});
-    const char *sig = QDBusMetaType::typeToSignature(v.metaType());
-    QString text;
-    if (v.userType() == QMetaType::QByteArray) {
-        text = QString::fromLatin1(v.toByteArray().toHex());
-    } else if (v.userType() == QMetaType::QStringList) {
-        text = v.toStringList().join(u',');
-    } else {
-        text = v.toString();
-    }
-    return QString::fromLatin1(sig ? sig : "?") + u' ' + text;
 }

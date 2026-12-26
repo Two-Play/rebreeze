@@ -1,6 +1,6 @@
 /*
     The media playback in its own box, floating just above the quick settings
-    (below them when the panel is at the top), like in Windows 11. It opens and
+    (below them when the panel is at the top). It opens and
     closes with the quick settings and does not take the focus, so clicking it
     does not close them.
     SPDX-License-Identifier: LGPL-2.1-or-later

@@ -1,7 +1,7 @@
 /*
     ReBreeze – start screen after signing in (KSplash).
 
-    Like the Windows 11 welcome: on black (the sign-in screen fades to
+    A calm welcome: on black (the sign-in screen fades to
     black, so the change is seamless) a ring of five dots that race
     around one after the other in the accent colour, "Welcome" below.
     Everything fades in at the start and out when Plasma is ready.
@@ -86,7 +86,6 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             text: Qt.locale().name.startsWith("de") ? "Willkommen" : "Welcome"
             color: "#f2f2f2"
-            font.family: "Inter"
             font.pixelSize: Kirigami.Units.gridUnit * 1.6
             font.weight: Font.Light
             Accessible.name: text

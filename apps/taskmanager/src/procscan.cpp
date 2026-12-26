@@ -167,12 +167,15 @@ QList<Proc> ProcScanner::scan()
         Proc pr;
         pr.pid = pid;
         pr.ppid = f.at(1).toInt();
+        pr.state = f.at(0).isEmpty() ? 0 : f.at(0).at(0);
         // kernel threads are not programs
         if (pid == 2 || pr.ppid == 2) continue;
         const QString comm = QString::fromUtf8(stat.mid(open + 1, close - open - 1));
         const quint64 ticks = f.at(11).toULongLong() + f.at(12).toULongLong();
         const quint64 start = f.at(19).toULongLong();
         pr.threads = f.at(17).toInt();
+        pr.nice = f.at(16).toInt();
+        pr.policy = f.value(38).toInt();
         pr.start = start;
 
         const auto it = m_prev.constFind(pid);

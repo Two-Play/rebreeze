@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Photos
+Name[de]=Fotos
+GenericName=Image Viewer
+GenericName[de]=Bildbetrachter
+Comment=Look at pictures and go through the pictures of a folder
+Comment[de]=Bilder ansehen und durch die Bilder eines Ordners blättern
+Exec=rebreeze-imageviewer %U
+Icon=image-x-generic
+Categories=Qt;KDE;Graphics;Viewer;2DGraphics;RasterGraphics;
+Keywords=image;picture;photo;viewer;slideshow;
+Keywords[de]=Bild;Foto;Betrachter;Diashow;
+MimeType=image/jpeg;image/png;image/gif;image/webp;image/bmp;image/x-bmp;image/tiff;image/svg+xml;image/svg+xml-compressed;image/x-icon;image/vnd.microsoft.icon;image/avif;image/heif;image/heic;image/jxl;image/x-portable-bitmap;image/x-portable-graymap;image/x-portable-pixmap;image/x-portable-anymap;image/x-xbitmap;image/x-xpixmap;image/x-tga;image/x-exr;image/vnd.radiance;image/x-dds;image/x-psd;image/vnd.adobe.photoshop;image/x-xcf;image/x-eps;image/jp2;image/qoi;image/x-qoi;image/vnd.zbrush.pcx;image/x-pcx;image/ktx;image/x-sun-raster;image/x-sgi;image/x-pic;
+StartupNotify=true

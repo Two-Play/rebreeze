@@ -1,6 +1,6 @@
 /*
     The surface right of the navigation that holds the pages, rounded only
-    towards the window in the top-left corner (like Windows 11). Put it in
+    towards the window in the top-left corner. Put it in
     a RowLayout next to the sidebar; children fill it.
 
     ContentSurface { Loader { anchors.fill: parent; … } }

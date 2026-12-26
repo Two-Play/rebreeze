@@ -33,7 +33,22 @@ OwnPage {
     }
     // KWin's mode: 0 never, 1 with touch and pen, 2 also with the mouse
     readonly property string vk: "org.kde.kwin.VirtualKeyboard"
-    property int mode: Number(Sys.prop("session", "org.kde.KWin", "/VirtualKeyboard", vk, "mode") ?? 1)
+    property int mode: 1
+    property bool modeAsked: false
+    function readMode() {
+        Sys.callThen(page, "session", "org.kde.KWin", "/VirtualKeyboard", "org.freedesktop.DBus.Properties", "Get", [vk, "mode"],
+                     v => { if (v !== undefined) page.mode = Number(v); });
+    }
+    Component.onCompleted: readMode()
+    // what KWin says once it answered, not what was asked for: a refused change shows
+    Connections {
+        target: Sys
+        function onCallFinished(method, ok, message) {
+            if (method !== "setProp" || !page.modeAsked) return;
+            page.modeAsked = false;
+            page.readMode();
+        }
+    }
 
     function pk(key, fallback) {
         Sys.revision;
@@ -79,8 +94,9 @@ OwnPage {
             value: page.mode
             comboWidth: Kirigami.Units.gridUnit * 13
             onActivated: v => {
-                Sys.setProp("session", "org.kde.KWin", "/VirtualKeyboard", page.vk, "mode", v, "i");
-                page.mode = Number(Sys.prop("session", "org.kde.KWin", "/VirtualKeyboard", page.vk, "mode") ?? v);
+                page.mode = v;
+                page.modeAsked = true;
+                Sys.setPropAsync("session", "org.kde.KWin", "/VirtualKeyboard", page.vk, "mode", v, "i");
             }
         }
 

@@ -3,8 +3,8 @@
     "KPlugin": {
         "Authors": [{ "Name": "ReBreeze contributors" }],
         "Category": "System Information",
-        "Description": "Network, volume and battery in one button, with quick settings like in Windows 11",
-        "Description[de]": "Netzwerk, Lautstärke und Akku in einem Button, mit Schnelleinstellungen wie bei Windows 11",
+        "Description": "Network, volume and battery in one button, with quick settings",
+        "Description[de]": "Netzwerk, Lautstärke und Akku in einem Button, mit Schnelleinstellungen",
         "Icon": "preferences-system",
         "Id": "org.kde.rebreeze.quicksettings",
         "License": "LGPL-2.1-or-later",

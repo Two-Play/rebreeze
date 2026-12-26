@@ -63,6 +63,7 @@ Item {
             spacing: 0
             PlasmaComponents.Label {
                 text: tip.task ? (tip.task.model.AppName || tip.task.model.display || "") : ""
+                textFormat: Text.PlainText
                 font.weight: Font.DemiBold
             }
             PlasmaComponents.Label {
@@ -156,6 +157,7 @@ Item {
                 PlasmaComponents.Label {
                     Layout.fillWidth: true
                     text: card.title
+                    textFormat: Text.PlainText
                     elide: Text.ElideRight
                     font.weight: card.active ? Font.DemiBold : Font.Normal
                 }

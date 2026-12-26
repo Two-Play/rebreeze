@@ -8,6 +8,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "glass.h"
+#include "testhooks.h"
 #include "files.h"
 #include "foldermodel.h"
 #include "places.h"
@@ -36,6 +37,7 @@
 
 using namespace Qt::StringLiterals;
 
+#ifdef REBREEZE_TEST_HOOKS
 // development: lets the test save pictures of the window
 class TestTools : public QObject
 {
@@ -96,9 +98,11 @@ public:
         QCoreApplication::sendEvent(window, &release);
     }
 };
+#endif
 
 int main(int argc, char **argv)
 {
+    if (const int r = TestHooks::answer(argc, argv); r >= 0) return r;
     // QApplication: KIO's dialogs (conflicts, properties, open with) are widgets
     QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("rebreeze-files");
@@ -142,7 +146,6 @@ int main(int argc, char **argv)
     Files files;
     Places places;
     Archives archives(&files);
-    TestTools testTools;
     qmlRegisterSingletonInstance("ReBreeze.Files", 1, 0, "Files", &files);
     qmlRegisterSingletonInstance("ReBreeze.Files", 1, 0, "Places", &places);
     qmlRegisterSingletonInstance("ReBreeze.Files", 1, 0, "Archives", &archives);
@@ -152,8 +155,12 @@ int main(int argc, char **argv)
     registerFileMenuEntries();
     qmlRegisterSingletonType(QUrl(u"qrc:/qml/Look.qml"_s), "ReBreeze.Files", 1, 0, "Look");
 
-    const QString test = qEnvironmentVariable("REBREEZE_FILES_TEST");
+    // test build only (testhooks.h)
+    const QString test = TEST_ENV("REBREEZE_FILES_TEST");
+#ifdef REBREEZE_TEST_HOOKS
+    TestTools testTools;
     if (!test.isEmpty()) qmlRegisterSingletonInstance("ReBreeze.Files", 1, 0, "TestTools", &testTools);
+#endif
 
     if (parser.isSet(portalOption)) {
         // no window of its own: a dialog per request, then quit when idle
@@ -163,13 +170,15 @@ int main(int argc, char **argv)
         QCoreApplication::setQuitLockEnabled(false);
         PickerPortal portal(&engine);
         if (!portal.start()) return 1;
+#ifdef REBREEZE_TEST_HOOKS
         if (!test.isEmpty()) new PickerTest(&portal);
+#endif
         return app.exec();
     }
 
     engine.rootContext()->setContextProperty(u"startUrls"_s, start);
-    engine.rootContext()->setContextProperty(u"testOutput"_s, qEnvironmentVariable("REBREEZE_FILES_SHOTS"));
-    engine.rootContext()->setContextProperty(u"testDir"_s, QUrl::fromLocalFile(qEnvironmentVariable("REBREEZE_FILES_DIR")));
+    engine.rootContext()->setContextProperty(u"testOutput"_s, TEST_ENV("REBREEZE_FILES_SHOTS"));
+    engine.rootContext()->setContextProperty(u"testDir"_s, QUrl::fromLocalFile(TEST_ENV("REBREEZE_FILES_DIR")));
     engine.load(test.isEmpty() ? QUrl(u"qrc:/qml/Main.qml"_s) : QUrl::fromLocalFile(test));
     if (engine.rootObjects().isEmpty()) {
         return 1;

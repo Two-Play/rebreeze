@@ -12,7 +12,8 @@ Item {
     readonly property bool connecting: connectionIcon.connecting
     readonly property bool wifiAvailable: devices.wirelessDeviceAvailable
     readonly property bool wifiEnabled: enabled.wirelessEnabled
-    readonly property bool wifiHardware: enabled.wirelessHwEnabled
+    readonly property bool wwanAvailable: devices.modemDeviceAvailable
+    readonly property bool wwanEnabled: enabled.wwanEnabled
     readonly property bool online: status.connectivity === 4 || status.activeConnections !== ""
     readonly property string activeName: {
         // "Name: connected" lines; only the first name
@@ -32,7 +33,7 @@ Item {
     PlasmaNM.AppletProxyModel { id: appletModel; sourceModel: networkModel }
 
     function setWifi(on) { handler.enableWireless(on); }
-    function setAirplane(on) { handler.enableAirplaneMode(on); }
+    function setWwan(on) { handler.enableWwan(on); }
     function scan() { handler.requestScan(); }
 
     readonly property int activated: PlasmaNM.Enums.Activated

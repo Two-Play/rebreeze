@@ -11,7 +11,9 @@
 #include <QDBusObjectPath>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QDBusMetaType>
 #include <QDBusReply>
+#include <QDBusUnixFileDescriptor>
 #include <QDataStream>
 #include <QIODevice>
 
@@ -148,7 +150,14 @@ void InputPower::runHelper(const QString &action, const QVariantMap &arguments)
     }
     auto bus = QDBusConnection::systemBus();
     QDBusMessage msg = QDBusMessage::createMethodCall(helper, u"/"_s, u"org.kde.kf6auth"_s, u"performAction"_s);
-    msg << helper + u'.' + action << bus.baseService().toUtf8() << QVariantMap() << blob;
+    // the fifth argument (descriptors to pass on) must be there, even empty
+    using Fds = QMap<QString, QDBusUnixFileDescriptor>;
+    static const bool registered = [] {
+        qDBusRegisterMetaType<Fds>();
+        return true;
+    }();
+    Q_UNUSED(registered)
+    msg << helper + u'.' + action << bus.baseService().toUtf8() << QVariantMap() << blob << QVariant::fromValue(Fds());
     m_busy = true;
     m_error.clear();
     Q_EMIT busyChanged();

@@ -2,13 +2,15 @@
 # ReBreeze – installs and activates the theme for the current user.
 # No sudo needed, everything goes to ~/.local/share or ~/.config.
 #
-#   ./install.sh                  dark, Eisblau accent (Windows blue), panels stay unchanged
+#   ./install.sh                  dark, Eisblau accent (ice blue), panels stay unchanged
 #   ./install.sh --accent Petrol  Accent: Eisblau | Platin | Petrol | Bernstein
 #   ./install.sh --light          the light colour scheme instead of the dark one
 #   ./install.sh --layout         also create the centered panel (REPLACES
 #                                 all panels, pinned apps and widgets; asks first)
 #   ./install.sh --sound tiefe    Sounds: glas (bright, short) | tiefe (full, with bass) | aura (round and airy)
 #   ./install.sh --files-only     only copy files, activate nothing
+#   ./install.sh --layout --yes   do not ask before replacing the panels
+#                                 (the setup assistant asked already)
 set -euo pipefail
 
 cd "$(dirname "$(readlink -f "$0")")"
@@ -17,6 +19,7 @@ ACCENT="Eisblau"
 LIGHT=0
 APPLY_LAYOUT=0
 FILES_ONLY=0
+ASSUME_YES=0
 SOUND="glas"
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -24,8 +27,9 @@ while [[ $# -gt 0 ]]; do
         --layout) APPLY_LAYOUT=1; shift ;;
         --light) LIGHT=1; shift ;;
         --files-only) FILES_ONLY=1; shift ;;
+        --yes) ASSUME_YES=1; shift ;;
         --sound) SOUND="${2:?Variant value missing}"; shift 2 ;;
-        -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
         *) echo "Unknown option: $1" >&2; exit 1 ;;
     esac
 done
@@ -53,19 +57,6 @@ done
 if ! command -v klassy-settings >/dev/null; then
     echo "Klassy is not installed – it is required for the window decoration and application style." >&2
     exit 1
-fi
-
-# --- Backup of the previous settings (first run only) -----------------------
-BACKUP="$DATA/rebreeze/backup"
-if [[ ! -d "$BACKUP" ]]; then
-    mkdir -p "$BACKUP"
-    for f in kdeglobals kwinrc plasmarc kcminputrc klaunchrc klassy/klassyrc plasma-org.kde.plasma.desktop-appletsrc plasmashellrc; do
-        if [[ -f "$CONF/$f" ]]; then
-            mkdir -p "$BACKUP/$(dirname "$f")"
-            cp -a "$CONF/$f" "$BACKUP/$f"
-        fi
-    done
-    echo "• Backup created: $BACKUP"
 fi
 
 # --- Install files ------------------------------------------------------------
@@ -97,7 +88,8 @@ ICON_THEME="ReBreeze"
 if [[ "$(kreadconfig6 --file kdeglobals --group Icons --key Theme 2>/dev/null)" == ReBreezeFluent \
       && -d "$DATA/icons/ReBreezeFluent" ]]; then
     ICON_THEME="ReBreezeFluent"
-    python3 tools/gen-icon-theme.py --folders "$ACCENT" --out "$DATA/icons/ReBreezeFluent" >/dev/null
+    # the folders in the colour chosen with ./icons.sh (not the accent of this run)
+    ./icons.sh files >/dev/null
 fi
 # Sound theme: synthesized, soft sounds (requires numpy and ffmpeg)
 SOUNDS=0
@@ -113,11 +105,32 @@ echo "• Files installed"
 
 [[ $FILES_ONLY -eq 1 ]] && { echo "Done (files only)."; exit 0; }
 
+# --- Backup of the previous settings (first run only) -----------------------
+# Made only now, when the settings are about to change (not for --files-only).
+# The marker ".complete" says the backup was finished; without it (cut short)
+# the next run makes it again – the settings are still the original ones then.
+BACKUP="$DATA/rebreeze/backup"
+if [[ ! -f "$BACKUP/.complete" ]]; then
+    mkdir -p "$BACKUP"
+    for f in kdeglobals kwinrc plasmarc kcminputrc klaunchrc klassy/klassyrc plasma-org.kde.plasma.desktop-appletsrc plasmashellrc; do
+        if [[ -f "$CONF/$f" ]]; then
+            mkdir -p "$BACKUP/$(dirname "$f")"
+            cp -a "$CONF/$f" "$BACKUP/$f"
+        fi
+    done
+    : > "$BACKUP/.complete"
+    echo "• Backup created: $BACKUP"
+fi
+
 # --- Apply global theme (without panel layout, unless --layout) --------------
 if [[ $APPLY_LAYOUT -eq 1 ]]; then
     echo "WARNING: --layout replaces ALL panels. Pinned apps, widgets, popup sizes"
     echo "and the wallpaper will be reset to the ReBreeze defaults."
-    read -r -p "Really continue? [y/N] " answer
+    if [[ $ASSUME_YES -eq 1 ]]; then
+        answer=y
+    else
+        read -r -p "Really continue? [y/N] " answer
+    fi
     [[ "$answer" =~ ^[yY]$ ]] || { echo "Aborted – start again without --layout."; exit 1; }
     plasma-apply-lookandfeel --apply "$LNF_ID" --resetLayout
     echo "• Global theme incl. centered panel applied"
@@ -156,7 +169,7 @@ plasma-apply-desktoptheme rebreeze >/dev/null 2>&1 || true
 echo "• Panels translucent, Plasma theme reloaded"
 echo "• Color scheme: $SCHEME"
 
-# --- Klassy: window decoration (Windows-style buttons) ----------------------
+# --- Klassy: window decoration (wide, flat title bar buttons) ---------------
 # The preset matches the Klassy version it was generated for
 # (tools/gen-klassy.py). After a Klassy update, regenerate it if needed.
 if klassy-settings -f -i "$PWD/klassy/ReBreeze.klpw" >/dev/null 2>&1 \
@@ -192,7 +205,7 @@ while IFS= read -r line; do
 done < dolphin/dolphinrc
 echo "• Dolphin: no menu bar, tabs always visible, compact list (restart Dolphin)"
 
-# --- KWin: buttons on the right like Windows, no window borders, blur on -----
+# --- KWin: buttons on the right, no window borders, blur on ----------------
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft "M"
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight "IAX"
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key BorderSize "None"
@@ -232,6 +245,16 @@ OSD_QML="$DATA/rebreeze/qml"
 rm -rf "$OSD_QML"
 mkdir -p "$OSD_QML/org/kde/plasma/workspace"
 cp -r osd/org/kde/plasma/workspace/osd "$OSD_QML/org/kde/plasma/workspace/"
+# The qmldir names where Plasma's own plug-in lives (Fedora: /usr/lib64/qt6/qml);
+# write the path this system uses into the installed copy. Without the plug-in
+# there, the "optional" line is dropped.
+QT_QML=$(qtpaths6 --query QT_INSTALL_QML 2>/dev/null || true)
+OSD_QMLDIR="$OSD_QML/org/kde/plasma/workspace/osd/qmldir"
+if [[ -n "$QT_QML" && -f "$QT_QML/org/kde/plasma/workspace/osd/libplasmashell_osd.so" ]]; then
+    sed -i "s|^optional plugin plasmashell_osd .*|optional plugin plasmashell_osd $QT_QML/org/kde/plasma/workspace/osd|" "$OSD_QMLDIR"
+else
+    sed -i '/^optional plugin plasmashell_osd /d' "$OSD_QMLDIR"
+fi
 DROPIN="$CONF/systemd/user/plasma-plasmashell.service.d"
 mkdir -p "$DROPIN"
 printf '# ReBreeze: eigene Bildschirmanzeige vor Plasmas eingebauter laden\n[Service]\nEnvironment=QML_IMPORT_PATH=%s\n' "$OSD_QML" > "$DROPIN/rebreeze.conf"

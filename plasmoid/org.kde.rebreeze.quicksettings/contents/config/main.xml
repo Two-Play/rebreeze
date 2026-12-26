@@ -4,8 +4,10 @@
       xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
   <kcfgfile name=""/>
   <group name="General">
-    <!-- Airplane mode as switched here (NetworkManager has no single flag for it) -->
-    <entry name="airplaneMode" type="Bool"><default>false</default></entry>
+    <!-- Airplane mode itself is read from the system (all radios off). This only
+         remembers what was on when it was switched on ("wifi,wwan,bluetooth"),
+         so switching it off turns back on just that. -->
+    <entry name="airplaneRestore" type="String"><default></default></entry>
     <!-- Volume change per scroll step in percent -->
     <entry name="volumeStep" type="Int"><default>5</default></entry>
   </group>

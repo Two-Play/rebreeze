@@ -145,7 +145,19 @@ void Desktop::setColorScheme(const QString &id)
         return;
     }
     auto *p = new QProcess(this);
-    connect(p, &QProcess::finished, this, [this, p]() {
+    connect(p, &QProcess::finished, this, [this, p](int code, QProcess::ExitStatus status) {
+        if (code != 0 || status != QProcess::NormalExit) {
+            const QString err = QString::fromLocal8Bit(p->readAllStandardError()).trimmed();
+            qWarning("plasma-apply-colorscheme: %s", qUtf8Printable(err));
+            Q_EMIT colorSchemeFailed(err.isEmpty() ? QStringLiteral("exit code %1").arg(code) : err);
+        }
+        p->deleteLater();
+        Q_EMIT changed();
+    });
+    connect(p, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError e) {
+        if (e != QProcess::FailedToStart) return;
+        qWarning("plasma-apply-colorscheme could not be started");
+        Q_EMIT colorSchemeFailed(QStringLiteral("plasma-apply-colorscheme could not be started"));
         p->deleteLater();
         Q_EMIT changed();
     });

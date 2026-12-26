@@ -16,6 +16,8 @@
 #include <QDBusVariant>
 #include <QDir>
 #include <QFile>
+#include <QSaveFile>
+#include <QCryptographicHash>
 #include <QFont>
 #include <QImage>
 #include <QLibrary>
@@ -111,6 +113,8 @@ AppsUsers::AppsUsers(QObject *parent)
 QVariantList AppsUsers::users() const
 {
     QVariantList out;
+    m_names.clear();
+    m_namesKnown = false;
     const QDBusMessage reply = blockingCall(accounts, u"/org/freedesktop/Accounts"_s, accounts, u"ListCachedUsers"_s);
     if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().isEmpty()) return out;
     const QList<QDBusObjectPath> paths = qdbus_cast<QList<QDBusObjectPath>>(reply.arguments().first());
@@ -138,17 +142,12 @@ QVariantList AppsUsers::users() const
                       {u"loggedIn"_s, logged.contains(QString::number(uid))},
                       {u"locked"_s, m.value(u"Locked"_s).toBool()},
                       {u"automaticLogin"_s, m.value(u"AutomaticLogin"_s).toBool()}};
+        m_names << u.value(u"name"_s).toString();
         if (uid == me) out.prepend(u);
         else out << u;
     }
+    m_namesKnown = true;
     return out;
-}
-
-int AppsUsers::adminCount() const
-{
-    int n = 0;
-    for (const QVariant &v : users()) n += v.toMap().value(u"admin"_s).toBool() ? 1 : 0;
-    return n;
 }
 
 void AppsUsers::finish(const QString &error)
@@ -237,9 +236,11 @@ void AppsUsers::deleteUser(qlonglong uid, bool removeFiles)
     msg.setArguments({uid, removeFiles});
     msg.setInteractiveAuthorizationAllowed(true);
     auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(msg, 120000), this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, uid](QDBusPendingCallWatcher *w) {
         w->deleteLater();
-        finish(w->isError() ? w->error().message() : QString());
+        const QString error = w->isError() ? (w->error().message().isEmpty() ? w->error().name() : w->error().message()) : QString();
+        finish(error);
+        Q_EMIT userDeleteFinished(uid, error.isEmpty(), error);
     });
 }
 
@@ -255,10 +256,9 @@ bool AppsUsers::nameValid(const QString &name) const
 {
     static const QRegularExpression valid(u"^[a-z_][a-z0-9_-]{0,31}$"_s);
     if (!valid.match(name).hasMatch()) return false;
-    for (const QVariant &v : users()) {
-        if (v.toMap().value(u"name"_s).toString() == name) return false;
-    }
-    return true;
+    // against the list of the last users() call: no blocking calls per key press
+    if (!m_namesKnown) users();
+    return !m_names.contains(name);
 }
 
 QStringList AppsUsers::avatars() const
@@ -292,10 +292,13 @@ QString AppsUsers::initialsPicture(const QString &name, const QString &color) co
     p.setPen(bg.lightnessF() > 0.6 ? QColor(0x23, 0x26, 0x29) : QColor(Qt::white));
     p.drawText(image.rect(), Qt::AlignCenter, initials);
     p.end();
-    QTemporaryFile file(QDir::tempPath() + u"/rebreeze-avatar-XXXXXX.png"_s);
-    file.setAutoRemove(false);
-    if (!file.open()) return {};
+    // one file per user, initials and colour (the picture is the same for the
+    // same input): clicking again reuses it instead of leaving another file in /tmp
+    const QByteArray key = QCryptographicHash::hash((initials + u'|' + bg.name()).toUtf8(), QCryptographicHash::Sha1).toHex().left(12);
+    QSaveFile file(QDir::tempPath() + u"/rebreeze-avatar-"_s + QString::number(getuid()) + u'-' + QString::fromLatin1(key) + u".png"_s);
+    if (!file.open(QIODevice::WriteOnly)) return {};
     image.save(&file, "PNG");
+    if (!file.commit()) return {};
     return file.fileName();
 }
 

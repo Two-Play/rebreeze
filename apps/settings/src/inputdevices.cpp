@@ -3,6 +3,7 @@
 */
 #include "inputdevices.h"
 #include "registry.h"
+#include "testhooks.h"
 
 #include <QDBusArgument>
 #include <QDBusConnection>
@@ -19,8 +20,10 @@ REBREEZE_SINGLETON(InputDevices)
 
 namespace
 {
-// KWin; tests can point it at a stand-in with REBREEZE_INPUT_SERVICE
-const QString service = qEnvironmentVariableIsSet("REBREEZE_INPUT_SERVICE") ? qEnvironmentVariable("REBREEZE_INPUT_SERVICE") : u"org.kde.KWin"_s;
+// KWin; tests can point it at a stand-in with REBREEZE_INPUT_SERVICE (test
+// build only, testhooks.h)
+const QString testService = TEST_ENV("REBREEZE_INPUT_SERVICE");
+const QString service = !testService.isEmpty() ? testService : u"org.kde.KWin"_s;
 const QString root = u"/org/kde/KWin/InputDevice"_s;
 const QString managerIface = u"org.kde.KWin.InputDeviceManager"_s;
 const QString deviceIface = u"org.kde.KWin.InputDevice"_s;

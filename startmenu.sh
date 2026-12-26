@@ -37,10 +37,15 @@ if ! grep -qE "^plugin=($FROM)\$" "$CONF"; then
 fi
 
 cp -a "$CONF" "$CONF.rebreeze-startmenu.bak"
+# whatever happens from here on, the panel comes back
+restart_plasma() {
+    systemctl --user start plasma-plasmashell.service 2>/dev/null || (kstart plasmashell >/dev/null 2>&1 &)
+}
+trap restart_plasma EXIT
 kquitapp6 plasmashell >/dev/null 2>&1 || true
-sleep 1
+# wait until it is gone (it writes its configuration while quitting)
+for _ in $(seq 20); do pgrep -x plasmashell >/dev/null || break; sleep 0.5; done
 sed -i -E "s/^plugin=($FROM)\$/plugin=$TO/" "$CONF"
-systemctl --user start plasma-plasmashell.service 2>/dev/null || (kstart plasmashell >/dev/null 2>&1 &)
 
 echo "• Start menu switched to: $TO"
 echo "  (previous panel configuration: $CONF.rebreeze-startmenu.bak)"

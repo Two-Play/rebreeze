@@ -45,6 +45,8 @@ public:
 
 Q_SIGNALS:
     void changed();
+    // plasma-apply-colorscheme did not work: what it said
+    void colorSchemeFailed(const QString &error);
 
 private:
     QVariantList m_accents;

@@ -308,6 +308,7 @@ OwnPage {
                             RowLayout {
                                 Layout.fillWidth: true
                                 QQC2.Label {
+                                    textFormat: Text.PlainText
                                     text: page.programName(group.modelData.program)
                                     color: Style.text
                                     font.weight: Font.DemiBold
@@ -362,6 +363,7 @@ OwnPage {
                                             }
                                             QQC2.Label {
                                                 text: chip.modelData.name
+                                                textFormat: Text.PlainText
                                                 color: chip.on ? Style.text : Style.subText
                                                 font: Kirigami.Theme.smallFont
                                                 elide: chip.clipped ? Text.ElideRight : Text.ElideNone
@@ -414,7 +416,7 @@ OwnPage {
                                     Layout.leftMargin: -leftPadding
                                 }
                                 QQC2.Label {
-                                    text: group.audit ? Qt.formatDateTime(new Date(group.audit.latest), Qt.DefaultLocaleShortDate) : ""
+                                    text: group.audit ? Qt.formatDateTime(new Date(group.audit.latest), Qt.locale().dateTimeFormat(Locale.ShortFormat)) : ""
                                     color: Style.subText
                                     font: Kirigami.Theme.smallFont
                                     elide: Text.ElideRight
@@ -461,6 +463,7 @@ OwnPage {
                                             Layout.fillWidth: true
                                             QQC2.Label {
                                                 text: parent.modelData.description || parent.modelData.id
+                                                textFormat: Text.PlainText
                                                 color: Style.subText
                                                 font: Kirigami.Theme.smallFont
                                                 wrapMode: Text.Wrap

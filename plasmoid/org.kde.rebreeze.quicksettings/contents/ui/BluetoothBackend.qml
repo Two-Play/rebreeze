@@ -9,13 +9,6 @@ Item {
     readonly property var manager: BluezQt.Manager
     readonly property bool available: manager.operational && manager.adapters.length > 0
     readonly property bool isOn: available && !manager.bluetoothBlocked && manager.bluetoothOperational
-    readonly property int connectedCount: {
-        let n = 0;
-        for (const d of manager.devices)
-            if (d.connected)
-                n++;
-        return n;
-    }
     readonly property string connectedName: {
         for (const d of manager.devices)
             if (d.connected)
@@ -23,8 +16,10 @@ Item {
         return "";
     }
     readonly property alias devices: devicesModel
+    readonly property alias pairedDevices: paired
 
     BluezQt.DevicesModel { id: devicesModel }
+    PairedModel { id: paired; sourceModel: devicesModel }
 
     function setEnabled(on) {
         manager.bluetoothBlocked = !on;

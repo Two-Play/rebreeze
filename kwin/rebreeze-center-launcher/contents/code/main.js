@@ -2,7 +2,7 @@
 // and places the volume/brightness display just above the panel.
 //
 // Plasma always opens applet popups above their panel icon. If the launcher sits in
-// a centered group (Windows 11 style), the menu therefore sits slightly left of the
+// a centered group, the menu therefore sits slightly left of the
 // center. This script moves large applet popups that open near the screen center
 // exactly to the center. Popups at the edge (system tray, clock) are left untouched.
 

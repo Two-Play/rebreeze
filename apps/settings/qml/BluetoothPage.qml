@@ -199,7 +199,7 @@ OwnPage {
             PathCard {
                 title: i18n("Save files in")
                 path: page.saveFolder
-                onPicked: p => Sys.write("bluedevilreceiverrc", "General", "saveUrl", "file://" + p)
+                onPicked: p => Sys.write("bluedevilreceiverrc", "General", "saveUrl", Nav.fileUrl(p))
             }
         }
         Repeater {

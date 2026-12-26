@@ -200,7 +200,7 @@ ColumnLayout {
     // network printers have their own web page (ink, network, sleep …)
     SettingCard {
         readonly property string host: {
-            const m = root.printer && !root.printer.isClass ? /^(?:ipp|ipps|http|https|socket|lpd):\/\/(?:[^@\/]*@)?([^\/:?]+)/.exec(root.printer.uri) : null;
+            const m = root.printer && !root.printer.isClass ? /^(?:ipp|ipps|http|https|socket|lpd):\/\/(?:[^@\/]*@)?(\[[0-9A-Fa-f:.%]+\]|[^\/:?]+)/.exec(root.printer.uri) : null;
             return m && m[1] !== "localhost" ? m[1] : "";
         }
         visible: host !== ""
@@ -212,22 +212,48 @@ ColumnLayout {
 
     // ---- Maintenance ------------------------------------------------------
     SectionLabel { text: i18n("Maintenance") }
+    // what came of a test page or a command: told when CUPS answers
+    property string maintenanceError: ""
+    property bool maintenanceAsked: false
+    property bool maintenanceOk: false
+    Connections {
+        target: DevicesPrinters
+        function onDone(action, error) {
+            if (!root.maintenanceAsked) return;
+            root.maintenanceError = error;
+            root.maintenanceOk = error === "";
+            root.maintenanceAsked = false;
+        }
+    }
+    Notice {
+        objectName: "maintenanceOk"
+        visible: root.maintenanceOk
+        Layout.fillWidth: true
+        type: "positive"
+        text: i18n("The printer accepted the job.")
+    }
+    Notice {
+        visible: root.maintenanceError !== ""
+        Layout.fillWidth: true
+        type: "error"
+        text: i18n("That did not work: %1", root.maintenanceError)
+    }
     SettingCard {
         iconName: "document-print"
         title: i18n("Print a test page")
-        onClicked: DevicesPrinters.printTestPage(root.name)
+        onClicked: { root.maintenanceError = ""; root.maintenanceOk = false; root.maintenanceAsked = true; DevicesPrinters.printTestPage(root.name); }
     }
     SettingCard {
         visible: root.printer && root.printer.commands.includes("Clean")
         iconName: "edit-clear"
         title: i18n("Clean the print heads")
-        onClicked: DevicesPrinters.printerCommand(root.name, "Clean all")
+        onClicked: { root.maintenanceError = ""; root.maintenanceOk = false; root.maintenanceAsked = true; DevicesPrinters.printerCommand(root.name, "Clean all"); }
     }
     SettingCard {
         visible: root.printer && root.printer.commands.includes("PrintSelfTestPage")
         iconName: "document-print-preview"
         title: i18n("Print the printer's own test page")
-        onClicked: DevicesPrinters.printerCommand(root.name, "PrintSelfTestPage")
+        onClicked: { root.maintenanceError = ""; root.maintenanceOk = false; root.maintenanceAsked = true; DevicesPrinters.printerCommand(root.name, "PrintSelfTestPage"); }
     }
 
     // ---- Queue ------------------------------------------------------------
@@ -287,6 +313,7 @@ ColumnLayout {
         acceptIcon: "edit-delete"
         destructive: true
         QQC2.Label {
+            textFormat: Text.PlainText
             text: root.printer ? i18n("“%1” will be removed from this computer, with the documents waiting for it.", root.printer.description || root.name) : ""
             wrapMode: Text.Wrap
             Layout.fillWidth: true

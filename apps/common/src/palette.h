@@ -2,7 +2,7 @@
     The accent colour of the colour scheme, as the scheme defines it.
 
     Kirigami.Theme.focusColor follows the selection colour, but ReBreeze
-    schemes keep the two apart like Windows 11: a light accent on dark
+    schemes keep the two apart: a light accent on dark
     surfaces (#60CDFF) and a deeper selection (#0078D4), so folder icons in
     the accent colour stay visible on a selection. Palette reads the accent
     itself ([Colors:View] DecorationFocus in kdeglobals, where Plasma also

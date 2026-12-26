@@ -2,6 +2,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "sys.h"
+#include "async.h"
 
 #include <KConfig>
 #include <KPluginMetaData>
@@ -15,12 +16,15 @@
 #include <QDBusConnection>
 #include <QDBusInterface>
 #include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QDBusReply>
 #include <QDBusVariant>
 #include <QDir>
 #include <QDirIterator>
 #include <QMetaMethod>
 #include <QFile>
+#include <QJSEngine>
 #include <QJSValue>
 #include <QMimeDatabase>
 #include <QKeySequence>
@@ -33,6 +37,8 @@
 #include <QJsonDocument>
 #include <QColor>
 #include <QProcess>
+#include <QRandomGenerator>
+#include <QSaveFile>
 #include <QSet>
 #include <QRegularExpression>
 #include <QUrl>
@@ -261,7 +267,13 @@ void Sys::callAsync(const QString &bus, const QString &service, const QString &p
     QDBusInterface target(service, path, iface, busOf(bus));
     target.setInteractiveAuthorizationAllowed(true);
     target.setTimeout(120000);
-    target.asyncCallWithArgumentList(method, typedArgs(target, method, args));
+    const QDBusPendingCall call = target.asyncCallWithArgumentList(method, typedArgs(target, method, args));
+    auto *watcher = new QDBusPendingCallWatcher(call, this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, method](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        const QDBusPendingReply<> reply = *w;
+        Q_EMIT callFinished(method, !reply.isError(), reply.isError() ? reply.error().message() : QString());
+    });
 }
 
 QVariant Sys::prop(const QString &bus, const QString &service, const QString &path, const QString &iface,
@@ -289,9 +301,51 @@ bool Sys::setProp(const QString &bus, const QString &service, const QString &pat
     msg.setArguments({iface, name, QVariant::fromValue(QDBusVariant(typed))});
     msg.setInteractiveAuthorizationAllowed(true);
     const QDBusMessage reply = busOf(bus).call(msg, QDBus::Block, 30000);
+    const bool ok = reply.type() == QDBusMessage::ReplyMessage;
+    // the revision also goes up after a failure: the pages read the real
+    // value again and so take a switch back that did not work
     ++m_revision;
     Q_EMIT changed();
-    return reply.type() == QDBusMessage::ReplyMessage;
+    if (!ok) {
+        Q_EMIT callFinished(u"setProp"_s, false, reply.errorMessage());
+    }
+    return ok;
+}
+
+void Sys::setPropAsync(const QString &bus, const QString &service, const QString &path, const QString &iface,
+                       const QString &name, const QVariant &value, const QString &type)
+{
+    QVariant typed = value;
+    if (type == u"u") typed = QVariant::fromValue(uint(value.toDouble()));
+    else if (type == u"i") typed = QVariant::fromValue(int(value.toDouble()));
+    else if (type == u"b") typed = QVariant::fromValue(value.toBool());
+    else if (type == u"s") typed = QVariant::fromValue(value.toString());
+    QDBusMessage msg = QDBusMessage::createMethodCall(service, path, u"org.freedesktop.DBus.Properties"_s, u"Set"_s);
+    msg.setArguments({iface, name, QVariant::fromValue(QDBusVariant(typed))});
+    msg.setInteractiveAuthorizationAllowed(true);
+    // long: the system may ask for a password first
+    Async::call(this, busOf(bus), msg, [this](const Async::Reply &r) {
+        ++m_revision;
+        Q_EMIT changed();
+        Q_EMIT callFinished(u"setProp"_s, r.ok, r.error);
+    }, 120000);
+}
+
+void Sys::callThen(QObject *owner, const QString &bus, const QString &service, const QString &path, const QString &iface,
+                   const QString &method, const QVariantList &args, const QJSValue &then)
+{
+    if (!owner) return;
+    QDBusMessage msg = QDBusMessage::createMethodCall(service, path, iface, method);
+    for (const QVariant &a : args) {
+        const bool whole = a.typeId() == QMetaType::Double && a.toDouble() == double(int(a.toDouble()));
+        msg << (whole ? QVariant(int(a.toDouble())) : a);
+    }
+    Async::call(owner, busOf(bus), msg, [owner, then](const Async::Reply &r) {
+        QJSEngine *engine = qjsEngine(owner);
+        if (!engine || !then.isCallable()) return;
+        const QJSValue value = r.ok && !r.arguments.isEmpty() ? engine->toScriptValue(plain(r.arguments.first())) : QJSValue();
+        QJSValue(then).call({value, QJSValue(r.error)});
+    }, 5000);
 }
 
 void Sys::emitSignal(const QString &path, const QString &iface, const QString &name, const QVariantList &args)
@@ -704,10 +758,10 @@ struct KeyFile {
         }
         QDir().mkpath(QFileInfo(path).absolutePath());
         if (out.isEmpty()) return !QFile::exists(path) || QFile::remove(path);
-        QFile f(path);
-        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
+        QSaveFile f(path);
+        if (!f.open(QIODevice::WriteOnly)) return false;
         f.write(out.toUtf8());
-        return true;
+        return f.commit();
     }
 };
 
@@ -747,15 +801,20 @@ void Sys::applyGtkTheme(const QString &theme, bool flatpak)
         }
         if (!css.trimmed().isEmpty() || QFile::exists(path)) {
             QDir().mkpath(config + u"/gtk-4.0"_s);
-            QFile out(path);
-            if (out.open(QIODevice::WriteOnly | QIODevice::Truncate)) out.write(css.toUtf8());
+            QSaveFile out(path);
+            if (out.open(QIODevice::WriteOnly)) {
+                out.write(css.toUtf8());
+                out.commit();
+            }
         }
     }
 
     // Flatpak: the theme folders read-only and the theme by name; the
     // built-in themes come through the portal by themselves
     KeyFile overrides;
-    overrides.read(flatpakOverrides());
+    // a file that exists but cannot be read stays as it is (it would be written back empty)
+    const bool overridesRead = overrides.read(flatpakOverrides());
+    const bool overridesUsable = overridesRead || !QFile::exists(flatpakOverrides());
     const QString fsBefore = overrides.value(u"Context"_s, u"filesystems"_s);
     const QString envBefore = overrides.value(u"Environment"_s, u"GTK_THEME"_s);
     QStringList fs = fsBefore.split(u';', Qt::SkipEmptyParts);
@@ -767,7 +826,7 @@ void Sys::applyGtkTheme(const QString &theme, bool flatpak)
     overrides.set(u"Context"_s, u"filesystems"_s, fs.isEmpty() ? QString() : fs.join(u';') + u';');
     overrides.set(u"Environment"_s, u"GTK_THEME"_s, give ? theme : QString());
     // written only when something changes (the file may hold other overrides)
-    if (overrides.value(u"Context"_s, u"filesystems"_s) != fsBefore || overrides.value(u"Environment"_s, u"GTK_THEME"_s) != envBefore)
+    if (overridesUsable && (overrides.value(u"Context"_s, u"filesystems"_s) != fsBefore || overrides.value(u"Environment"_s, u"GTK_THEME"_s) != envBefore))
         overrides.write(flatpakOverrides());
     touch();
 }
@@ -1044,12 +1103,6 @@ QVariantList Sys::appsFor(const QString &mimeType) const
     return out;
 }
 
-QString Sys::defaultApp(const QString &mimeType) const
-{
-    const KService::Ptr s = KApplicationTrader::preferredService(mimeType);
-    return s ? s->desktopEntryName() : QString();
-}
-
 void Sys::setDefaultApp(const QStringList &mimeTypes, const QString &desktopId)
 {
     // the same file and groups the KDE "Default Applications" module writes
@@ -1075,27 +1128,6 @@ void Sys::setDefaultApp(const QStringList &mimeTypes, const QString &desktopId)
     Q_EMIT changed();
 }
 
-QString Sys::defaultTerminal() const
-{
-    const KConfigGroup general(KSharedConfig::openConfig(u"kdeglobals"_s), u"General"_s);
-    QString id = general.readEntry("TerminalService");
-    id.chop(id.endsWith(u".desktop"_s) ? 8 : 0);
-    return id.isEmpty() ? u"org.kde.konsole"_s : id;
-}
-
-void Sys::setDefaultTerminal(const QString &desktopId)
-{
-    const KService::Ptr s = KService::serviceByDesktopName(desktopId);
-    if (!s) return;
-    KSharedConfig::Ptr config = KSharedConfig::openConfig(u"kdeglobals"_s);
-    KConfigGroup general(config, u"General"_s);
-    general.writeEntry("TerminalApplication", s->exec(), KConfig::Notify);
-    general.writeEntry("TerminalService", s->storageId(), KConfig::Notify);
-    config->sync();
-    ++m_revision;
-    Q_EMIT changed();
-}
-
 QStringList Sys::listDir(const QString &path, const QString &pattern) const
 {
     return QDir(path).entryList({pattern}, QDir::Files, QDir::Name);
@@ -1115,6 +1147,15 @@ QVariantMap Sys::desktopFile(const QString &path) const
 QString Sys::homePath() const
 {
     return QDir::homePath();
+}
+
+QString Sys::randomPassword(int length) const
+{
+    static const QString chars = QStringLiteral("abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789");
+    QString out;
+    for (int i = 0; i < qBound(8, length, 63); ++i)
+        out += chars.at(int(QRandomGenerator::system()->bounded(quint32(chars.size()))));
+    return out;
 }
 
 QString Sys::configPath() const
@@ -1149,26 +1190,6 @@ QVariantList Sys::colorSchemes() const
     std::sort(out.begin(), out.end(), [](const QVariant &a, const QVariant &b) {
         return a.toMap().value(u"name"_s).toString().localeAwareCompare(b.toMap().value(u"name"_s).toString()) < 0;
     });
-    return out;
-}
-
-QVariantList Sys::iconThemes() const
-{
-    QVariantList out;
-    QSet<QString> seen;
-    QStringList dirs = QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, u"icons"_s, QStandardPaths::LocateDirectory);
-    dirs.prepend(QDir::homePath() + u"/.icons"_s);
-    for (const QString &dir : dirs) {
-        for (const QString &theme : QDir(dir).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
-            if (seen.contains(theme) || theme == u"hicolor" || theme == u"default") continue;
-            KConfig index(dir + u'/' + theme + u"/index.theme"_s, KConfig::SimpleConfig);
-            const KConfigGroup g(&index, u"Icon Theme"_s);
-            // cursor-only themes have no "Directories"
-            if (!g.exists() || g.readEntry("Directories").isEmpty() || g.readEntry("Hidden", false)) continue;
-            seen.insert(theme);
-            out << QVariantMap{{u"id"_s, theme}, {u"name"_s, g.readEntry("Name", theme)}};
-        }
-    }
     return out;
 }
 

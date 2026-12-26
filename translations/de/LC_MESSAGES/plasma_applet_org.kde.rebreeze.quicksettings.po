@@ -171,3 +171,15 @@ msgstr "Abspielen"
 msgid "Pause"
 msgstr "Pause"
 
+
+msgid "General"
+msgstr "Allgemein"
+
+msgid "Volume step per scroll:"
+msgstr "Lautstärkeschritt pro Rasterschritt:"
+
+msgid "Volume step per scroll"
+msgstr "Lautstärkeschritt pro Rasterschritt"
+
+msgid "Show %1"
+msgstr "%1 anzeigen"

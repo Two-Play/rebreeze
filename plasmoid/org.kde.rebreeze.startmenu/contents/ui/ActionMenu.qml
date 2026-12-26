@@ -51,7 +51,7 @@ Item {
             if (a.type === "title")
                 menu.addItem(titleItem.createObject(null, { text: a.text || "" }));
             else
-                menu.addItem(modelItem.createObject(null, { action: a }));
+                menu.addItem(modelItem.createObject(null, { entry: a }));
         });
         if (count === 0)
             return false;

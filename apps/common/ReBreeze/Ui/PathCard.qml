@@ -21,12 +21,21 @@ SettingCard {
     property string buttonText: i18n("Change…")
     signal picked(string path)
     chevron: false
+    activeFocusOnTab: false   // the control inside is the tab stop
     subtitle: path
     onClicked: open()
 
     function open() {
         if (folder) folderDialog.open();
         else fileDialog.open();
+    }
+    // a file: URL of a local path, every segment encoded (spaces, #, %)
+    function toUrl(p) {
+        return p === "" ? "" : "file://" + p.split("/").map(encodeURIComponent).join("/");
+    }
+    function folderOf(p) {
+        const i = p.lastIndexOf("/");
+        return i > 0 ? p.substring(0, i) : "";
     }
     function local(url) {
         return decodeURIComponent(String(url).replace(/^file:\/\//, ""));
@@ -40,13 +49,15 @@ SettingCard {
     FolderDialog {
         id: folderDialog
         title: card.title
-        currentFolder: card.path !== "" ? "file://" + card.path : ""
+        currentFolder: card.toUrl(card.path)
         onAccepted: card.picked(card.local(selectedFolder))
     }
     FileDialog {
         id: fileDialog
         title: card.title
         nameFilters: card.nameFilters
+        // the folder of the file shown now
+        currentFolder: card.toUrl(card.folderOf(card.path))
         onAccepted: card.picked(card.local(selectedFile))
     }
 }

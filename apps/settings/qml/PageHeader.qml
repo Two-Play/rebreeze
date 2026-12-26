@@ -1,5 +1,5 @@
 /*
-    Title of a page as a path, like the Windows 11 settings:
+    Title of a page as a path:
     "Network & internet › Proxy" in one large line. The earlier parts
     are links back (grey, highlighted on hover), the last part is the
     page itself. trail adds deeper levels (e.g. one app's shortcuts);
@@ -51,6 +51,7 @@ ColumnLayout {
         Accessible.role: last ? Accessible.Heading : Accessible.Link
         contentItem: Kirigami.Heading {
             text: part.text
+            textFormat: Text.PlainText
             level: header.compact ? 2 : 1
             font.pointSize: header.compact ? Kirigami.Theme.defaultFont.pointSize * 1.25 : Style.titleSize
             font.weight: part.last ? Font.DemiBold : Font.Normal
@@ -100,6 +101,7 @@ ColumnLayout {
     }
     QQC2.Label {
         visible: header.description !== "" && !header.compact
+        textFormat: Text.PlainText
         text: header.description
         color: Style.subText
         wrapMode: Text.Wrap

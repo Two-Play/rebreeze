@@ -2,7 +2,7 @@
 
 [← back to the README](../README.md)
 
-SDDM theme `sddm/rebreeze`, built like the Windows 11 lock screen: first a lock
+SDDM theme `sddm/rebreeze`, in two steps: first a lock
 view with the sharp wallpaper, a large clock and an optional weather widget. A key
 press or click slides the clock away, blurs the background and brings up the
 sign-in (user picture, name, round password field, no card); typed characters go
@@ -12,7 +12,12 @@ Bottom left: session and keyboard layout; bottom right: sleep/restart/shut down.
 The background is the current Plasma wallpaper (`--no-wallpaper`: dark background
 with a slowly moving color shimmer in the accent color).
 
-SDDM themes are installed system-wide, so the script asks for sudo once:
+SDDM themes are installed system-wide, so the script asks for sudo once.
+The background image is copied into the theme folder
+(`/usr/share/sddm/themes/rebreeze`), where every user of the computer can read
+it (SDDM runs as its own user); pick `--no-wallpaper` for a private picture.
+The theme that was active before is remembered (`.previous`) and comes back
+with `--remove`, also after installing again:
 
 ```bash
 ./sddm.sh --test                # just preview, in a window
@@ -26,5 +31,5 @@ SDDM themes are installed system-wide, so the script asks for sudo once:
 
 After signing in, the global theme shows its own start screen instead of the
 KDE spinner: on black (the sign-in screen fades to black) a ring of dots in
-the accent colour races round like the Windows 11 welcome, with "Welcome"
+the accent colour races round, with "Welcome"
 below. It comes with `install.sh` (`look-and-feel/…/contents/splash`).

@@ -320,7 +320,7 @@ QString DevicesPrinters::suggestName(const QString &text) const
 
 // ---- the user's own things ------------------------------------------------
 
-void DevicesPrinters::own(const QString &action, const QString &program, const QStringList &args)
+QProcess *DevicesPrinters::own(const QString &action, const QString &program, const QStringList &args)
 {
     auto *p = new QProcess(this);
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
@@ -332,7 +332,13 @@ void DevicesPrinters::own(const QString &action, const QString &program, const Q
         refresh();
         Q_EMIT done(action, code == 0 ? QString() : (err.isEmpty() ? i18n("CUPS refused it.") : err));
     });
+    connect(p, &QProcess::errorOccurred, this, [this, p, action, program](QProcess::ProcessError e) {
+        if (e != QProcess::FailedToStart) return;
+        p->deleteLater();
+        Q_EMIT done(action, i18n("The program %1 could not be started.", program));
+    });
     p->start(program, args);
+    return p;
 }
 
 void DevicesPrinters::makeDefault(const QString &printer)
@@ -360,9 +366,9 @@ void DevicesPrinters::printerCommand(const QString &printer, const QString &comm
     }
     file->write("#CUPS-COMMAND\n" + command.toUtf8() + "\n");
     file->flush();
-    own(command, u"lp"_s, {u"-d"_s, printer, u"-o"_s, u"document-format=application/vnd.cups-command"_s, u"-t"_s, command, file->fileName()});
-    // lp has read it once it returns
-    connect(this, &DevicesPrinters::done, file, [file](const QString &) { file->deleteLater(); }, Qt::SingleShotConnection);
+    QProcess *p = own(command, u"lp"_s, {u"-d"_s, printer, u"-o"_s, u"document-format=application/vnd.cups-command"_s, u"-t"_s, command, file->fileName()});
+    // lp has read it once its own process is over (not when another action ends)
+    connect(p, &QObject::destroyed, file, &QObject::deleteLater);
 }
 
 void DevicesPrinters::cancelJob(int id, bool mine)

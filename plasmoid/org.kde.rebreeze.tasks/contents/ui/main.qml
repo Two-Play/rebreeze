@@ -4,7 +4,7 @@
     Own taskbar based on KDE's task model (org.kde.taskmanager).
     All indicators are drawn and animated in QML:
       - a single active pill slides to the new app when the window changes,
-        the leading edge faster than the trailing one (stretches like in Windows 11)
+        the leading edge faster than the trailing one (it stretches)
       - while an app is starting, a small pill flies back and forth beneath it
       - new/closed apps fade in/out softly, the others move up
       - progress (installation, download …) as a bar, counters as a badge
@@ -65,7 +65,7 @@ PlasmoidItem {
 
         filterByVirtualDesktop: true
         filterByActivity: true
-        filterByScreen: false
+        filterByScreen: Plasmoid.configuration.filterByScreen
         // not true: minimized windows count as "hidden" and would disappear along with their icon
         filterHidden: false
 
@@ -130,21 +130,84 @@ PlasmoidItem {
             function onRowsRemoved() { Qt.callLater(content.resyncActive); }
         }
 
-        Layout.minimumWidth: root.vertical ? 0 : slots * root.cellSize
-        Layout.preferredWidth: Layout.minimumWidth
-        Layout.maximumWidth: root.vertical ? Infinity : Layout.minimumWidth
-        Layout.minimumHeight: root.vertical ? slots * root.cellSize : 0
-        Layout.preferredHeight: Layout.minimumHeight
-        Layout.maximumHeight: root.vertical ? Layout.minimumHeight : Infinity
+        // The bar wants room for all cells (preferred), but may get less: the cells
+        // keep their size then and the bar scrolls (see taskList). Only one cell
+        // is the minimum; a minimum of all cells would make the panel cut them off.
+        readonly property real fullLength: slots * root.cellSize
+        Layout.minimumWidth: root.vertical ? 0 : Math.min(fullLength, root.cellSize)
+        Layout.preferredWidth: root.vertical ? 0 : fullLength
+        Layout.maximumWidth: root.vertical ? Infinity : fullLength
+        Layout.minimumHeight: root.vertical ? Math.min(fullLength, root.cellSize) : 0
+        Layout.preferredHeight: root.vertical ? fullLength : 0
+        Layout.maximumHeight: root.vertical ? fullLength : Infinity
+
+        // ---- Overflow: scrolling instead of shrinking ------------------------
+        // Length of the visible part and of all cells along the bar
+        readonly property real viewLength: root.vertical ? taskList.height : taskList.width
+        readonly property real totalLength: taskList.count * root.cellSize
+        readonly property real maxScroll: Math.max(0, totalLength - viewLength)
+        readonly property bool overflowing: maxScroll > 1
+        readonly property real scrollPos: root.vertical ? taskList.contentY : taskList.contentX
+        readonly property bool moreBefore: scrollPos > 1
+        readonly property bool moreAfter: scrollPos < maxScroll - 1
+        onMaxScrollChanged: if (scrollPos > maxScroll) scrollTo(maxScroll)
+
+        function clampScroll(pos) { return Math.max(0, Math.min(maxScroll, pos)); }
+        function scrollTo(pos) {
+            const to = clampScroll(pos);
+            scrollAnim.stop();
+            scrollAnim.property = root.vertical ? "contentY" : "contentX";
+            scrollAnim.to = to;
+            scrollAnim.start();
+        }
+        // One step further from where the scrolling ends (also while it still runs)
+        function scrollBy(delta) {
+            scrollTo((scrollAnim.running ? scrollAnim.to : scrollPos) + delta);
+        }
+        // Bring a button fully into view (the active one, or the one with focus)
+        function reveal(item) {
+            if (!item || !overflowing || item.index < 0) return;
+            const start = item.index * root.cellSize;
+            const end = start + root.cellSize;
+            const from = scrollAnim.running ? scrollAnim.to : scrollPos;
+            if (start < from) scrollTo(start);
+            else if (end > from + viewLength) scrollTo(end - viewLength);
+        }
+        NumberAnimation {
+            id: scrollAnim
+            target: taskList
+            duration: 160
+            easing.type: Easing.OutCubic
+        }
+        onOverflowingChanged: if (overflowing) Qt.callLater(() => reveal(activeItem))
 
         // The button of the active app (or null)
         property Item activeItem: null
+        onActiveItemChanged: reveal(activeItem)
 
         ListView {
             id: taskList
             anchors.fill: parent
             orientation: root.vertical ? ListView.Vertical : ListView.Horizontal
             interactive: false
+            // only while scrolled: otherwise things that reach beyond a cell stay as before
+            clip: content.overflowing
+            // keep every button alive, also those out of sight: the active one must be
+            // found (and scrolled to) wherever it is
+            cacheBuffer: Math.max(0, content.totalLength)
+            readonly property bool overflowing: content.overflowing
+
+            // Mouse wheel scrolls the bar by a cell per notch (only while cells don't fit;
+            // otherwise the wheel on a button switches windows, see Task.qml)
+            WheelHandler {
+                enabled: content.overflowing
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onWheel: event => {
+                    const d = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x;
+                    // wheel down / right: further along the bar
+                    content.scrollBy(-d / 120 * root.cellSize);
+                }
+            }
 
             // Only let them fly in after the build-up at Plasma start
             property bool ready: false
@@ -167,9 +230,10 @@ PlasmoidItem {
                 media: root.media
                 jobs: root.jobs
                 onHoveredChanged: preview.taskHover(delegateTask)
-                // after a click/menu/drag, only again on the next hover (like Windows 11)
+                // after a click/menu/drag, only again on the next hover
                 onPreviewAllowedChanged: if (!previewAllowed) preview.hideFor(delegateTask)
                 onHideRequested: preview.hideFor(delegateTask)
+                onActiveFocusChanged: if (activeFocus) content.reveal(delegateTask)
                 onBecameActive: item => content.activeItem = item
                 onBecameInactive: item => {
                     if (content.activeItem === item) content.activeItem = null;
@@ -303,6 +367,49 @@ PlasmoidItem {
             }
         }
 
+        // ---- Overflow hints -----------------------------------------------------
+        // A soft fade with a small arrow at the side that has more buttons.
+        // Clicking it scrolls on by a cell.
+        Repeater {
+            model: [true, false]   // before (start), after (end)
+            delegate: Item {
+                id: hint
+                required property bool modelData
+                readonly property bool atStart: modelData
+                readonly property bool shown: content.overflowing && (atStart ? content.moreBefore : content.moreAfter)
+                readonly property real size: Math.round(root.cellSize * 0.34)
+                objectName: atStart ? "hintBefore" : "hintAfter"
+                visible: opacity > 0
+                opacity: shown ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 140 } }
+                width: root.vertical ? content.width : size
+                height: root.vertical ? size : content.height
+                x: root.vertical ? 0 : (atStart ? 0 : content.width - width)
+                y: root.vertical ? (atStart ? 0 : content.height - height) : 0
+                Rectangle {
+                    anchors.fill: parent
+                    gradient: Gradient {
+                        orientation: root.vertical ? Gradient.Vertical : Gradient.Horizontal
+                        GradientStop { position: 0; color: Qt.alpha(Kirigami.Theme.textColor, hint.atStart ? 0.22 : 0) }
+                        GradientStop { position: 1; color: Qt.alpha(Kirigami.Theme.textColor, hint.atStart ? 0 : 0.22) }
+                    }
+                }
+                Kirigami.Icon {
+                    anchors.centerIn: parent
+                    width: Math.min(hint.size, Kirigami.Units.iconSizes.small)
+                    height: width
+                    isMask: true
+                    color: Kirigami.Theme.textColor
+                    source: root.vertical ? (hint.atStart ? "go-up-symbolic" : "go-down-symbolic")
+                                          : (hint.atStart ? "go-previous-symbolic" : "go-next-symbolic")
+                }
+                TapHandler {
+                    enabled: hint.shown
+                    onTapped: content.scrollBy((hint.atStart ? -1 : 1) * root.cellSize * 2)
+                }
+            }
+        }
+
         // ---- Active pill ----------------------------------------------------
         // Switch to the directly adjacent app: the pill glides over, the edge in
         // the direction of movement runs faster, the trailing one follows.
@@ -352,7 +459,8 @@ PlasmoidItem {
             height: root.vertical ? endEdge - startEdge : thickness
             radius: thickness / 2
             color: Kirigami.Theme.focusColor
-            visible: grow > 0.01
+            // not while its button is scrolled out of sight
+            visible: grow > 0.01 && targetCenter >= 0 && targetCenter <= content.viewLength
             opacity: target && target.showProgress ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: root.animDuration } }
 

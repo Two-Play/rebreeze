@@ -47,7 +47,7 @@ ColumnLayout {
             { value: 32, text: i18n("Large") },
             { value: 48, text: i18n("Larger") },
             { value: 64, text: i18n("Huge") }
-        ]
+        ].concat([24, 32, 48, 64].indexOf(part.cursorSize) < 0 ? [{ value: part.cursorSize, text: i18n("%1 px", part.cursorSize) }] : [])
         value: part.cursorSize
         onActivated: v => { Sys.run("plasma-apply-cursortheme", ["--size", String(v), part.cursorTheme]); Sys.write("kcminputrc", "Mouse", "cursorSize", v); }
     }

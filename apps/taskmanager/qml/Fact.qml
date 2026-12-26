@@ -1,6 +1,6 @@
 /*
-    A value with a small label above, like the facts under the Windows
-    task manager graphs. An optional colour mark ties it to a graph line.
+    A value with a small label above, for the facts under the
+    graphs. An optional colour mark ties it to a graph line.
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Tidy the tray like Windows 11, or reset it.
+# Tidy the tray, or reset it.
 #
-#   ./tray.sh quick   Windows 11 layout: network, volume and battery become one
+#   ./tray.sh quick   compact layout: network, volume and battery become one
 #                     button with quick settings (ReBreeze Quick Settings, next to
 #                     the tray); the clock shows the date below the time; all other
 #                     tray items go into the ^ menu, only notifications stay.
@@ -18,10 +18,17 @@ set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
 QUICK="org.kde.rebreeze.quicksettings"
-SHOWN='["org.kde.plasma.networkmanagement","org.kde.plasma.volume","org.kde.plasma.battery","org.kde.plasma.notifications"]'
+SHOWN='["org.kde.plasma.networkmanagement","org.kde.plasma.volume","org.kde.plasma.battery","org.kde.plasma.notifications","rebreeze-notifications"]'
 HIDDEN='"org.kde.plasma.clipboard","org.kde.kdeconnect","org.kde.plasma.bluetooth","org.kde.kscreen","org.kde.plasma.brightness","org.kde.plasma.keyboardlayout","org.kde.plasma.manage-inputmethod","org.kde.plasma.dwellclicker","org.kde.plasma.vault"'
 # in the quick settings: network, volume, battery, media
 COVERED='"org.kde.plasma.networkmanagement","org.kde.plasma.volume","org.kde.plasma.battery","org.kde.plasma.mediacontroller"'
+
+# a copy of the panel configuration before the first change
+backup_panel() {
+    local conf="${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc"
+    [ -f "$conf" ] && cp -a "$conf" "$conf.rebreeze-tray.bak"
+    return 0
+}
 
 plasma_script() {
     dbus-send --session --print-reply --type=method_call --dest=org.kde.plasmashell /PlasmaShell \
@@ -55,9 +62,12 @@ install_quick() {
 # memory and writes it back when it quits, so this happens while Plasma is stopped.
 place_quick() {
     local conf="${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc"
+    # the backup was made before the first change (backup_panel); a missing
+    # configuration is found before the panel is stopped
+    [ -f "$conf" ] || { echo "No panel configuration found: $conf" >&2; return 1; }
+    trap 'systemctl --user start plasma-plasmashell.service 2>/dev/null || (kstart plasmashell >/dev/null 2>&1 &)' EXIT
     systemctl --user stop plasma-plasmashell.service 2>/dev/null || kquitapp6 plasmashell >/dev/null 2>&1 || true
-    sleep 1
-    cp -a "$conf" "$conf.rebreeze-tray.bak"
+    for _ in $(seq 20); do pgrep -x plasmashell >/dev/null || break; sleep 0.5; done
     python3 - "$conf" "$QUICK" <<'PY'
 import re, sys
 path, quick = sys.argv[1], sys.argv[2]
@@ -90,8 +100,9 @@ PY
 
 case "${1:-}" in
     quick)
+        backup_panel
         install_quick
-        tray_items '["org.kde.plasma.notifications"]' "[$COVERED,$HIDDEN]"
+        tray_items '["org.kde.plasma.notifications","rebreeze-notifications"]' "[$COVERED,$HIDDEN]"
         # button right of the tray, date below the time
         plasma_script "panels().forEach(function (p) {
           var trays = p.widgets('org.kde.plasma.systemtray');
@@ -109,9 +120,11 @@ case "${1:-}" in
         place_quick
         ;;
     group)
+        backup_panel
         tray_items "$SHOWN" "[$HIDDEN]"
         ;;
     reset)
+        backup_panel
         tray_items '[]' '[]'
         plasma_script "panels().forEach(function (p) {
           p.widgets('$QUICK').forEach(function (w) { w.remove(); });

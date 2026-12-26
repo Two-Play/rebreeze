@@ -52,6 +52,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                 }
                 QQC2.Label {
+                    textFormat: Text.PlainText
                     text: root.name + (root.info.own ? "  ·  " + i18n("Added by you") : root.info.changed ? "  ·  " + i18n("Changed by you") : "")
                     color: Style.subText
                     elide: Text.ElideRight
@@ -186,15 +187,16 @@ ColumnLayout {
         visible: root.info.own
         iconName: "edit-delete"
         title: i18n("Remove this file type")
+        chevron: false
         subtitle: i18n("It was added by you")
-        onClicked: { AppsMime.removeDefinition(root.name); root.removed(); }
+        onClicked: root.ask(i18n("Remove this file type?"), i18n("The definition you added is deleted."), () => { AppsMime.removeDefinition(root.name); root.removed(); })
     }
     SettingCard {
         visible: root.info.changed
         iconName: "edit-reset"
         title: i18n("Back to the system's definition")
         subtitle: i18n("Description, icon and file names as they came with the system")
-        onClicked: AppsMime.removeDefinition(root.name)
+        onClicked: root.ask(i18n("Go back to the system's definition?"), i18n("Your changes to this file type are lost."), () => AppsMime.removeDefinition(root.name))
     }
 
     AppsAppPicker {
@@ -244,5 +246,21 @@ ColumnLayout {
                 }
             }
         }
+    }
+
+    // asks before something is removed
+    function ask(title, text, action) {
+        sure.title = title;
+        sure.text = text;
+        sure.action = action;
+        sure.open();
+    }
+    ConfirmDialog {
+        id: sure
+        property var action: null
+        acceptText: i18n("Remove")
+        acceptIcon: "edit-delete"
+        destructive: true
+        onAccepted: if (action) action()
     }
 }

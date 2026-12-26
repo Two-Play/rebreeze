@@ -4741,8 +4741,8 @@ msgstr "Befehl oder Skript …"
 msgid "Import a scheme"
 msgstr "Schema importieren"
 
-msgid "Shortcuts like in Windows or macOS, or from a file"
-msgstr "Kurzbefehle wie unter Windows oder macOS, oder aus einer Datei"
+msgid "A ready-made set of shortcuts, or one from a file"
+msgstr "Ein fertiges Kurzbefehl-Schema oder eines aus einer Datei"
 
 msgid "Export a scheme"
 msgstr "Schema exportieren"
@@ -5699,8 +5699,8 @@ msgstr "AppSocket / JetDirect"
 msgid "LPD"
 msgstr "LPD"
 
-msgid "Windows printer (SMB)"
-msgstr "Windows-Drucker (SMB)"
+msgid "Network share printer (SMB)"
+msgstr "Drucker einer Netzwerkfreigabe (SMB)"
 
 msgid "e.g. server/printer"
 msgstr "z. B. server/drucker"
@@ -13035,15 +13035,15 @@ msgstr "Hellstes: %1 Nits"
 msgid "Normal white: %1 nits"
 msgstr "Normales Weiß: %1 Nits"
 
-msgid "Windows games and apps may assume this calibration"
-msgstr "Windows-Spiele und -Apps dürfen von dieser Kalibrierung ausgehen"
+msgid "Games and apps under Wine or Proton may assume this calibration"
+msgstr "Spiele und Apps unter Wine oder Proton dürfen von dieser Kalibrierung ausgehen"
 
 msgid ""
-"Many Windows games and apps have their own HDR calibration, which conflicts "
-"with this one. With this option their own settings work as expected on this "
+"Many games and apps under Wine or Proton have their own HDR calibration, "
+"which conflicts with this one. With this option their own settings work as expected on this "
 "screen."
 msgstr ""
-"Viele Windows-Spiele und -Apps haben eine eigene HDR-Kalibrierung, die sich "
+"Viele Spiele und Apps unter Wine oder Proton haben eine eigene HDR-Kalibrierung, die sich "
 "mit dieser beißt. Mit dieser Option funktionieren ihre eigenen Einstellungen "
 "auf diesem Bildschirm wie erwartet."
 
@@ -14531,3 +14531,533 @@ msgstr "Steuerelemente aus dem Anwendungsstil"
 
 msgid "Text fields, sliders and lists of the ReBreeze apps look like in other KDE apps. Applies when an app is opened again"
 msgstr "Textfelder, Slider und Listen der ReBreeze-Apps sehen aus wie in anderen KDE-Apps. Gilt, sobald eine App neu geöffnet wird"
+
+msgid "No restart needed"
+msgstr "Kein Neustart nötig"
+
+msgid "Restart required"
+msgstr "Neustart erforderlich"
+
+msgid "Log out required"
+msgstr "Abmeldung erforderlich"
+
+msgid "Restart to finish the updates"
+msgstr "Neu starten, um die Aktualisierungen abzuschließen"
+
+msgid "Last checked: %1"
+msgstr "Zuletzt gesucht: %1"
+
+msgid "Check now"
+msgstr "Jetzt suchen"
+
+msgid "Last check"
+msgstr "Letzte Suche"
+
+msgid "Last installed"
+msgstr "Zuletzt installiert"
+
+msgid "Next check"
+msgstr "Nächste Suche"
+
+msgid "Paused until %1"
+msgstr "Pausiert bis %1"
+
+msgid "Installed updates are used after the computer restarts."
+msgstr "Installierte Aktualisierungen werden nach einem Neustart des Computers verwendet."
+
+msgid "Installed updates of the desktop are used after you log out and in again."
+msgstr "Installierte Aktualisierungen der Arbeitsfläche werden nach einer Ab- und erneuten Anmeldung verwendet."
+
+msgid "Log out"
+msgstr "Abmelden"
+
+msgid "Do not install at the next restart"
+msgstr "Beim nächsten Neustart nicht installieren"
+
+msgid "The downloaded updates stay; you can install them later"
+msgstr "Die heruntergeladenen Aktualisierungen bleiben; Sie können sie später installieren"
+
+msgid "Updates are paused until %1."
+msgstr "Aktualisierungen sind bis %1 pausiert."
+
+msgid "Update automatically"
+msgstr "Automatisch aktualisieren"
+
+msgid "In the background, at the time below"
+msgstr "Im Hintergrund, zur Uhrzeit unten"
+
+msgid "System image"
+msgstr "Systemabbild"
+
+msgid "System packages"
+msgstr "Systempakete"
+
+msgid "rpm-ostree; applied at the next restart"
+msgstr "rpm-ostree; beim nächsten Neustart angewendet"
+
+msgid "RPM packages through PackageKit"
+msgstr "RPM-Pakete über PackageKit"
+
+msgid "Apps (Flatpak)"
+msgstr "Apps (Flatpak)"
+
+msgid "Flathub and other Flatpak sources"
+msgstr "Flathub und andere Flatpak-Quellen"
+
+msgid "What happens by itself"
+msgstr "Was von selbst geschieht"
+
+msgid "Download and install"
+msgstr "Herunterladen und installieren"
+
+msgid "Download only"
+msgstr "Nur herunterladen"
+
+msgid "You install them when it suits you"
+msgstr "Sie installieren sie, wann es Ihnen passt"
+
+msgid "rpm-ostree's own automatic updates: %1. Only an administrator can change this (AutomaticUpdatePolicy in /etc/rpm-ostreed.conf)."
+msgstr "Die eigenen automatischen Aktualisierungen von rpm-ostree: %1. Nur ein Administrator kann das ändern (AutomaticUpdatePolicy in /etc/rpm-ostreed.conf)."
+
+msgid "download and prepare"
+msgstr "herunterladen und vorbereiten"
+
+msgid "only look"
+msgstr "nur suchen"
+
+msgid "off"
+msgstr "aus"
+
+msgid "How often to check"
+msgstr "Wie oft suchen"
+
+msgid "At"
+msgstr "Um"
+
+msgid "When the computer is on; else soon after it starts"
+msgstr "Wenn der Computer an ist; sonst bald nach dem Start"
+
+msgid "Download on metered connections"
+msgstr "Über getaktete Verbindungen herunterladen"
+
+msgid "The connection now is metered"
+msgstr "Die aktuelle Verbindung ist getaktet"
+
+msgid "Mobile data and hotspots that count the data"
+msgstr "Mobile Daten und Hotspots, die die Datenmenge zählen"
+
+msgid "Installing system updates"
+msgstr "Systemaktualisierungen installieren"
+
+msgid "When to install"
+msgstr "Wann installieren"
+
+msgid "At the next restart"
+msgstr "Beim nächsten Neustart"
+
+msgid "Right away"
+msgstr "Sofort"
+
+msgid "A restart is only asked for when an update needs one"
+msgstr "Ein Neustart wird nur verlangt, wenn eine Aktualisierung ihn braucht"
+
+msgid "Ask each time"
+msgstr "Jedes Mal fragen"
+
+msgid "Automatic updates are only downloaded"
+msgstr "Automatische Aktualisierungen werden nur heruntergeladen"
+
+msgid "Pause updates"
+msgstr "Aktualisierungen pausieren"
+
+msgid "No automatic updates and no reminders for a while"
+msgstr "Eine Zeit lang keine automatischen Aktualisierungen und keine Erinnerungen"
+
+msgid "%1 week"
+msgid_plural "%1 weeks"
+msgstr[0] "%1 Woche"
+msgstr[1] "%1 Wochen"
+
+msgid "Until %1"
+msgstr "Bis %1"
+
+msgid "Tell me about updates"
+msgstr "Über Aktualisierungen informieren"
+
+msgid "A notification and the icon in the system tray"
+msgstr "Eine Benachrichtigung und das Symbol im Systemabschnitt der Kontrollleiste"
+
+msgid "Only for security updates"
+msgstr "Nur bei Sicherheitsaktualisierungen"
+
+msgid "Past updates"
+msgstr "Frühere Aktualisierungen"
+
+msgid "No updates recorded"
+msgstr "Keine Aktualisierungen verzeichnet"
+
+msgid "%1 entry, from %2"
+msgid_plural "%1 entries, from %2"
+msgstr[0] "%1 Eintrag, aus %2"
+msgstr[1] "%1 Einträge, aus %2"
+
+msgid "Updated %1 package"
+msgid_plural "Updated %1 packages"
+msgstr[0] "%1 Paket aktualisiert"
+msgstr[1] "%1 Pakete aktualisiert"
+
+msgid "Installed %1 package"
+msgid_plural "Installed %1 packages"
+msgstr[0] "%1 Paket installiert"
+msgstr[1] "%1 Pakete installiert"
+
+msgid "Removed %1 package"
+msgid_plural "Removed %1 packages"
+msgstr[0] "%1 Paket entfernt"
+msgstr[1] "%1 Pakete entfernt"
+
+msgid "Downgraded %1 package"
+msgid_plural "Downgraded %1 packages"
+msgstr[0] "%1 Paket auf eine ältere Version gesetzt"
+msgstr[1] "%1 Pakete auf eine ältere Version gesetzt"
+
+msgid "Changed %1 package"
+msgid_plural "Changed %1 packages"
+msgstr[0] "%1 Paket geändert"
+msgstr[1] "%1 Pakete geändert"
+
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+msgid "and %1 more"
+msgstr "und %1 weitere"
+
+msgid "Automatic updates, restarts, history"
+msgstr "Automatische Aktualisierungen, Neustarts, Verlauf"
+
+msgctxt "state: whether a restart is due"
+msgid "Restart"
+msgstr "Neustart"
+
+msgid "The name was not changed: %1"
+msgstr "Der Name wurde nicht geändert: %1"
+
+msgid "It did not work: %1"
+msgstr "Das hat nicht geklappt: %1"
+
+msgid "That did not work: %1"
+msgstr "Das hat nicht geklappt: %1"
+
+msgid "Remove from autostart?"
+msgstr "Aus dem Autostart entfernen?"
+
+msgid "The app itself stays installed."
+msgstr "Die App selbst bleibt installiert."
+
+msgid "The script itself is kept."
+msgstr "Das Skript selbst bleibt erhalten."
+
+msgid "Remove this file type?"
+msgstr "Diesen Dateityp entfernen?"
+
+msgid "The definition you added is deleted."
+msgstr "Die von dir hinzugefügte Definition wird gelöscht."
+
+msgid "Go back to the system's definition?"
+msgstr "Zur Definition des Systems zurückkehren?"
+
+msgid "Your changes to this file type are lost."
+msgstr "Deine Änderungen an diesem Dateityp gehen verloren."
+
+msgid "Undo all changes?"
+msgstr "Alle Änderungen rückgängig machen?"
+
+msgid "All permissions go back to what the app asks for."
+msgstr "Alle Berechtigungen kehren zu dem zurück, was die App anfordert."
+
+msgid "Allow remote control without asking?"
+msgstr "Fernsteuerung ohne Nachfrage erlauben?"
+
+msgid "The app can then control the pointer and keyboard and see the screen at any time, without asking you first."
+msgstr "Die App kann dann jederzeit Zeiger und Tastatur steuern und den Bildschirm sehen, ohne vorher zu fragen."
+
+msgid "Remove this fingerprint?"
+msgstr "Diesen Fingerabdruck entfernen?"
+
+msgid "Careful: after %1 more wrong tries the SIM is blocked for good and the provider has to replace it."
+msgstr "Vorsicht: Nach %1 weiteren falschen Versuchen ist die SIM-Karte endgültig gesperrt und der Anbieter muss sie ersetzen."
+
+msgid "Careful: after %1 more wrong tries the SIM asks for the PUK code."
+msgstr "Vorsicht: Nach %1 weiteren falschen Versuchen verlangt die SIM-Karte den PUK-Code."
+
+msgid "Remove this access point?"
+msgstr "Diesen Zugangspunkt entfernen?"
+
+msgid "The change was not made: %1"
+msgstr "Die Änderung wurde nicht vorgenommen: %1"
+
+msgid "Reset this action?"
+msgstr "Diese Aktion zurücksetzen?"
+
+msgid "Remove this action?"
+msgstr "Diese Aktion entfernen?"
+
+msgid "The printer accepted the job."
+msgstr "Der Drucker hat den Auftrag angenommen."
+
+msgid "Keep these display settings?"
+msgstr "Diese Anzeigeeinstellungen beibehalten?"
+
+msgid "1 item could not be moved: %2"
+msgid_plural "%1 items could not be moved: %2"
+msgstr[0] "1 Eintrag konnte nicht verschoben werden: %2"
+msgstr[1] "%1 Einträge konnten nicht verschoben werden: %2"
+
+msgid "Moving the files …"
+msgstr "Die Dateien werden verschoben …"
+
+msgid "Delete this group?"
+msgstr "Diese Gruppe löschen?"
+
+msgid "The fonts in it stay installed."
+msgstr "Die Schriften darin bleiben installiert."
+
+msgid "The history could not be cleared: %1"
+msgstr "Der Verlauf konnte nicht gelöscht werden: %1"
+
+msgid "Remove this layout?"
+msgstr "Diese Belegung entfernen?"
+
+msgid "Installing the archive …"
+msgstr "Das Archiv wird installiert …"
+
+msgid "Use the preset “%1”?"
+msgstr "Die Vorgabe „%1“ verwenden?"
+
+msgid "All the frame options are replaced by those of the preset. Export your current options first if you want to keep them."
+msgstr "Alle Rahmenoptionen werden durch die der Vorgabe ersetzt. Exportiere zuerst deine aktuellen Optionen, wenn du sie behalten möchtest."
+
+msgid "Left button is the main button"
+msgstr "Linke Taste ist die Haupttaste"
+
+msgid "Right button is the main button"
+msgstr "Rechte Taste ist die Haupttaste"
+
+msgid "monitor screen resolution refresh rate rotation orientation scaling brightness hdr night"
+msgstr "Monitor Bildschirm Auflösung Bildwiederholrate Drehung Ausrichtung Skalierung Helligkeit HDR Nacht"
+
+msgid "audio speaker microphone volume headphones output input"
+msgstr "Audio Lautsprecher Mikrofon Lautstärke Kopfhörer Ausgabe Eingabe"
+
+msgid "popups do not disturb alerts"
+msgstr "Popups Nicht stören Benachrichtigungen Hinweise"
+
+msgid "battery sleep suspend hibernate screen off energy saver performance"
+msgstr "Akku Ruhezustand Standby Energiesparen Bildschirm aus Leistung"
+
+msgid "blue light colour temperature evening"
+msgstr "Blaulicht Farbtemperatur Abend"
+
+msgid "virtual desktops snap tiling alt tab hot corners"
+msgstr "Arbeitsflächen virtuelle Desktops Kacheln Einrasten Alt-Tab Bildschirmecken"
+
+msgid "touchpad trackpad cursor scroll click acceleration pointer"
+msgstr "Touchpad Trackpad Zeiger Bildlauf Klick Beschleunigung Maus"
+
+msgid "layout language repeat caps lock num lock shortcuts typing"
+msgstr "Belegung Sprache Wiederholung Feststelltaste Num-Taste Kürzel Tippen"
+
+msgid "wifi wi-fi ethernet vpn internet connection wireless"
+msgstr "WLAN WiFi Ethernet VPN Internet Verbindung drahtlos"
+
+msgid "wireless pair headphones devices"
+msgstr "Bluetooth drahtlos koppeln Kopfhörer Geräte"
+
+msgid "print scanner cups"
+msgstr "Drucken Drucker Scanner CUPS"
+
+msgid "dark mode light mode colours icons cursor style appearance accent"
+msgstr "Dunkelmodus Hellmodus Farben Symbole Zeiger Stil Erscheinungsbild Akzent"
+
+msgid "background picture image slideshow desktop"
+msgstr "Hintergrund Bild Diashow Arbeitsfläche Desktop"
+
+msgid "password sleep timeout screen saver"
+msgstr "Passwort Ruhezustand Zeitlimit Bildschirmschoner Sperre"
+
+msgid "user password avatar picture fingerprint login"
+msgstr "Benutzer Passwort Profilbild Foto Fingerabdruck Anmeldung"
+
+msgid "clock timezone time zone ntp calendar"
+msgstr "Uhr Zeitzone Zeit NTP Kalender Datum"
+
+msgid "language locale format currency keyboard spelling"
+msgstr "Sprache Region Format Währung Tastatur Rechtschreibung"
+
+msgid "typeface text size font smoothing antialiasing dpi"
+msgstr "Schriftart Textgröße Schrift Glättung Kantenglättung DPI"
+
+msgid "screen reader magnifier zoom contrast sticky keys bell"
+msgstr "Bildschirmleser Lupe Zoom Kontrast Einrasttasten Signalton"
+
+msgid "software upgrade packages firmware"
+msgstr "Software Aktualisierung Update Pakete Firmware"
+
+msgid "startup login boot apps scripts"
+msgstr "Autostart Start Anmeldung Apps Skripte"
+
+msgid "browser email mail music video terminal file manager open with"
+msgstr "Browser E-Mail Musik Video Terminal Dateimanager Öffnen mit Standard"
+
+msgid "hotkeys keybinding global shortcut"
+msgstr "Tastenkürzel Tastenbelegung globales Kürzel"
+
+msgid "force size position window class"
+msgstr "Fenster Regel Größe Position Fensterklasse erzwingen"
+
+msgid "computer name hostname version kernel memory processor graphics"
+msgstr "Computername Rechnername Version Kernel Speicher Prozessor Grafik"
+
+msgid "rdp vnc remote control share screen"
+msgstr "RDP VNC Fernsteuerung Fernzugriff Bildschirm teilen"
+
+msgid "passwords secrets keyring kwallet"
+msgstr "Passwörter Geheimnisse Schlüsselbund KWallet Brieftasche"
+
+msgid "The name cannot be empty."
+msgstr "Der Name darf nicht leer sein."
+
+msgid "The interface name cannot be empty."
+msgstr "Der Schnittstellenname darf nicht leer sein."
+
+msgid "“%1” is not a hardware address like AA:BB:CC:DD:EE:FF."
+msgstr "„%1“ ist keine Hardwareadresse wie AA:BB:CC:DD:EE:FF."
+
+msgid "The P_Key must be between 0x0 and 0xFFFF."
+msgstr "Der P_Key muss zwischen 0x0 und 0xFFFF liegen."
+
+msgid "A Wi-Fi password has 8 to 64 characters."
+msgstr "Ein WLAN-Passwort hat 8 bis 64 Zeichen."
+
+msgid "The key needs 32 hexadecimal digits."
+msgstr "Der Schlüssel braucht 32 Hexadezimalziffern."
+
+msgid "The key name needs 2 to 64 hexadecimal digits, an even number."
+msgstr "Der Schlüsselname braucht 2 bis 64 Hexadezimalziffern, eine gerade Anzahl."
+
+msgid "Remove \"%1\"?"
+msgstr "„%1“ entfernen?"
+
+msgid "The connection is deleted."
+msgstr "Die Verbindung wird gelöscht."
+
+msgid "This network needs a user name or certificates. Set it up under “Saved connections”."
+msgstr "Dieses Netz braucht einen Benutzernamen oder Zertifikate. Richte es unter „Gespeicherte Verbindungen“ ein."
+
+msgid "Forget this network?"
+msgstr "Dieses Netz vergessen?"
+
+msgid "Its saved settings and password are deleted."
+msgstr "Die gespeicherten Einstellungen und das Passwort werden gelöscht."
+
+msgid "The colour scheme could not be applied: %1"
+msgstr "Das Farbschema konnte nicht angewendet werden: %1"
+
+msgid "Change the background"
+msgstr "Hintergrund ändern"
+
+msgid "%1 px"
+msgstr "%1 px"
+
+msgid "The changes apply when the server starts again. People who are connected are disconnected."
+msgstr "Die Änderungen gelten, wenn der Server neu startet. Wer verbunden ist, wird getrennt."
+
+msgid "Allow remote control of this computer?"
+msgstr "Fernsteuerung dieses Computers erlauben?"
+
+msgid "Others who know a user name and password below can see and control your screen over the network (port %1). Addresses: %2."
+msgstr "Andere, die einen der folgenden Benutzernamen und das Passwort kennen, können deinen Bildschirm über das Netzwerk sehen und steuern (Port %1). Adressen: %2."
+
+msgid "none found"
+msgstr "keine gefunden"
+
+msgid "Remove this user?"
+msgstr "Diesen Benutzer entfernen?"
+
+msgid "%1 can no longer sign in with remote control."
+msgstr "%1 kann sich nicht mehr per Fernsteuerung anmelden."
+
+msgid "New password (empty: keep it; a new name needs one)"
+msgstr "Neues Passwort (leer: behalten; ein neuer Name braucht eines)"
+
+msgid "The shortcut could not be saved."
+msgstr "Das Kürzel konnte nicht gespeichert werden."
+
+msgid "%1 shortcut could not be saved."
+msgid_plural "%1 shortcuts could not be saved."
+msgstr[0] "%1 Kürzel konnte nicht gespeichert werden."
+msgstr[1] "%1 Kürzel konnten nicht gespeichert werden."
+
+msgid "%1 shortcut was left as it is: its default keys are used by another action."
+msgid_plural "%1 shortcuts were left as they are: their default keys are used by other actions."
+msgstr[0] "%1 Kürzel blieb unverändert: Seine Standardtasten benutzt eine andere Aktion."
+msgstr[1] "%1 Kürzel blieben unverändert: Ihre Standardtasten benutzen andere Aktionen."
+
+msgid "Put the shortcuts back to their defaults?"
+msgstr "Die Kürzel auf ihre Vorgaben zurücksetzen?"
+
+msgid "%1 shortcut of this group is changed and goes back to its default."
+msgid_plural "%1 shortcuts of this group are changed and go back to their defaults."
+msgstr[0] "%1 Kürzel dieser Gruppe ist geändert und wird auf seine Vorgabe zurückgesetzt."
+msgstr[1] "%1 Kürzel dieser Gruppe sind geändert und werden auf ihre Vorgaben zurückgesetzt."
+
+msgid "The theme could not be removed: %1"
+msgstr "Das Design konnte nicht entfernt werden: %1"
+
+msgid "Save the colour changes?"
+msgstr "Die Farbänderungen speichern?"
+
+msgid "The colours of this scheme were changed but not saved."
+msgstr "Die Farben dieses Schemas wurden geändert, aber nicht gespeichert."
+
+msgid "Remove this style?"
+msgstr "Diesen Stil entfernen?"
+
+msgid "Move this theme to the trash?"
+msgstr "Dieses Design in den Papierkorb legen?"
+
+msgid "The update watcher could not be reached, so nothing was checked: %1"
+msgstr "Der Aktualisierungswächter ist nicht erreichbar, deshalb wurde nichts geprüft: %1"
+
+msgid "The check did not finish. Is there a connection to the update servers?"
+msgstr "Die Prüfung wurde nicht fertig. Besteht eine Verbindung zu den Update-Servern?"
+
+msgid "No packages are listed for this entry."
+msgstr "Für diesen Eintrag sind keine Pakete aufgeführt."
+
+msgid "Remove this rule?"
+msgstr "Diese Regel entfernen?"
+
+msgid "The rule \"%1\" is deleted."
+msgstr "Die Regel „%1“ wird gelöscht."
+
+msgid "No language packages known to this system were found."
+msgstr "Es wurden keine diesem System bekannten Sprachpakete gefunden."
+
+msgid "The program %1 could not be started."
+msgstr "Das Programm %1 konnte nicht gestartet werden."
+
+msgid "The fonts could not be packed."
+msgstr "Die Schriften konnten nicht gepackt werden."
+
+msgid "The push service gave no usable web address."
+msgstr "Der Push-Dienst hat keine brauchbare Webadresse geliefert."
+
+msgid "The sign-in needs a secure address (https)."
+msgstr "Die Anmeldung braucht eine sichere Adresse (https)."
+
+msgid "The program curl could not be started."
+msgstr "Das Programm curl konnte nicht gestartet werden."
+
+msgid "The server answered with an address of another server."
+msgstr "Der Server hat mit der Adresse eines anderen Servers geantwortet."

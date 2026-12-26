@@ -1,5 +1,5 @@
 /*
-    Quick settings tile like in Windows 11: a rounded button (accent when on),
+    Quick settings tile: a rounded button (accent when on),
     optionally split with a chevron for details, and the name below it.
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
@@ -19,9 +19,13 @@ ColumnLayout {
     signal detailsRequested()
 
     spacing: Kirigami.Units.smallSpacing
-    Accessible.role: Accessible.CheckBox
-    Accessible.name: text
-    Accessible.checked: checked
+
+    // keyboard: Tab reaches the switch, and the arrow ("more") when there is one;
+    // Space/Enter/Return activate (the screen reader gets the same through Accessible)
+    readonly property alias mainItem: main
+    readonly property alias chevronItem: chevron
+    function activateMain() { tile.toggled(); }
+    function activateDetails() { if (tile.hasDetails) tile.detailsRequested(); }
 
     readonly property color accent: root.accent
     readonly property color onAccent: root.onAccent
@@ -52,6 +56,23 @@ ColumnLayout {
             radius: body.radius
             topRightRadius: tile.hasDetails ? 0 : radius
             bottomRightRadius: topRightRadius
+            activeFocusOnTab: true
+            Accessible.role: Accessible.CheckBox
+            Accessible.name: tile.text
+            Accessible.checked: tile.checked
+            Accessible.focusable: true
+            Accessible.onToggleAction: tile.activateMain()
+            Accessible.onPressAction: tile.activateMain()
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                    tile.activateMain();
+                    event.accepted = true;
+                } else if (event.key === Qt.Key_Right && tile.hasDetails && !event.modifiers) {
+                    chevron.forceActiveFocus(Qt.TabFocusReason);
+                    event.accepted = true;
+                }
+            }
+            FocusRing { visible: main.activeFocus }
             color: mainArea.pressed ? Qt.alpha(tile.checked ? "black" : Kirigami.Theme.textColor, 0.10)
                  : mainArea.containsMouse ? Qt.alpha(tile.checked ? "white" : Kirigami.Theme.textColor, tile.checked ? 0.14 : 0.06)
                  : "transparent"
@@ -105,8 +126,21 @@ ColumnLayout {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: tile.detailsRequested()
             }
+            activeFocusOnTab: tile.hasDetails
             Accessible.role: Accessible.Button
             Accessible.name: i18n("More options for %1", tile.text)
+            Accessible.focusable: true
+            Accessible.onPressAction: tile.activateDetails()
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                    tile.activateDetails();
+                    event.accepted = true;
+                } else if (event.key === Qt.Key_Left && !event.modifiers) {
+                    main.forceActiveFocus(Qt.TabFocusReason);
+                    event.accepted = true;
+                }
+            }
+            FocusRing { visible: chevron.activeFocus }
         }
     }
 
@@ -116,6 +150,7 @@ ColumnLayout {
         Layout.preferredWidth: 1
         Layout.minimumWidth: 0
         text: tile.text
+        textFormat: Text.PlainText
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
         maximumLineCount: 1

@@ -25,7 +25,7 @@ Item {
     implicitHeight: size
     opacity: faded ? 0.5 : 1
 
-    // small icons stay icons, like in the Explorer's details view
+    // small icons stay icons, as in the details view
     readonly property bool wantPreview: canPreview && size >= 40 && url.toString() !== ""
     readonly property bool previewShown: preview.status === Image.Ready && preview.implicitWidth > 1
 

@@ -28,7 +28,8 @@ PlasmaExtras.Representation {
 
     collapseMarginsHint: true
     readonly property real wantedWidth: Kirigami.Units.gridUnit * 36
-    readonly property real wantedHeight: Kirigami.Units.gridUnit * 39
+    // never taller than the screen can show (small screens)
+    readonly property real wantedHeight: Math.min(Kirigami.Units.gridUnit * 39, Math.max(Kirigami.Units.gridUnit * 20, Screen.desktopAvailableHeight - Kirigami.Units.gridUnit * 4))
     Layout.preferredWidth: wantedWidth
     Layout.minimumWidth: wantedWidth
     Layout.maximumWidth: wantedWidth

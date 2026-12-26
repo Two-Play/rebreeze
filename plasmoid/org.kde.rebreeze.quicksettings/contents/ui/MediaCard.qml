@@ -1,5 +1,5 @@
 /*
-    Media playback like in Windows 11: app, cover, title and artist, a progress
+    Media playback: app, cover, title and artist, a progress
     bar with times, and back · play/pause · forward (play in the accent colour).
     Shown in its own box above the quick settings (MediaFlyout).
     SPDX-License-Identifier: LGPL-2.1-or-later
@@ -38,6 +38,12 @@ Item {
         target: card.player
         function onPositionChanged() { card.position = card.player.position; }
     }
+    function raisePlayer() {
+        if (card.player && card.player.canRaise) {
+            card.player.Raise();
+            root.expanded = false;
+        }
+    }
     function time(usec) {
         const s = Math.max(0, Math.floor(usec / 1000000));
         const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = s % 60;
@@ -51,21 +57,41 @@ Item {
         spacing: Kirigami.Units.largeSpacing
 
         // app: icon and name, click brings the player to the front
-        RowLayout {
+        Item {
+            id: appRow
             Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing
-            opacity: appArea.containsMouse ? 1 : 0.7
-            Kirigami.Icon {
-                Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                Layout.preferredHeight: Layout.preferredWidth
-                source: card.player && card.player.iconName ? card.player.iconName : "media-default-album"
+            implicitHeight: appContent.implicitHeight
+            opacity: appArea.containsMouse || activeFocus ? 1 : 0.7
+            // keyboard: Tab, then Space/Enter/Return bring the player to the front
+            activeFocusOnTab: appArea.enabled
+            Accessible.role: Accessible.Button
+            Accessible.name: card.player ? i18n("Show %1", card.player.identity) : ""
+            Accessible.focusable: true
+            Accessible.onPressAction: card.raisePlayer()
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                    card.raisePlayer();
+                    event.accepted = true;
+                }
             }
-            PlasmaComponents3.Label {
-                Layout.fillWidth: true
-                text: card.player ? card.player.identity : ""
-                font: Kirigami.Theme.smallFont
-                elide: Text.ElideRight
+            RowLayout {
+                id: appContent
+                anchors { left: parent.left; right: parent.right }
+                spacing: Kirigami.Units.smallSpacing
+                Kirigami.Icon {
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                    Layout.preferredHeight: Layout.preferredWidth
+                    source: card.player && card.player.iconName ? card.player.iconName : "media-default-album"
+                }
+                PlasmaComponents3.Label {
+                    Layout.fillWidth: true
+                    text: card.player ? card.player.identity : ""
+                    textFormat: Text.PlainText
+                    font: Kirigami.Theme.smallFont
+                    elide: Text.ElideRight
+                }
             }
+            FocusRing { visible: appRow.activeFocus; radius: Kirigami.Units.cornerRadius }
             HoverHandler {
                 id: appArea
                 enabled: card.player !== null && card.player.canRaise
@@ -74,10 +100,7 @@ Item {
             }
             TapHandler {
                 enabled: appArea.enabled
-                onTapped: {
-                    card.player.Raise();
-                    root.expanded = false;
-                }
+                onTapped: card.raisePlayer()
             }
         }
 
@@ -111,6 +134,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     text: card.player && card.player.track ? card.player.track : (card.player ? card.player.identity : "")
+                    textFormat: Text.PlainText
                     font.weight: Font.DemiBold
                     font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.15
                     maximumLineCount: 2
@@ -122,6 +146,7 @@ Item {
                     Layout.preferredWidth: 1
                     visible: text !== ""
                     text: card.player ? [card.player.artist, card.player.album].filter(x => x).join(" · ") : ""
+                    textFormat: Text.PlainText
                     elide: Text.ElideRight
                     opacity: 0.7
                 }
@@ -184,8 +209,21 @@ Item {
                 radius: width / 2
                 color: playArea.pressed ? Qt.darker(root.accent, 1.15) : playArea.containsMouse ? Qt.lighter(root.accent, 1.1) : root.accent
                 opacity: card.player && (card.player.canPlay || card.player.canPause) ? 1 : 0.4
+                id: playButton
                 Accessible.role: Accessible.Button
                 Accessible.name: card.media && card.media.playing ? i18n("Pause") : i18n("Play")
+                Accessible.focusable: true
+                Accessible.onPressAction: playButton.activate()
+                // keyboard: Tab reaches it, Space/Enter/Return play and pause
+                activeFocusOnTab: true
+                function activate() { if (card.player) card.player.PlayPause(); }
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                        playButton.activate();
+                        event.accepted = true;
+                    }
+                }
+                FocusRing { visible: playButton.activeFocus }
                 Kirigami.Icon {
                     anchors.centerIn: parent
                     width: Kirigami.Units.iconSizes.smallMedium
@@ -199,7 +237,7 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: if (card.player) card.player.PlayPause()
+                    onClicked: playButton.activate()
                 }
             }
             PlasmaComponents3.ToolButton {

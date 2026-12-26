@@ -28,6 +28,7 @@ QQC2.AbstractButton {
     hoverEnabled: true
     activeFocusOnTab: true
     Accessible.name: text
+    Accessible.selected: selected
 
     background: NavHighlight {
         selected: nav.selected
@@ -49,6 +50,7 @@ QQC2.AbstractButton {
             Layout.preferredHeight: Kirigami.Units.iconSizes.small
         }
         QQC2.Label {
+            textFormat: Text.PlainText
             text: nav.text
             elide: Text.ElideRight
             color: Style.text

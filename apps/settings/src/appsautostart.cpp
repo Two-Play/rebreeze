@@ -150,11 +150,20 @@ QVariantList AppsAutostart::systemEntries() const
 
 void AppsAutostart::setSystemEnabled(const QString &file, bool on)
 {
+    // a plain file name, never a path
+    if (file.isEmpty() || file.contains(u'/') || file.startsWith(u'.')) return;
     const QString user = folder(u"app"_s) + u'/' + file;
     if (on) {
         // only the small "Hidden" copy is removed, never an own entry
         KDesktopFile userFile(user);
-        if (userFile.desktopGroup().readEntry("Exec").isEmpty()) QFile::remove(user);
+        if (userFile.desktopGroup().readEntry("Exec").isEmpty()) {
+            QFile::remove(user);
+        } else if (QFile::exists(user)) {
+            // a full copy of the entry: enabled again by dropping its Hidden
+            KConfigGroup g = userFile.desktopGroup();
+            g.deleteEntry("Hidden");
+            userFile.sync();
+        }
     } else {
         QDir().mkpath(folder(u"app"_s));
         KDesktopFile userFile(user);
@@ -171,7 +180,17 @@ QString AppsAutostart::addApp(const QString &desktopId)
     if (!s) return {};
     QDir().mkpath(folder(u"app"_s));
     const QString target = folder(u"app"_s) + u'/' + QFileInfo(s->entryPath()).fileName();
-    QFile::remove(target);
+    if (QFile::exists(target)) {
+        KDesktopFile existing(target);
+        if (!existing.desktopGroup().readEntry("Exec").isEmpty()) {
+            // an entry the user already has (maybe changed): kept, only switched on
+            existing.desktopGroup().deleteEntry("Hidden");
+            existing.sync();
+            bump();
+            return target;
+        }
+        QFile::remove(target);   // only the small "Hidden" copy of a system entry
+    }
     if (!QFile::copy(s->entryPath(), target)) return {};
     QFile(target).setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ReadGroup | QFile::ReadOther);
     // a copied entry may carry Hidden or NoDisplay meant for menus
@@ -199,6 +218,7 @@ QString AppsAutostart::addScript(const QString &script, const QString &kind)
         g.writeEntry("Icon", u"dialog-scripts"_s);
         g.writeEntry("Exec", KShell::quoteArg(fi.absoluteFilePath()));
         g.writeEntry("X-KDE-AutostartScript", true);
+        g.writeEntry("Hidden", false);   // an old, switched-off entry of the same script
         file.sync();
     } else {
         // logout and pre-start scripts: a link to the script (scripts run
@@ -206,7 +226,12 @@ QString AppsAutostart::addScript(const QString &script, const QString &kind)
         QString name = fi.fileName();
         if (kind == u"prestart" && !name.endsWith(u".sh"_s)) name += u".sh"_s;
         target = folder(kind) + u'/' + name;
-        QFile::remove(target);
+        const QFileInfo existing(target);
+        // never delete the script itself (it may already live in this folder)
+        if (existing.exists() && existing.canonicalFilePath() == fi.canonicalFilePath()) return target;
+        // only an old link is replaced; a real file of the user stays
+        if (existing.isSymLink()) QFile::remove(target);
+        else if (existing.exists()) return {};
         if (!QFile::link(fi.absoluteFilePath(), target)) return {};
     }
     bump();
@@ -217,8 +242,11 @@ void AppsAutostart::remove(const QString &path)
 {
     // only entries in the user's own folders
     const QString config = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
-    if (!path.startsWith(config + u'/')) return;
-    QFile::remove(path);
+    // canonical folder, so "../" cannot leave it; the file itself may be a link (not followed)
+    const QFileInfo fi(path);
+    const QString dir = QFileInfo(fi.absolutePath()).canonicalFilePath();
+    if (dir.isEmpty() || fi.fileName().isEmpty() || !dir.startsWith(QFileInfo(config).canonicalFilePath() + u'/')) return;
+    QFile::remove(dir + u'/' + fi.fileName());
     bump();
 }
 

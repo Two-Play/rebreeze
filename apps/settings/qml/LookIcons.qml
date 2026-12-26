@@ -72,7 +72,7 @@ ColumnLayout {
                     }
                 }
                 QQC2.RoundButton {
-                    visible: root.full && tile.modelData.removable && !tile.current && (tile.hovered || hovered)
+                    visible: root.full && tile.modelData.removable && !tile.current && (tile.hovered || tile.visualFocus || tile.activeFocus || hovered || activeFocus)
                     anchors.top: parent.top
                     anchors.right: parent.right
                     icon.name: "edit-delete"
@@ -106,12 +106,21 @@ ColumnLayout {
     FileDialog {
         id: installDialog
         title: i18n("Install an icon theme")
-        currentFolder: "file://" + Sys.homePath()
+        currentFolder: Nav.fileUrl(Sys.homePath())
         nameFilters: [i18n("Theme archives (*.tar.gz *.tgz *.tar.bz2 *.tar.xz)")]
         onAccepted: {
-            const err = LookThemes.installArchive(String(selectedFile), "icons");
-            message.type = err === "" ? "positive" : "error";
-            message.text = err === "" ? i18n("The icon theme was installed.") : i18n("The icon theme could not be installed: %1", err);
+            // unpacked in a thread; LookThemes.archiveInstalled tells how it went
+            message.type = "info";
+            message.text = i18n("Installing the archive …");
+            LookThemes.installArchiveAsync(String(selectedFile), "icons");
+        }
+        property var archiveDone: Connections {
+            target: LookThemes
+            function onArchiveInstalled(kind, err) {
+                if (kind !== "icons") return;
+                message.type = err === "" ? "positive" : "error";
+                message.text = err === "" ? i18n("The icon theme was installed.") : i18n("The icon theme could not be installed: %1", err);
+            }
         }
     }
     FormDialog {
@@ -123,6 +132,7 @@ ColumnLayout {
         destructive: true
         onAccepted: LookThemes.removeFolderTheme("icons", theme.id)
         QQC2.Label {
+            textFormat: Text.PlainText
             text: removeDialog.theme ? i18n("“%1” is moved to the trash.", removeDialog.theme.name) : ""
             wrapMode: Text.Wrap
             Layout.fillWidth: true

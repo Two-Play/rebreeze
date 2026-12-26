@@ -104,6 +104,9 @@ OwnPage {
         InputHdrCalibration {}
     }
     Component.onCompleted: load()
+    // leaving the page (back, search, another area, closing the window)
+    // must not leave a mode nobody confirmed
+    Component.onDestruction: if (countdown > 0) undo()
 
     function modeOf(o) {
         return o ? o.modes.find(m => m.id === o.currentModeId) : null;
@@ -115,7 +118,14 @@ OwnPage {
     // apply now, keep or undo within 15 s
     function risky(commands, revert) {
         run(commands);
-        revertCommands = revert;
+        // while a countdown runs, the first starting value of each setting
+        // wins: a second change must not overwrite the way back of the first
+        const merged = countdown > 0 ? revertCommands.slice() : [];
+        const keyOf = c => c.split(".").slice(0, 3).join(".");
+        for (const r of revert) {
+            if (!merged.some(m => keyOf(m) === keyOf(r))) merged.push(r);
+        }
+        revertCommands = merged;
         countdown = 15;
         tick.start();
     }
@@ -208,16 +218,24 @@ OwnPage {
     }
 
     // ---- Keep the change? ----------------------------------------------
-    Kirigami.InlineMessage {
-        Layout.fillWidth: true
-        Layout.bottomMargin: Kirigami.Units.largeSpacing
-        visible: page.countdown > 0
-        type: Kirigami.MessageType.Warning
-        text: i18np("Keep these display settings? Reverting in %1 second.", "Keep these display settings? Reverting in %1 seconds.", page.countdown)
-        actions: [
-            Kirigami.Action { text: i18n("Keep changes"); icon.name: "dialog-ok"; onTriggered: page.keep() },
-            Kirigami.Action { text: i18n("Revert"); icon.name: "edit-undo"; onTriggered: page.undo() }
-        ]
+    // a dialog: an inline message at the top of a scrolling page is overlooked
+    ConfirmDialog {
+        id: keepAsk
+        title: i18n("Keep these display settings?")
+        text: i18np("Reverting in %1 second.", "Reverting in %1 seconds.", page.countdown)
+        acceptText: i18n("Keep changes")
+        acceptIcon: "dialog-ok"
+        otherText: i18n("Revert")
+        otherIcon: "edit-undo"
+        cancelVisible: false
+        closePolicy: QQC2.Popup.NoAutoClose
+        onAccepted: page.keep()
+        onOther: { page.undo(); close(); }
+        onRejected: page.undo()
+    }
+    onCountdownChanged: {
+        if (countdown > 0 && !keepAsk.visible) keepAsk.open();
+        else if (countdown <= 0 && keepAsk.visible) keepAsk.close();
     }
 
     // ---- Screens -------------------------------------------------------
@@ -238,12 +256,15 @@ OwnPage {
         onMoved: positions => {
             const cmd = [];
             const back = [];
+            let changed = false;
             for (const name in positions) {
                 const o = page.outputs.find(x => x.name === name);
+                if (positions[name][0] !== o.pos.x || positions[name][1] !== o.pos.y) changed = true;
                 cmd.push("output." + name + ".position." + positions[name][0] + "," + positions[name][1]);
                 back.push("output." + name + ".position." + o.pos.x + "," + o.pos.y);
             }
-            page.risky(cmd, back);
+            // put down where it was: nothing to confirm
+            if (changed) page.risky(cmd, back);
         }
     }
     RowLayout {
@@ -286,6 +307,7 @@ OwnPage {
     // a single screen: just its name
     QQC2.Label {
         visible: page.outputs.length === 1
+        textFormat: Text.PlainText
         text: page.output ? page.label(page.output) + "  ·  " + page.output.name : ""
         color: Style.subText
         Layout.bottomMargin: Kirigami.Units.largeSpacing
@@ -356,6 +378,15 @@ OwnPage {
         value: page.output ? Math.round(page.output.scale * 100) / 100 : 1
         onActivated: v => page.risky([page.key + "scale." + v], [page.key + "scale." + page.output.scale])
     }
+    Timer {
+        id: scaleApply
+        property int want: 100
+        interval: 500
+        onTriggered: {
+            if (!page.output || Math.abs(want / 100 - page.output.scale) < 0.001) return;
+            page.risky([page.key + "scale." + (want / 100)], [page.key + "scale." + page.output.scale]);
+        }
+    }
     SliderCard {
         visible: page.on && !(page.output && page.output.replicationSource)
         iconName: "transform-scale"
@@ -364,7 +395,9 @@ OwnPage {
         from: 50; to: 300; stepSize: 5
         value: Math.round((page.output ? page.output.scale : 1) * 100)
         valueText: i18nc("scale percent", "%1 %", Math.round(value))
-        onChanged: v => page.risky([page.key + "scale." + (v / 100)], [page.key + "scale." + page.output.scale])
+        // every arrow key is a step: wait until it has stopped, and do
+        // nothing when the value is the one that is set anyway
+        onChanged: v => { scaleApply.want = v; scaleApply.restart(); }
     }
     ComboCard {
         visible: page.on
@@ -439,13 +472,16 @@ OwnPage {
         suffix: " %"
         value: Number(page.output && page.output.text ? page.output.text["Overscan"] || 0 : 0)
         // apply after the typing or clicking has stopped
-        onChanged: v => { overscanApply.pending = v; overscanApply.restart(); }
+        onChanged: v => { overscanApply.pending = v; overscanApply.cmd = page.key + "overscan." + v; overscanApply.restart(); }
     }
     Timer {
         id: overscanApply
         property int pending: 0
+        // the setting is named with its value when it is typed: the screen
+        // may be another one when the timer runs out
+        property string cmd: ""
         interval: 600
-        onTriggered: page.run([page.key + "overscan." + pending])
+        onTriggered: if (cmd !== "") page.run([cmd])
     }
 
     // ---- Brightness and colour -----------------------------------------

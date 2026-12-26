@@ -2,7 +2,7 @@
 
 [← back to the README](../README.md)
 
-A launcher like the Windows 11 start menu (`plasmoid/org.kde.rebreeze.startmenu`).
+A start menu with search, pinned apps and recent files (`plasmoid/org.kde.rebreeze.startmenu`).
 It uses Plasma's own launcher models, so there is nothing to compile.
 
 - **Search** on top: apps, settings, files, calculator and more through KRunner,

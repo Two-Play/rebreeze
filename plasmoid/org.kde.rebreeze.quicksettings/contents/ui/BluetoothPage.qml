@@ -17,11 +17,10 @@ DetailPage {
     emptyText: bt && !bt.isOn ? i18n("Bluetooth is off") : i18n("No paired devices")
     settingsText: i18n("Add device")
     onSettingsRequested: root.openSettings("kcm_bluetooth")
-    model: bt && bt.isOn ? bt.devices : null
+    model: bt && bt.isOn ? bt.pairedDevices : null
 
     delegate: ListRow {
         required property var model
-        visible: model.Paired
         iconName: (model.Icon || "preferences-system-bluetooth") + "-symbolic"
         title: model.Name
         current: model.Connected

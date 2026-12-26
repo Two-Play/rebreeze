@@ -1,7 +1,7 @@
 /*
     ReBreeze – login screen for SDDM (Qt 6).
 
-    Like the Windows 11 lock screen: first a lock view with the sharp
+    A lock screen in two steps: first a lock view with the sharp
     wallpaper, a large clock and small widgets (weather). A key press or click
     slides the clock away, blurs the background and brings up the sign-in:
     user picture, name and password field (no card); bottom left session and
@@ -95,7 +95,7 @@ Rectangle {
     // the password field follows the shared text (typed on another screen)
     onTypedChanged: {
         if (password.text !== typed) password.text = typed;
-        idle.restart();
+        root.touchIdle();
     }
     onPickedUserChanged: if (pickedUser >= 0 && pickedUser < users.length) userIndex = pickedUser
     onLockedChanged: {
@@ -103,7 +103,7 @@ Rectangle {
             message = "";
             lockKeys.forceActiveFocus();
         } else {
-            idle.restart();
+            root.touchIdle();
             password.forceActiveFocus();
         }
     }
@@ -121,7 +121,7 @@ Rectangle {
         target: sddm
         function onLoginFailed() {
             root.busy = false;
-            root.message = "The password is incorrect.";
+            root.message = textConstants.loginFailed;
             root.setTyped("");
             password.forceActiveFocus();
             shake.restart();
@@ -150,7 +150,7 @@ Rectangle {
         setLocked(false);
         password.forceActiveFocus();
         if (text) setTyped(password.text + text);
-        idle.restart();
+        root.touchIdle();
     }
     function sleep() {
         if (busy) return;
@@ -159,7 +159,19 @@ Rectangle {
         setLocked(true);
         lockKeys.forceActiveFocus();
     }
-    Timer { id: idle; interval: 60000; onTriggered: if (password.text === "") root.sleep(); else restart() }
+    // some input just now: the minute starts again
+    property int idleRounds: 0
+    function touchIdle() { idleRounds = 0; idle.restart(); }
+    // a typed, unsent password does not stay for ever: after a few quiet minutes the field is
+    // emptied and the lock view comes back
+    Timer {
+        id: idle
+        interval: 60000
+        onTriggered: {
+            if (password.text === "" || ++root.idleRounds >= 3) root.sleep();
+            else restart();
+        }
+    }
     Item {
         id: lockKeys
         focus: true
@@ -372,12 +384,12 @@ Rectangle {
                         clip: true
                         enabled: !root.busy
                         onAccepted: root.login()
-                        onTextEdited: { root.setTyped(text); root.message = ""; typePulse.restart(); idle.restart(); }
+                        onTextEdited: { root.setTyped(text); root.message = ""; typePulse.restart(); root.touchIdle(); }
                         Keys.onEscapePressed: { if (text === "") root.sleep(); else root.setTyped(""); }
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "Password"
+                            text: textConstants.password
                             color: "#8e9096"
                             font.family: root.fontFamily
                             font.pixelSize: 15 * root.ui
@@ -557,17 +569,17 @@ Rectangle {
             opacity: root.intro * root.unlock
             enabled: root.unlock > 0.5
             IconButton {
-                icon: "suspend"; label: "Suspend"; fontFamily: root.fontFamily
+                icon: "suspend"; label: textConstants.suspend; fontFamily: root.fontFamily
                 visible: sddm.canSuspend
                 onClicked: sddm.suspend()
             }
             IconButton {
-                icon: "reboot"; label: "Restart"; fontFamily: root.fontFamily
+                icon: "reboot"; label: textConstants.reboot; fontFamily: root.fontFamily
                 visible: sddm.canReboot
                 onClicked: sddm.reboot()
             }
             IconButton {
-                icon: "power"; label: "Shut down"; fontFamily: root.fontFamily
+                icon: "power"; label: textConstants.shutdown; fontFamily: root.fontFamily
                 visible: sddm.canPowerOff
                 onClicked: sddm.powerOff()
             }

@@ -36,6 +36,9 @@ ColumnLayout {
         else if (adapter.discovering) adapter.stopDiscovery();
     }
 
+    // leaving the page while the level is shown must stop the search too
+    Component.onDestruction: if (active && adapter && adapter.discovering) adapter.stopDiscovery()
+
     KItemModels.KSortFilterProxyModel {
         id: found
         sourceModel: root.active ? devices : null

@@ -163,6 +163,7 @@ Card {
             Layout.fillWidth: true
             color: Style.subText
             wrapMode: Text.Wrap
+            textFormat: Text.PlainText
             text: picker.nearest ? i18n("Near %1 (%2)", picker.nearest.name, picker.countryName(picker.nearest.country))
                                  : i18n("Click on the map or search a city.")
         }

@@ -100,7 +100,7 @@ OwnPage {
     function filesOf(list) { return list.reduce((a, f) => a.concat(f.styles.reduce((b, s) => b.concat(s.files), [])), []); }
     function sheetOf(list) { return list.map(f => ({ family: f.name, styles: f.styles.map(s => ({ name: s.name, weight: s.weight, italic: s.italic })) })); }
     // what = "export" or "sheet"; list = families
-    function save(what, list, name) { saveDialog.what = what; saveDialog.list = list; saveDialog.selectedFile = "file://" + Sys.homePath() + "/" + name + (what === "export" ? ".tar.gz" : ".pdf"); saveDialog.open(); }
+    function save(what, list, name) { saveDialog.what = what; saveDialog.list = list; saveDialog.selectedFile = Nav.fileUrl(Sys.homePath()) + "/" + name + (what === "export" ? ".tar.gz" : ".pdf"); saveDialog.open(); }
     function saveTo(what, list, file) {
         const err = what === "export" ? LookFonts.exportFonts(filesOf(list), file) : LookFonts.sampleSheet(sheetOf(list), page.previewText, file);
         page.messageError = err !== "";
@@ -455,11 +455,11 @@ OwnPage {
                         QQC2.Button {
                             text: i18n("Delete")
                             icon.name: "edit-delete"
-                            onClicked: {
+                            onClicked: page.ask(i18n("Delete this group?"), i18n("The fonts in it stay installed."), () => {
                                 const list = page.groups;
                                 list.splice(groupCard.index, 1);
                                 page.saveGroups(list);
-                            }
+                            })
                         }
                     }
                 }
@@ -548,7 +548,7 @@ OwnPage {
         id: picker
         title: i18n("Install fonts")
         fileMode: FileDialog.OpenFiles
-        currentFolder: "file://" + Sys.homePath()
+        currentFolder: Nav.fileUrl(Sys.homePath())
         nameFilters: [i18n("Fonts (*.ttf *.otf *.ttc *.otc *.pfa *.pfb *.pcf *.pcf.gz *.bdf *.bdf.gz *.woff *.woff2)"), i18n("All files (*)")]
         onAccepted: installDialog.ask(selectedFiles.map(u => String(u)))
     }
@@ -570,6 +570,7 @@ OwnPage {
                 spacing: 0
                 Layout.fillWidth: true
                 QQC2.Label {
+                    textFormat: Text.PlainText
                     text: parent.fam !== "" ? parent.fam : decodeURIComponent(modelData.replace(/^.*\//, ""))
                     font.weight: Font.DemiBold
                     elide: Text.ElideMiddle
@@ -636,5 +637,21 @@ OwnPage {
             Layout.fillWidth: true
             onAccepted: if (groupDialog.acceptEnabled) groupDialog.accept()
         }
+    }
+
+    // asks before something is removed
+    function ask(title, text, action) {
+        sure.title = title;
+        sure.text = text;
+        sure.action = action;
+        sure.open();
+    }
+    ConfirmDialog {
+        id: sure
+        property var action: null
+        acceptText: i18n("Remove")
+        acceptIcon: "edit-delete"
+        destructive: true
+        onAccepted: if (action) action()
     }
 }

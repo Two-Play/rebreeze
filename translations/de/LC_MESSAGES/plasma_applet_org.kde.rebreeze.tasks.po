@@ -62,3 +62,30 @@ msgstr "Schließen"
 
 msgid "Starting …"
 msgstr "Wird gestartet …"
+
+msgid "General"
+msgstr "Allgemein"
+
+msgid "Windows:"
+msgstr "Fenster:"
+
+msgid "Show only windows from this screen"
+msgstr "Nur Fenster dieses Bildschirms zeigen"
+
+msgid "Icon size:"
+msgstr "Symbolgröße:"
+
+msgid "Icon size"
+msgstr "Symbolgröße"
+
+msgid "%1%"
+msgstr "%1 %"
+
+msgid "Animation duration:"
+msgstr "Dauer der Animationen:"
+
+msgid "Animation duration"
+msgstr "Dauer der Animationen"
+
+msgid "%1 ms"
+msgstr "%1 ms"

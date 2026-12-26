@@ -69,6 +69,7 @@ OwnPage {
 
             SectionLabel {
                 first: false
+                textFormat: Text.PlainText
                 text: trash.modelData.name !== "" ? i18n("Trash on %1", trash.modelData.name) : i18n("Trash of your home folder")
             }
             Card {

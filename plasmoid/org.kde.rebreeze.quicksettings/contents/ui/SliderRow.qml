@@ -1,6 +1,6 @@
 /*
     Slider row: icon button (e.g. mute), slider, value, optional chevron.
-    The slider is drawn like in Windows 11: a thin track filled with the
+    The slider is drawn as a thin track filled with the
     accent, a round thumb with an accent dot that grows on hover and
     shrinks while dragging.
     SPDX-License-Identifier: LGPL-2.1-or-later
@@ -76,7 +76,7 @@ RowLayout {
             width: slider.thumb
             height: width
             radius: width / 2
-            // the thumb ring: popup colour with a hairline, like Windows 11
+            // the thumb ring: popup colour with a hairline
             color: Qt.lighter(Kirigami.Theme.backgroundColor, 1.35)
             border.width: 1
             border.color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
@@ -95,11 +95,17 @@ RowLayout {
         rightPadding: thumb / 2 - 2
 
         // scrolling changes in steps of 5 % (like the panel button)
+        // (touchpads deliver small deltas: summed up to whole steps of 120)
         WheelHandler {
+            property int delta: 0
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             onWheel: event => {
-                const step = row.to / 20 * (event.angleDelta.y > 0 ? 1 : -1);
-                row.moved(Math.max(0, Math.min(row.to, slider.value + step)));
+                if (event.angleDelta.y === 0) return;
+                delta += event.angleDelta.y;
+                const steps = Math.trunc(delta / 120);
+                if (steps === 0) return;
+                delta -= steps * 120;
+                row.moved(Math.max(0, Math.min(row.to, slider.value + row.to / 20 * steps)));
             }
         }
     }

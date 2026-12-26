@@ -171,6 +171,7 @@ OwnPage {
         acceptIcon: "edit-delete"
         destructive: true
         QQC2.Label {
+            textFormat: Text.PlainText
             text: removeDialog.theme ? i18n("“%1” will be deleted from your computer.", removeDialog.theme.name) : ""
             wrapMode: Text.Wrap
             Layout.fillWidth: true

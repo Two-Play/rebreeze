@@ -49,10 +49,12 @@ Rectangle {
                 nested: card.title !== ""
                 flat: card.title === ""
                 chevron: false
+                // the radio button inside is the tab stop and the accessible control
+                activeFocusOnTab: false
+                Accessible.ignored: true
                 title: modelData.text
                 subtitle: modelData.subtitle || ""
                 onClicked: if (card.value !== modelData.value) card.activated(modelData.value)
-                Accessible.role: Accessible.RadioButton
                 QQC2.RadioButton {
                     checked: card.value === option.modelData.value
                     onClicked: if (card.value !== option.modelData.value) card.activated(option.modelData.value)

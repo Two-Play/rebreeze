@@ -45,6 +45,16 @@ RowLayout {
             duration: Style.animDuration * 2
         }
     }
+    QQC2.ToolButton {
+        objectName: "cancel"
+        visible: action.job !== null
+        icon.name: "process-stop"
+        display: QQC2.AbstractButton.IconOnly
+        QQC2.ToolTip.text: i18n("Cancel")
+        QQC2.ToolTip.visible: hovered
+        Accessible.name: i18n("Cancel")
+        onClicked: Store.cancel(action.appId)
+    }
     AccentButton {
         objectName: "install"
         visible: action.job === null && !action.installed

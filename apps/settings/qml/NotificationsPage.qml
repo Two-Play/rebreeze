@@ -43,7 +43,7 @@ OwnPage {
     }
     readonly property bool dnd: dndUntil !== null && dndUntil > new Date()
     // "until turned off" is a date far away, like Plasma's applet does
-    readonly property bool dndForever: dnd && dndUntil.getFullYear() - new Date().getFullYear() >= 1
+    readonly property bool dndForever: dnd && dndUntil.getTime() - Date.now() > 30 * 24 * 3600 * 1000
     function setDnd(until) {
         if (!until) { Sys.reset("plasmanotifyrc", "DoNotDisturb", "Until"); return; }
         set("DoNotDisturb", "Until", [until.getFullYear(), until.getMonth() + 1, until.getDate(), until.getHours(), until.getMinutes(), until.getSeconds()].join(","));
