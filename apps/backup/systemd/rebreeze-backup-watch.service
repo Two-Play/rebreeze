@@ -1,0 +1,18 @@
+# ReBreeze Backup: watches for the backup drive (Solid, over UDisks2) and
+# backs up when it is plugged in, if the schedule says so or a backup is
+# due. Installed by ./backup.sh install.
+[Unit]
+Description=ReBreeze backup: back up when the backup drive is plugged in
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=@BINDIR@/rebreeze-backup --watch
+Type=simple
+Restart=on-failure
+Nice=10
+IOSchedulingClass=idle
+Slice=background.slice
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,882 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rebreeze-backup\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-22 12:00+0100\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "restic is not installed. Install it from the Store, or choose rsync."
+msgstr "restic ist nicht installiert. Installieren Sie es aus dem Store oder wählen Sie rsync."
+
+msgid "rsync is not installed."
+msgstr "rsync ist nicht installiert."
+
+msgid "The password of the encrypted backup is not in the password store."
+msgstr "Das Passwort der verschlüsselten Sicherung ist nicht im Passwortspeicher."
+
+msgid "Backup failed"
+msgstr "Sicherung fehlgeschlagen"
+
+msgid "The backup drive is not plugged in."
+msgstr "Das Sicherungslaufwerk ist nicht angeschlossen."
+
+msgid "The backup target cannot be reached."
+msgstr "Das Sicherungsziel ist nicht erreichbar."
+
+msgid "A backup is running already."
+msgstr "Es läuft bereits eine Sicherung."
+
+msgid "No recent backup"
+msgstr "Keine aktuelle Sicherung"
+
+msgid "The last backup was %1."
+msgstr "Die letzte Sicherung war %1."
+
+msgid "There has been no backup yet."
+msgstr "Es gab noch keine Sicherung."
+
+msgid "The password does not open this backup."
+msgstr "Das Passwort öffnet diese Sicherung nicht."
+
+msgid "The password is missing from the password store."
+msgstr "Das Passwort fehlt im Passwortspeicher."
+
+msgid "There is no backup at the target."
+msgstr "Am Ziel ist keine Sicherung."
+
+msgid "The backup is in use by another program."
+msgstr "Die Sicherung wird von einem anderen Programm benutzt."
+
+msgctxt "what failed: the tool's message"
+msgid "%1: %2"
+msgstr "%1: %2"
+
+msgid "Could not create the backup"
+msgstr "Die Sicherung konnte nicht angelegt werden"
+
+msgid "Could not write the exclusion list"
+msgstr "Die Liste der Ausnahmen konnte nicht geschrieben werden"
+
+msgid "Some files could not be read: %1"
+msgstr "Einige Dateien konnten nicht gelesen werden: %1"
+
+msgid "The backup failed"
+msgstr "Die Sicherung ist fehlgeschlagen"
+
+msgid "Could not read the backups"
+msgstr "Die Sicherungen konnten nicht gelesen werden"
+
+msgid "Could not read the backup"
+msgstr "Die Sicherung konnte nicht gelesen werden"
+
+msgid "The search failed"
+msgstr "Die Suche ist fehlgeschlagen"
+
+msgid "Could not read the file"
+msgstr "Die Datei konnte nicht gelesen werden"
+
+msgid "Could not restore"
+msgstr "Wiederherstellen fehlgeschlagen"
+
+msgid "The backup has no %1"
+msgstr "Die Sicherung enthält %1 nicht"
+
+msgid "Could not remove old backups"
+msgstr "Alte Sicherungen konnten nicht entfernt werden"
+
+msgid "Encrypted backups need restic."
+msgstr "Verschlüsselte Sicherungen brauchen restic."
+
+msgid "rsync backs up only to folders."
+msgstr "rsync sichert nur in Ordner."
+
+msgid "Could not create %1"
+msgstr "%1 konnte nicht angelegt werden"
+
+msgid "There is already a backup from this second."
+msgstr "Es gibt schon eine Sicherung aus dieser Sekunde."
+
+msgid "The backup failed: %1"
+msgstr "Die Sicherung ist fehlgeschlagen: %1"
+
+msgid "Could not finish the backup folder"
+msgstr "Der Sicherungsordner konnte nicht abgeschlossen werden"
+
+msgid "Some files could not be read."
+msgstr "Einige Dateien konnten nicht gelesen werden."
+
+msgid "Could not restore: %1"
+msgstr "Wiederherstellen fehlgeschlagen: %1"
+
+msgid "Could not remove %1"
+msgstr "%1 konnte nicht entfernt werden"
+
+msgid "Today"
+msgstr "Heute"
+
+msgid "Yesterday"
+msgstr "Gestern"
+
+msgid "just now"
+msgstr "gerade eben"
+
+msgid "now"
+msgstr "jetzt"
+
+msgid "1 minute"
+msgid_plural "%1 minutes"
+msgstr[0] "1 Minute"
+msgstr[1] "%1 Minuten"
+
+msgid "1 hour"
+msgid_plural "%1 hours"
+msgstr[0] "1 Stunde"
+msgstr[1] "%1 Stunden"
+
+msgid "1 day"
+msgid_plural "%1 days"
+msgstr[0] "1 Tag"
+msgstr[1] "%1 Tagen"
+
+msgctxt "time span in the past"
+msgid "%1 ago"
+msgstr "vor %1"
+
+msgctxt "time span in the future"
+msgid "in %1"
+msgstr "in %1"
+
+msgid "Backup"
+msgstr "Datensicherung"
+
+msgid "Back up your files and restore them"
+msgstr "Dateien sichern und wiederherstellen"
+
+msgid "Back up if one is due (the systemd timer)"
+msgstr "Sichern, wenn eine Sicherung fällig ist (der systemd-Timer)"
+
+msgid "Stay and back up when the backup drive is plugged in"
+msgstr "Weiterlaufen und sichern, wenn das Sicherungslaufwerk angeschlossen wird"
+
+msgid "Back up now, without a window"
+msgstr "Jetzt sichern, ohne Fenster"
+
+msgid "Open this page: overview, restore, snapshots or setup"
+msgstr "Diese Seite öffnen: overview, restore, snapshots oder setup"
+
+msgid "Caches and thumbnails"
+msgstr "Zwischenspeicher und Vorschaubilder"
+
+msgid "Trash"
+msgstr "Papierkorb"
+
+msgid "Flatpak apps and their data"
+msgstr "Flatpak-Apps und ihre Daten"
+
+msgid "Downloads"
+msgstr "Downloads"
+
+msgid "Build folders (node_modules, __pycache__, …)"
+msgstr "Build-Ordner (node_modules, __pycache__, …)"
+
+msgid "snapper is not installed."
+msgstr "snapper ist nicht installiert."
+
+msgid "Your user may not read the snapshots. The administrator can allow it with ALLOW_USERS in the snapper configuration."
+msgstr "Ihr Benutzer darf die Schnappschüsse nicht lesen. Der Administrator kann es mit ALLOW_USERS in der snapper-Konfiguration erlauben."
+
+msgid "Could not read the snapshot configurations."
+msgstr "Die Schnappschuss-Konfigurationen konnten nicht gelesen werden."
+
+msgid "Your user may not read the snapshots of %1. The administrator can allow it with ALLOW_USERS in the snapper configuration."
+msgstr "Ihr Benutzer darf die Schnappschüsse von %1 nicht lesen. Der Administrator kann es mit ALLOW_USERS in der snapper-Konfiguration erlauben."
+
+msgid "Only the administrator can open this snapshot."
+msgstr "Nur der Administrator kann diesen Schnappschuss öffnen."
+
+msgid "Only the administrator may write there. Choose another folder."
+msgstr "Dort darf nur der Administrator schreiben. Wählen Sie einen anderen Ordner."
+
+msgid "Cannot write to %1."
+msgstr "In %1 kann nicht geschrieben werden."
+
+msgid "Could not copy from the snapshot: %1"
+msgstr "Kopieren aus dem Schnappschuss fehlgeschlagen: %1"
+
+msgid "Not allowed: the administrator password was not given."
+msgstr "Nicht erlaubt: Das Administrator-Passwort wurde nicht eingegeben."
+
+msgid "Could not move %1 to the trash."
+msgstr "%1 konnte nicht in den Papierkorb verschoben werden."
+
+msgctxt "a restored copy: name (restored date)"
+msgid "%1 (restored %2)"
+msgstr "%1 (wiederhergestellt %2)"
+
+msgctxt "a restored copy: name (restored date) number"
+msgid "%1 (restored %2) %3"
+msgstr "%1 (wiederhergestellt %2) %3"
+
+msgid "Could not put %1 in its place."
+msgstr "%1 konnte nicht an seinen Platz gelegt werden."
+
+msgid "Could not create %1."
+msgstr "%1 konnte nicht angelegt werden."
+
+msgctxt "folder · backup date"
+msgid "%1 · backup of %2"
+msgstr "%1 · Sicherung vom %2"
+
+msgid "Timeline limits"
+msgstr "Grenzen der Zeitleiste"
+
+msgid "Apply as administrator"
+msgstr "Als Administrator übernehmen"
+
+msgid "Fewer"
+msgstr "Weniger"
+
+msgid "How many snapshots of each kind are kept. Fewer snapshots hold less space."
+msgstr "Wie viele Schnappschüsse jeder Art bleiben. Weniger Schnappschüsse belegen weniger Platz."
+
+msgid "Changing the limits needs the administrator password."
+msgstr "Zum Ändern der Grenzen ist das Administrator-Passwort nötig."
+
+msgid "Backed up, with a warning: %1"
+msgstr "Gesichert, mit einer Warnung: %1"
+
+msgid "Backup finished."
+msgstr "Sicherung abgeschlossen."
+
+msgid "Your files, kept safe on %1"
+msgstr "Ihre Dateien, sicher aufbewahrt auf %1"
+
+msgid "Backing up…"
+msgstr "Wird gesichert …"
+
+msgid "Back up now"
+msgstr "Jetzt sichern"
+
+msgid "the backup drive"
+msgstr "dem Sicherungslaufwerk"
+
+msgid "No backup yet"
+msgstr "Noch keine Sicherung"
+
+msgid "Choose where your files go: a USB drive, a folder or a network share. Backups then run by themselves."
+msgstr "Wählen Sie, wohin Ihre Dateien gesichert werden: ein USB-Laufwerk, ein Ordner oder eine Netzwerkfreigabe. Die Sicherungen laufen dann von selbst."
+
+msgid "Set up backup…"
+msgstr "Sicherung einrichten …"
+
+msgid "The last backup failed"
+msgstr "Die letzte Sicherung ist fehlgeschlagen"
+
+msgid "Try again"
+msgstr "Erneut versuchen"
+
+msgid "The last backup was %1. Files changed since then are not safe yet."
+msgstr "Die letzte Sicherung war %1. Seitdem geänderte Dateien sind noch nicht gesichert."
+
+msgid "There has been no backup since it was set up."
+msgstr "Seit dem Einrichten gab es keine Sicherung."
+
+msgid "The backup drive is not plugged in"
+msgstr "Das Sicherungslaufwerk ist nicht angeschlossen"
+
+msgid "The backup starts when you plug it in."
+msgstr "Die Sicherung beginnt, sobald Sie es anschließen."
+
+msgid "Plug it in to back up and to restore files."
+msgstr "Schließen Sie es an, um zu sichern und Dateien wiederherzustellen."
+
+msgid "Scheduled backups wait while the computer runs on battery."
+msgstr "Geplante Sicherungen warten, solange der Rechner im Akkubetrieb läuft."
+
+msgid "Scheduled backups wait while the network is metered."
+msgstr "Geplante Sicherungen warten, solange das Netzwerk getaktet ist."
+
+msgid "restic is not installed"
+msgstr "restic ist nicht installiert"
+
+msgid "Backups are made with rsync: plain folders on the target, without encryption. Install restic from the Store for encrypted backups that take less space."
+msgstr "Gesichert wird mit rsync: einfache Ordner am Ziel, ohne Verschlüsselung. Installieren Sie restic aus dem Store für verschlüsselte Sicherungen, die weniger Platz brauchen."
+
+msgid "Open the Store"
+msgstr "Store öffnen"
+
+msgid "Scheduled backups need the background part, which is not installed. Until then, back up from here."
+msgstr "Geplante Sicherungen brauchen den Hintergrunddienst, der nicht installiert ist. Bis dahin sichern Sie von hier aus."
+
+msgid "1 backup at the target"
+msgid_plural "%1 backups at the target"
+msgstr[0] "1 Sicherung am Ziel"
+msgstr[1] "%1 Sicherungen am Ziel"
+
+msgid "1 backup is older than the rules keep."
+msgid_plural "%1 backups are older than the rules keep."
+msgstr[0] "1 Sicherung ist älter, als die Regeln aufbewahren."
+msgstr[1] "%1 Sicherungen sind älter, als die Regeln aufbewahren."
+
+msgid "Clean up now"
+msgstr "Jetzt aufräumen"
+
+msgctxt "space a backup needed"
+msgid "+%1"
+msgstr "+%1"
+
+msgid "The space this backup needed on the target"
+msgstr "Der Platz, den diese Sicherung am Ziel brauchte"
+
+msgctxt "space removing a backup frees"
+msgid "frees %1"
+msgstr "gibt %1 frei"
+
+msgid "Removing this backup would free this much"
+msgstr "So viel würde das Entfernen dieser Sicherung freigeben"
+
+msgid "goes at the next clean-up"
+msgstr "fällt beim nächsten Aufräumen weg"
+
+msgid "History"
+msgstr "Verlauf"
+
+msgid "Done, 1 old backup removed"
+msgid_plural "Done, %1 old backups removed"
+msgstr[0] "Fertig, 1 alte Sicherung entfernt"
+msgstr[1] "Fertig, %1 alte Sicherungen entfernt"
+
+msgid "Done"
+msgstr "Fertig"
+
+msgid "Password for the backup"
+msgstr "Passwort für die Sicherung"
+
+msgid "Keep password"
+msgstr "Passwort speichern"
+
+msgid "The backup is encrypted with this password. It is kept in the password store, so backups run without asking."
+msgstr "Die Sicherung wird mit diesem Passwort verschlüsselt. Es liegt im Passwortspeicher, damit Sicherungen ohne Nachfrage laufen."
+
+msgid "Password (at least 8 characters)"
+msgstr "Passwort (mindestens 8 Zeichen)"
+
+msgid "The same again"
+msgstr "Noch einmal dasselbe"
+
+msgid "The passwords are not the same."
+msgstr "Die Passwörter stimmen nicht überein."
+
+msgid "If the password is lost, the backup cannot be restored by anyone. Write it down and keep it in a safe place."
+msgstr "Geht das Passwort verloren, kann niemand die Sicherung wiederherstellen. Schreiben Sie es auf und bewahren Sie es sicher auf."
+
+msgid "No password store was found (secret-tool is missing)."
+msgstr "Es wurde kein Passwortspeicher gefunden (secret-tool fehlt)."
+
+msgid "Restore “%1”?"
+msgstr "„%1“ wiederherstellen?"
+
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+msgid "A folder with this name is in %1 now."
+msgstr "In %1 liegt jetzt ein Ordner mit diesem Namen."
+
+msgid "A file with this name is in %1 now."
+msgstr "In %1 liegt jetzt eine Datei mit diesem Namen."
+
+msgid "Keep both: the restored copy gets the date in its name"
+msgstr "Beide behalten: Die wiederhergestellte Kopie bekommt das Datum in den Namen"
+
+msgid "Replace: what is there now goes to the trash"
+msgstr "Ersetzen: Was jetzt dort liegt, kommt in den Papierkorb"
+
+msgid "Restored to %1"
+msgstr "Wiederhergestellt nach %1"
+
+msgid "Search all backups"
+msgstr "Alle Sicherungen durchsuchen"
+
+msgid "Search this backup"
+msgstr "Diese Sicherung durchsuchen"
+
+msgid "All backups"
+msgstr "Alle Sicherungen"
+
+msgid "Show"
+msgstr "Anzeigen"
+
+msgid "No backup set up"
+msgstr "Keine Sicherung eingerichtet"
+
+msgid "The backup is not reachable"
+msgstr "Die Sicherung ist nicht erreichbar"
+
+msgid "No backups yet"
+msgstr "Noch keine Sicherungen"
+
+msgid "Set up a backup first; its files can then be restored here."
+msgstr "Richten Sie zuerst eine Sicherung ein; ihre Dateien lassen sich dann hier wiederherstellen."
+
+msgid "Plug in the backup drive to see its backups."
+msgstr "Schließen Sie das Sicherungslaufwerk an, um seine Sicherungen zu sehen."
+
+msgid "Connect to the backup target to see its backups."
+msgstr "Verbinden Sie sich mit dem Sicherungsziel, um seine Sicherungen zu sehen."
+
+msgid "The first backup appears here when it is done."
+msgstr "Die erste Sicherung erscheint hier, sobald sie fertig ist."
+
+msgid "Up"
+msgstr "Nach oben"
+
+msgid "1 result for “%2”"
+msgid_plural "%1 results for “%2”"
+msgstr[0] "1 Treffer für „%2“"
+msgstr[1] "%1 Treffer für „%2“"
+
+msgid "Backup of %1"
+msgstr "Sicherung vom %1"
+
+msgid "Nothing found"
+msgstr "Nichts gefunden"
+
+msgid "This folder is empty"
+msgstr "Dieser Ordner ist leer"
+
+msgid "Folder"
+msgstr "Ordner"
+
+msgid "changed %1"
+msgstr "geändert %1"
+
+msgid "Older versions…"
+msgstr "Ältere Versionen …"
+
+msgid "Restore to…"
+msgstr "Wiederherstellen nach …"
+
+msgid "Restore to"
+msgstr "Wiederherstellen nach"
+
+msgid "Setup"
+msgstr "Einrichtung"
+
+msgid "What to back up"
+msgstr "Was gesichert wird"
+
+msgid "The whole home folder"
+msgstr "Der ganze persönliche Ordner"
+
+msgid "Only the folders below"
+msgstr "Nur die Ordner unten"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "No folders chosen yet."
+msgstr "Noch keine Ordner gewählt."
+
+msgid "Add a folder…"
+msgstr "Ordner hinzufügen …"
+
+msgid "Leave out"
+msgstr "Auslassen"
+
+msgid "What can be downloaded or made again need not be backed up"
+msgstr "Was sich neu herunterladen oder erzeugen lässt, muss nicht gesichert werden"
+
+msgid "Own rule"
+msgstr "Eigene Regel"
+
+msgid "A path (~/Videos) or a name anywhere (*.iso, node_modules)"
+msgstr "Ein Pfad (~/Videos) oder ein Name überall (*.iso, node_modules)"
+
+msgid "Add"
+msgstr "Hinzufügen"
+
+msgid "Where to"
+msgstr "Wohin"
+
+msgid "Drive"
+msgstr "Laufwerk"
+
+msgid "Network"
+msgstr "Netzwerk"
+
+msgid "Plug in a USB drive. It appears here, and the backup can then run whenever it is plugged in."
+msgstr "Schließen Sie ein USB-Laufwerk an. Es erscheint hier, und die Sicherung kann dann laufen, sobald es angeschlossen ist."
+
+msgid "%1 free of %2"
+msgstr "%1 von %2 frei"
+
+msgid "Chosen: %1 (not plugged in)"
+msgstr "Gewählt: %1 (nicht angeschlossen)"
+
+msgid "Backup folder"
+msgstr "Sicherungsordner"
+
+msgid "A folder on another disk, or a mounted share"
+msgstr "Ein Ordner auf einer anderen Platte oder eine eingehängte Freigabe"
+
+msgid "Network share"
+msgstr "Netzwerkfreigabe"
+
+msgid "sftp://user@server/backups or smb://server/share/backups"
+msgstr "sftp://benutzer@server/sicherungen oder smb://server/freigabe/sicherungen"
+
+msgid "restic reaches SFTP servers by itself (with your SSH key). Other shares are opened through KIO."
+msgstr "restic erreicht SFTP-Server selbst (mit Ihrem SSH-Schlüssel). Andere Freigaben werden über KIO geöffnet."
+
+msgid "Shares are opened through KIO. Pausing on metered networks applies to network targets."
+msgstr "Freigaben werden über KIO geöffnet. Das Warten bei getakteten Netzwerken gilt für Netzwerkziele."
+
+msgid "How"
+msgstr "Wie"
+
+msgid "Backup tool"
+msgstr "Sicherungswerkzeug"
+
+msgid "restic %1: deduplicated, compressed, can be encrypted"
+msgstr "restic %1: dedupliziert, komprimiert, verschlüsselbar"
+
+msgid "rsync: plain folders, unchanged files are hard links"
+msgstr "rsync: einfache Ordner, unveränderte Dateien sind harte Verknüpfungen"
+
+msgid "Automatic (restic)"
+msgstr "Automatisch (restic)"
+
+msgid "Automatic (rsync)"
+msgstr "Automatisch (rsync)"
+
+msgid "Encrypt the backup"
+msgstr "Sicherung verschlüsseln"
+
+msgid "Needs restic"
+msgstr "Braucht restic"
+
+msgid "Only with the password can the backup be read"
+msgstr "Nur mit dem Passwort lässt sich die Sicherung lesen"
+
+msgid "Anyone with the drive can read unencrypted backups"
+msgstr "Unverschlüsselte Sicherungen kann jeder mit dem Laufwerk lesen"
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "The password is in the password store"
+msgstr "Das Passwort liegt im Passwortspeicher"
+
+msgid "A password is needed"
+msgstr "Ein Passwort ist nötig"
+
+msgid "Keep the password safe"
+msgstr "Bewahren Sie das Passwort sicher auf"
+
+msgid "Without the password, nobody can restore an encrypted backup – not even with this computer. Write it down and keep it somewhere other than this computer."
+msgstr "Ohne das Passwort kann niemand eine verschlüsselte Sicherung wiederherstellen – auch nicht mit diesem Rechner. Schreiben Sie es auf und bewahren Sie es woanders als auf diesem Rechner auf."
+
+msgid "When"
+msgstr "Wann"
+
+msgid "Back up"
+msgstr "Sichern"
+
+msgid "Needs the background part (backup.sh install)"
+msgstr "Braucht den Hintergrunddienst (backup.sh install)"
+
+msgid "Every hour"
+msgstr "Stündlich"
+
+msgid "Every day"
+msgstr "Täglich"
+
+msgid "Every week"
+msgstr "Wöchentlich"
+
+msgid "When the drive is plugged in"
+msgstr "Beim Anschließen des Laufwerks"
+
+msgid "Only when I start it"
+msgstr "Nur wenn ich sie starte"
+
+msgid "Wait while on battery"
+msgstr "Im Akkubetrieb warten"
+
+msgid "Wait on metered networks"
+msgstr "In getakteten Netzwerken warten"
+
+msgid "For network targets"
+msgstr "Für Netzwerkziele"
+
+msgid "Keep"
+msgstr "Aufbewahren"
+
+msgid "How long backups are kept"
+msgstr "Wie lange Sicherungen bleiben"
+
+msgid "%1 hourly, %2 daily, %3 weekly, %4 monthly"
+msgstr "%1 stündlich, %2 täglich, %3 wöchentlich, %4 monatlich"
+
+msgid "%2 – 1 backup goes at the next clean-up"
+msgid_plural "%2 – %1 backups go at the next clean-up"
+msgstr[0] "%2 – 1 Sicherung fällt beim nächsten Aufräumen weg"
+msgstr[1] "%2 – %1 Sicherungen fallen beim nächsten Aufräumen weg"
+
+msgid "Hourly backups"
+msgstr "Stündliche Sicherungen"
+
+msgid "Daily backups"
+msgstr "Tägliche Sicherungen"
+
+msgid "Weekly backups"
+msgstr "Wöchentliche Sicherungen"
+
+msgid "Monthly backups"
+msgstr "Monatliche Sicherungen"
+
+msgid "Warn when the last backup is older than"
+msgstr "Warnen, wenn die letzte Sicherung älter ist als"
+
+msgid "0: never warn"
+msgstr "0: nie warnen"
+
+msgctxt "days, after a number"
+msgid "days"
+msgstr "Tage"
+
+msgid "Appearance"
+msgstr "Erscheinungsbild"
+
+msgid "Theme"
+msgstr "Design"
+
+msgid "As the system"
+msgstr "Wie das System"
+
+msgid "Light"
+msgstr "Hell"
+
+msgid "Dark"
+msgstr "Dunkel"
+
+msgid "Back up this folder"
+msgstr "Diesen Ordner sichern"
+
+msgid "Overview"
+msgstr "Übersicht"
+
+msgid "System snapshots"
+msgstr "System-Schnappschüsse"
+
+msgid "Last backup"
+msgstr "Letzte Sicherung"
+
+msgid "None yet"
+msgstr "Noch keine"
+
+msgid "Hourly"
+msgstr "Stündlich"
+
+msgid "Daily"
+msgstr "Täglich"
+
+msgid "Weekly"
+msgstr "Wöchentlich"
+
+msgid "Monthly"
+msgstr "Monatlich"
+
+msgid "Yearly"
+msgstr "Jährlich"
+
+msgid "System (/)"
+msgstr "System (/)"
+
+msgid "Home (%1)"
+msgstr "Persönliche Ordner (%1)"
+
+msgid "Copied to %1"
+msgstr "Kopiert nach %1"
+
+msgid "Done."
+msgstr "Erledigt."
+
+msgid "Taken by the system before updates and on a timeline"
+msgstr "Vom System vor Aktualisierungen und nach Zeitplan angelegt"
+
+msgid "Refresh"
+msgstr "Aktualisieren"
+
+msgid "No system snapshots"
+msgstr "Keine System-Schnappschüsse"
+
+msgid "This system does not take snapshots with snapper."
+msgstr "Dieses System legt keine Schnappschüsse mit snapper an."
+
+msgid "The disk is nearly full"
+msgstr "Die Platte ist fast voll"
+
+msgid "Only %1 of %2 are free, and snapshots hold %3. When the disk is full, programs fail and updates break. Lower the timeline limits or remove old snapshots."
+msgstr "Nur %1 von %2 sind frei, und Schnappschüsse belegen %3. Ist die Platte voll, versagen Programme und Aktualisierungen brechen ab. Senken Sie die Grenzen der Zeitleiste oder entfernen Sie alte Schnappschüsse."
+
+msgid "Only %1 of %2 are free. When the disk is full, programs fail and updates break. Lower the timeline limits or remove old snapshots."
+msgstr "Nur %1 von %2 sind frei. Ist die Platte voll, versagen Programme und Aktualisierungen brechen ab. Senken Sie die Grenzen der Zeitleiste oder entfernen Sie alte Schnappschüsse."
+
+msgid "Lower the limits…"
+msgstr "Grenzen senken …"
+
+msgid "1 snapshot holds %2 of its own"
+msgid_plural "%1 snapshots hold %2 of their own"
+msgstr[0] "1 Schnappschuss belegt %2 für sich"
+msgstr[1] "%1 Schnappschüsse belegen %2 für sich"
+
+msgid "1 snapshot (the space they hold is not counted: Btrfs quotas are off)"
+msgid_plural "%1 snapshots (the space they hold is not counted: Btrfs quotas are off)"
+msgstr[0] "1 Schnappschuss (der belegte Platz wird nicht gezählt: Btrfs-Quotas sind aus)"
+msgstr[1] "%1 Schnappschüsse (der belegte Platz wird nicht gezählt: Btrfs-Quotas sind aus)"
+
+msgid "No timeline snapshots are taken"
+msgstr "Es werden keine Zeitleisten-Schnappschüsse angelegt"
+
+msgid "Change…"
+msgstr "Ändern …"
+
+msgid "Needs the administrator password"
+msgstr "Braucht das Administrator-Passwort"
+
+msgid "Snapshots"
+msgstr "Schnappschüsse"
+
+msgid "Timeline"
+msgstr "Zeitleiste"
+
+msgid "before"
+msgstr "vorher"
+
+msgid "after"
+msgstr "nachher"
+
+msgctxt "snapshot: what · before/after"
+msgid "%1 · %2"
+msgstr "%1 · %2"
+
+msgid "Remove (needs the administrator password)"
+msgstr "Entfernen (braucht das Administrator-Passwort)"
+
+msgid "Clean up by the limits"
+msgstr "Nach den Grenzen aufräumen"
+
+msgid "Removes the timeline snapshots beyond the limits. Needs the administrator password."
+msgstr "Entfernt die Zeitleisten-Schnappschüsse jenseits der Grenzen. Braucht das Administrator-Passwort."
+
+msgid "All snapshots"
+msgstr "Alle Schnappschüsse"
+
+msgid "Snapshot #%1: %2"
+msgstr "Schnappschuss Nr. %1: %2"
+
+msgid "Read-only"
+msgstr "Nur lesen"
+
+msgid "Copy to…"
+msgstr "Kopieren nach …"
+
+msgid "Restore a copy"
+msgstr "Kopie wiederherstellen"
+
+msgid "Copy to"
+msgstr "Kopieren nach"
+
+msgid "Remove snapshot #%1?"
+msgstr "Schnappschuss Nr. %1 entfernen?"
+
+msgid "Its files can no longer be restored, and the space it holds is freed. This needs the administrator password."
+msgstr "Seine Dateien lassen sich dann nicht mehr wiederherstellen, und sein Platz wird frei. Dazu ist das Administrator-Passwort nötig."
+
+msgid "Cleaning up old backups…"
+msgstr "Alte Sicherungen werden aufgeräumt …"
+
+msgid "Your backup is out of date"
+msgstr "Ihre Sicherung ist veraltet"
+
+msgid "Your files are backed up"
+msgstr "Ihre Dateien sind gesichert"
+
+msgid "Not backed up yet"
+msgstr "Noch nicht gesichert"
+
+msgid "Last backup: %1 (%2)"
+msgstr "Letzte Sicherung: %1 (%2)"
+
+msgid "Last backup: none yet"
+msgstr "Letzte Sicherung: noch keine"
+
+msgid "Next backup: when the drive is plugged in"
+msgstr "Nächste Sicherung: beim Anschließen des Laufwerks"
+
+msgid "Next backup: when you start it"
+msgstr "Nächste Sicherung: wenn Sie sie starten"
+
+msgid "Next backup: %1"
+msgstr "Nächste Sicherung: %1"
+
+msgid "Not reachable right now"
+msgstr "Gerade nicht erreichbar"
+
+msgid "restic, encrypted"
+msgstr "restic, verschlüsselt"
+
+msgid "restic"
+msgstr "restic"
+
+msgid "rsync, plain folders"
+msgstr "rsync, einfache Ordner"
+
+msgid "Backups take %1 · %2"
+msgstr "Sicherungen belegen %1 · %2"
+
+msgid "Older versions of “%1”"
+msgstr "Ältere Versionen von „%1“"
+
+msgid "Restore as a copy"
+msgstr "Als Kopie wiederherstellen"
+
+msgid "Replace the file"
+msgstr "Datei ersetzen"
+
+msgid "Looking through the backups…"
+msgstr "Sicherungen werden durchsucht …"
+
+msgid "No backup has this file."
+msgstr "Keine Sicherung enthält diese Datei."
+
+msgid "1 version in the backups"
+msgid_plural "%1 different versions in the backups"
+msgstr[0] "1 Version in den Sicherungen"
+msgstr[1] "%1 verschiedene Versionen in den Sicherungen"
+
+msgid "Changed %1"
+msgstr "Geändert %1"
+
+msgid "In the backup of %1"
+msgstr "In der Sicherung vom %1"
+
+msgid "Clean up the snapshots?"
+msgstr "Schnappschüsse aufräumen?"
+
+msgid "The timeline snapshots beyond the limits are removed: their files can no longer be restored. This needs the administrator password."
+msgstr "Die Schnappschüsse der Zeitleiste über den Grenzen werden entfernt: Ihre Dateien lassen sich dann nicht mehr wiederherstellen. Dafür ist das Administratorpasswort nötig."
+
+msgid "Clean up"
+msgstr "Aufräumen"
+
+msgid "This is not in the snapshot."
+msgstr "Das liegt nicht im Schnappschuss."
+
+msgid "pkexec or snapper is not installed."
+msgstr "pkexec oder snapper ist nicht installiert."

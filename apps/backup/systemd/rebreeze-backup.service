@@ -1,0 +1,17 @@
+# ReBreeze Backup, the scheduled part: started by rebreeze-backup.timer.
+# Backs up if one is due (hourly, daily or weekly) and the computer may
+# (not on battery, no metered network for a network target), cleans up
+# after the retention rules, and notifies when it fails or when the last
+# backup is too old. Installed by ./backup.sh install, removed by
+# ./backup.sh uninstall.
+[Unit]
+Description=ReBreeze backup: back up if one is due
+
+[Service]
+Type=oneshot
+ExecStart=@BINDIR@/rebreeze-backup --scheduled
+# a backup must not slow down the desktop
+Nice=10
+IOSchedulingClass=idle
+CPUSchedulingPolicy=batch
+Slice=background.slice

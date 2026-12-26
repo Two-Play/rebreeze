@@ -1,0 +1,491 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rebreeze-recorder\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-22 12:00+0100\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgctxt "file name of an edited copy of a recording"
+msgid "%1 (edited)"
+msgstr "%1 (bearbeitet)"
+
+msgctxt "file name of an edited copy of a recording; %2 a number"
+msgid "%1 (edited %2)"
+msgstr "%1 (bearbeitet %2)"
+
+msgid "The recording could not be edited."
+msgstr "Die Aufnahme konnte nicht bearbeitet werden."
+
+msgid "The edited recording could not be saved."
+msgstr "Die bearbeitete Aufnahme konnte nicht gespeichert werden."
+
+msgid "The recording could not be read."
+msgstr "Die Aufnahme konnte nicht gelesen werden."
+
+msgid "The transcription failed."
+msgstr "Das Transkribieren ist fehlgeschlagen."
+
+msgid "No speech was recognised."
+msgstr "Es wurde keine Sprache erkannt."
+
+msgctxt "a recording's date; %1 the time"
+msgid "Today, %1"
+msgstr "Heute, %1"
+
+msgctxt "a recording's date; %1 the time"
+msgid "Yesterday, %1"
+msgstr "Gestern, %1"
+
+msgid "The name is empty."
+msgstr "Der Name ist leer."
+
+msgid "A name cannot contain “/”."
+msgstr "Ein Name darf kein „/“ enthalten."
+
+msgid "A recording with this name already exists."
+msgstr "Eine Aufnahme mit diesem Namen gibt es schon."
+
+msgid "The recording could not be renamed."
+msgstr "Die Aufnahme konnte nicht umbenannt werden."
+
+msgid "Voice Recorder"
+msgstr "Sprachrekorder"
+
+msgid "Records, plays and trims voice recordings"
+msgstr "Nimmt Sprachaufnahmen auf, spielt sie ab und kürzt sie"
+
+msgid "Start a recording, or stop and save the one that runs"
+msgstr "Eine Aufnahme starten, oder die laufende beenden und speichern"
+
+msgctxt "file name of a new recording; %1 the date and time"
+msgid "Recording %1"
+msgstr "Aufnahme %1"
+
+msgid "The folder “%1” cannot be made."
+msgstr "Der Ordner „%1“ kann nicht angelegt werden."
+
+msgid "The recording was not saved."
+msgstr "Die Aufnahme wurde nicht gespeichert."
+
+msgid "Recording saved"
+msgstr "Aufnahme gespeichert"
+
+msgid "Recording failed"
+msgstr "Aufnahme fehlgeschlagen"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Add marker"
+msgstr "Markierung setzen"
+
+msgid "Stop and save"
+msgstr "Beenden und speichern"
+
+msgid "Show window"
+msgstr "Fenster zeigen"
+
+msgid "Recording paused"
+msgstr "Aufnahme pausiert"
+
+msgid "Recording"
+msgstr "Aufnahme läuft"
+
+msgid "Resume"
+msgstr "Fortsetzen"
+
+msgid "Trim"
+msgstr "Kürzen"
+
+msgid "Cut out"
+msgstr "Herausschneiden"
+
+msgctxt "the chosen part of a recording: from, to, length"
+msgid "%1 – %2 (%3)"
+msgstr "%1 – %2 (%3)"
+
+msgid "Drag across the waveform to choose the part to remove."
+msgstr "Über die Wellenform ziehen, um den Teil zu wählen, der entfernt wird."
+
+msgid "Drag across the waveform, or the edges, to choose the part to keep."
+msgstr "Über die Wellenform oder an den Rändern ziehen, um den Teil zu wählen, der bleibt."
+
+msgid "Saving…"
+msgstr "Wird gespeichert …"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Overwrite…"
+msgstr "Überschreiben …"
+
+msgid "Save as copy"
+msgstr "Als Kopie speichern"
+
+msgid "Input level"
+msgstr "Eingangspegel"
+
+msgid "The microphone could not be recorded."
+msgstr "Das Mikrofon konnte nicht aufgenommen werden."
+
+msgid "This recording cannot be edited."
+msgstr "Diese Aufnahme kann nicht bearbeitet werden."
+
+msgid "The recording was changed."
+msgstr "Die Aufnahme wurde geändert."
+
+msgid "Rename"
+msgstr "Umbenennen"
+
+msgid "Share"
+msgstr "Teilen"
+
+msgid "Show in folder"
+msgstr "Im Ordner zeigen"
+
+msgid "Move to trash"
+msgstr "In den Papierkorb"
+
+msgid "Copy file"
+msgstr "Datei kopieren"
+
+msgid "Send by e-mail…"
+msgstr "Per E-Mail senden …"
+
+msgid "Open in another app"
+msgstr "In einer anderen App öffnen"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "This recording cannot be played"
+msgstr "Diese Aufnahme kann nicht abgespielt werden"
+
+msgid "Position"
+msgstr "Position"
+
+msgid "Speed"
+msgstr "Geschwindigkeit"
+
+msgctxt "playback speed"
+msgid "%1×"
+msgstr "%1×"
+
+msgid "10 seconds back (Left)"
+msgstr "10 Sekunden zurück (Links)"
+
+msgid "Pause (Space)"
+msgstr "Pause (Leertaste)"
+
+msgid "Play (Space)"
+msgstr "Abspielen (Leertaste)"
+
+msgid "10 seconds ahead (Right)"
+msgstr "10 Sekunden vor (Rechts)"
+
+msgid "Marker"
+msgstr "Markierung"
+
+msgid "Add a marker here (M)"
+msgstr "Hier eine Markierung setzen (M)"
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+msgid "Markers"
+msgstr "Markierungen"
+
+msgid "Marker %1"
+msgstr "Markierung %1"
+
+msgid "Remove marker"
+msgstr "Markierung entfernen"
+
+msgid "Transcript"
+msgstr "Transkript"
+
+msgid "Writing down what was said…"
+msgstr "Das Gesagte wird aufgeschrieben …"
+
+msgid "Writes down what was said, on this computer (%1). Nothing is sent anywhere."
+msgstr "Schreibt auf, was gesagt wurde, auf diesem Computer (%1). Nichts wird irgendwohin gesendet."
+
+msgid "Transcribe"
+msgstr "Transkribieren"
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Save as text file"
+msgstr "Als Textdatei speichern"
+
+msgid "Saved as %1."
+msgstr "Gespeichert als %1."
+
+msgid "The text file could not be saved."
+msgstr "Die Textdatei konnte nicht gespeichert werden."
+
+msgid "Rename recording"
+msgstr "Aufnahme umbenennen"
+
+msgid "Move “%1” to the trash?"
+msgstr "„%1“ in den Papierkorb verschieben?"
+
+msgid "You can get it back from the trash."
+msgstr "Aus dem Papierkorb lässt sie sich zurückholen."
+
+msgid "Change the recording itself?"
+msgstr "Die Aufnahme selbst ändern?"
+
+msgid "The selected part is removed from “%1”. This cannot be undone."
+msgstr "Der gewählte Teil wird aus „%1“ entfernt. Das lässt sich nicht rückgängig machen."
+
+msgid "Everything outside the selection is removed from “%1”. This cannot be undone."
+msgstr "Alles außerhalb der Auswahl wird aus „%1“ entfernt. Das lässt sich nicht rückgängig machen."
+
+msgid "Overwrite"
+msgstr "Überschreiben"
+
+msgid "Play"
+msgstr "Abspielen"
+
+msgid "Rename…"
+msgstr "Umbenennen …"
+
+msgid "New recording"
+msgstr "Neue Aufnahme"
+
+msgid "No microphone found"
+msgstr "Kein Mikrofon gefunden"
+
+msgctxt "microphone · format"
+msgid "%1 · %2"
+msgstr "%1 · %2"
+
+msgid "Microphone"
+msgstr "Mikrofon"
+
+msgid "Connect a microphone or turn one on in the sound settings."
+msgstr "Ein Mikrofon anschließen oder in den Audio-Einstellungen einschalten."
+
+msgid "Length: %1"
+msgstr "Länge: %1"
+
+msgid "Starting…"
+msgstr "Startet …"
+
+msgid "Paused while it is quiet"
+msgstr "Pausiert, solange es still ist"
+
+msgid "Paused"
+msgstr "Pausiert"
+
+msgid "Ready to record"
+msgstr "Bereit zur Aufnahme"
+
+msgid "Add marker (Ctrl+M)"
+msgstr "Markierung setzen (Strg+M)"
+
+msgid "Stop and save (Ctrl+R)"
+msgstr "Beenden und speichern (Strg+R)"
+
+msgid "Record (Ctrl+R)"
+msgstr "Aufnehmen (Strg+R)"
+
+msgid "The level and the live waveform need PipeWire's pw-record (package pipewire-utils)."
+msgstr "Pegel und Live-Wellenform brauchen pw-record von PipeWire (Paket pipewire-utils)."
+
+msgid "Marker %1 · %2"
+msgstr "Markierung %1 · %2"
+
+msgid "Recordings are saved in %1."
+msgstr "Aufnahmen werden in %1 gespeichert."
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Can be changed after this recording"
+msgstr "Lässt sich nach dieser Aufnahme ändern"
+
+msgid "The system's default"
+msgstr "Standard des Systems"
+
+msgid "Format"
+msgstr "Format"
+
+msgid "Small files with good sound, for speech the best choice"
+msgstr "Kleine Dateien mit gutem Klang, für Sprache die beste Wahl"
+
+msgid "Lossless, about half the size of WAV"
+msgstr "Verlustfrei, etwa halb so groß wie WAV"
+
+msgid "Lossless and uncompressed: large files"
+msgstr "Verlustfrei und unkomprimiert: große Dateien"
+
+msgid "Plays everywhere"
+msgstr "Läuft überall"
+
+msgid "Opus (OGG)"
+msgstr "Opus (OGG)"
+
+msgid "Quality"
+msgstr "Qualität"
+
+msgid "%1 kbit/s"
+msgstr "%1 kbit/s"
+
+msgid "Lossless formats keep every detail"
+msgstr "Verlustfreie Formate behalten jedes Detail"
+
+msgid "Small files"
+msgstr "Kleine Dateien"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "High"
+msgstr "Hoch"
+
+msgid "Best"
+msgstr "Beste"
+
+msgid "Folder"
+msgstr "Ordner"
+
+msgid "While recording"
+msgstr "Während der Aufnahme"
+
+msgid "Skip silence"
+msgstr "Stille überspringen"
+
+msgid "Pauses by itself while it is quiet and goes on when someone speaks"
+msgstr "Pausiert von selbst, solange es still ist, und läuft weiter, wenn jemand spricht"
+
+msgid "Needs PipeWire's pw-record (package pipewire-utils)"
+msgstr "Braucht pw-record von PipeWire (Paket pipewire-utils)"
+
+msgid "Even out the volume"
+msgstr "Lautstärke ausgleichen"
+
+msgid "After recording, quiet and loud parts are brought to a similar level"
+msgstr "Nach der Aufnahme werden leise und laute Stellen auf ähnliche Lautstärke gebracht"
+
+msgid "Needs ffmpeg"
+msgstr "Braucht ffmpeg"
+
+msgid "Appearance"
+msgstr "Aussehen"
+
+msgid "Own title bar"
+msgstr "Eigene Titelleiste"
+
+msgid "The recorder draws its title bar with rounded corners, instead of the system's"
+msgstr "Der Rekorder zeichnet seine Titelleiste mit runden Ecken selbst, statt der des Systems"
+
+msgid "Keyboard"
+msgstr "Tastatur"
+
+msgid "Start or stop recording"
+msgstr "Aufnahme starten oder beenden"
+
+msgid "Add a marker while recording"
+msgstr "Während der Aufnahme eine Markierung setzen"
+
+msgid "Play or pause, 10 seconds back or ahead"
+msgstr "Abspielen oder Pause, 10 Sekunden zurück oder vor"
+
+msgid "Space, Left, Right"
+msgstr "Leertaste, Links, Rechts"
+
+msgid "Rename, move to trash"
+msgstr "Umbenennen, in den Papierkorb"
+
+msgid "F2, Del"
+msgstr "F2, Entf"
+
+msgid "Search"
+msgstr "Suchen"
+
+msgctxt "the Control key"
+msgid "Ctrl"
+msgstr "Strg"
+
+msgid "Start and stop from anywhere"
+msgstr "Von überall starten und beenden"
+
+msgid "Give the action “Start or stop recording” of the voice recorder a shortcut in the system settings (Keyboard → Shortcuts → Add application), or run “rebreeze-recorder --toggle”."
+msgstr "Der Aktion „Aufnahme starten oder beenden“ des Sprachrekorders in den Systemeinstellungen ein Tastenkürzel geben (Tastatur → Kurzbefehle → Anwendung hinzufügen), oder „rebreeze-recorder --toggle“ ausführen."
+
+msgid "Tools on this computer"
+msgstr "Werkzeuge auf diesem Computer"
+
+msgid "Editing is available"
+msgstr "Bearbeiten ist möglich"
+
+msgid "Editing needs ffmpeg"
+msgstr "Bearbeiten braucht ffmpeg"
+
+msgid "Trimming and cutting decode the recording with ffmpeg and save it again in its own format. Lossless formats stay lossless."
+msgstr "Kürzen und Schneiden dekodieren die Aufnahme mit ffmpeg und speichern sie wieder in ihrem eigenen Format. Verlustfreie Formate bleiben verlustfrei."
+
+msgid "Transcripts are available"
+msgstr "Transkripte sind verfügbar"
+
+msgid "Transcripts need whisper.cpp"
+msgstr "Transkripte brauchen whisper.cpp"
+
+msgid "whisper.cpp with the model %1 writes down what was said, on this computer."
+msgstr "whisper.cpp mit dem Modell %1 schreibt auf diesem Computer auf, was gesagt wurde."
+
+msgid "Install whisper.cpp (whisper-cli) and a model (ggml-base.bin in ~/.local/share/whisper.cpp/models) to get transcripts. Everything stays on this computer."
+msgstr "Für Transkripte whisper.cpp (whisper-cli) und ein Modell (ggml-base.bin in ~/.local/share/whisper.cpp/models) installieren. Alles bleibt auf diesem Computer."
+
+msgid "About"
+msgstr "Über"
+
+msgid "ReBreeze voice recorder, version %1. Records, plays and trims voice recordings."
+msgstr "ReBreeze-Sprachrekorder, Version %1. Nimmt Sprachaufnahmen auf, spielt sie ab und kürzt sie."
+
+msgid "Recording…"
+msgstr "Aufnahme läuft …"
+
+msgid "Search recordings"
+msgstr "Aufnahmen durchsuchen"
+
+msgid "1 recording found"
+msgid_plural "%1 recordings found"
+msgstr[0] "1 Aufnahme gefunden"
+msgstr[1] "%1 Aufnahmen gefunden"
+
+msgid "1 recording"
+msgid_plural "%1 recordings"
+msgstr[0] "1 Aufnahme"
+msgstr[1] "%1 Aufnahmen"
+
+msgid "No recordings yet"
+msgstr "Noch keine Aufnahmen"
+
+msgid "Nothing found"
+msgstr "Nichts gefunden"
+
+msgid "Your recordings show up here."
+msgstr "Hier erscheinen deine Aufnahmen."
+
+msgid "No name or transcript contains “%1”."
+msgstr "Kein Name und kein Transkript enthält „%1“."
+
+msgid "Minimize"
+msgstr "Minimieren"
+
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+msgid "Maximize"
+msgstr "Maximieren"
+
+msgid "Close window"
+msgstr "Fenster schließen"

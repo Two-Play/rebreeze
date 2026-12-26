@@ -1,0 +1,12 @@
+# ReBreeze storage: the automatic clean-up and the low-space warning.
+# Started every hour by rebreeze-storage.timer; installed and enabled by
+# ./storage.sh install, removed by ./storage.sh uninstall.
+[Unit]
+Description=ReBreeze storage: automatic clean-up and low-space warning
+
+[Service]
+Type=oneshot
+ExecStart=@BINDIR@/rebreeze-storage --auto
+Nice=19
+IOSchedulingClass=idle
+Slice=background.slice

@@ -1,0 +1,13 @@
+# Every hour: the clean-up runs when its schedule says so (or space runs
+# low), the warning when a disk is nearly full. See rebreeze-storage.service.
+[Unit]
+Description=ReBreeze storage: check the disks every hour
+
+[Timer]
+OnStartupSec=10min
+OnUnitActiveSec=1h
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

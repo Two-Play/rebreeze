@@ -12,6 +12,7 @@
 #include "files.h"
 #include "foldermodel.h"
 #include "places.h"
+#include "quickpreview.h"
 #include "archives.h"
 #include "details.h"
 #include "filemenuentries.h"
@@ -146,9 +147,11 @@ int main(int argc, char **argv)
     Files files;
     Places places;
     Archives archives(&files);
+    QuickPreview quickPreview;
     qmlRegisterSingletonInstance("ReBreeze.Files", 1, 0, "Files", &files);
     qmlRegisterSingletonInstance("ReBreeze.Files", 1, 0, "Places", &places);
     qmlRegisterSingletonInstance("ReBreeze.Files", 1, 0, "Archives", &archives);
+    qmlRegisterSingletonInstance("ReBreeze.Files", 1, 0, "QuickPreview", &quickPreview);
     qmlRegisterType<FolderModel>("ReBreeze.Files", 1, 0, "FolderModel");
     qmlRegisterType<FileProperties>("ReBreeze.Files", 1, 0, "FileProperties");
     qmlRegisterType<FileDetails>("ReBreeze.Files", 1, 0, "FileDetails");
