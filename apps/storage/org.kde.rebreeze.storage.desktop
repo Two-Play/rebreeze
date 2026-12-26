@@ -1,0 +1,23 @@
+[Desktop Entry]
+Type=Application
+Name=Storage
+Name[de]=Speicher
+GenericName=Disk space and clean-up
+GenericName[de]=Speicherplatz und Aufräumen
+Comment=See what takes space on the disks and free it safely
+Comment[de]=Sehen, was Platz auf den Datenträgern belegt, und ihn sicher freigeben
+Exec=rebreeze-storage
+Icon=drive-harddisk
+Terminal=false
+Categories=Qt;KDE;System;Filesystem;
+Keywords=disk;space;storage;clean;cache;trash;snapshot;btrfs;snapper;duplicates;
+Keywords[de]=Festplatte;Speicherplatz;Speicher;aufräumen;Cache;Papierkorb;Schnappschuss;Btrfs;Snapper;Duplikate;
+StartupNotify=true
+StartupWMClass=org.kde.rebreeze.storage
+X-KDE-StartupNotify=true
+Actions=Cleanup;
+
+[Desktop Action Cleanup]
+Name=Clean up
+Name[de]=Aufräumen
+Exec=rebreeze-storage --page cleanup
