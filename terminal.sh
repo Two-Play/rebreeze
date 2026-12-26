@@ -35,6 +35,8 @@ case "${1:-}" in
               "$PREFIX/share/locale/de/LC_MESSAGES/rebreeze-terminal.mo"
         update-desktop-database "$PREFIX/share/applications" 2>/dev/null || true
         echo "• ReBreeze terminal removed"
+        # the shared library goes with the last app that used it
+        rebreeze_uninstalled terminal
         ;;
     *) sed -n '2,6p' "$0"; exit 1 ;;
 esac

@@ -50,6 +50,8 @@ case "${1:-}" in
               "$PREFIX/share/locale/de/LC_MESSAGES/rebreeze-editor.mo"
         update-desktop-database "$PREFIX/share/applications" 2>/dev/null || true
         echo "• ReBreeze editor removed"
+        # the shared library goes with the last app that used it
+        rebreeze_uninstalled editor
         ;;
     *) sed -n '2,7p' "$0"; exit 1 ;;
 esac

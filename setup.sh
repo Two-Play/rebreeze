@@ -17,6 +17,7 @@ set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
 TOOLBOX="${TOOLBOX:-rebreeze-dev}"
+PREFIX="$HOME/.local"
 . tools/build.sh
 # one build folder per checkout (a worktree builds apart from the main folder)
 BUILD=$(rebreeze_build_dir installer)
@@ -76,12 +77,19 @@ Set it up now? This downloads about 1 GB once; your system itself is not changed
 
 # build [folder ON|OFF]: the assistant itself never with the test switches
 build() {
-    local build=${1:-$BUILD} hooks=${2:-OFF}
+    local build=${1:-$BUILD} hooks=${2:-OFF} ui
     podman container exists "$TOOLBOX" 2>/dev/null || make_toolbox
     mkdir -p "$(dirname "$build")"
     echo "• Building the setup assistant …"
+    # the shared library first (apps/common), into its own build folder;
+    # the assistant finds it there, nothing is installed
+    ui=$(rebreeze_ui_dir)
+    ( rebreeze_ui_build ) >"$ui.build.log" 2>&1 || {
+        say "The shared library could not be built – see $ui.log and $ui.build.log"
+        exit 1
+    }
     toolbox run -c "$TOOLBOX" bash -c "
-        cmake -S '$PWD/apps/installer' -B '$build' -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DREBREEZE_TEST_HOOKS=$hooks >'$build.log' 2>&1 &&
+        cmake -S '$PWD/apps/installer' -B '$build' -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_PREFIX_PATH='$ui' -DREBREEZE_TEST_HOOKS=$hooks >'$build.log' 2>&1 &&
         cmake --build '$build' ${REBREEZE_JOBS:+--parallel $REBREEZE_JOBS} >>'$build.log' 2>&1" || {
         say "The setup assistant could not be built – see $build.log"
         exit 1

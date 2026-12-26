@@ -38,6 +38,8 @@ case "${1:-}" in
         rm -f "$PREFIX/bin/rebreeze-gallery" "$PREFIX/share/applications/$DESKTOP"
         kbuildsycoca6 >/dev/null 2>&1 || true
         echo "• ReBreeze UI Gallery removed"
+        # the shared library goes with the last app that used it
+        rebreeze_uninstalled gallery
         ;;
     test)
         test_build

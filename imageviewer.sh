@@ -41,6 +41,8 @@ case "${1:-}" in
         update-desktop-database "$PREFIX/share/applications" 2>/dev/null || true
         kbuildsycoca6 >/dev/null 2>&1 || true
         echo "• ReBreeze image viewer removed"
+        # the shared library goes with the last app that used it
+        rebreeze_uninstalled imageviewer
         ;;
     *) sed -n '2,7p' "$0"; exit 1 ;;
 esac
