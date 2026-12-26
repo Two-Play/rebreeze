@@ -61,6 +61,7 @@ The first run backs up the touched configuration to `~/.local/share/rebreeze/bac
 | [Date and time](docs/datetime.md) | `./datetime.sh enable` | the clock in the panel: time and date, a month calendar with the day's events and week numbers, links to the clock app |
 | [Icon theme](docs/icons.md) | `./icons.sh install` | **ReBreeze Fluent**: outline symbols, accent folders, file types, app tiles |
 | [Sign-in screen](docs/sign-in.md) | `./sddm.sh` | lock view with clock and weather, then sign-in; `--test` to preview first |
+| [Lock screen](docs/lock-screen.md) | `./lockscreen.sh enable` | Plasma's lock screen and log-out dialog in the look of the sign-in screen; `test` to try it without locking |
 
 Each script can undo itself (`disable`, `reset`, `uninstall`, `--remove`).
 

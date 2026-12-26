@@ -109,6 +109,8 @@ Item {
                 const c = card.mapToItem(null, 0, 0), p = powerRow.mapToItem(null, 0, 0);
                 check(c.y + card.height <= p.y, "sign-in does not overlap the bottom row");
                 check(field.width >= 200, "password field is wide enough (" + Math.round(field.width) + ")");
+                if (cfg.reader === "none")
+                    check(!other.fingerprint && !other.visible, "no fingerprint hint where PAM says there is no reader");
                 shot("sign-in-" + cfg.variant);
                 return 500;
             },

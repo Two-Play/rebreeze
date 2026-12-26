@@ -141,6 +141,9 @@ pam_stacks() {      # normal | attempts | finger | nopassword
             "$TMP/pam/finger.sh" >"$TMP/pam.d/kde-fingerprint"
     else
         cp "$TMP/pam.d/other" "$TMP/pam.d/kde-fingerprint"
+        # as on a computer without a reader: the real module, which cannot
+        # reach the fingerprint service here (no system bus) and says so
+        [ "$READER" = none ] && printf 'auth required pam_fprintd.so\naccount required pam_deny.so\n' >"$TMP/pam.d/kde-fingerprint"
     fi
 }
 
@@ -190,6 +193,8 @@ pristine        -           ReBreezeEisblau        1280x720   1 normal     prist
 broken          -           ReBreezeEisblau        1280x720   1 normal     broken     en 7
 mismatch        -           ReBreezeEisblau        1280x720   1 normal     mismatch   en 7
 "
+READER=unknown
+for m in /usr/lib*/security/pam_fprintd.so /usr/lib/*/security/pam_fprintd.so; do [ -f "$m" ] && READER=none; done
 STATUS=0
 fail() { echo "FAIL $1"; STATUS=1; }
 run() {
@@ -205,6 +210,7 @@ QtObject {
     readonly property string variant: "$name"
     readonly property string shots: "$TMP/shots"
     readonly property string password: "$PASSWORD"
+    readonly property string reader: "$READER"
 }
 EOF
     : >"$TMP/greeter.log"; rm -f "$TMP/status"

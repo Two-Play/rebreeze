@@ -11,6 +11,7 @@ view. The sign-in shakes on a wrong password and fades to black on success.
 Bottom left: session and keyboard layout; bottom right: sleep/restart/shut down.
 The background is the current Plasma wallpaper (`--no-wallpaper`: dark background
 with a slowly moving color shimmer in the accent color).
+The same look for Plasma's lock screen and log-out dialog: [lock screen](lock-screen.md).
 
 SDDM themes are installed system-wide, so the script asks for sudo once.
 The background image is copied into the theme folder

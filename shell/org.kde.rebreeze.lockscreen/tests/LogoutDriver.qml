@@ -23,6 +23,8 @@ Item {
     }
     function key(k) { ev.keyClick(k, 0, -1); }
     function focusedName() { const i = root.Window.activeFocusItem; return i ? i.Accessible.name : ""; }
+    // the name of an action in the language of the run
+    function label(id) { const a = root.actions.find(x => x.id === id); return a ? a.text : "?" + id; }
     function shot(name) {
         if (cfg.shots === "") return;
         root.grabToImage(result => console.log((result.saveToFile(cfg.shots + "/" + name + ".png") ? "SHOT " : "FAIL screenshot ") + name));
@@ -38,7 +40,7 @@ Item {
         },
         () => {
             check(root.actions.length === 1 && root.actions[0].id === "cancel", "a session that allows nothing is offered only Cancel");
-            check(focusedName() === "Cancel" || (key(Qt.Key_Tab), focusedName() === "Cancel"), "Cancel has the keyboard then");
+            check(focusedName() === label("cancel") || (key(Qt.Key_Tab), focusedName() === label("cancel")), "Cancel has the keyboard then");
             // now a session that allows everything
             root.mayShutDown = true; root.mayLogOut = true; root.maySleep = true; root.mayHibernate = true;
             return 400;
@@ -46,16 +48,18 @@ Item {
         () => {
             const names = root.actions.map(a => a.text).join(" | ");
             console.log("INFO actions: " + names);
-            check(names === "Sleep | Hibernate | Restart | Shut down | Log out | Cancel", "every action the session allows is offered");
+            check(root.actions.map(a => a.id).join(",") === "sleep,hibernate,reboot,halt,logout,cancel", "every action the session allows is offered");
+            if (Qt.locale().name.indexOf("de") === 0)
+                check(names === "Energie sparen | Ruhezustand | Neu starten | Herunterfahren | Abmelden | Abbrechen", "the German texts are used");
             check(!root.counting, "no countdown when nothing in particular was asked for");
             const c = content.mapToItem(null, 0, 0);
             check(c.x >= 0 && c.y >= 0 && c.x + content.width <= root.width && c.y + content.height <= root.height, "the dialog fits the screen");
             let unnamed = 0; const seen = [];
             for (let i = 0; i < 6; ++i) { key(Qt.Key_Tab); const n = focusedName(); if (!n) unnamed += 1; seen.push(n); }
-            check(unnamed === 0 && seen.indexOf("Cancel") >= 0 && seen.indexOf("Restart") >= 0, "Tab reaches every action, each has a screen-reader name (" + seen.join(", ") + ")");
+            check(unnamed === 0 && seen.indexOf(label("cancel")) >= 0 && seen.indexOf(label("reboot")) >= 0, "Tab reaches every action, each has a screen-reader name (" + seen.join(", ") + ")");
             buttons.itemAt(0).forceActiveFocus(Qt.TabFocusReason);
             key(Qt.Key_Right); key(Qt.Key_Right);
-            check(focusedName() === "Restart", "the arrow keys move between the actions");
+            check(focusedName() === label("reboot"), "the arrow keys move between the actions");
             return 300;
         },
         () => { shot("logout-" + cfg.variant); return 500; },
@@ -69,7 +73,7 @@ Item {
         },
         () => {
             check(root.actions.map(a => a.id).join(",") === "reboot,cancel", "asked to restart: only Restart and Cancel");
-            check(title.text.indexOf("Restarting in") === 0, "the countdown is announced (" + title.text + ")");
+            check(title.text.indexOf("3") > 0 && title.text !== "", "the countdown is announced (" + title.text + ")");
             return 300;
         },
         () => { shot("logout-countdown-" + cfg.variant); return 500; },
