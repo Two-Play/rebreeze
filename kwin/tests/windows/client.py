@@ -8,6 +8,9 @@ Wayland wire protocol itself.
 
     client.py window <title> <#rrggbb> <width> <height> [app id]
         a plain window in one colour, decorated by KWin (xdg-decoration)
+    client.py panel <#rrggbb> <height>
+        a panel along the bottom edge that keeps its strip free
+        (wlr-layer-shell, exclusive zone): what a task bar is to KWin
     client.py input
         reads lines from standard input and sends them to KWin
         (org_kde_kwin_fake_input):
@@ -22,6 +25,8 @@ Wayland wire protocol itself.
         "r g b" of one pixel of a screenshot made by "shot"
     client.py count <file.png> <x> <y> <w> <h> <#rrggbb> [tolerance]
         how many pixels of an area have about that colour
+    client.py find <file.png> <#rrggbb> [tolerance]
+        "x y w h" of the box around all pixels of about that colour
 
 SPDX-License-Identifier: GPL-2.0-or-later
 """
@@ -191,6 +196,53 @@ def window(title, colour, width, height, app_id):
             break
 
 
+def panel(colour, height):
+    w = Wayland()
+    for needed in ("wl_compositor", "wl_shm", "zwlr_layer_shell_v1"):
+        if needed not in w.globals:
+            sys.exit(f"the compositor does not offer {needed}")
+    compositor = w.bind("wl_compositor", 4)
+    shm = w.bind("wl_shm", 1)
+    shell = w.bind("zwlr_layer_shell_v1", 1)
+    surface = w.new_id()
+    w.send(compositor, 0, struct.pack("<I", surface))                                # create_surface
+    layer = w.new_id()
+    # get_layer_surface(id, surface, no output, layer "top", namespace)
+    w.send(shell, 0, struct.pack("<IIII", layer, surface, 0, 2) + w.string("rebreeze-test-panel"))
+    w.send(layer, 0, struct.pack("<II", 0, height))                                  # set_size: full width
+    w.send(layer, 1, struct.pack("<I", 2 | 4 | 8))                                   # set_anchor: bottom, left, right
+    w.send(layer, 2, struct.pack("<i", height))                                      # set_exclusive_zone
+    rgb = bytes.fromhex(colour.lstrip("#"))
+    pixel = bytes((rgb[2], rgb[1], rgb[0], 255))
+    state = {"closed": False}
+
+    def layer_event(opcode, payload):
+        if opcode == 0:     # configure(serial, width, height)
+            serial, wd, ht = struct.unpack_from("<III", payload)
+            w.send(layer, 6, struct.pack("<I", serial))                              # ack_configure
+            size = wd * ht * 4
+            fd = os.memfd_create("rebreeze-test-panel")
+            os.ftruncate(fd, size)
+            with mmap.mmap(fd, size) as m:
+                m[:] = pixel * (wd * ht)
+            pool, buffer = w.new_id(), w.new_id()
+            w.send(shm, 0, struct.pack("<I", pool) + struct.pack("<i", size), fds=[fd])
+            os.close(fd)
+            w.send(pool, 0, struct.pack("<Iiiiii", buffer, 0, wd, ht, wd * 4, 1))
+            w.send(pool, 1)
+            w.send(surface, 1, struct.pack("<Iii", buffer, 0, 0))
+            w.send(surface, 2, struct.pack("<iiii", 0, 0, wd, ht))
+            w.send(surface, 6)
+        elif opcode == 1:   # closed
+            state["closed"] = True
+
+    w.handlers[layer] = layer_event
+    w.send(surface, 6)
+    while not state["closed"]:
+        if not w.dispatch(None):
+            break
+
+
 def fake_input():
     w = Wayland()
     if "org_kde_kwin_fake_input" not in w.globals:
@@ -279,6 +331,22 @@ def shot(path):
 def main(argv):
     if len(argv) >= 6 and argv[1] == "window":
         window(argv[2], argv[3], int(argv[4]), int(argv[5]), argv[6] if len(argv) > 6 else "org.rebreeze.testwindow")
+    elif len(argv) == 4 and argv[1] == "panel":
+        panel(argv[2], int(argv[3]))
+    elif len(argv) >= 4 and argv[1] == "find":
+        width, height, rows = read_png(argv[2])
+        want = bytes.fromhex(argv[3].lstrip("#"))
+        tolerance = int(argv[4]) if len(argv) > 4 else 12
+        box = None
+        for y, row in enumerate(rows):
+            for x in range(width):
+                i = x * 3
+                if (abs(row[i] - want[0]) <= tolerance and abs(row[i + 1] - want[1]) <= tolerance
+                        and abs(row[i + 2] - want[2]) <= tolerance):
+                    box = (x, y, x, y) if box is None else (min(box[0], x), min(box[1], y), max(box[2], x), max(box[3], y))
+        if box is None:
+            sys.exit(1)
+        print(box[0], box[1], box[2] - box[0] + 1, box[3] - box[1] + 1)
     elif len(argv) == 2 and argv[1] == "input":
         fake_input()
     elif len(argv) == 3 and argv[1] == "shot":

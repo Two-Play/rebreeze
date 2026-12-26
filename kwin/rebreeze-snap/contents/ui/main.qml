@@ -91,7 +91,16 @@ KWinComponents.SceneEffect {
         return w && !w.deleted && w.normalWindow && w.managed && w.moveable && w.resizeable && !w.fullScreen;
     }
     function onCurrentDesktop(w) {
-        return w.onAllDesktops || w.desktops.indexOf(KWinComponents.Workspace.currentDesktop) >= 0;
+        if (w.onAllDesktops) {
+            return true;
+        }
+        const current = KWinComponents.Workspace.currentDesktop.id;
+        for (let i = 0; i < w.desktops.length; ++i) {
+            if (w.desktops[i].id === current) {
+                return true;
+            }
+        }
+        return false;
     }
     function near(a, b) {
         return Math.abs(a.x - b.x) <= 8 && Math.abs(a.y - b.y) <= 8
@@ -163,8 +172,18 @@ KWinComponents.SceneEffect {
             dismiss();
             return;
         }
-        const w = KWinComponents.Workspace.activeWindow;
+        // the active window; when the desktop or a panel has the focus, the topmost window
+        let w = KWinComponents.Workspace.activeWindow;
         if (!canSnap(w)) {
+            w = null;
+            const windows = KWinComponents.Workspace.stackingOrder;
+            for (let i = windows.length - 1; i >= 0 && !w; --i) {
+                if (canSnap(windows[i]) && !windows[i].minimized && onCurrentDesktop(windows[i])) {
+                    w = windows[i];
+                }
+            }
+        }
+        if (!w) {
             return;
         }
         const area = areaOf(w.output);
