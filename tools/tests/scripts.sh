@@ -148,6 +148,13 @@ fake_builds() {  # a library build folder and two app build folders that found i
     [ "$(cat "$TMP/outside/file")" = mine ]
 ) && ok "shared library: the removal never leaves the prefix" || bad "shared library: the removal never leaves the prefix"
 (
+    # as the app scripts call it: with "set -euo pipefail", nothing installed yet
+    priv_env; export PATH="$BIN:$PATH" TOOLBOX=tb PREFIX="$HOME/.local"
+    rm -rf --one-file-system "$TMP/b"; fake_builds
+    bash -c 'set -euo pipefail; . tools/build.sh; rebreeze_install "$1"; echo reached' _ "$TMP/b/clock-build" >"$TMP/out" 2>&1 || exit 1
+    grep -qx reached "$TMP/out" && [ -f "$PREFIX/bin/rebreeze-clock" ] && [ -s "$PREFIX/share/rebreeze-ui/files" ]
+) && ok "shared library: the first installation works under set -e and pipefail" || bad "shared library: the first installation works under set -e and pipefail"
+(
     priv_env; export PATH="$BIN:$PATH" TOOLBOX=tb PREFIX="$HOME/.local"
     . tools/build.sh
     # nothing installed at all: nothing happens, nothing is created

@@ -138,7 +138,9 @@ rebreeze_install() {
             mkdir -p "$state"
             # what was installed, also by earlier versions: for the removal
             if [ -f "$ui/install_manifest.txt" ]; then
-                { cat "$state/files" 2>/dev/null; cat "$ui/install_manifest.txt"; echo; } | grep . | sort -u >"$state/files.new"
+                # (no list yet on the first installation: the app scripts run
+                # with "set -e" and pipefail, a failing cat would end them here)
+                { [ ! -f "$state/files" ] || cat "$state/files"; cat "$ui/install_manifest.txt"; echo; } | grep . | sort -u >"$state/files.new"
                 mv "$state/files.new" "$state/files"
             fi
         fi
