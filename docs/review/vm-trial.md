@@ -158,21 +158,22 @@ say how each was checked.
 
 ## What was fixed
 
-Each with a test in the isolated session where one was possible.
+One commit each (two for the lock screen), with a test in the isolated
+session where one was possible.
 
-| Commit | What | Test |
-|---|---|---|
-| `2cf5223` | `tools/build.sh`: the first installation of any app failed under `set -e` | `tools/tests/scripts.sh`, new case |
-| `043d0fb` | Glass did not configure against KWin 6.8.4 (`Qt6::Widgets`) | built and loaded in the guest |
-| `22567ca` | notifications lost their bus name to plasmashell | `notifications.sh test`, new check |
-| `a5abe6f` | `Notice`: error and warning icons were plain squares | seen in the guest |
-| `7a46be0` | Settings: "Check now" never noticed the finished check | `tests/updates.qml`, new case |
-| `a6b16db` | menu effect saw no menu of a Wayland app | logged in the guest's KWin |
-| `3f3c7c8` | quick settings: night light tile without an icon | seen in the guest |
-| `3667618`, `239d23a` | lock screen: raw PAM text of a sign-in method that is not there | `lockscreen.sh test`, new check; seen in the guest |
-| `5e98f8b` | widget style: wrong plugin folder for Qt, plugin left behind on removal | `tools/tests/scripts.sh`, new case |
-| `1be2deb` | gallery, notifications: translation left behind on removal | `tools/tests/scripts.sh`, new check |
-| `d731992` | `sddm.sh` silent without SDDM | run in the guest |
+| What | Test |
+|---|---|
+| `tools/build.sh`: the first installation of any app failed under `set -e` | `tools/tests/scripts.sh`, new case |
+| Glass did not configure against KWin 6.8.4 (`Qt6::Widgets`) | built and loaded in the guest |
+| notifications lost their bus name to plasmashell | `notifications.sh test`, new check |
+| `Notice`: error and warning icons were plain squares | seen in the guest |
+| Settings: "Check now" never noticed the finished check | `tests/updates.qml`, new case |
+| menu effect saw no menu of a Wayland app | logged in the guest's KWin |
+| quick settings: night light tile without an icon | seen in the guest |
+| lock screen: raw PAM text of a sign-in method that is not there | `lockscreen.sh test`, new check; seen in the guest |
+| widget style: wrong plugin folder for Qt, plugin left behind on removal | `tools/tests/scripts.sh`, new case |
+| gallery, notifications: translation left behind on removal | `tools/tests/scripts.sh`, new check |
+| `sddm.sh` silent without SDDM | run in the guest |
 
 Also: `tools/vm/` itself, and `ks.cfg` skipping Fedora's first-run wizard.
 
@@ -272,7 +273,7 @@ down, one at a time with `REBREEZE_JOBS=3`. After each run
 
 | Test on the host (Qt 6.12.1, KWin 6.8.4) | Result |
 |---|---|
-| `tools/tests/scripts.sh` | 53 passed, 0 failed |
+| `tools/tests/scripts.sh` | 64 passed, 0 failed (after the rebase onto main) |
 | `./notifications.sh test` | 112 passed, 0 failed |
 | `./lockscreen.sh test` | all cases passed |
 | `plasmoid/tests/panel.sh quicksettings` | 54 passed, 0 failed |

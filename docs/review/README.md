@@ -35,7 +35,7 @@ grep -c '^| \[ \]' docs/review/*.md
 | [clock-media.md](clock-media.md) | 34 | 3 | 0 | 0 | Uhr 23 + 86/86/87, Bildbetrachter 70, Medienplayer 62, 3D-Betrachter 83 |
 | [taskmanager-terminal.md](taskmanager-terminal.md) | 23 | 7 | 0 | 0 | Terminal 19 + 6 + 4 Unit, Fenster 86; Task-Manager 28/10/12/9/14 Unit, Fenster 145 (Fenster und zwei Unit-Tests zuletzt nachgeprüft) |
 | [shell.md](shell.md) | 31 | 3 | 0 | 0 | Benachrichtigungen 112, Startmenü 36, Schnelleinstellungen 54, Aussehen 15, Startknopf 8, Datum 61, Taskleiste 30 |
-| [system.md](system.md) | 29 | 5 | 0 | 0 | Store 101, Polkit 32/32, Installer 55, Skripte 53 |
+| [system.md](system.md) | 29 | 5 | 0 | 0 | Store 101, Polkit 32/32, Installer 55, Skripte 64 |
 | **Summe (309)** | **281** | **26** | **2** | **0** | |
 
 Zweiter Durchgang (24.12.): Entscheidungen des Nutzers umgesetzt (U-13,
