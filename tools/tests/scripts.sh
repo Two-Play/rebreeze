@@ -197,6 +197,14 @@ done
 check "every app script releases the shared library on uninstall (missing:${miss:- none})" '[ -z "$miss" ]'
 # every app script that installs goes through the shared helper
 dups=$(grep -lE 'cmake --install' *.sh | tr '\n' ' ')
+miss=""
+for po in translations/de/LC_MESSAGES/rebreeze-*.po; do
+    name=$(basename "$po" .po); app=${name#rebreeze-}
+    for sh in "$app.sh" "${app//-/}.sh"; do
+        [ -f "$sh" ] && grep -q "CMakeLists\|rebreeze_build" "$sh" && ! grep -q "$name.mo" "$sh" && miss="$miss $sh"
+    done
+done
+check "every app script removes its translation on uninstall (missing:${miss:- none})" '[ -z "$miss" ]'
 check "no app script carries its own copy of the install code (found: ${dups:-none})" '[ -z "$dups" ]'
 
 # --- 4. taskbar.sh / startmenu.sh / datetime.sh: wait for plasmashell, swap, restart ---------------

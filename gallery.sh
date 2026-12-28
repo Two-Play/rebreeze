@@ -35,7 +35,8 @@ case "${1:-}" in
         echo "• ReBreeze UI Gallery installed: $PREFIX/bin/rebreeze-gallery"
         ;;
     uninstall)
-        rm -f "$PREFIX/bin/rebreeze-gallery" "$PREFIX/share/applications/$DESKTOP"
+        rm -f "$PREFIX/bin/rebreeze-gallery" "$PREFIX/share/applications/$DESKTOP" \
+              "$PREFIX/share/locale/de/LC_MESSAGES/rebreeze-gallery.mo"
         kbuildsycoca6 >/dev/null 2>&1 || true
         echo "• ReBreeze UI Gallery removed"
         # the shared library goes with the last app that used it
