@@ -1,8 +1,10 @@
 #!/bin/bash
-# Runs tests/pages.qml in a throw-away session (on a test calendar): a nested KWin without its
-# own window, a private D-Bus session bus, a private configuration, data
-# and runtime folder (with a plain file "doc", so no document portal can
-# mount the user's files there), and a test home.
+# Runs tests/pages.qml in a throw-away session, on a test clock and with
+# test calendars: a nested KWin without its own window, a private D-Bus
+# session bus, a private configuration, data and runtime folder (with a
+# plain file "doc", so no document portal can mount the user's files
+# there), a test home and the time zone of Berlin. Afterwards it asks the
+# program for the events of a day, as the date applet in the panel does.
 #
 #   apps/calendar/tests/run.sh [rebreeze-calendar of the test build] [folder for screenshots]
 #
@@ -80,17 +82,37 @@ dbus-run-session -- bash -c '
     K=$!
     sleep 3
     L=${REBREEZE_TEST_LANGUAGE:-en}; [ "$L" = de ] && LANG=de_DE.UTF-8 || LANG=en_US.UTF-8
+    export TZ=Europe/Berlin
     LANGUAGE=$L LANG=$LANG LC_ALL=$LANG QT_FORCE_STDERR_LOGGING=1 WAYLAND_DISPLAY=rbtest-calendar QT_QPA_PLATFORM=wayland \
-        REBREEZE_CALENDAR_TEST="$2" REBREEZE_CALENDAR_SHOTS="$4" timeout ${REBREEZE_TEST_TIMEOUT:-180} "$3" >"$1/app.log" 2>&1
+        REBREEZE_CALENDAR_TEST="$2" REBREEZE_CALENDAR_SHOTS="$4" timeout ${REBREEZE_TEST_TIMEOUT:-180} "$3" --date 2027-02-14 >"$1/app.log" 2>&1
     echo $? >"$1/status"
+    # what the date applet asks: the events of some days, as JSON, without a window
+    LANG=en_US.UTF-8 timeout 20 "$3" --events 2026-12-24 2026-12-25 >"$1/events.json" 2>"$1/events.log"
+    echo $? >"$1/events.status"
     kill $K; sleep 1; kill -9 $K 2>/dev/null
 ' _ "$TMP" "$QML" "$APP" "$SHOTS" </dev/null >/dev/null 2>&1
 
 grep -E "PASS|FAIL|RESULT|SHOT" "$TMP/app.log" | sed -E 's/^.*(PASS|FAIL|RESULT|SHOT)/\1/'
 grep -E "qrc:|TypeError|ReferenceError|file:" "$TMP/app.log" | grep -v /usr/ | sort -u | head -30
 [ -n "${REBREEZE_TEST_LOG:-}" ] && cp "$TMP/app.log" "$REBREEZE_TEST_LOG"
+status=$(cat "$TMP/status" 2>/dev/null || echo 1)
+if [ "$(cat "$TMP/events.status" 2>/dev/null)" = 0 ] && python3 - "$TMP/events.json" <<'PY'
+import json, sys
+events = json.load(open(sys.argv[1]))
+titles = [e["title"] for e in events]
+dentist = next(e for e in events if e["title"] == "Dentist")
+assert dentist["start"].startswith("2026-12-24T14:00") and not dentist["allDay"] and dentist["color"].startswith("#"), dentist
+assert any(e["title"] == "Trip" and e["allDay"] for e in events), titles
+assert all(set(e) == {"title", "location", "start", "end", "allDay", "color"} for e in events), events[0]
+PY
+then
+    echo "PASS --events lists the day for the date applet"
+else
+    echo "FAIL --events lists the day for the date applet: $(head -c 300 "$TMP/events.json" "$TMP/events.log" 2>/dev/null | tr '\n' ' ')"
+    status=1
+fi
 # the user's real document portal must still be there
 if [ -d "/run/user/$(id -u)/doc" ] && ! findmnt "/run/user/$(id -u)/doc" >/dev/null 2>&1; then
     echo "WARNING: the document portal at /run/user/$(id -u)/doc is not mounted any more" >&2
 fi
-exit "$(cat "$TMP/status" 2>/dev/null || echo 1)"
+exit "$status"

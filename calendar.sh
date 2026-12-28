@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Build, test and install the ReBreeze calendar (apps/calendar): alarms, timers,
-# a stopwatch, a world calendar and focus sessions.
+# Build, test and install the ReBreeze calendar (apps/calendar): events in
+# local iCalendar files, in a month, week, day and agenda view.
 #
 #   ./calendar.sh run           build in the toolbox and start it from the build folder
 #   ./calendar.sh install       build, install to ~/.local, and start the background
-#                            part (a systemd user unit) that rings alarms and
-#                            timers while the window is closed, with every session
+#                               part (a systemd user unit) that shows reminders
+#                               while the window is closed, with every session
 #   ./calendar.sh uninstall     stop the background part and remove everything again
 #   ./calendar.sh test [shots]  the unit test and the window test in a throw-away
-#                            session on a test calendar, dark, light and German
+#                               session on a test clock, dark, light and German
 #
 # Built in the same toolbox as the settings app (see settings.sh).
 set -euo pipefail
@@ -57,7 +57,7 @@ case "${1:-}" in
               "$PREFIX/share/locale/de/LC_MESSAGES/rebreeze-calendar.mo"
         update-desktop-database "$PREFIX/share/applications" 2>/dev/null || true
         kbuildsycoca6 >/dev/null 2>&1 || true
-        echo "• ReBreeze calendar removed (its alarms stay in ~/.config/rebreeze-calendarrc)"
+        echo "• ReBreeze calendar removed (your calendars stay in ~/.local/share/rebreeze-calendar)"
         # the shared library goes with the last app that used it
         rebreeze_uninstalled calendar
         ;;
@@ -67,7 +67,7 @@ case "${1:-}" in
         status=0
         echo "• logic (unit test)"
         out=$(toolbox run -c "$TOOLBOX" bash -c "cd '$TEST_BUILD' && ./calendartest" 2>&1) || status=1
-        grep -E "^(FAIL|Totals)|Loc:|Actual|Expected" <<<"$out" || true
+        grep -E "^(FAIL|Totals)|Loc:|Actual|Expected|error" <<<"$out" || true
         for run in dark light de; do
             echo "• window: $run"
             case $run in
