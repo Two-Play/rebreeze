@@ -113,6 +113,7 @@ ScrollPage {
     SectionLabel { text: i18n("Appearance") }
     ComboCard {
         objectName: "theme"
+        visible: System.canTheme()
         iconName: "preferences-desktop-theme-global"
         title: i18n("Theme")
         model: [{ text: i18n("As the system"), value: "system" }, { text: i18n("Light"), value: "light" }, { text: i18n("Dark"), value: "dark" }]

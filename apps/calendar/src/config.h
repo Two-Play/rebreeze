@@ -7,6 +7,7 @@
 */
 #pragma once
 
+#include <KConfigGroup>
 #include <KSharedConfig>
 
 #include <QObject>
@@ -68,6 +69,22 @@ private:
 
     KSharedConfigPtr m_config;
 };
+
+template<typename T>
+T Config::read(const char *key, const T &def) const
+{
+    return m_config->group(QStringLiteral("General")).readEntry(key, def);
+}
+
+template<typename T>
+void Config::write(const char *key, const T &value)
+{
+    KConfigGroup g = m_config->group(QStringLiteral("General"));
+    if (g.hasKey(key) && g.readEntry(key, T()) == value) return;
+    g.writeEntry(key, value);
+    m_config->sync();
+    Q_EMIT changed();
+}
 
 #ifdef REBREEZE_TEST_HOOKS
 // only in the test build: what the window test needs beyond the app

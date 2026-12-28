@@ -617,7 +617,7 @@ private Q_SLOTS:
             "BEGIN:DAYLIGHT\r\nDTSTART:16010325T020000\r\nRRULE:FREQ=YEARLY;BYDAY=-1SU;BYMONTH=3\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0200\r\nEND:DAYLIGHT\r\n"
             "END:VTIMEZONE\r\n"
             "BEGIN:VEVENT\r\nUID:folded-1\r\nSUMMARY:A very long title that another program folded over two li\r\n nes\\, with a comma <script>alert(1)</script>\r\n"
-            "DESCRIPTION:First line\\nSecond line\; done\r\nDTSTART;TZID=W. Europe Standard Time:20270706T140000\r\nDTEND;TZID=W. Europe Standard Time:20270706T150000\r\nEND:VEVENT\r\n"
+            "DESCRIPTION:First line\\nSecond line\\; done\r\nDTSTART;TZID=W. Europe Standard Time:20270706T140000\r\nDTEND;TZID=W. Europe Standard Time:20270706T150000\r\nEND:VEVENT\r\n"
             // a length instead of an end, in UTC
             "BEGIN:VEVENT\nUID:utc-1\nSUMMARY:UTC with a length\nDTSTART:20270707T120000Z\nDURATION:PT90M\nEND:VEVENT\n"
             // no end at all, no title
@@ -700,8 +700,8 @@ private Q_SLOTS:
         QVERIFY(t.elapsed() < 2000);
         QVariantMap empty, huge;
         for (const QVariant &c : s.calendars()) {
-            if (c.toMap().value(u"id"_s) == u"empty") empty = c.toMap();
-            if (c.toMap().value(u"id"_s) == u"huge") huge = c.toMap();
+            if (c.toMap().value(u"id"_s).toString() == u"empty") empty = c.toMap();
+            if (c.toMap().value(u"id"_s).toString() == u"huge") huge = c.toMap();
         }
         QCOMPARE(empty.value(u"error"_s).toString(), QString());
         QVERIFY(!empty.value(u"readOnly"_s).toBool());

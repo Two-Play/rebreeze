@@ -3,8 +3,10 @@
 */
 #include "system.h"
 
+#ifdef HAVE_COLORSCHEME
 #include <KColorSchemeManager>
 #include <KColorSchemeModel>
+#endif
 #include <KLocalizedString>
 
 #include <QAbstractItemModel>
@@ -95,8 +97,20 @@ bool System::openLink(const QString &url)
 
 // ---- theme ------------------------------------------------------------------------
 
+bool System::canTheme() const
+{
+#ifdef HAVE_COLORSCHEME
+    return true;
+#else
+    return false;
+#endif
+}
+
 void System::applyTheme(const QString &theme)
 {
+#ifndef HAVE_COLORSCHEME
+    Q_UNUSED(theme)
+#else
     KColorSchemeManager *manager = KColorSchemeManager::instance();
     // ours only, never written to the system's settings
     manager->setAutosaveChanges(false);
@@ -115,6 +129,7 @@ void System::applyTheme(const QString &theme)
             return;
         }
     }
+#endif
 }
 
 // ---- windows ----------------------------------------------------------------------

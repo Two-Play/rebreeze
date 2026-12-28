@@ -36,6 +36,8 @@ public:
     bool startsHidden() const { return m_startsHidden; }
     bool backgroundInstalled() const;
 
+    // built with KColorScheme: the app can have a theme of its own
+    Q_INVOKABLE bool canTheme() const;
     Q_INVOKABLE void applyTheme(const QString &theme);
     Q_INVOKABLE void activate(QWindow *window);
     // http, https and mailto only

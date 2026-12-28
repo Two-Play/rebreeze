@@ -23,22 +23,6 @@ Config::Config(QObject *parent)
 {
 }
 
-template<typename T>
-T Config::read(const char *key, const T &def) const
-{
-    return m_config->group(u"General"_s).readEntry(key, def);
-}
-
-template<typename T>
-void Config::write(const char *key, const T &value)
-{
-    KConfigGroup g = m_config->group(u"General"_s);
-    if (g.hasKey(key) && g.readEntry(key, T()) == value) return;
-    g.writeEntry(key, value);
-    m_config->sync();
-    Q_EMIT changed();
-}
-
 QString Config::view() const
 {
     const QString v = read("View", u"month"_s);

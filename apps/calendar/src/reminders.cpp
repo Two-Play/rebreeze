@@ -5,6 +5,7 @@
 #include "dates.h"
 #include "store.h"
 
+#include <algorithm>
 #include <KLocalizedString>
 
 #include <QDir>
@@ -115,6 +116,6 @@ void Reminders::arm()
     // at most an hour: a timer does not count the time the computer sleeps
     // (Dates::jumped covers waking up), and reminders further away than
     // the window come into it
-    const qint64 wait = m_next <= 0 ? 3600 * 1000 : qBound<qint64>(500, m_next - Dates::instance()->nowMs() + 200, 3600 * 1000);
+    const qint64 wait = m_next <= 0 ? 3600 * 1000 : std::clamp<qint64>(m_next - Dates::instance()->nowMs() + 200, 500, 3600 * 1000);
     m_timer.start(int(wait));
 }

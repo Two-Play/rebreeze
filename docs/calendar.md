@@ -73,8 +73,8 @@ read from the calendars of other programs.
   `rebreeze-calendar file.ics`) copies the events of a file into a new or a
   chosen calendar; **Export** writes a calendar as one file.
 - **Follow an address**: a calendar that is fetched from an `https://` or
-  `http://` address (or a file) now, with F5 and every few hours. It cannot
-  be changed here. Nothing is sent but the request for the file.
+  `http://` address (or a file) now, with **Read again now** in its menu and
+  when its copy is older than six hours. It cannot be changed here. Nothing is sent but the request for the file.
 - Writes are atomic (a temporary file that replaces the old one). Before the
   first change to a file in a session, the file as it was is kept as
   `<id>.ics~`.
@@ -112,7 +112,7 @@ the clock: one process, started at sign-in by a systemd user unit.
 - Without the unit, reminders only come while the window is open. The
   settings say which of the two is the case.
 - Reminders that were due while the computer was off or asleep are shown at
-  the next start, if they are less than a day old. The time of the last
+  the next start, as long as their event is not over yet. The time of the last
   check is kept in `~/.local/state/rebreeze-calendar/last-reminder`.
 
 ## Tests

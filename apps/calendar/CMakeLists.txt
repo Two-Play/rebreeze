@@ -26,7 +26,9 @@ include(KDEInstallDirs)
 include(KDECMakeSettings)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets DBus Network Concurrent Qml Quick QuickControls2)
-find_package(KF6 REQUIRED COMPONENTS CoreAddons Config I18n ColorScheme CalendarCore)
+find_package(KF6 REQUIRED COMPONENTS CoreAddons Config I18n CalendarCore)
+# optional: the theme of this app alone (light or dark, whatever the system has)
+find_package(KF6ColorScheme QUIET)
 find_package(KF6Holidays QUIET)
 
 # ReBreeze.Ui: the building blocks shared by all ReBreeze apps
@@ -78,8 +80,12 @@ rebreeze_ui_app(rebreeze-calendar)
 target_link_libraries(rebreeze-calendar PRIVATE
     calendarcore
     Qt6::Core Qt6::Gui Qt6::Widgets Qt6::DBus Qt6::Qml Qt6::Quick Qt6::QuickControls2
-    KF6::CoreAddons KF6::ConfigCore KF6::I18n KF6::I18nQml KF6::ColorScheme
+    KF6::CoreAddons KF6::ConfigCore KF6::I18n KF6::I18nQml
 )
+if(KF6ColorScheme_FOUND)
+    target_link_libraries(rebreeze-calendar PRIVATE KF6::ColorScheme)
+    target_compile_definitions(rebreeze-calendar PRIVATE HAVE_COLORSCHEME)
+endif()
 
 install(TARGETS rebreeze-calendar ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
 # the launcher with the full path: ~/.local/bin is often not in the

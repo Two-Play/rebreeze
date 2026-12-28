@@ -141,7 +141,7 @@ QVariantMap normalized(const QVariantMap &r)
     std::sort(days.begin(), days.end());
     QVariantList list;
     for (int d : std::as_const(days)) list << d;
-    out[u"days"_s] = out.value(u"freq"_s) == u"weekly" ? list : QVariantList();
+    out[u"days"_s] = out.value(u"freq"_s).toString() == u"weekly" ? list : QVariantList();
     const QString ends = r.value(u"ends"_s, u"never"_s).toString();
     out[u"ends"_s] = ends;
     out[u"until"_s] = ends == u"until" ? r.value(u"until"_s).toString() : QString();
@@ -1238,9 +1238,9 @@ QString Store::save(const QVariantMap &data, const QString &scope)
         QVariantMap d = data;
         QVariantMap rule = normalized(data.value(u"repeat"_s).toMap());
         // "10 times" was the whole series: the rest is what is left of it
-        if (total > 0 && rule.value(u"ends"_s) == u"count" && rule.value(u"count"_s).toInt() == total) rule[u"count"_s] = qMax(1, total - before);
+        if (total > 0 && rule.value(u"ends"_s).toString() == u"count" && rule.value(u"count"_s).toInt() == total) rule[u"count"_s] = qMax(1, total - before);
         d[u"repeat"_s] = rule;
-        if (rule.value(u"freq"_s) == u"custom" && total > 0) next->recurrence()->setDuration(qMax(1, total - before));
+        if (rule.value(u"freq"_s).toString() == u"custom" && total > 0) next->recurrence()->setDuration(qMax(1, total - before));
         fill(next, d, start, end, true);
         if (series->allDay()) old->setEndDate(recId.date().addDays(-1));
         else old->setEndDateTime(recId.addSecs(-1));
@@ -1293,7 +1293,7 @@ QString Store::save(const QVariantMap &data, const QString &scope)
         Q_UNUSED(shown)
         fill(series, data, newStart, newEnd, true);
         if (repeating) {
-            const bool sameRule = normalized(oldRule) == normalized(repeatOf(series)) || normalized(data.value(u"repeat"_s).toMap()).value(u"freq"_s) == u"custom";
+            const bool sameRule = normalized(oldRule) == normalized(repeatOf(series)) || normalized(data.value(u"repeat"_s).toMap()).value(u"freq"_s).toString() == u"custom";
             const bool sameKind = wasAllDay == allDay;
             const Incidence::List instances = source->data->instances(series);
             if (sameRule && sameKind && !timeChanged && dayShift == 0) {
