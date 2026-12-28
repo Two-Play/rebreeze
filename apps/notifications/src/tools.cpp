@@ -202,6 +202,15 @@ bool Tools::occupy()
     return reply.isValid() && reply.value() == QDBusConnectionInterface::ServiceRegistered;
 }
 
+bool Tools::takeOver()
+{
+    // as plasmashell asks at its start: replace whoever has the name, do not wait
+    const auto reply = bus().interface()->registerService(u"org.freedesktop.Notifications"_s,
+                                                          QDBusConnectionInterface::ReplaceExistingService,
+                                                          QDBusConnectionInterface::DontAllowReplacement);
+    return reply.isValid() && reply.value() == QDBusConnectionInterface::ServiceRegistered;
+}
+
 uint Tools::inhibit(const QString &desktopEntry, const QString &reason)
 {
     QDBusMessage msg = QDBusMessage::createMethodCall(u"org.freedesktop.Notifications"_s, u"/org/freedesktop/Notifications"_s,
