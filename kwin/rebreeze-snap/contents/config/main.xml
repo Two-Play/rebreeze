@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- kwinrc, group [Effect-rebreeze-snap]; see docs/windows.md -->
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+                          http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+    <kcfgfile name=""/>
+    <group name="">
+        <!-- the bar with the layouts when a window is dragged to the top edge -->
+        <entry name="TopBar" type="Bool">
+            <default>true</default>
+        </entry>
+        <!-- offer the other windows for the areas that are still empty -->
+        <entry name="Assist" type="Bool">
+            <default>true</default>
+        </entry>
+        <!-- pixels left free between the areas -->
+        <entry name="Gap" type="Int">
+            <default>0</default>
+        </entry>
+    </group>
+</kcfg>

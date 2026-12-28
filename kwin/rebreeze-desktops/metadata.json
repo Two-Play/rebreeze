@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [{ "Name": "ReBreeze contributors" }],
+        "Description": "Keyboard shortcuts for virtual desktops: a new one (Meta+Ctrl+D) and closing the current one (Meta+Ctrl+F4)",
+        "Description[de]": "Tastenkürzel für virtuelle Arbeitsflächen: eine neue (Meta+Strg+D) und die aktuelle schließen (Meta+Strg+F4)",
+        "EnabledByDefault": false,
+        "Id": "rebreeze-desktops",
+        "License": "GPL-2.0-or-later",
+        "Name": "ReBreeze: Desktop shortcuts",
+        "Name[de]": "ReBreeze: Kürzel für Arbeitsflächen",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "declarativescript",
+    "X-Plasma-MainScript": "ui/main.qml"
+}

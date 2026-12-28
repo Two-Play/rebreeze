@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [{ "Name": "ReBreeze contributors" }],
+        "Category": "Window Management",
+        "Description": "Snap layouts: place windows in halves, thirds and quarters from a flyout (Meta+Z) or by dragging to the top edge, and fill the other areas with the windows that are open",
+        "Description[de]": "Andocklayouts: Fenster über ein Flyout (Meta+Z) oder durch Ziehen an den oberen Rand in Hälften, Drittel und Viertel legen und die übrigen Bereiche mit den offenen Fenstern füllen",
+        "EnabledByDefault": false,
+        "Id": "rebreeze-snap",
+        "License": "GPL-2.0-or-later",
+        "Name": "ReBreeze: Snap layouts",
+        "Name[de]": "ReBreeze: Andocklayouts",
+        "Version": "1.0"
+    },
+    "X-KDE-Ordering": 62,
+    "X-Plasma-API": "declarativescript"
+}

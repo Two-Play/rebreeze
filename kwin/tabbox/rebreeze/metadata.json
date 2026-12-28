@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "KWin/WindowSwitcher",
+    "KPlugin": {
+        "Authors": [{ "Name": "ReBreeze contributors" }],
+        "Description": "A glass panel in the middle of the screen with large live pictures of the windows, each with its icon and title",
+        "Description[de]": "Eine Glasfläche in der Bildschirmmitte mit großen Live-Vorschauen der Fenster, jeweils mit Symbol und Titel",
+        "Icon": "preferences-system-windows-switcher-thumbnail-grid",
+        "Id": "rebreeze",
+        "License": "GPL-2.0-or-later",
+        "Name": "ReBreeze",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "declarativeappletscript"
+}
