@@ -1,0 +1,173 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rebreeze-clipboard\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-26 12:00+0100\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "Recently used"
+msgstr "Zuletzt verwendet"
+
+msgid "Smileys and emotions"
+msgstr "Smileys und Gefühle"
+
+msgid "People and body"
+msgstr "Menschen und Körper"
+
+msgid "Animals and nature"
+msgstr "Tiere und Natur"
+
+msgid "Food and drink"
+msgstr "Essen und Trinken"
+
+msgid "Travel and places"
+msgstr "Reisen und Orte"
+
+msgid "Activities"
+msgstr "Aktivitäten"
+
+msgid "Objects"
+msgstr "Gegenstände"
+
+msgid "Signs"
+msgstr "Zeichen"
+
+msgid "Flags"
+msgstr "Flaggen"
+
+msgid "Symbols"
+msgstr "Symbole"
+
+msgid "Kaomoji"
+msgstr "Kaomoji"
+
+msgid "No skin tone"
+msgstr "Kein Hautton"
+
+msgid "Light skin tone"
+msgstr "Heller Hautton"
+
+msgid "Medium-light skin tone"
+msgstr "Mittelheller Hautton"
+
+msgid "Medium skin tone"
+msgstr "Mittlerer Hautton"
+
+msgid "Medium-dark skin tone"
+msgstr "Mitteldunkler Hautton"
+
+msgid "Dark skin tone"
+msgstr "Dunkler Hautton"
+
+msgid "Search emoji"
+msgstr "Emoji suchen"
+
+msgid "Skin tone: %1"
+msgstr "Hautton: %1"
+
+msgid "Skin tone"
+msgstr "Hautton"
+
+msgid "Categories"
+msgstr "Kategorien"
+
+msgid "Search results"
+msgstr "Suchergebnisse"
+
+msgid "The emoji list of Plasma (plasma-desktop) was not found."
+msgstr "Die Emoji-Liste von Plasma (plasma-desktop) wurde nicht gefunden."
+
+msgid "No emoji found"
+msgstr "Kein Emoji gefunden"
+
+msgid "Picture"
+msgstr "Bild"
+
+msgid "File: %2"
+msgid_plural "%1 files: %2"
+msgstr[0] "Datei: %2"
+msgstr[1] "%1 Dateien: %2"
+
+msgid "Search the clipboard"
+msgstr "Zwischenablage durchsuchen"
+
+msgid "Clear all"
+msgstr "Alle löschen"
+
+msgid "Clear the clipboard history? Pinned entries stay."
+msgstr "Verlauf der Zwischenablage löschen? Angeheftete Einträge bleiben."
+
+msgid "Clear the whole clipboard history?"
+msgstr "Den ganzen Verlauf der Zwischenablage löschen?"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Clear"
+msgstr "Löschen"
+
+msgid "Clipboard history"
+msgstr "Verlauf der Zwischenablage"
+
+msgid "Pinned: %1"
+msgstr "Angeheftet: %1"
+
+msgid "and %1 more"
+msgid_plural "and %1 more"
+msgstr[0] "und %1 weitere"
+msgstr[1] "und %1 weitere"
+
+msgid "Paste as plain text"
+msgstr "Als reinen Text einfügen"
+
+msgid "Copy as plain text"
+msgstr "Als reinen Text kopieren"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Unpin"
+msgstr "Lösen"
+
+msgid "Pin"
+msgstr "Anheften"
+
+msgid "The clipboard history is not available: Klipper does not answer."
+msgstr "Der Verlauf der Zwischenablage ist nicht verfügbar: Klipper antwortet nicht."
+
+msgid "Nothing copied yet"
+msgstr "Noch nichts kopiert"
+
+msgid "No matches"
+msgstr "Keine Treffer"
+
+msgid "Text only. Pictures, pinning and deleting single entries need the ReBreeze clipboard widget in Plasma (./clipboard.sh enable)."
+msgstr "Nur Text. Bilder, Anheften und das Löschen einzelner Einträge brauchen das ReBreeze-Zwischenablage-Miniprogramm in Plasma (./clipboard.sh enable)."
+
+msgid "Clipboard"
+msgstr "Zwischenablage"
+
+msgid "The clipboard history and the emoji picker of the desktop"
+msgstr "Der Verlauf der Zwischenablage und die Emoji-Auswahl der Arbeitsfläche"
+
+msgid "Show the clipboard history"
+msgstr "Den Verlauf der Zwischenablage zeigen"
+
+msgid "Show the emoji picker"
+msgstr "Die Emoji-Auswahl zeigen"
+
+msgid "End the program that runs in the background"
+msgstr "Das im Hintergrund laufende Programm beenden"
+
+msgid "Paste the chosen entry into the focused window (on), only copy it (off), or show which it is (status)"
+msgstr "Den gewählten Eintrag in das aktive Fenster einfügen (on), nur kopieren (off) oder zeigen, was gilt (status)"
+
+msgid "Give Meta+V and Meta+. to this program (enable), give them back (disable) or show who has them (status)"
+msgstr "Meta+V und Meta+. diesem Programm geben (enable), zurückgeben (disable) oder zeigen, wer sie hat (status)"
+
+msgid "Copied. Paste it with Ctrl+V."
+msgstr "Kopiert. Mit Strg+V einfügen."
