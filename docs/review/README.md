@@ -23,20 +23,20 @@ grep -c '^| \[x\]' docs/review/*.md
 grep -c '^| \[ \]' docs/review/*.md
 ```
 
-## Stand (24.12.2026)
+## Stand (28.12.2026, nach dem Probelauf in der VM)
 
 | Datei | `[x]` | `[~]` | `[-]` | `[ ]` | Tests (aus dem Test-Build, Gesamtlauf laut Agent) |
 |---|---|---|---|---|---|
-| [common.md](common.md) | 28 | 2 | 0 | 0 | Glas 11, Async 14, Galerie 40 |
+| [common.md](common.md) | 30 | 0 | 0 | 0 | Glas 11, Async 14, Galerie 40 |
 | [settings-backend.md](settings-backend.md) | 32 | 1 | 1 | 0 | Seitentest 293, Updates 39 |
-| [settings-ui.md](settings-ui.md) | 40 | 7 | 1 | 0 | Seitentest 293, Updates 39 |
+| [settings-ui.md](settings-ui.md) | 41 | 6 | 1 | 0 | Seitentest 293, Updates 40 |
 | [files.md](files.md) | 31 | 0 | 0 | 0 | Haupttest 119, Dialogtest 37 |
 | [editor-calculator.md](editor-calculator.md) | 30 | 1 | 0 | 0 | Rechner 16 + 67/67/68, Editor 26 + 102 |
-| [clock-media.md](clock-media.md) | 33 | 4 | 0 | 0 | Uhr 23 + 86/86/87, Bildbetrachter 70, Medienplayer 62, 3D-Betrachter 83 |
+| [clock-media.md](clock-media.md) | 34 | 3 | 0 | 0 | Uhr 23 + 86/86/87, Bildbetrachter 70, Medienplayer 62, 3D-Betrachter 83 |
 | [taskmanager-terminal.md](taskmanager-terminal.md) | 23 | 7 | 0 | 0 | Terminal 19 + 6 + 4 Unit, Fenster 86; Task-Manager 28/10/12/9/14 Unit, Fenster 145 (Fenster und zwei Unit-Tests zuletzt nachgeprüft) |
-| [shell.md](shell.md) | 21 | 13 | 0 | 0 | Benachrichtigungen 111, Startmenü 36, Schnelleinstellungen 54, Aussehen 15, Startknopf 8, Datum 61, Taskleiste 30 |
-| [system.md](system.md) | 29 | 5 | 0 | 0 | Store 101, Polkit 32/32, Installer 55, Skripte 19 |
-| **Summe (309)** | **267** | **40** | **2** | **0** | |
+| [shell.md](shell.md) | 31 | 3 | 0 | 0 | Benachrichtigungen 112, Startmenü 36, Schnelleinstellungen 54, Aussehen 15, Startknopf 8, Datum 61, Taskleiste 30 |
+| [system.md](system.md) | 29 | 5 | 0 | 0 | Store 101, Polkit 32/32, Installer 55, Skripte 53 |
+| **Summe (309)** | **281** | **26** | **2** | **0** | |
 
 Zweiter Durchgang (24.12.): Entscheidungen des Nutzers umgesetzt (U-13,
 B-03, P-10, P-12 bis P-15, die drei übergreifenden Punkte unten), die
@@ -47,6 +47,15 @@ Tests laufen nur noch aus dem Test-Build (`~/.cache/rebreeze/<app>-test-build`).
 
 Nicht ausgeführt: `tools/tests/scripts.sh` in der Hauptsitzung (ein Agent
 meldet 19 bestanden), Plasmoide im echten Panel, SDDM, echte Hardware.
+
+Dritter Durchgang (26.–28.12.): Probelauf auf einem echten System in einer
+virtuellen Maschine (Fedora 45 KDE, Plasma 6.8.4), siehe
+[vm-trial.md](vm-trial.md). 14 Zeilen, die ein echtes Panel, KWin oder
+echte Dienste brauchten, sind damit `[x]` (C-11, C-23, U-07, P-10, P-12,
+P-14, P-15, P-18 bis P-21, P-27, P-34, SU-25); bei zehn weiteren sagt die
+Notiz, warum die VM sie nicht prüfen konnte (kein SDDM, kein WLAN, kein
+Drucker, kein Ton). Der Probelauf fand elf Fehler, die behoben sind, und
+eine Liste größerer Punkte (dort unter „Larger findings“).
 
 ## Bereiche
 
