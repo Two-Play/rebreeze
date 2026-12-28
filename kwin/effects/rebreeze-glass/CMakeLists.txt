@@ -22,7 +22,10 @@ find_package(KWin QUIET)
 if(NOT KWin_FOUND)
     message(FATAL_ERROR "The KWin development files were not found (Fedora: kwin-devel, also libepoxy-devel, libdrm-devel, kdecoration-devel). ReBreeze Glass cannot be built without them.")
 endif()
-find_package(Qt6 REQUIRED COMPONENTS Core Gui DBus)
+# Widgets: KWin::kwin names Qt6::Widgets in its link interface, but KWin's
+# own package file does not look for it (KWin 6.8.4); without it the
+# configuration ends with "target was not found"
+find_package(Qt6 REQUIRED COMPONENTS Core Gui DBus Widgets)
 find_package(KF6 REQUIRED COMPONENTS Config CoreAddons WindowSystem)
 find_package(KDecoration3 REQUIRED)
 
