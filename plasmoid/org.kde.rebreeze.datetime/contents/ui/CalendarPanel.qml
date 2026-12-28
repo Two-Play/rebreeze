@@ -2,7 +2,8 @@
     The popup: the time and date large on top, a month calendar (today filled
     with the accent, the selected day ringed, a dot for days with events,
     optionally the week numbers), the selected day's events, and a footer with
-    links to the clock app and the date and time settings.
+    links to the calendar app (on the selected day), the clock app and the
+    date and time settings.
 
     Keyboard, with the focus in the calendar: the arrows move by a day or a
     week, Page Up/Down by a month (with Shift by a year), Home or T go to
@@ -463,6 +464,14 @@ PlasmaExtras.Representation {
             anchors.leftMargin: panel.pad * 1.5
             anchors.rightMargin: panel.pad
             spacing: Kirigami.Units.smallSpacing
+            PlasmaComponents3.ToolButton {
+                objectName: "openCalendar"
+                icon.name: "view-calendar-symbolic"
+                text: i18n("Calendar")
+                PlasmaComponents3.ToolTip.text: i18n("Open the calendar app on the selected day")
+                PlasmaComponents3.ToolTip.visible: hovered
+                onClicked: root.openCalendar(panel.selected)
+            }
             PlasmaComponents3.ToolButton {
                 objectName: "openClock"
                 icon.name: "clock-symbolic"

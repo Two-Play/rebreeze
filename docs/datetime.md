@@ -36,7 +36,8 @@ restarts briefly.
   events, optionally a column with the ISO week numbers
 - the arrows (or the mouse wheel) turn the months; **Today** leads back
 - the selected day's events, all-day ones first, with their times
-- a footer with **Alarms and timers** (the [ReBreeze clock](clock.md), else
+- a footer with **Calendar** (the [ReBreeze calendar](calendar.md), opened on
+  the selected day), **Alarms and timers** (the [ReBreeze clock](clock.md), else
   KDE's `kclock`) and the date and time settings (the ReBreeze settings app,
   else System Settings)
 
@@ -44,7 +45,10 @@ Keyboard, with the focus in the calendar: the arrow keys move by a day or a
 week (and into the neighbouring month), Page Up/Down by a month, with Shift by
 a year, Home or T go to today, Escape closes the popup.
 
-Events come from Plasma's calendar plugins (`org.kde.plasma.workspace.calendar`:
+Events come from the [ReBreeze calendar](calendar.md), if it is installed: the
+applet asks it for the shown days (`rebreeze-calendar --events FROM TO` prints
+them as JSON, without a window) whenever the popup opens or the month changes.
+They also come from Plasma's calendar plugins (`org.kde.plasma.workspace.calendar`:
 holidays, and PIM events or astronomical events where they are installed).
 Which ones are used is chosen in the configuration. Without the module the
 calendar works, it just has no events. Titles are shown as plain text.
@@ -70,7 +74,8 @@ plasmoid/tests/panel.sh datetime [folder for screenshots]
 
 loads the applet with `plasmawindowed` in a throw-away session (nested KWin,
 private D-Bus and folders), stops its clock at Thursday, 24 December 2026,
-09:05:07 and gives it fixed events (`plasmoid/tests/fakes/datetime`): texts
+09:05:07 and gives it fixed events (`plasmoid/tests/fakes/datetime`): what
+the calendar app prints, texts
 and formats, week numbers, keyboard and mouse in the calendar, the change of
 day at midnight, the panel button's hover, pressed and focus states, and the
 configuration page. The links in the footer are not clicked.
