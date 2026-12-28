@@ -30,6 +30,7 @@ QQC2.ApplicationWindow {
     readonly property string rc: "PlasmaDiscoverUpdates"
     readonly property date today: { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
     property var entry: null
+    property var checkedAt: null
 
     function check(name, ok, detail) {
         if (ok) { passed++; console.warn("PASS", name); }
@@ -152,6 +153,20 @@ QQC2.ApplicationWindow {
         () => {
             check("check now: the missing watcher is reported, no endless wheel", find(page, "actionError").visible && !page.checking
                   && find(page, "checkNow").enabled, [page.checking, page.actionError]);
+        },
+        () => {
+            // ---- "Check now" with a watcher: it is another process and only
+            // writes the time of its check; the page has to notice that itself
+            page.actionError = "";
+            page.checkedBefore = Updates.lastCheck;
+            page.checking = true;
+            win.checkedAt = new Date(Date.now() + 60000);
+            Sys.write("PlasmaDiscoverUpdates", "ReBreezeState", "LastCheck", Qt.formatDateTime(win.checkedAt, "yyyy-MM-ddTHH:mm:ss"));
+        },
+        () => waitFor(() => !page.checking, 10),
+        () => {
+            check("check now: the wheel ends when the watcher has written its time", !page.checking && find(page, "checkNow").enabled
+                  && Math.abs(Updates.lastCheck - win.checkedAt) < 2000, [page.checking, String(Updates.lastCheck)]);
         },
         () => {
             // ---- the settings ---------------------------------------------
