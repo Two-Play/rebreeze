@@ -28,7 +28,8 @@ PACKAGES="cmake ninja-build gcc-c++ extra-cmake-modules gettext
     kf6-kcmutils-devel kf6-kconfig-devel kf6-kcoreaddons-devel kf6-ki18n-devel
     kf6-kio-devel kf6-kservice-devel kf6-solid-devel kf6-kwindowsystem-devel
     kf6-kfilemetadata-devel kf6-kcolorscheme-devel kf6-kguiaddons-devel
-    kf6-kstatusnotifieritem-devel kf6-kwidgetsaddons-devel zlib-ng-compat-devel"
+    kf6-kstatusnotifieritem-devel kf6-kwidgetsaddons-devel zlib-ng-compat-devel
+    kf6-kcalendarcore-devel kf6-kholidays-devel"
 
 # yes/no: in the terminal when there is one, else as a KDE dialog
 ask() {

@@ -2,9 +2,9 @@
     ReBreeze Date and Time
 
     The time, with the date below it, as a button in the panel. A click opens
-    a month calendar with the day's events (from Plasma's calendar plugins, if
-    they are there) and links to the ReBreeze clock app and to the date and
-    time settings.
+    a month calendar with the day's events (from the ReBreeze calendar app and
+    from Plasma's calendar plugins, if they are there) and links to the
+    ReBreeze calendar and clock apps and to the date and time settings.
 
     SPDX-License-Identifier: LGPL-2.1-or-later
 */
@@ -30,7 +30,15 @@ PlasmoidItem {
     // Plasma's calendar plugins (holidays, PIM events …); without the module
     // the calendar simply has no events
     Loader { id: eventsLoader; source: "EventsBackend.qml"; visible: false }
-    readonly property var events: eventsLoader.status === Loader.Ready ? eventsLoader.item : null
+    // … and the events of the ReBreeze calendar app, if it is installed
+    readonly property var events: ownEvents
+    OwnEvents {
+        id: ownEvents
+        visible: false
+        plugins: eventsLoader.status === Loader.Ready ? eventsLoader.item : null
+    }
+    // the app's events may have changed since the popup was last open
+    onExpandedChanged: if (expanded) ownEvents.refresh()
 
     // The accent of "today" and of the selected day: as in the quick settings
     readonly property bool vividSelection: {
@@ -60,6 +68,8 @@ PlasmoidItem {
         runner.connectSource(`PATH="$HOME/.local/bin:$PATH"; ${command}`);
         root.expanded = false;
     }
+    // the ReBreeze calendar on a day, to add or change events
+    function openCalendar(date) { run("rebreeze-calendar --date " + ownEvents.iso(date)); }
     // the ReBreeze clock (alarms, timers, world clock), else KDE's
     function openClock() { run("rebreeze-clock || kclock"); }
     // date and time settings: the ReBreeze settings app, otherwise System Settings

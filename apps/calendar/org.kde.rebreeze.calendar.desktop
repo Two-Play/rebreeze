@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Calendar
+Name[de]=Kalender
+GenericName=Calendar and reminders
+GenericName[de]=Kalender und Erinnerungen
+Comment=Events in a month, week, day and agenda view, with reminders
+Comment[de]=Termine in Monats-, Wochen-, Tages- und Listenansicht, mit Erinnerungen
+Exec=rebreeze-calendar %F
+Icon=view-calendar
+Terminal=false
+Categories=Qt;KDE;Office;Calendar;
+MimeType=text/calendar;
+Keywords=calendar;event;appointment;reminder;agenda;ics;
+Keywords[de]=Kalender;Termin;Ereignis;Erinnerung;Agenda;ics;
+StartupNotify=true
+StartupWMClass=org.kde.rebreeze.calendar
+X-KDE-StartupNotify=true

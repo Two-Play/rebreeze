@@ -66,6 +66,15 @@
             switch (step++) {
             case 0: {
                 check("the real events backend loads and answers", root.events !== null && typeof root.events.countFor(new Date()) === "number");
+                // the events of the ReBreeze calendar app, as "rebreeze-calendar --events" prints them
+                const own = root.events;
+                own.take('[{"title":"Trip","location":"","start":"2026-12-24T00:00","end":"2026-12-27T00:00","allDay":true,"color":"#3daee9"},'
+                         + '{"title":"Late <i>show</i>","location":"Hall","start":"2026-12-28T22:00","end":"2026-12-29T00:00","allDay":false,"color":"red; x"}]');
+                const late = own.table["2026-12-28"] || [];
+                check("the calendar app's events: an all-day one on each of its days", ["2026-12-24", "2026-12-25", "2026-12-26"].every(d => (own.table[d] || []).length === 1) && own.table["2026-12-27"] === undefined, Object.keys(own.table));
+                check("… one that ends at midnight stays on its day, only a colour is taken as one", late.length === 1 && own.table["2026-12-29"] === undefined && late[0].color === "" && late[0].start.getHours() === 22, late);
+                own.take("not JSON");
+                check("… and nonsense is no event", Object.keys(own.table).length === 0);
                 root.clock.running = false;
                 root.clock.now = new Date(2026, 11, 24, 9, 5, 7);
                 cfg.hourFormat = "24";
@@ -258,7 +267,7 @@
                 }
                 const cm = Qt.createComponent(Qt.resolvedUrl("../config/config.qml"));
                 check("config model loads", cm.status === Component.Ready, cm.errorString());
-                check("the footer links to the clock app and the settings", find(footer, "openClock") !== null && find(footer, "openSettings") !== null && find(footer, "openSettings").text !== "");
+                check("the footer links to the calendar app, the clock app and the settings", find(footer, "openCalendar") !== null && find(footer, "openClock") !== null && find(footer, "openSettings") !== null && find(footer, "openSettings").text !== "");
                 break;
             }
             case 19:

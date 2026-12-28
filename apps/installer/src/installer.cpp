@@ -61,6 +61,7 @@ const QMap<QString, QString> programs = {
     {u"polkitagent"_s, u"rebreeze-polkit-agent"_s},     {u"clock"_s, u"rebreeze-clock"_s},
     {u"calculator"_s, u"rebreeze-calculator"_s},        {u"editor"_s, u"rebreeze-editor"_s},
     {u"modelviewer"_s, u"rebreeze-modelviewer"_s},      {u"gallery"_s, u"rebreeze-gallery"_s},
+    {u"calendar"_s, u"rebreeze-calendar"_s},
 };
 }
 
