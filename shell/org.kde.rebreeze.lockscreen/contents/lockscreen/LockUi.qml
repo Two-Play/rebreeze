@@ -190,8 +190,11 @@ FocusScope {
                 ui.failureShown = true;
             }
         }
-        function onNoninteractiveInfo(kind, which) { other.say(which ? which.infoMessage : "", false); }
-        function onNoninteractiveError(kind, which) { other.say(which ? which.errorMessage : "", true); }
+        // only of a method this computer has (as Plasma's own lock screen
+        // does): without a reader PAM's stack for it still fails and says
+        // so in its own words ("auth=authinfo_unavail")
+        function onNoninteractiveInfo(kind, which) { if (authenticator.authenticatorTypes & kind) other.say(which ? which.infoMessage : "", false); }
+        function onNoninteractiveError(kind, which) { if (authenticator.authenticatorTypes & kind) other.say(which ? which.errorMessage : "", true); }
     }
     // keeps the authentication going for as long as the sign-in view shows
     Timer {
