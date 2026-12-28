@@ -148,6 +148,13 @@ QVariantMap normalized(const QVariantMap &r)
     out[u"count"_s] = ends == u"count" ? qMax(1, r.value(u"count"_s, 10).toInt()) : 10;
     return out;
 }
+
+// the same instances apart from where the series ends: every so many days, weeks … on the same days
+bool sameShape(const QVariantMap &a, const QVariantMap &b)
+{
+    const QVariantMap x = normalized(a), y = normalized(b);
+    return x.value(u"freq"_s) == y.value(u"freq"_s) && x.value(u"interval"_s) == y.value(u"interval"_s) && x.value(u"days"_s) == y.value(u"days"_s);
+}
 }
 
 // ---- start ------------------------------------------------------------------------
@@ -251,7 +258,12 @@ Store::Parsed Store::parseBytes(const QByteArray &bytes)
     // back would lose what the file still holds
     if (!bytes.trimmed().isEmpty()) {
         const bool cut = !bytes.contains("END:VCALENDAR");
-        const bool lost = cal->rawIncidences().isEmpty() && (bytes.contains("BEGIN:VEVENT") || bytes.contains("BEGIN:VTODO") || bytes.contains("BEGIN:VJOURNAL"));
+        // an event without a start is none: what was read of it is not what the file says
+        int usable = cal->rawTodos().size() + cal->rawJournals().size();
+        const Event::List read = cal->rawEvents();
+        for (const Event::Ptr &e : read)
+            if (e->dtStart().isValid()) ++usable;
+        const bool lost = usable == 0 && (bytes.contains("BEGIN:VEVENT") || bytes.contains("BEGIN:VTODO") || bytes.contains("BEGIN:VJOURNAL"));
         if (cut || lost) {
             p.error = i18n("This is not a calendar file, or it is damaged.");
             return p;
@@ -660,11 +672,11 @@ QList<Occurrence> Store::occurrences(const QDateTime &from, const QDateTime &to,
             Occurrence o;
             o.allDay = e->allDay();
             if (o.allDay) {
-                const qint64 days = e->hasEndDate() ? qMax<qint64>(0, e->dtStart().date().daysTo(e->dtEnd().date())) : 0;
+                const qint64 days = qMax<qint64>(0, e->dtStart().date().daysTo(e->dtEnd().date()));
                 o.start = dayStart(start.date());
                 o.end = dayStart(start.date().addDays(days + 1));
             } else {
-                const qint64 secs = e->hasEndDate() ? qMax<qint64>(0, e->dtStart().secsTo(e->dtEnd())) : 0;
+                const qint64 secs = qMax<qint64>(0, e->dtStart().secsTo(e->dtEnd()));
                 o.start = start.toLocalTime();
                 o.end = start.addSecs(secs).toLocalTime();
             }
@@ -689,14 +701,14 @@ QList<Occurrence> Store::occurrences(const QDateTime &from, const QDateTime &to,
                 add(e, e->dtStart(), e->recurrenceId(), true);
             } else if (e->recurs()) {
                 // an instance that began before the window may reach into it
-                const qint64 length = e->hasEndDate() ? qMax<qint64>(0, e->dtStart().secsTo(e->dtEnd())) : 0;
+                const qint64 length = qMax<qint64>(0, e->dtStart().secsTo(e->dtEnd()));
                 const QDateTime first = from.addSecs(-length - 86400);
                 Recurrence *r = e->recurrence();
                 const ushort type = r->recurrenceType();
                 QList<QDateTime> times;
                 if (type == Recurrence::rMinutely || type == Recurrence::rHourly || type == Recurrence::rOther) {
                     // every minute for ever: only so many of them
-                    QDateTime t = r->getNextDateTime(first);
+                    QDateTime t = r->getNextDateTime(from.addSecs(-length - 1));
                     while (t.isValid() && t < to && times.size() < kMaxInstances) {
                         times << t;
                         t = r->getNextDateTime(t);
@@ -967,7 +979,7 @@ QVariantMap Store::event(const QString &calendarId, const QString &uid, const QS
         for (const Event::Ptr &e : all)
             if (e->uid() == uid && idText(e->recurrenceId()) == recurrenceId) shown = e;
         if (!shown) return {};
-        recId = {};
+        recId = shown->recurrenceId();
     } else if (recId.isValid()) {
         if (const Event::Ptr ex = cal->data->event(uid, recId)) shown = ex;
     }
@@ -980,11 +992,11 @@ QVariantMap Store::event(const QString &calendarId, const QString &uid, const QS
     const bool isException = shown != series;
     const QDateTime start = isException || !recId.isValid() ? shown->dtStart() : recId;
     if (o.allDay) {
-        const qint64 days = shown->hasEndDate() ? qMax<qint64>(0, shown->dtStart().date().daysTo(shown->dtEnd().date())) : 0;
+        const qint64 days = qMax<qint64>(0, shown->dtStart().date().daysTo(shown->dtEnd().date()));
         o.start = dayStart(start.date());
         o.end = dayStart(start.date().addDays(days + 1));
     } else {
-        const qint64 secs = shown->hasEndDate() ? qMax<qint64>(0, shown->dtStart().secsTo(shown->dtEnd())) : 0;
+        const qint64 secs = qMax<qint64>(0, shown->dtStart().secsTo(shown->dtEnd()));
         o.start = start.toLocalTime();
         o.end = start.addSecs(secs).toLocalTime();
     }
@@ -1246,7 +1258,7 @@ QString Store::save(const QVariantMap &data, const QString &scope)
         else old->setEndDateTime(recId.addSecs(-1));
         // exceptions from here on belong to the new series; they keep their
         // place only when it still has the same instances
-        const bool samePlaces = normalized(oldRule) == normalized(repeatOf(next)) && next->dtStart() == recId;
+        const bool samePlaces = sameShape(oldRule, repeatOf(next)) && next->dtStart() == recId;
         const Incidence::List instances = source->data->instances(series);
         for (const Incidence::Ptr &i : instances) {
             if (i->recurrenceId() < recId) continue;
@@ -1291,9 +1303,15 @@ QString Store::save(const QVariantMap &data, const QString &scope)
         const QList<QDateTime> exTimes = series->recurrence()->exDateTimes();
         const QList<QDate> exDays = series->recurrence()->exDates();
         Q_UNUSED(shown)
+        // where the exceptions are now: the calendar may move them along itself when the series' start changes
+        QHash<Incidence *, QDateTime> places;
+        if (repeating) {
+            const Incidence::List before = source->data->instances(series);
+            for (const Incidence::Ptr &i : before) places.insert(i.data(), i->recurrenceId());
+        }
         fill(series, data, newStart, newEnd, true);
         if (repeating) {
-            const bool sameRule = normalized(oldRule) == normalized(repeatOf(series)) || normalized(data.value(u"repeat"_s).toMap()).value(u"freq"_s).toString() == u"custom";
+            const bool sameRule = sameShape(oldRule, repeatOf(series)) || normalized(data.value(u"repeat"_s).toMap()).value(u"freq"_s).toString() == u"custom";
             const bool sameKind = wasAllDay == allDay;
             const Incidence::List instances = source->data->instances(series);
             if (sameRule && sameKind && !timeChanged && dayShift == 0) {
@@ -1305,10 +1323,15 @@ QString Store::save(const QVariantMap &data, const QString &scope)
                 const qint64 secs = seriesStart.secsTo(newStart);
                 for (const QDateTime &t : exTimes) series->recurrence()->addExDateTime(t.addSecs(secs));
                 for (const QDate &d : exDays) series->recurrence()->addExDate(d.addDays(dayShift));
+                QSet<Incidence *> done;
                 for (const Incidence::Ptr &i : instances) {
+                    // each only once, however often the calendar lists it
+                    if (done.contains(i.data())) continue;
+                    done.insert(i.data());
                     const Event::Ptr e = i.staticCast<Event>();
                     source->data->deleteEvent(e);
-                    e->setRecurrenceId(allDay ? allDayStamp(e->recurrenceId().date().addDays(dayShift)) : e->recurrenceId().addSecs(secs));
+                    const QDateTime was = places.value(i.data(), e->recurrenceId());
+                    e->setRecurrenceId(allDay ? allDayStamp(was.date().addDays(dayShift)) : was.addSecs(secs));
                     source->data->addEvent(e);
                 }
             } else {

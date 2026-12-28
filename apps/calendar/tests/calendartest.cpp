@@ -23,6 +23,7 @@
 #include <QLocale>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <KLocalizedString>
 #include <QTest>
 #include <QTimeZone>
 
@@ -589,7 +590,12 @@ private Q_SLOTS:
     {
         Store s(Store::Blocking, freshFolder());
         if (!s.holidaysAvailable()) QSKIP("built without KHolidays");
-        s.setHolidayRegion(u"de"_s);
+        QString germany;
+        const QVariantList regions = s.holidayRegions();
+        for (const QVariant &r : regions)
+            if (r.toMap().value(u"code"_s).toString().startsWith(u"de_")) germany = r.toMap().value(u"code"_s).toString();
+        QVERIFY2(!germany.isEmpty(), "no holidays of Germany");
+        s.setHolidayRegion(germany);
         const QVariantList list = s.calendars();
         QCOMPARE(list.last().toMap().value(u"id"_s).toString(), u"holidays"_s);
         const QVariantList day = s.days(u"2026-12-25"_s, 1).first().toMap().value(u"allDay"_s).toList();
@@ -600,7 +606,7 @@ private Q_SLOTS:
         QCOMPARE(s.days(u"2026-12-25"_s, 1).first().toMap().value(u"allDay"_s).toList().size(), 0);
         // remembered
         Store again(Store::Blocking, s.folder());
-        QCOMPARE(again.holidayRegion(), u"de"_s);
+        QCOMPARE(again.holidayRegion(), germany);
         QCOMPARE(again.calendars().last().toMap().value(u"visible"_s).toBool(), false);
     }
 
@@ -646,7 +652,7 @@ private Q_SLOTS:
         QVariantMap data = s.event(u"other"_s, u"orphan-1"_s, orphan.value(u"recurrenceId"_s).toString());
         QCOMPARE(data.value(u"title"_s).toString(), u"Orphan"_s);
         data[u"title"_s] = u"Adopted"_s;
-        QVERIFY(!s.save(data, u"one"_s).isEmpty());
+        QVERIFY2(!s.save(data, u"one"_s).isEmpty(), qPrintable(s.lastError() + u" | "_s + orphan.value(u"recurrenceId"_s).toString()));
         QCOMPARE(lines(s.occurrences(at(2027, 7, 10), at(2027, 7, 11), false)), (QStringList{u"2027-07-10 13:00-14:00 Adopted"_s}));
         QVERIFY(s.remove(u"other"_s, u"orphan-1"_s, orphan.value(u"recurrenceId"_s).toString(), u"one"_s));
         QCOMPARE(s.occurrences(at(2027, 7, 10), at(2027, 7, 11), false).size(), 0);
@@ -1021,6 +1027,7 @@ int main(int argc, char **argv)
     qputenv("LANGUAGE", "en");
     QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedKingdom));
     QCoreApplication app(argc, argv);
+    KLocalizedString::setApplicationDomain("rebreeze-calendar");
     Dates dates(true);
     CalendarTest test;
     return QTest::qExec(&test, argc, argv);
