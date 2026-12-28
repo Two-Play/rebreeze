@@ -516,6 +516,12 @@ msgstr "Uhr"
 msgid "Alarms, timers, a stopwatch, a world clock and focus sessions"
 msgstr "Wecker, Timer, Stoppuhr, Weltzeituhr und Fokus-Sitzungen"
 
+msgid "Calendar"
+msgstr "Kalender"
+
+msgid "Events in a month, week, day and agenda view, with reminders"
+msgstr "Termine in einer Monats-, Wochen-, Tages- und Agenda-Ansicht, mit Erinnerungen"
+
 msgid "Calculator"
 msgstr "Rechner"
 

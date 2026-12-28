@@ -53,6 +53,7 @@ jobs:
           kf6-kservice-devel kf6-kstatusnotifieritem-devel
           kf6-kwindowsystem-devel kf6-solid-devel zlib-devel
           kf6-kguiaddons-devel kf6-kcolorscheme-devel
+          kf6-kcalendarcore-devel kf6-kholidays-devel
 
       - uses: actions/checkout@v7
 
@@ -124,6 +125,12 @@ jobs:
         run: |
           cmake -S apps/clock -B build/clock -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
           cmake --build build/clock
+
+      - name: Build calendar
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S apps/calendar -B build/calendar -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/calendar
 
       - name: Build media player
         if: ${{ !cancelled() }}

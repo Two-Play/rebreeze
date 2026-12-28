@@ -69,6 +69,8 @@ QQC2.ApplicationWindow {
           about: i18n("Notification popups as toasts at the bottom right, in place of Plasma's") },
         { id: "clock", name: i18n("Clock"), icon: "preferences-system-time",
           about: i18n("Alarms, timers, a stopwatch, a world clock and focus sessions") },
+        { id: "calendar", name: i18n("Calendar"), icon: "view-calendar",
+          about: i18n("Events in a month, week, day and agenda view, with reminders") },
         { id: "calculator", name: i18n("Calculator"), icon: "accessories-calculator",
           about: i18n("Calculate, convert units and count days between dates") },
         { id: "editor", name: i18n("Editor"), icon: "accessories-text-editor",
