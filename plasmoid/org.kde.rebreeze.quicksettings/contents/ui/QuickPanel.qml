@@ -105,7 +105,7 @@ PlasmaExtras.Representation {
                      checked: saver, details: "power" });
         }
         if (power && power.hasNightLight) {
-            t.push({ id: "night", icon: "night-light", text: i18n("Night light"),
+            t.push({ id: "night", icon: "redshift-status-on", text: i18n("Night light"),
                      checked: power.nightLightOn, details: "" });
         }
         if (notify) {

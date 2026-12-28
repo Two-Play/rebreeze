@@ -190,8 +190,9 @@ FocusScope {
                 ui.failureShown = true;
             }
         }
-        function onNoninteractiveInfo(kind, which) { other.say(which ? which.infoMessage : "", false); }
-        function onNoninteractiveError(kind, which) { other.say(which ? which.errorMessage : "", true); }
+        // only of a method this computer has (as Plasma's own lock screen does)
+        function onNoninteractiveInfo(kind, which) { if (authenticator.authenticatorTypes & kind) other.say(which ? which.infoMessage : "", false); }
+        function onNoninteractiveError(kind, which) { if (authenticator.authenticatorTypes & kind) other.say(which ? which.errorMessage : "", true); }
     }
     // keeps the authentication going for as long as the sign-in view shows
     Timer {
@@ -630,7 +631,14 @@ FocusScope {
                         if (isError) forget.restart(); else forget.stop();
                     }
                     readonly property bool fingerprint: (authenticator.authenticatorTypes & 1) !== 0
-                    visible: fingerprint || said !== ""
+                    // a method that has gone takes its words with it. Without
+                    // a reader the stack for the fingerprint starts, says
+                    // something (Fedora: pam_debug's "auth=authinfo_unavail")
+                    // and ends; that line stood below the field for good.
+                    // A failure stays for its five seconds.
+                    readonly property int methods: authenticator.authenticatorTypes
+                    onMethodsChanged: if (methods === 0 && !failed) said = ""
+                    visible: fingerprint || (said !== "" && (failed || methods !== 0))
                     Timer { id: forget; interval: 5000; onTriggered: { other.said = ""; other.failed = false; } }
                     Image {
                         anchors.verticalCenter: parent.verticalCenter

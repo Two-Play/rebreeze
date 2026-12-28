@@ -101,7 +101,8 @@ case "${1:-}" in
         ;;
     uninstall)
         systemctl --user disable --now "$UNIT" >/dev/null 2>&1 || true
-        rm -f "$UNITDIR/$UNIT" "$PREFIX/bin/rebreeze-notifications"
+        rm -f "$UNITDIR/$UNIT" "$PREFIX/bin/rebreeze-notifications" \
+              "$PREFIX/share/locale/de/LC_MESSAGES/rebreeze-notifications.mo"
         systemctl --user daemon-reload
         tray_bell false
         restart_plasma

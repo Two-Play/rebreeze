@@ -175,6 +175,8 @@ QtObject {
                 break;
             case 15:
                 check("gets the name when it is free", Server.registered && !Server.waiting && Tools.serverName() === "ReBreeze Notifications", [Server.registered, Server.waiting]);
+                // plasmashell asks for the name with "replace existing" at every start
+                check("keeps the name when another service asks to replace it", !Tools.takeOver() && Tools.serverName() === "ReBreeze Notifications", [Tools.serverName()]);
                 // ---- the history: popups whose time is over stay there ----
                 check("bell without notifications", Tray.iconName === "notifications" && Server.history.count === 0, [Tray.iconName, Server.history.count]);
                 test.ids.chat = Tools.notify("Chat", "im-user", "Test User", "Lunch at 12?", ["default", "Open", "reply", "Reply"], {}, -1);

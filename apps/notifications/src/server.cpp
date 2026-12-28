@@ -336,8 +336,11 @@ bool Server::registerOn(bool replace)
     // one waits in the bus's queue and gets the name when plasmashell
     // quits or restarts (notifications.sh run does that)
     // (Qt's ReplaceExistingService never queues: RequestName directly)
-    // flags: 1 allow replacement, 2 replace existing, 4 do not queue
-    const QDBusReply<uint> reply = bus.interface()->call(u"RequestName"_s, kService, replace ? 1u | 2u : 1u | 4u);
+    // flags: 1 allow replacement, 2 replace existing, 4 do not queue.
+    // Never 1: plasmashell asks for the name with "replace existing" at every
+    // start (Plasma 6.8) and would take it from a service that allows that;
+    // it shows no popups then (its bell is out of the tray), and nobody does.
+    const QDBusReply<uint> reply = bus.interface()->call(u"RequestName"_s, kService, replace ? 2u : 4u);
     // 1 primary owner, 2 in the queue, 4 already the owner
     m_registered = reply.isValid() && (reply.value() == 1 || reply.value() == 4);
     m_waiting = reply.isValid() && reply.value() == 2;

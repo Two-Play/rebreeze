@@ -41,6 +41,8 @@ public:
     // holds the service name like Plasma does (no takeover allowed), and
     // lets it go again (tests)
     Q_INVOKABLE bool occupy();
+    // tries to take the name from the running service, as plasmashell does at its start
+    Q_INVOKABLE bool takeOver();
     // an app asks for quiet, and ends it (Plasma's Inhibit extension)
     Q_INVOKABLE uint inhibit(const QString &desktopEntry, const QString &reason);
     Q_INVOKABLE void uninhibit(uint cookie);

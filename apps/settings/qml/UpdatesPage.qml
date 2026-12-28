@@ -121,9 +121,19 @@ OwnPage {
     Connections {
         target: Updates
         function onChanged() {
-            if (page.checking && String(Updates.lastCheck) !== String(page.checkedBefore)) { page.checking = false; checkTimeout.stop(); }
+            if (page.checking && page.checkedSince(page.checkedBefore)) { page.checking = false; checkTimeout.stop(); }
         }
     }
+    // later than before by more than the second or two by which a time
+    // counted back from "now" (PackageKit's last refresh) moves on its own
+    function checkedSince(before) {
+        const now = Updates.lastCheck;
+        if (!now || isNaN(now)) return false;
+        return !before || isNaN(before) || now - before > 5000;
+    }
+    // the watcher is another process and writes the time when it is done:
+    // nothing tells this page, so it looks again while it waits
+    Timer { interval: 2000; repeat: true; running: page.checking; onTriggered: Updates.refresh() }
     Notice {
         objectName: "actionError"
         visible: page.actionError !== ""

@@ -148,6 +148,13 @@ fake_builds() {  # a library build folder and two app build folders that found i
     [ "$(cat "$TMP/outside/file")" = mine ]
 ) && ok "shared library: the removal never leaves the prefix" || bad "shared library: the removal never leaves the prefix"
 (
+    # as the app scripts call it: with "set -euo pipefail", nothing installed yet
+    priv_env; export PATH="$BIN:$PATH" TOOLBOX=tb PREFIX="$HOME/.local"
+    rm -rf --one-file-system "$TMP/b"; fake_builds
+    bash -c 'set -euo pipefail; . tools/build.sh; rebreeze_install "$1"; echo reached' _ "$TMP/b/clock-build" >"$TMP/out" 2>&1 || exit 1
+    grep -qx reached "$TMP/out" && [ -f "$PREFIX/bin/rebreeze-clock" ] && [ -s "$PREFIX/share/rebreeze-ui/files" ]
+) && ok "shared library: the first installation works under set -e and pipefail" || bad "shared library: the first installation works under set -e and pipefail"
+(
     priv_env; export PATH="$BIN:$PATH" TOOLBOX=tb PREFIX="$HOME/.local"
     . tools/build.sh
     # nothing installed at all: nothing happens, nothing is created
@@ -190,6 +197,14 @@ done
 check "every app script releases the shared library on uninstall (missing:${miss:- none})" '[ -z "$miss" ]'
 # every app script that installs goes through the shared helper
 dups=$(grep -lE 'cmake --install' *.sh | tr '\n' ' ')
+miss=""
+for po in translations/de/LC_MESSAGES/rebreeze-*.po; do
+    name=$(basename "$po" .po); app=${name#rebreeze-}
+    for sh in "$app.sh" "${app//-/}.sh"; do
+        [ -f "$sh" ] && grep -q "CMakeLists\|rebreeze_build" "$sh" && ! grep -q "$name.mo" "$sh" && miss="$miss $sh"
+    done
+done
+check "every app script removes its translation on uninstall (missing:${miss:- none})" '[ -z "$miss" ]'
 check "no app script carries its own copy of the install code (found: ${dups:-none})" '[ -z "$dups" ]'
 
 # --- 4. taskbar.sh / startmenu.sh / datetime.sh: wait for plasmashell, swap, restart ---------------
@@ -249,6 +264,20 @@ glass_build() {  # glass_build <KWin version it was built for>
 }
 kwinrc() { kreadconfig6 --file kwinrc --group "$1" --key "$2" --default "${3:-}"; }
 if command -v kreadconfig6 >/dev/null && command -v kwriteconfig6 >/dev/null; then
+(
+    # the widget style: Qt is told the folder the plugin really went to, also
+    # when the cache names none (ECM 6.33), and uninstall takes it from there
+    priv_env; export PATH="$BIN:$PATH" TOOLBOX=tb
+    printf '#!/bin/sh\nexit 0\n' >"$BIN/podman"; chmod +x "$BIN/podman"
+    . tools/build.sh
+    WB=$(rebreeze_build_dir widgetstyle); P="$HOME/.local"; SO="$P/lib64/plugins/styles/rebreeze6.so"
+    mkdir -p "$WB"; echo "KDE_INSTALL_QTPLUGINDIR:PATH=" >"$WB/CMakeCache.txt"; echo "$SO" >"$WB/files.txt"
+    bash ./widgetstyle.sh install >"$TMP/out" 2>&1 || { cat "$TMP/out"; exit 1; }
+    [ -f "$SO" ] || exit 2
+    grep -qx "QT_PLUGIN_PATH=$P/lib64/plugins\${QT_PLUGIN_PATH:+:\$QT_PLUGIN_PATH}" "$XDG_CONFIG_HOME/environment.d/rebreeze-widgetstyle.conf" || exit 3
+    bash ./widgetstyle.sh uninstall >"$TMP/out" 2>&1 || { cat "$TMP/out"; exit 4; }
+    [ ! -e "$SO" ] && [ ! -e "$XDG_CONFIG_HOME/environment.d/rebreeze-widgetstyle.conf" ] || exit 5
+) && ok "widgetstyle.sh finds the plugin folder when the cache names none" || bad "widgetstyle.sh, plugin folder (step $?)"
 (
     priv_env; glass_stubs; export PATH="$BIN:$PATH" TOOLBOX=tb
     glass_build 6.8.3

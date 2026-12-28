@@ -46,8 +46,9 @@ Rectangle {
             source: notice.type === "error" ? "dialog-error-symbolic"
                   : notice.type === "warning" ? "dialog-warning-symbolic"
                   : notice.type === "positive" ? "dialog-positive-symbolic" : "dialog-information-symbolic"
-            color: notice.tone
-            isMask: true
+            // in its own colours, not as a mask: Breeze has no "-symbolic"
+            // variants of these (6.33) and its dialog-* icons are a filled
+            // square with a white sign, which a mask turns into a plain square
             Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
             Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
         }

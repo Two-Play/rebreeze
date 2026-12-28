@@ -213,6 +213,7 @@ Item {
                 check(field.text === "", "the field is emptied after a wrong password");
                 check(ui.prompt && field.input.activeFocus, "still locked, keyboard in the password field");
                 check(!authenticator.unlocked, "the greeter says: not unlocked");
+                check(other.fingerprint || other.said === "", "nothing is said about a sign-in method this computer does not have (" + other.said + ")");
                 shot("wrong-password-" + cfg.variant);
                 return 500;
             },

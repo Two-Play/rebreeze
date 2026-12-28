@@ -27,7 +27,16 @@ build() { rebreeze_build apps/widgetstyle "$BUILD"; }
 install_build() { rebreeze_install "$BUILD"; }
 # the plugin folder below ~/.local (lib64/qt6/plugins on Fedora)
 plugin_dir() {
-    local dir
+    local dir file
+    # where the install really put it. The cache does not always say: ECM
+    # 6.33 (Fedora 45) leaves KDE_INSTALL_QTPLUGINDIR empty there and
+    # installs to lib64/plugins, and the guess below then named a folder
+    # that does not exist – Qt never found the style and uninstall left it.
+    file=$(grep -m1 '/styles/rebreeze6\.so$' "$BUILD/install_manifest.txt" 2>/dev/null || true)
+    if [[ -n "$file" ]]; then
+        echo "${file%/styles/rebreeze6.so}"
+        return
+    fi
     dir=$(sed -n 's/^KDE_INSTALL_QTPLUGINDIR:[A-Z]*=//p' "$BUILD/CMakeCache.txt" 2>/dev/null)
     [[ -z "$dir" ]] && dir=lib64/qt6/plugins
     [[ "$dir" = /* ]] || dir="$PREFIX/$dir"
@@ -73,7 +82,9 @@ case "${1:-}" in
         for key in PreviousWidgetStyle PreviousWidgetStyleSaved BaseWidgetStyle; do
             kwriteconfig6 --file kdeglobals --group ReBreeze --key "$key" --delete
         done
-        rm -f "$(plugin_dir)/styles/rebreeze6.so" "$ENVFILE"
+        # also where older versions of this script could not find it
+        rm -f "$(plugin_dir)/styles/rebreeze6.so" "$PREFIX/lib64/plugins/styles/rebreeze6.so" \
+              "$PREFIX/lib/plugins/styles/rebreeze6.so" "$ENVFILE"
         echo "• ReBreeze widget style removed (style: $(kreadconfig6 --file kdeglobals --group KDE --key widgetStyle --default Breeze))"
         ;;
     test)
