@@ -70,6 +70,14 @@ FocusScope {
         return dayIso + "T" + p(Math.floor(minute / 60)) + ":" + p(minute % 60);
     }
     // moves an event by days and minutes, or changes its end (keyboard and mouse)
+    // the keyboard for the days and times, away from an event that had it
+    function takeKeys() {
+        forceActiveFocus();
+        const item = Window.activeFocusItem;
+        if (item && item !== view) item.focus = false;
+    }
+    // the event that had the keyboard when it was moved
+    property string keepFocus: ""
     function shift(occ, days, minutes, lengthBy) {
         if (occ.readOnly || occ.holiday) return;
         const length = (occ.endMs - occ.startMs) / 60000;
@@ -293,7 +301,7 @@ FocusScope {
             preventStealing: true
             property real pressY
             onPressed: e => {
-                view.forceActiveFocus();
+                view.takeKeys();
                 pressY = e.y;
                 view.host.select(Dates.addDays(view.first, view.columnAt(e.x)));
                 view.cursor = Math.floor(view.minuteAt(e.y) / 30) * 30;
@@ -388,9 +396,13 @@ FocusScope {
                         Accessible.description: occ.location
                         Accessible.onPressAction: view.host.showDetails(occ, block)
 
+                        // moved with the keyboard: the event keeps the keyboard at its new place
+                        Component.onCompleted: if (view.keepFocus === occ.key) { view.keepFocus = ""; forceActiveFocus(); }
                         Keys.onPressed: event => {
                             const ctrl = event.modifiers & Qt.ControlModifier, shift = event.modifiers & Qt.ShiftModifier;
-                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) view.host.editEvent(occ);
+                            if (ctrl) view.keepFocus = occ.key;
+                            if (event.key === Qt.Key_Escape) view.takeKeys();
+                            else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) view.host.editEvent(occ);
                             else if (event.key === Qt.Key_Space) view.host.showDetails(occ, block);
                             else if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace) view.host.deleteEvent(occ);
                             else if (event.key === Qt.Key_Menu) view.host.eventMenu(occ, block, width / 2, height / 2);
@@ -443,7 +455,8 @@ FocusScope {
                             preventStealing: true
                             readonly property bool canChange: !block.occ.readOnly && !block.occ.holiday
                             // the lower edge changes the length
-                            readonly property bool atEdge: canChange && !block.occ.continuesAfter && mouseY > height - 6
+                            readonly property bool resizable: canChange && block.occ.continuesAfter !== true
+                            readonly property bool atEdge: resizable && containsMouse && mouseY > area.height - 6
                             cursorShape: atEdge || (view.drag && view.drag.kind === "resize") ? Qt.SizeVerCursor : Qt.ArrowCursor
                             property point pressAt
                             property bool edge: false
@@ -451,7 +464,7 @@ FocusScope {
                                 block.forceActiveFocus();
                                 if (e.button === Qt.RightButton) { view.host.eventMenu(block.occ, block, e.x, e.y); return; }
                                 pressAt = mapToItem(ground, e.x, e.y);
-                                edge = atEdge;
+                                edge = resizable && e.y > area.height - 6;
                             }
                             onPositionChanged: e => {
                                 if (!(pressedButtons & Qt.LeftButton) || !canChange) return;

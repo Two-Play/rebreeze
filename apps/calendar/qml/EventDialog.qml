@@ -61,7 +61,9 @@ FormDialog {
     acceptEnabled: problem === ""
     otherText: isNew ? "" : i18n("Delete")
     otherIcon: "edit-delete"
-    contentWidth: Math.min(Kirigami.Units.gridUnit * 28, (parent ? parent.width : 800) - Kirigami.Units.gridUnit * 3)
+    // the width of the window it is in
+    property real room: 800
+    contentWidth: Math.min(Kirigami.Units.gridUnit * 28, room - Kirigami.Units.gridUnit * 3)
 
     readonly property var writableCalendars: Store.calendars.filter(c => !c.readOnly)
     readonly property var reminderChoices: [
@@ -101,7 +103,7 @@ FormDialog {
         load(data);
         open();
     }
-    function result() {
+    function collect() {
         const d = Object.assign({}, source);
         d.title = titleField.text;
         d.location = placeField.text;
@@ -135,7 +137,7 @@ FormDialog {
         titleField.forceActiveFocus();
         titleField.selectAll();
     }
-    onAccepted: saveRequested(result())
+    onAccepted: saveRequested(collect())
     onOther: deleteRequested(source)
 
     QQC2.TextField {

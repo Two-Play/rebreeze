@@ -74,6 +74,9 @@ void TestTools::mouse(QWindow *window, const QString &what, qreal x, qreal y, in
         QMouseEvent e(QEvent::MouseButtonRelease, local, global, Qt::LeftButton, Qt::NoButton, mods);
         QGuiApplication::sendEvent(window, &e);
     } else if (what == u"double") {
+        // the second press of a double click, as the window system sends it: a press, then the double click
+        QMouseEvent p(QEvent::MouseButtonPress, local, global, Qt::LeftButton, Qt::LeftButton, mods);
+        QGuiApplication::sendEvent(window, &p);
         QMouseEvent e(QEvent::MouseButtonDblClick, local, global, Qt::LeftButton, Qt::LeftButton, mods);
         QGuiApplication::sendEvent(window, &e);
     }

@@ -157,8 +157,8 @@ QString Dates::weekTitle(const QString &from, const QString &to) const
     const QDate a = day(from), b = day(to);
     const QLocale l;
     if (a.month() == b.month() && a.year() == b.year())
-        return i18nc("a week inside one month: 21 – 27 December 2026", "%1 – %2 %3 %4", QString::number(a.day()), QString::number(b.day()),
-                     l.monthName(b.month()), QString::number(b.year()));
+        return i18nc("a week inside one month: 21 – 27 Dec 2026", "%1 – %2 %3 %4", QString::number(a.day()), QString::number(b.day()),
+                     l.monthName(b.month(), QLocale::ShortFormat), QString::number(b.year()));
     if (a.year() == b.year())
         return i18nc("a week over two months: 28 Dec – 3 Jan 2026", "%1 %2 – %3 %4 %5", QString::number(a.day()), l.monthName(a.month(), QLocale::ShortFormat),
                      QString::number(b.day()), l.monthName(b.month(), QLocale::ShortFormat), QString::number(b.year()));

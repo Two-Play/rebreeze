@@ -127,7 +127,7 @@ Item {
             check("starts with the month", win.view === "month" && view().objectName === "monthView", win.view);
             check("the month's name", find(win.toolBar, "title").text === tr("December 2026", "Dezember 2026"), find(win.toolBar, "title").text);
             check("first day of the week from the language", Dates.firstDayOfWeek === (german ? 1 : 7), Dates.firstDayOfWeek);
-            check("time format from the language", Dates.use24 === german && Dates.timeText(570) === (german ? "09:30" : "9:30 AM"), Dates.timeText(570));
+            check("time format from the language", Dates.use24 === german && Dates.timeText(570).replace(/\s/g, " ") === (german ? "09:30" : "9:30 AM"), Dates.timeText(570));
             const glass = win.windowGlass;
             check("window glass layer under the window", glass && glass.z < 0);
             if (TestTools.env("REBREEZE_TEST_GLASS") !== "off")
@@ -154,8 +154,8 @@ Item {
             const more = find(busy, "more");
             check("a full day says how many more", busy.events.length === 6 && (busy.shown === 6 || (more.visible && more.text.indexOf(String(6 - busy.shown)) >= 0)), [busy.shown, more.text]);
             check("days have a name for screen readers", today.Accessible.name.indexOf(tr("4 events", "4 Termine")) >= 0 && today.Accessible.name.indexOf("2026") >= 0, today.Accessible.name);
-            const chip = find(today, "event-" + occ("2026-12-24", "Dentist").uid);
-            check("events have a name for screen readers", chip && chip.Accessible.name.indexOf("Dentist") === 0 && chip.Accessible.name.indexOf(Dates.timeText(14 * 60)) > 0, chip ? chip.Accessible.name : "");
+            const chip = find(today, "event-" + occ("2026-12-24", "Team meeting <b>plain</b>").uid);
+            check("events have a name for screen readers", chip && chip.Accessible.name.indexOf("Team meeting") === 0 && chip.Accessible.name.indexOf(Dates.timeText(10 * 60)) > 0, chip ? chip.Accessible.name : "");
             check("small month in the sidebar marks days with events", find(win.sidebar, "mini-2026-12-31").marked && !find(win.sidebar, "mini-2026-12-30").marked);
             test.shot("month");
             // keyboard: arrows, Page Down, T
@@ -237,6 +237,7 @@ Item {
             check("repeats on Tuesdays and Thursdays, four times",
                   ["2026-12-29", "2026-12-31", "2027-01-05", "2027-01-07"].every(d => titles(d).indexOf("Day off") >= 0) && titles("2027-01-12").indexOf("Day off") < 0);
             // ---- week view
+            win.goToday();
             key(Qt.Key_2, 0, "2");
         },
         function () {
@@ -297,7 +298,8 @@ Item {
             check("Ctrl+Down moves it, Ctrl+Shift+Down makes it longer", e !== null && e.startMinute === 855 && e.endMinute === 990, e);
             // ---- the keyboard chooses a time, Enter makes an event there
             const v = view();
-            v.forceActiveFocus();
+            key(Qt.Key_Escape);
+            check("Escape gives the keyboard back to the days", v.activeFocus && !find(find(v, "column-2026-12-23"), "event-" + e.uid).activeFocus);
             win.select("2026-12-21");
             const before = v.cursor;
             key(Qt.Key_Down); key(Qt.Key_Down); key(Qt.Key_Right);
@@ -308,7 +310,10 @@ Item {
             const d = win.eventDialog, v = view();
             check("Enter: a new event at that time", d.visible && d.isNew && d.startDate.day === "2026-12-22" && d.startTime.minute === v.cursor, [d.startDate.day, d.startTime.minute]);
             d.reject();
+        },
+        function () {
             // ---- details
+            const v = view();
             win.select("2026-12-24");
             const col = find(v, "column-2026-12-24");
             click(find(col, "event-" + occ("2026-12-24", "Team meeting <b>plain</b>").uid), 0.5, 0.3);
@@ -351,6 +356,8 @@ Item {
             check("a double click on free time: an event of the usual length there", d.visible && d.isNew && d.startTime.minute === 17 * 60 && d.endTime.minute === 18 * 60,
                   [d.visible, d.startTime.minute, d.endTime.minute]);
             d.reject();
+        },
+        function () {
             key(Qt.Key_PageDown);
             check("Page Down: the next day", win.day === "2026-12-25", win.day);
             key(Qt.Key_T, 0, "t");
@@ -426,7 +433,7 @@ Item {
             check("Ctrl+Z brings it back", occ("2026-12-24", "Review") !== null);
             // ---- search
             win.toolBar.searchField.forceActiveFocus();
-            win.toolBar.searchField.text = "dent";
+            win.toolBar.searchField.text = "dentis";
         },
         function () {
             const v = view();
@@ -493,6 +500,7 @@ Item {
         function () {
             test.ids.sawLoading = test.ids.sawLoading || Store.loading;
             // the window keeps answering while the files are read
+            view().forceActiveFocus();
             key(Qt.Key_Right);
             check("the window answers while files are read", win.day === "2026-12-25", win.day);
             key(Qt.Key_Left);
@@ -615,7 +623,7 @@ Item {
         function () {
             check("narrow: the month still shows every day", find(view(), "day-2026-12-24").width > Kirigami.Units.gridUnit * 2.5 && find(view(), "day-2026-12-24").events.length >= 4);
             test.shot("narrow-month");
-            win.width = Kirigami.Units.gridUnit * 62;
+            win.width = Kirigami.Units.gridUnit * 68;
             if (german) {
                 check("German: views", win.toolBar.views.map(v => v.text).join() === "Monat,Woche,Tag,Agenda", win.toolBar.views.map(v => v.text).join());
                 check("German: sidebar", find(win.sidebar, "newEvent").text === "Neuer Termin" && find(win.sidebar, "nav-settings").text === "Einstellungen", find(win.sidebar, "newEvent").text);

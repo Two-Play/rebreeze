@@ -741,6 +741,8 @@ QList<Occurrence> Store::holidays(const QDate &from, const QDate &to) const
     if (!region.isValid()) return out;
     const auto list = region.rawHolidays(from, to);
     for (const KHolidays::Holiday &h : list) {
+        // the days off, not every day of remembrance
+        if (h.dayType() != KHolidays::Holiday::NonWorkday) continue;
         Occurrence o;
         o.uid = u"holiday-"_s + h.observedStartDate().toString(Qt::ISODate) + u'-' + h.name();
         o.calendarId = kHolidays;

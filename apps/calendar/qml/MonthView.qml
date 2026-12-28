@@ -50,6 +50,12 @@ FocusScope {
         return Dates.addDays(first, row * 7 + col);
     }
 
+    // the keyboard for the days and times, away from an event that had it
+    function takeKeys() {
+        forceActiveFocus();
+        const item = Window.activeFocusItem;
+        if (item && item !== view) item.focus = false;
+    }
     Keys.onPressed: event => {
         switch (event.key) {
         case Qt.Key_Left: host.select(Dates.addDays(day, -1)); break;
@@ -139,7 +145,7 @@ FocusScope {
                 anchors.fill: parent
                 hoverEnabled: true
                 onClicked: {
-                    view.forceActiveFocus();
+                    view.takeKeys();
                     view.host.select(cell.iso);
                 }
                 onDoubleClicked: view.host.newEvent(cell.iso, -1, -1)

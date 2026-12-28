@@ -131,7 +131,7 @@ private Q_SLOTS:
         QCOMPARE(d->daysBetween(u"2026-03-28"_s, u"2026-03-30"_s), 2);
         QCOMPARE(d->monthTitle(u"2026-12-24"_s), u"December 2026"_s);
         QCOMPARE(d->timeText(9 * 60 + 5), u"09:05"_s);
-        QCOMPARE(d->weekTitle(u"2026-12-21"_s, u"2026-12-27"_s), u"21 – 27 December 2026"_s);
+        QCOMPARE(d->weekTitle(u"2026-12-21"_s, u"2026-12-27"_s), u"21 – 27 Dec 2026"_s);
         QCOMPARE(d->weekTitle(u"2026-12-28"_s, u"2027-01-03"_s), u"28 Dec 2026 – 3 Jan 2027"_s);
     }
 

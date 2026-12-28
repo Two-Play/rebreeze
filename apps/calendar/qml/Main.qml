@@ -29,9 +29,9 @@ import ReBreeze.Ui.Native as Native
 QQC2.ApplicationWindow {
     id: win
 
-    width: Kirigami.Units.gridUnit * 62
-    height: Kirigami.Units.gridUnit * 40
-    minimumWidth: Kirigami.Units.gridUnit * 22
+    width: Kirigami.Units.gridUnit * 68
+    height: Kirigami.Units.gridUnit * 42
+    minimumWidth: Kirigami.Units.gridUnit * 24
     minimumHeight: Kirigami.Units.gridUnit * 24
     // the background part starts without a window
     visible: !System.startsHidden
@@ -362,6 +362,9 @@ QQC2.ApplicationWindow {
                     id: surface
                     anchors.fill: parent
                     anchors.leftMargin: win.narrow || !win.sidebarShown ? 0 : win.sidebarWidth
+                    // only the corner towards the sidebar shows rounded
+                    anchors.rightMargin: -radius
+                    anchors.bottomMargin: -radius
                     Behavior on anchors.leftMargin { NumberAnimation { duration: Style.animDuration; easing.type: Easing.OutCubic } }
 
                     ColumnLayout {
@@ -512,6 +515,7 @@ QQC2.ApplicationWindow {
     }
     EventDialog {
         id: eventDialog
+        room: win.width
         onSaveRequested: data => win.saveEvent(data)
         onDeleteRequested: data => win.deleteEvent(data)
     }

@@ -18,7 +18,8 @@ RowLayout {
 
     required property var host
     readonly property alias searchField: searchField
-    readonly property bool compact: width < Kirigami.Units.gridUnit * 38
+    // the tabs need their room: without it the views are a list to choose from
+    readonly property bool compact: width < viewTabs.implicitWidth + Kirigami.Units.gridUnit * 26
     spacing: Kirigami.Units.smallSpacing
 
     readonly property var views: [{ value: "month", text: i18n("Month") }, { value: "week", text: i18n("Week") },
@@ -35,6 +36,9 @@ RowLayout {
     QQC2.Button {
         objectName: "today"
         text: i18n("Today")
+        icon.name: "view-calendar-day"
+        display: bar.width < Kirigami.Units.gridUnit * 30 ? QQC2.AbstractButton.IconOnly : QQC2.AbstractButton.TextOnly
+        Accessible.name: text
         onClicked: bar.host.goToday()
         QQC2.ToolTip.text: i18nc("%1: a date, %2: a key", "%1 (%2)", Dates.longDate(Dates.today), "T")
         QQC2.ToolTip.visible: hovered
@@ -62,9 +66,12 @@ RowLayout {
         font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.25
         font.weight: Font.DemiBold
         elide: Text.ElideRight
+        // a long title gets smaller before it is cut off
+        fontSizeMode: Text.HorizontalFit
+        minimumPointSize: Kirigami.Theme.defaultFont.pointSize
         Layout.fillWidth: true
         Layout.leftMargin: Kirigami.Units.smallSpacing
-        Layout.minimumWidth: Kirigami.Units.gridUnit * 4
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 3
         Accessible.role: Accessible.Heading
     }
     SearchField {
@@ -72,10 +79,13 @@ RowLayout {
         objectName: "search"
         placeholderText: i18n("Search")
         Accessible.name: i18n("Search events")
-        Layout.preferredWidth: bar.compact ? Kirigami.Units.gridUnit * 7 : Kirigami.Units.gridUnit * 12
+        // more room while it is used
+        Layout.preferredWidth: Kirigami.Units.gridUnit * (activeFocus || text !== "" ? 11 : 7)
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 4
         onTextChanged: bar.host.search = text.trim()
     }
     PillTabs {
+        id: viewTabs
         objectName: "viewTabs"
         visible: !bar.compact
         model: bar.views
@@ -91,6 +101,6 @@ RowLayout {
         valueRole: "value"
         currentIndex: Math.max(0, bar.views.findIndex(v => v.value === bar.host.view))
         onActivated: bar.host.setView(currentValue)
-        implicitWidth: Kirigami.Units.gridUnit * 7
+        implicitWidth: Kirigami.Units.gridUnit * 6
     }
 }

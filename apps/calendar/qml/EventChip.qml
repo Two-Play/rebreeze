@@ -46,6 +46,7 @@ Item {
         else if (event.key === Qt.Key_Space) { chip.activated(); event.accepted = true; }
         else if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace) { chip.remove(); event.accepted = true; }
         else if (event.key === Qt.Key_Menu) { chip.menu(width / 2, height); event.accepted = true; }
+        else if (event.key === Qt.Key_Escape) { chip.focus = false; event.accepted = true; }
     }
 
     Rectangle {
