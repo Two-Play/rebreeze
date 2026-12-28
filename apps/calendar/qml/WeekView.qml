@@ -385,7 +385,7 @@ FocusScope {
                         width: slotWidth - 1
                         height: Math.max((occ.bottom - occ.top) / 60 * view.hourHeight - 2, Kirigami.Units.gridUnit * 1.1)
                         radius: Style.radiusSmall
-                        color: Style.alpha(occ.color, selected ? 0.5 : area.containsMouse ? 0.38 : 0.28)
+                        color: Style.alpha(Qt.color(occ.color), selected ? 0.5 : area.containsMouse ? 0.38 : 0.28)
                         border.width: activeFocus ? 2 : 0
                         border.color: Style.accent
                         opacity: moving ? 0.35 : 1

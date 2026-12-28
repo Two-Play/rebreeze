@@ -59,7 +59,7 @@ Item {
         bottomLeftRadius: topLeftRadius
         topRightRadius: chip.occ.continuesAfter ? 0 : radius
         bottomRightRadius: topRightRadius
-        color: chip.filled ? Style.alpha(chip.occ.color, chip.selected ? 0.55 : mouse.containsMouse ? 0.42 : 0.3)
+        color: chip.filled ? Style.alpha(Qt.color(chip.occ.color), chip.selected ? 0.55 : mouse.containsMouse ? 0.42 : 0.3)
                            : chip.selected ? Style.selected : mouse.containsMouse ? Style.navHover : "transparent"
         border.width: chip.activeFocus ? 2 : 0
         border.color: Style.accent

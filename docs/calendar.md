@@ -27,7 +27,8 @@ three days.
 - **Moving around**: the arrow buttons, the wheel over the view, the small
   month, and the keyboard: `1` to `4` choose the view, `T` goes to today,
   Page Up/Down a month, week or day back and forward, the arrow keys choose
-  a day (and a time in the week and day view), Tab goes through the events.
+  a day (and a time in the week and day view), Tab goes through the events,
+  Escape gives the keyboard back to the days.
 - **Events** are made with **New event** (Ctrl+N), Enter or a double click
   on a day or a time, or by dragging over a time range. The dialog has the
   title, the place, start and end (dates and times can be typed loosely:
@@ -55,6 +56,10 @@ three days.
   region as a calendar of their own, chosen in the settings.
 - **Search** (Ctrl+F) lists the events whose title, place or notes contain
   the text, a year back and two years ahead.
+- **Settings**: week numbers, the hour the day view starts at, the calendar,
+  length and reminder of new events, the holidays' region, the theme (as the
+  system, light or dark, for this app only; needs `KColorScheme` at build
+  time) and the own title bar.
 - **Undo** (Ctrl+Z, or the bar at the bottom after a change): the last 20
   changes to events and calendars of this session.
 
