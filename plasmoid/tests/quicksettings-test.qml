@@ -100,7 +100,7 @@
                 check("Space on the arrow opens the details", details === 1 && toggled === 3, [toggled, details]);
                 keys.keyClick(Qt.Key_Left);
                 check("Left moves back to the switch", tile.mainItem.activeFocus);
-                const plain = make("Tile.qml", { iconName: "night-light", text: "Night light", hasDetails: false, width: 150, x: 10, y: 120 });
+                const plain = make("Tile.qml", { iconName: "redshift-status-on", text: "Night light", hasDetails: false, width: 150, x: 10, y: 120 });
                 check("tile without details has no focus stop on the arrow", !plain.chevronItem.activeFocusOnTab);
                 break;
             }
