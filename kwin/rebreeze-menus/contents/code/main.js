@@ -26,7 +26,12 @@ var DISTANCE = 14;       // px the content glides along while rolling out
 function isMenu(w) {
     if (!w || !w.visible) return false;
     if (w.tooltip || w.onScreenDisplay || w.notification || w.criticalNotification) return false;
-    return w.popupMenu || w.dropdownMenu || w.comboBox;
+    if (w.popupMenu || w.dropdownMenu || w.comboBox) return true;
+    // Wayland has no window types: the menus of Plasma and of every native
+    // app arrive as a plain popup (KWin 6.8), and without this the effect
+    // would only see the menus of X11 apps. Other popups (completion, date
+    // picker) cannot be told apart there and roll out too.
+    return w.waylandClient === true && w.popupWindow === true;
 }
 
 var menuEffect = {
