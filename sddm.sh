@@ -39,6 +39,16 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+# Without SDDM there is nothing to theme. Fedora 45 KDE signs in with Plasma
+# Login Manager; there the script ended without a word (a sed on a file
+# that is not there, under "set -e").
+if [[ ! -d /usr/share/sddm ]] && ! command -v sddm >/dev/null 2>&1; then
+    dm=$(basename "$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null)" .service)
+    echo "SDDM is not installed on this computer${dm:+ (it signs in with $dm)}." >&2
+    echo "The ReBreeze sign-in screen is a theme for SDDM only; nothing was changed." >&2
+    exit 1
+fi
+
 current_theme() {
     sed -n '/^\[Theme\]/,/^\[/ s/^Current=//p' /etc/sddm.conf /etc/sddm.conf.d/*.conf 2>/dev/null | tail -1
 }
