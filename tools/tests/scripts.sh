@@ -257,6 +257,20 @@ glass_build() {  # glass_build <KWin version it was built for>
 kwinrc() { kreadconfig6 --file kwinrc --group "$1" --key "$2" --default "${3:-}"; }
 if command -v kreadconfig6 >/dev/null && command -v kwriteconfig6 >/dev/null; then
 (
+    # the widget style: Qt is told the folder the plugin really went to, also
+    # when the cache names none (ECM 6.33), and uninstall takes it from there
+    priv_env; export PATH="$BIN:$PATH" TOOLBOX=tb
+    printf '#!/bin/sh\nexit 0\n' >"$BIN/podman"; chmod +x "$BIN/podman"
+    . tools/build.sh
+    WB=$(rebreeze_build_dir widgetstyle); P="$HOME/.local"; SO="$P/lib64/plugins/styles/rebreeze6.so"
+    mkdir -p "$WB"; echo "KDE_INSTALL_QTPLUGINDIR:PATH=" >"$WB/CMakeCache.txt"; echo "$SO" >"$WB/files.txt"
+    bash ./widgetstyle.sh install >"$TMP/out" 2>&1 || { cat "$TMP/out"; exit 1; }
+    [ -f "$SO" ] || exit 2
+    grep -qx "QT_PLUGIN_PATH=$P/lib64/plugins\${QT_PLUGIN_PATH:+:\$QT_PLUGIN_PATH}" "$XDG_CONFIG_HOME/environment.d/rebreeze-widgetstyle.conf" || exit 3
+    bash ./widgetstyle.sh uninstall >"$TMP/out" 2>&1 || { cat "$TMP/out"; exit 4; }
+    [ ! -e "$SO" ] && [ ! -e "$XDG_CONFIG_HOME/environment.d/rebreeze-widgetstyle.conf" ] || exit 5
+) && ok "widgetstyle.sh finds the plugin folder when the cache names none" || bad "widgetstyle.sh, plugin folder (step $?)"
+(
     priv_env; glass_stubs; export PATH="$BIN:$PATH" TOOLBOX=tb
     glass_build 6.8.3
     ! bash ./glass.sh install >"$TMP/out" 2>&1 || exit 1
