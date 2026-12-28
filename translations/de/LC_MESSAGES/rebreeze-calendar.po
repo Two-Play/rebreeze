@@ -1,0 +1,827 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rebreeze-calendar\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-28 12:00+0100\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "Nothing found for “%1”."
+msgstr "Nichts gefunden für „%1“."
+
+msgid "No events in the three months from %1 on."
+msgstr "Keine Termine in den drei Monaten ab %1."
+
+msgid "Search results"
+msgstr "Suchergebnisse"
+
+msgid "Agenda"
+msgstr "Agenda"
+
+msgctxt "%1: title of an event, %2: its time"
+msgid "%1, %2"
+msgstr "%1, %2"
+
+msgid "Today"
+msgstr "Heute"
+
+msgid "Edit calendar"
+msgstr "Kalender bearbeiten"
+
+msgid "Follow a calendar"
+msgstr "Einem Kalender folgen"
+
+msgid "New calendar"
+msgstr "Neuer Kalender"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Follow"
+msgstr "Folgen"
+
+msgid "Add"
+msgstr "Hinzufügen"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "Address, such as https://example.org/holidays.ics"
+msgstr "Adresse, etwa https://example.org/ferien.ics"
+
+msgid "Address of the calendar"
+msgstr "Adresse des Kalenders"
+
+msgid "Name (optional)"
+msgstr "Name (optional)"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Name of the calendar"
+msgstr "Name des Kalenders"
+
+msgid "Colour %1"
+msgstr "Farbe %1"
+
+msgid "The calendar is read from this address now and every few hours. Its events cannot be changed here."
+msgstr "Der Kalender wird jetzt und alle paar Stunden von dieser Adresse gelesen. Seine Termine lassen sich hier nicht ändern."
+
+msgid "Date"
+msgstr "Datum"
+
+msgid "A date, such as %1. Up and down change it by a day."
+msgstr "Ein Datum, etwa %1. Auf und Ab ändern es um einen Tag."
+
+msgid "Choose a day"
+msgstr "Einen Tag wählen"
+
+msgctxt "%1: the name of a holiday"
+msgid "Holiday: %1"
+msgstr "Feiertag: %1"
+
+msgid "The date or the time is not valid."
+msgstr "Das Datum oder die Uhrzeit ist ungültig."
+
+msgid "The event ends before it starts."
+msgstr "Der Termin endet, bevor er beginnt."
+
+msgid "The repetition ends before the event starts."
+msgstr "Die Wiederholung endet, bevor der Termin beginnt."
+
+msgid "There is no calendar that can be changed. Add one first."
+msgstr "Es gibt keinen Kalender, der sich ändern lässt. Legen Sie zuerst einen an."
+
+msgid "New event"
+msgstr "Neuer Termin"
+
+msgid "Edit event"
+msgstr "Termin bearbeiten"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "No reminder"
+msgstr "Keine Erinnerung"
+
+msgid "At the start"
+msgstr "Zum Beginn"
+
+msgid "5 minutes before"
+msgstr "5 Minuten vorher"
+
+msgid "10 minutes before"
+msgstr "10 Minuten vorher"
+
+msgid "15 minutes before"
+msgstr "15 Minuten vorher"
+
+msgid "30 minutes before"
+msgstr "30 Minuten vorher"
+
+msgid "1 hour before"
+msgstr "1 Stunde vorher"
+
+msgid "2 hours before"
+msgstr "2 Stunden vorher"
+
+msgid "1 day before"
+msgstr "1 Tag vorher"
+
+msgid "2 days before"
+msgstr "2 Tage vorher"
+
+msgid "1 week before"
+msgstr "1 Woche vorher"
+
+msgid "Title"
+msgstr "Titel"
+
+msgid "All day"
+msgstr "Ganztägig"
+
+msgid "Starts"
+msgstr "Beginn"
+
+msgid "Start date"
+msgstr "Datum des Beginns"
+
+msgid "Start time"
+msgstr "Uhrzeit des Beginns"
+
+msgid "Ends"
+msgstr "Ende"
+
+msgid "End date"
+msgstr "Datum des Endes"
+
+msgid "End time"
+msgstr "Uhrzeit des Endes"
+
+msgid "Calendar"
+msgstr "Kalender"
+
+msgid "Place"
+msgstr "Ort"
+
+msgid "Repeats"
+msgstr "Wiederholung"
+
+msgid "Does not repeat"
+msgstr "Keine Wiederholung"
+
+msgid "Every day"
+msgstr "Jeden Tag"
+
+msgid "Every week"
+msgstr "Jede Woche"
+
+msgid "Every month"
+msgstr "Jeden Monat"
+
+msgid "Every year"
+msgstr "Jedes Jahr"
+
+msgid "By a rule of its own (kept as it is)"
+msgstr "Nach eigener Regel (bleibt, wie sie ist)"
+
+msgctxt "Every [2] weeks: before the number"
+msgid "Every"
+msgstr "Alle"
+
+msgid "Repeat every so many days, weeks, months or years"
+msgstr "Alle so viele Tage, Wochen, Monate oder Jahre wiederholen"
+
+msgctxt "Every [2] days: after the number"
+msgid "day"
+msgid_plural "days"
+msgstr[0] "Tag"
+msgstr[1] "Tage"
+
+msgctxt "Every [2] weeks: after the number"
+msgid "week"
+msgid_plural "weeks"
+msgstr[0] "Woche"
+msgstr[1] "Wochen"
+
+msgctxt "Every [2] months: after the number"
+msgid "month"
+msgid_plural "months"
+msgstr[0] "Monat"
+msgstr[1] "Monate"
+
+msgctxt "Every [2] years: after the number"
+msgid "year"
+msgid_plural "years"
+msgstr[0] "Jahr"
+msgstr[1] "Jahre"
+
+msgid "The repetition ends"
+msgstr "Die Wiederholung endet"
+
+msgid "For ever"
+msgstr "Nie"
+
+msgid "Until"
+msgstr "Am"
+
+msgid "A number of times"
+msgstr "Nach einer Anzahl"
+
+msgid "Last day of the repetition"
+msgstr "Letzter Tag der Wiederholung"
+
+msgid "Number of times"
+msgstr "Anzahl der Termine"
+
+msgid "Reminder"
+msgstr "Erinnerung"
+
+msgid "1 minute before"
+msgid_plural "%1 minutes before"
+msgstr[0] "1 Minute vorher"
+msgstr[1] "%1 Minuten vorher"
+
+msgctxt "%1: a time zone such as America/New_York"
+msgid "Planned in the time zone %1; the times here are yours."
+msgstr "In der Zeitzone %1 geplant; die Zeiten hier sind Ihre."
+
+msgid "Notes"
+msgstr "Notizen"
+
+msgctxt "from day – to day"
+msgid "%1 – %2"
+msgstr "%1 – %2"
+
+msgctxt "%1: a date, %2: from – to"
+msgid "%1, %2"
+msgstr "%1, %2"
+
+msgctxt "date and time – date and time"
+msgid "%1, %2 – %3, %4"
+msgstr "%1, %2 – %3, %4"
+
+msgctxt "%1: a time zone such as America/New_York"
+msgid "Planned in the time zone %1"
+msgstr "In der Zeitzone %1 geplant"
+
+msgid "Reminder at the start"
+msgstr "Erinnerung zum Beginn"
+
+msgid "Reminder 1 day before"
+msgid_plural "Reminder %1 days before"
+msgstr[0] "Erinnerung 1 Tag vorher"
+msgstr[1] "Erinnerung %1 Tage vorher"
+
+msgid "Reminder 1 hour before"
+msgid_plural "Reminder %1 hours before"
+msgstr[0] "Erinnerung 1 Stunde vorher"
+msgstr[1] "Erinnerung %1 Stunden vorher"
+
+msgid "Reminder 1 minute before"
+msgid_plural "Reminder %1 minutes before"
+msgstr[0] "Erinnerung 1 Minute vorher"
+msgstr[1] "Erinnerung %1 Minuten vorher"
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+msgid "A holiday"
+msgstr "Ein Feiertag"
+
+msgid "This calendar cannot be changed here."
+msgstr "Dieser Kalender lässt sich hier nicht ändern."
+
+msgid "Close"
+msgstr "Schließen"
+
+msgctxt "%1: a date"
+msgid "From %1"
+msgstr "Ab %1"
+
+msgctxt "%1: days of a week, %2: its number"
+msgid "%1 · week %2"
+msgstr "%1 · Woche %2"
+
+msgid "No calendar to write to"
+msgstr "Kein Kalender zum Schreiben"
+
+msgid "Add a calendar first: the + beside “Calendars”."
+msgstr "Legen Sie zuerst einen Kalender an: das + neben „Kalender“."
+
+msgid "That did not work"
+msgstr "Das hat nicht geklappt"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "Edit…"
+msgstr "Bearbeiten …"
+
+msgid "The calendar could not be read"
+msgstr "Der Kalender ließ sich nicht lesen"
+
+msgid "1 event read."
+msgid_plural "%1 events read."
+msgstr[0] "1 Termin gelesen."
+msgstr[1] "%1 Termine gelesen."
+
+msgid "Undone."
+msgstr "Rückgängig gemacht."
+
+msgctxt "%1: name of a calendar"
+msgid "“%1” could not be read"
+msgstr "„%1“ ließ sich nicht lesen"
+
+msgctxt "%1: what is wrong"
+msgid "%1 The file is left as it is."
+msgstr "%1 Die Datei bleibt, wie sie ist."
+
+msgid "Undo"
+msgstr "Rückgängig"
+
+msgctxt "%1: name of a calendar"
+msgid "Stop following “%1”?"
+msgstr "„%1“ nicht mehr folgen?"
+
+msgctxt "%1: name of a calendar"
+msgid "Remove “%1”?"
+msgstr "„%1“ entfernen?"
+
+msgid "Its events are no longer shown. The calendar at its address is not touched."
+msgstr "Seine Termine werden nicht mehr gezeigt. Der Kalender an seiner Adresse bleibt unberührt."
+
+msgid "The calendar and its event are deleted from this computer."
+msgid_plural "The calendar and its %1 events are deleted from this computer."
+msgstr[0] "Der Kalender und sein Termin werden von diesem Rechner gelöscht."
+msgstr[1] "Der Kalender und seine %1 Termine werden von diesem Rechner gelöscht."
+
+msgid "Stop following"
+msgstr "Nicht mehr folgen"
+
+msgid "A new calendar"
+msgstr "Ein neuer Kalender"
+
+msgid "Import events"
+msgstr "Termine importieren"
+
+msgid "Import"
+msgstr "Importieren"
+
+msgctxt "%1: a file"
+msgid "The events of “%1” go into:"
+msgstr "Die Termine aus „%1“ kommen in:"
+
+msgid "Calendar to import into"
+msgstr "Kalender, in den importiert wird"
+
+msgid "Import a calendar file"
+msgstr "Eine Kalenderdatei importieren"
+
+msgid "Calendar files (*.ics *.ical *.ifb *.vcs)"
+msgstr "Kalenderdateien (*.ics *.ical *.ifb *.vcs)"
+
+msgid "All files (*)"
+msgstr "Alle Dateien (*)"
+
+msgid "Export the calendar"
+msgstr "Den Kalender exportieren"
+
+msgid "Calendar files (*.ics)"
+msgstr "Kalenderdateien (*.ics)"
+
+msgid "Calendar exported."
+msgstr "Kalender exportiert."
+
+msgid "The file could not be written."
+msgstr "Die Datei ließ sich nicht schreiben."
+
+msgctxt "%1: month and year"
+msgid "Month: %1"
+msgstr "Monat: %1"
+
+msgid "Previous month"
+msgstr "Voriger Monat"
+
+msgid "Next month"
+msgstr "Nächster Monat"
+
+msgid "Arrow keys choose a day, Enter makes an event, Tab goes through the events."
+msgstr "Die Pfeiltasten wählen einen Tag, Enter legt einen Termin an, Tab geht durch die Termine."
+
+msgid "Week %1"
+msgstr "Woche %1"
+
+msgctxt "%2: a date"
+msgid "%2, 1 event"
+msgid_plural "%2, %1 events"
+msgstr[0] "%2, 1 Termin"
+msgstr[1] "%2, %1 Termine"
+
+msgid "+ 1 more"
+msgid_plural "+ %1 more"
+msgstr[0] "+ 1 weiterer"
+msgstr[1] "+ %1 weitere"
+
+msgid "Show all events of %1"
+msgstr "Alle Termine vom %1 zeigen"
+
+msgid "Delete a repeating event"
+msgstr "Einen wiederholten Termin löschen"
+
+msgid "Change a repeating event"
+msgstr "Einen wiederholten Termin ändern"
+
+msgid "Change"
+msgstr "Ändern"
+
+msgid "Only this event"
+msgstr "Nur diesen Termin"
+
+msgid "This and the following events"
+msgstr "Diesen und die folgenden Termine"
+
+msgid "All events of the series"
+msgstr "Alle Termine der Reihe"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Back to the calendar"
+msgstr "Zurück zum Kalender"
+
+msgid "Views"
+msgstr "Ansichten"
+
+msgid "Week numbers"
+msgstr "Kalenderwochen"
+
+msgid "In the month and the week view"
+msgstr "In der Monats- und der Wochenansicht"
+
+msgid "The day starts at"
+msgstr "Der Tag beginnt um"
+
+msgid "The week and the day view show this hour first"
+msgstr "Die Wochen- und die Tagesansicht zeigen diese Stunde zuerst"
+
+msgid "First day of the week and time format"
+msgstr "Erster Tag der Woche und Zeitformat"
+
+msgctxt "%1: a weekday, %2: a time"
+msgid "From the region settings: %1, %2"
+msgstr "Aus den Regionseinstellungen: %1, %2"
+
+msgid "New events"
+msgstr "Neue Termine"
+
+msgid "Length"
+msgstr "Dauer"
+
+msgid "30 minutes"
+msgstr "30 Minuten"
+
+msgid "45 minutes"
+msgstr "45 Minuten"
+
+msgid "1 hour"
+msgstr "1 Stunde"
+
+msgid "90 minutes"
+msgstr "90 Minuten"
+
+msgid "2 hours"
+msgstr "2 Stunden"
+
+msgid "Holidays"
+msgstr "Feiertage"
+
+msgid "Holidays of"
+msgstr "Feiertage von"
+
+msgid "Shown as a calendar of their own, which can be hidden in the sidebar"
+msgstr "Als eigener Kalender gezeigt, der sich in der Seitenleiste ausblenden lässt"
+
+msgid "None"
+msgstr "Keine"
+
+msgid "Reminders"
+msgstr "Erinnerungen"
+
+msgid "Reminders are also shown while this window is closed: the calendar's background part starts with every session."
+msgstr "Erinnerungen erscheinen auch, wenn dieses Fenster geschlossen ist: Der Hintergrundteil des Kalenders startet mit jeder Sitzung."
+
+msgid "Reminders are only shown while this window is open. “./calendar.sh install” sets up the background part that shows them at any time."
+msgstr "Erinnerungen erscheinen nur, solange dieses Fenster offen ist. „./calendar.sh install“ richtet den Hintergrundteil ein, der sie jederzeit zeigt."
+
+msgid "Appearance"
+msgstr "Aussehen"
+
+msgid "Theme"
+msgstr "Farbschema"
+
+msgid "As the system"
+msgstr "Wie das System"
+
+msgid "Light"
+msgstr "Hell"
+
+msgid "Dark"
+msgstr "Dunkel"
+
+msgid "Own title bar"
+msgstr "Eigene Titelleiste"
+
+msgid "The window draws its title bar itself, in the look of the app"
+msgstr "Das Fenster zeichnet seine Titelleiste selbst, im Aussehen der App"
+
+msgid "Storage"
+msgstr "Speicherort"
+
+msgid "Calendars are files"
+msgstr "Kalender sind Dateien"
+
+msgctxt "%1: a folder"
+msgid "One iCalendar file (.ics) per calendar in %1. A file put there shows up as a calendar; no account is needed."
+msgstr "Eine iCalendar-Datei (.ics) je Kalender in %1. Eine Datei, die dort abgelegt wird, erscheint als Kalender; ein Konto ist nicht nötig."
+
+msgid "Keyboard"
+msgstr "Tastatur"
+
+msgid "Month, week, day, agenda"
+msgstr "Monat, Woche, Tag, Agenda"
+
+msgid "Back and forward"
+msgstr "Zurück und vor"
+
+msgid "Page Up, Page Down"
+msgstr "Bild auf, Bild ab"
+
+msgid "Choose a day or a time"
+msgstr "Einen Tag oder eine Zeit wählen"
+
+msgid "Arrow keys"
+msgstr "Pfeiltasten"
+
+msgid "Ctrl+N, or Enter on a day"
+msgstr "Strg+N oder Enter auf einem Tag"
+
+msgid "Go through the events"
+msgstr "Durch die Termine gehen"
+
+msgid "Tab"
+msgstr "Tab"
+
+msgid "Edit, details, delete an event"
+msgstr "Einen Termin bearbeiten, ansehen, löschen"
+
+msgid "Enter, Space, Delete"
+msgstr "Enter, Leertaste, Entf"
+
+msgid "Move an event, change its length"
+msgstr "Einen Termin verschieben, seine Dauer ändern"
+
+msgid "Ctrl+arrows, Ctrl+Shift+Up/Down"
+msgstr "Strg+Pfeiltasten, Strg+Umschalt+Auf/Ab"
+
+msgid "Search, undo"
+msgstr "Suchen, rückgängig"
+
+msgctxt "the Control key"
+msgid "Ctrl"
+msgstr "Strg"
+
+msgid "About"
+msgstr "Über"
+
+msgid "ReBreeze calendar, version %1. Events in a month, week, day and agenda view, with reminders."
+msgstr "ReBreeze-Kalender, Version %1. Termine in einer Monats-, Wochen-, Tages- und Agenda-Ansicht, mit Erinnerungen."
+
+msgctxt "%1: a keyboard shortcut"
+msgid "New event (%1)"
+msgstr "Neuer Termin (%1)"
+
+msgid "Calendars"
+msgstr "Kalender"
+
+msgid "Add, import or follow a calendar"
+msgstr "Einen Kalender anlegen, importieren oder ihm folgen"
+
+msgid "New calendar…"
+msgstr "Neuer Kalender …"
+
+msgid "Import a file…"
+msgstr "Eine Datei importieren …"
+
+msgid "Follow an address…"
+msgstr "Einer Adresse folgen …"
+
+msgctxt "%1: name of a calendar, %2: what is wrong with it"
+msgid "%1, problem: %2"
+msgstr "%1, Problem: %2"
+
+msgid "Choose the region…"
+msgstr "Region wählen …"
+
+msgid "Name and colour…"
+msgstr "Name und Farbe …"
+
+msgid "Read again now"
+msgstr "Jetzt neu lesen"
+
+msgid "Import a file into it…"
+msgstr "Eine Datei hinein importieren …"
+
+msgid "Export as a file…"
+msgstr "Als Datei exportieren …"
+
+msgid "Remove…"
+msgstr "Entfernen …"
+
+msgctxt "%1: name of a calendar"
+msgid "More for “%1”"
+msgstr "Mehr zu „%1“"
+
+msgid "A time, such as 9:30. Up and down change it by 15 minutes."
+msgstr "Eine Uhrzeit, etwa 9:30. Auf und Ab ändern sie um 15 Minuten."
+
+msgid "Month"
+msgstr "Monat"
+
+msgid "Week"
+msgstr "Woche"
+
+msgid "Day"
+msgstr "Tag"
+
+msgid "Hide the sidebar"
+msgstr "Seitenleiste ausblenden"
+
+msgid "Show the sidebar"
+msgstr "Seitenleiste einblenden"
+
+msgctxt "%1: a date, %2: a key"
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
+
+msgid "Previous week"
+msgstr "Vorige Woche"
+
+msgid "Previous day"
+msgstr "Voriger Tag"
+
+msgid "Earlier"
+msgstr "Früher"
+
+msgid "Next week"
+msgstr "Nächste Woche"
+
+msgid "Next day"
+msgstr "Nächster Tag"
+
+msgid "Later"
+msgstr "Später"
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "Search events"
+msgstr "Termine suchen"
+
+msgid "View"
+msgstr "Ansicht"
+
+msgctxt "%1: the days of a week"
+msgid "Week: %1"
+msgstr "Woche: %1"
+
+msgid "Left and Right choose the day, Up and Down the time, Enter makes an event there, Tab goes through the events."
+msgstr "Links und Rechts wählen den Tag, Auf und Ab die Zeit, Enter legt dort einen Termin an, Tab geht durch die Termine."
+
+msgctxt "short for week number, as in W52"
+msgid "W%1"
+msgstr "KW %1"
+
+msgctxt "from – to, the times of an event"
+msgid "%1 – %2"
+msgstr "%1 – %2"
+
+msgctxt "month and year, as in December 2026"
+msgid "%1 %2"
+msgstr "%1 %2"
+
+msgctxt "weekday, day and month, as in Thu, 24 Dec"
+msgid "%1, %2 %3"
+msgstr "%1, %2. %3"
+
+msgctxt "a week inside one month: 21 – 27 December 2026"
+msgid "%1 – %2 %3 %4"
+msgstr "%1. – %2. %3 %4"
+
+msgctxt "a week over two months: 28 Dec – 3 Jan 2026"
+msgid "%1 %2 – %3 %4 %5"
+msgstr "%1. %2 – %3. %4 %5"
+
+msgctxt "a week over two years: 28 Dec 2026 – 3 Jan 2027"
+msgid "%1 %2 %3 – %4 %5 %6"
+msgstr "%1. %2 %3 – %4. %5 %6"
+
+msgid "(No title)"
+msgstr "(Ohne Titel)"
+
+msgid "Events in a month, week, day and agenda view, with reminders"
+msgstr "Termine in einer Monats-, Wochen-, Tages- und Agenda-Ansicht, mit Erinnerungen"
+
+msgid "Run in the background without a window, to show reminders"
+msgstr "Ohne Fenster im Hintergrund laufen, um Erinnerungen zu zeigen"
+
+msgid "Open on this day (YYYY-MM-DD)"
+msgstr "An diesem Tag öffnen (JJJJ-MM-TT)"
+
+msgid "Print the events from this day to another as JSON and quit: --events FROM TO"
+msgstr "Die Termine von diesem bis zu einem anderen Tag als JSON ausgeben und beenden: --events VON BIS"
+
+msgid "Calendar files (.ics) to import"
+msgstr "Kalenderdateien (.ics) zum Importieren"
+
+msgctxt "%1: a date, %2: a time or All day"
+msgid "%1, %2"
+msgstr "%1, %2"
+
+msgctxt "%1: when, %2: where"
+msgid "%1 · %2"
+msgstr "%1 · %2"
+
+msgctxt "name of the first calendar"
+msgid "Personal"
+msgstr "Persönlich"
+
+msgid "The file is larger than %1 MB."
+msgstr "Die Datei ist größer als %1 MB."
+
+msgid "This is not a calendar file, or it is damaged."
+msgstr "Das ist keine Kalenderdatei, oder sie ist beschädigt."
+
+msgid "The file cannot be read."
+msgstr "Die Datei lässt sich nicht lesen."
+
+msgid "Add calendar"
+msgstr "Kalender hinzufügen"
+
+msgid "Remove calendar “%1”"
+msgstr "Kalender „%1“ entfernen"
+
+msgid "The calendar could not be saved: %1"
+msgstr "Der Kalender ließ sich nicht speichern: %1"
+
+msgid "Repeats by a rule of its own"
+msgstr "Wiederholt sich nach eigener Regel"
+
+msgctxt "%2: days of the week, as in Mon, Wed"
+msgid "Every week on %2"
+msgid_plural "Every %1 weeks on %2"
+msgstr[0] "Jede Woche am %2"
+msgstr[1] "Alle %1 Wochen am %2"
+
+msgctxt "%1: how it repeats, %2: a date"
+msgid "%1, until %2"
+msgstr "%1, bis %2"
+
+msgctxt "%2: how it repeats"
+msgid "%2, once"
+msgid_plural "%2, %1 times"
+msgstr[0] "%2, einmal"
+msgstr[1] "%2, %1-mal"
+
+msgid "This calendar cannot be changed."
+msgstr "Dieser Kalender lässt sich nicht ändern."
+
+msgid "The date is not valid."
+msgstr "Das Datum ist ungültig."
+
+msgid "Add event"
+msgstr "Termin hinzufügen"
+
+msgid "The event is not there any more."
+msgstr "Den Termin gibt es nicht mehr."
+
+msgid "Change event"
+msgstr "Termin ändern"
+
+msgid "Move event"
+msgstr "Termin verschieben"
+
+msgid "Delete event"
+msgstr "Termin löschen"
+
+msgid "Not an address of a calendar: it has to start with https:// or http://, or be a file."
+msgstr "Keine Adresse eines Kalenders: Sie muss mit https:// oder http:// beginnen oder eine Datei sein."
+
+msgid "The calendar could not be fetched: %1"
+msgstr "Der Kalender ließ sich nicht holen: %1"
+
+msgid "Open"
+msgstr "Öffnen"

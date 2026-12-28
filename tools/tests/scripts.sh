@@ -500,7 +500,7 @@ fi
 rm -f "$BIN/dbus-send"
 
 # --- 5. translations of the newer apps are complete -----------------------------------
-for a in clock imageviewer mediaplayer modelviewer; do
+for a in clock calendar imageviewer mediaplayer modelviewer; do
     python3 -I tools/check-translations.py $a >"$TMP/miss" 2>/dev/null
     check "German catalog of $a has every i18n string" '[ ! -s "$TMP/miss" ]'
     check "msgfmt -c accepts rebreeze-$a.po" 'msgfmt -c -o /dev/null translations/de/LC_MESSAGES/rebreeze-$a.po 2>/dev/null'
