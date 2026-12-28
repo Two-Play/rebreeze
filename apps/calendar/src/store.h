@@ -173,6 +173,8 @@ private:
         QString id, name, color, url, error;
         bool visible = true;
         bool loaded = false;
+        // read from the folder and not written by this session yet: a copy is kept before the first write
+        bool untouched = false;
         // what the file looked like when it was last read or written
         qint64 size = -1;
         QDateTime modified;

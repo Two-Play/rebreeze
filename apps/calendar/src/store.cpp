@@ -247,6 +247,16 @@ Store::Parsed Store::parseBytes(const QByteArray &bytes)
             return p;
         }
     }
+    // "read" but nothing came out of it, or the end is missing: writing it
+    // back would lose what the file still holds
+    if (!bytes.trimmed().isEmpty()) {
+        const bool cut = !bytes.contains("END:VCALENDAR");
+        const bool lost = cal->rawIncidences().isEmpty() && (bytes.contains("BEGIN:VEVENT") || bytes.contains("BEGIN:VTODO") || bytes.contains("BEGIN:VJOURNAL"));
+        if (cut || lost) {
+            p.error = i18n("This is not a calendar file, or it is damaged.");
+            return p;
+        }
+    }
     // made in a worker thread, used in the main one
     if (QCoreApplication::instance() && cal->thread() != QCoreApplication::instance()->thread())
         cal->moveToThread(QCoreApplication::instance()->thread());
@@ -302,6 +312,7 @@ void Store::take(const QString &id, const Parsed &parsed)
     cal->error = parsed.error;
     // a file that cannot be read keeps nothing in memory and is never written
     cal->data = parsed.data;
+    cal->untouched = true;
     touch(true);
 }
 
@@ -527,6 +538,8 @@ bool Store::removeCalendar(const QString &id)
         m_undo.removeLast();
         return false;
     }
+    // and the copy from before this session's changes
+    QFile::remove(path(id) + u'~');
     m_cals.removeIf([&](const Cal &x) { return x.id == id; });
     writeMeta();
     touch(true);
@@ -541,6 +554,14 @@ bool Store::write(Cal &cal)
     QByteArray bytes = ICalFormat().toString(cal.data.staticCast<Calendar>()).toUtf8();
     if (bytes.trimmed().isEmpty()) bytes = kEmpty;
     QDir().mkpath(m_folder);
+    // the calendar as it was before this session's first change, beside it
+    // (<id>.ics~): KCalendarCore keeps what it understands, a file from
+    // another program may hold more
+    if (cal.untouched && QFile::exists(path(cal.id))) {
+        QFile::remove(path(cal.id) + u'~');
+        QFile::copy(path(cal.id), path(cal.id) + u'~');
+    }
+    cal.untouched = false;
     // a temporary file that replaces the old one: never half a calendar
     QSaveFile f(path(cal.id));
     if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size() || !f.commit()) {
