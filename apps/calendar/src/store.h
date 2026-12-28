@@ -85,7 +85,8 @@ class Store : public QObject
 public:
     enum Mode {
         Threaded, // files are parsed in a worker thread (the app)
-        Blocking, // … in the caller's (unit tests, --events)
+        Blocking, // … in the caller's (unit tests)
+        ReadOnly, // … in the caller's, and nothing is ever written (--events)
     };
     // folder: where the calendars are; empty: the data folder of the user
     explicit Store(Mode mode = Threaded, const QString &folder = QString(), QObject *parent = nullptr);

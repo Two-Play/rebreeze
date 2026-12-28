@@ -1,0 +1,17 @@
+# ReBreeze Calendar, the background part: shows reminders while the
+# calendar's window is closed; a start of the calendar opens its window in
+# this process. Installed and enabled by ./calendar.sh install, removed by
+# ./calendar.sh uninstall.
+[Unit]
+Description=ReBreeze calendar: reminders in the background
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=@BINDIR@/rebreeze-calendar --background
+Type=simple
+Restart=on-failure
+Slice=app.slice
+
+[Install]
+WantedBy=graphical-session.target

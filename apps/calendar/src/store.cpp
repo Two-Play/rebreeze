@@ -274,7 +274,7 @@ Store::Parsed Store::parseFile(const QString &path)
 void Store::read(const QString &id)
 {
     const QString file = path(id);
-    if (m_mode == Blocking) {
+    if (m_mode != Threaded) {
         take(id, parseFile(file));
         return;
     }
@@ -387,8 +387,8 @@ void Store::readMeta()
 
 void Store::writeMeta()
 {
-    // --events and the like only read
-    if (m_mode == Blocking && !QFileInfo(m_folder).isWritable()) return;
+    // --events only reads
+    if (m_mode == ReadOnly) return;
     QJsonArray list;
     for (const Cal &c : std::as_const(m_cals)) {
         QJsonObject o{{u"id"_s, c.id}, {u"name"_s, c.name}, {u"color"_s, c.color}, {u"visible"_s, c.visible}};
@@ -1434,7 +1434,7 @@ void Store::importFile(const QString &file, const QString &calendarId)
         if (!p.data) Q_EMIT imported(calendarId, 0, p.error);
         else mergeInto(calendarId, p.data, name);
     };
-    if (m_mode == Blocking) {
+    if (m_mode != Threaded) {
         done(parseFile(file));
         return;
     }
